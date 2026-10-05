@@ -43,8 +43,14 @@
     "@backstage/e2e-test-utils": "^0.1.2",
     "@backstage/repo-tools": "^0.19.3",
     "@changesets/cli": "^2.27.1",
+<<<<<<< HEAD
     "@jest/environment-jsdom-abstract": "^30.3.0",
     "@types/jest": "^30.0.0",
+=======
+    "@red-hat-developer-hub/cli-module-rsdoctor": "workspace:^",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+>>>>>>> 275f00878 (fixed typechecks & wired rsdoctor CLI into the workspace)
     "jest": "^30.3.0",
     "jsdom": "^27.1.0",
     "knip": "^5.27.4",
