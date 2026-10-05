@@ -28,6 +28,11 @@ export const page = PageBlueprint.make({
   },
 });
 
+/**
+ * Rsdoctor test frontend plugin.
+ *
+ * @public
+ */
 export const rsdoctorTestPlugin = createFrontendPlugin({
   pluginId: 'rsdoctor-test',
   extensions: [page],
