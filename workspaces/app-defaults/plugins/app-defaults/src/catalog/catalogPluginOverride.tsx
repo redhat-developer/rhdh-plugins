@@ -21,11 +21,13 @@ import { entityDependenciesCatalogCardAttachments } from './entityDependenciesCa
 import { entityOverviewCatalogCardDefaults } from './entityOverviewCatalogCardDefaults';
 import { entityPageLayoutExtensions } from './entityPageLayoutExtensions';
 import { entityPageTabExtensions } from './entityPageTabExtensions';
+import { entityOverviewContentExtension } from './entityOverviewContentExtension';
+import { entityOverviewLayoutExtension } from './entityOverviewLayoutExtension';
 
 /**
  * Override of the Backstage catalog plugin that adds an empty state
- * when no catalog entities are available, RHDH overview layout, NFS Dependencies tab,
- * and legacy System Diagram entity tab.
+ * when no catalog entities are available, RHDH overview layout with plugin
+ * `alerts` input, NFS Dependencies tab, and legacy System Diagram entity tab.
  *
  * @public
  */
@@ -35,6 +37,8 @@ export const catalogPluginOverride = catalogPlugin.withOverrides({
     ...entityDependenciesCatalogCardAttachments,
     ...entityPageLayoutExtensions,
     ...entityPageTabExtensions,
+    entityOverviewContentExtension,
+    entityOverviewLayoutExtension,
     catalogPlugin.getExtension('page:catalog').override({
       factory(originalFactory) {
         const original = originalFactory();

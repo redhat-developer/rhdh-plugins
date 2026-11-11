@@ -20,5 +20,9 @@
  * @packageDocumentation
  */
 
-export { EntityHeaderBui, EntityContextMenu } from './catalog';
+export {
+  EntityAlertBlueprint,
+  EntityHeaderBui,
+  EntityContextMenu,
+} from './catalog';
 export type { EntityContextMenuItemDataWithNode } from './catalog';
