@@ -196,6 +196,33 @@ export default createFrontendPlugin({
 | `to`       | `string`                  | No       | Optional link target for the group entry itself            |
 | `priority` | `number`                  | No       | Ordering, higher renders first (default: `0`)              |
 
+### Contributing Overview Entity Alerts
+
+Use `EntityAlertBlueprint` so plugins can mount their own alert UI in the
+Catalog entity Overview warning band. The plugin owns the component (for
+example `WarningPanel`); return `null` when inactive:
+
+```tsx
+import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
+import { EntityAlertBlueprint } from '@red-hat-developer-hub/backstage-plugin-app-react';
+
+const failingMetricsAlert = EntityAlertBlueprint.make({
+  name: 'failing-metrics',
+  params: {
+    filter: 'kind:component',
+    loader: async () => {
+      const { EntityScorecardAlert } = await import('./EntityScorecardAlert');
+      return <EntityScorecardAlert />;
+    },
+  },
+});
+
+export default createFrontendPlugin({
+  pluginId: 'scorecard',
+  extensions: [failingMetricsAlert],
+});
+```
+
 ### Contributing Custom Sidebar Elements
 
 Entries that need their own React component, such as the search modal or the
@@ -368,6 +395,7 @@ import {
 - `TemplateCardActionData` / `TemplateCardActionProps` / `TemplateCardBadgeData` types
 - `SidebarIcon` / `SidebarItemData` / `SidebarItemGroupData` / `SidebarElementData` types
 - `GlobalHeaderComponentData` / `GlobalHeaderMenuItemData` / `GlobalHeaderMenuItemParams` / `GlobalHeaderComponentParams` types
+- `EntityAlertBlueprint` -- Overview entity alerts (plugins supply their own alert element)
 
 ### Legacy entry (`@red-hat-developer-hub/backstage-plugin-app-react/legacy`)
 

@@ -4,10 +4,60 @@
 
 ```ts
 import { AppNode } from '@backstage/frontend-plugin-api';
+import { ConfigurableExtensionDataRef } from '@backstage/frontend-plugin-api';
+import type { Entity } from '@backstage/catalog-model';
 import { EntityContextMenuItemData } from '@backstage/plugin-catalog-react/alpha';
+import { ExtensionBlueprint } from '@backstage/frontend-plugin-api';
+import { ExtensionDataRef } from '@backstage/frontend-plugin-api';
 import { HeaderNavTabItem } from '@backstage/ui';
 import { IconComponent } from '@backstage/core-plugin-api';
-import { JSX as JSX_2 } from 'react/jsx-runtime';
+import { JSX as JSX_2 } from 'react';
+import { JSX as JSX_3 } from 'react/jsx-runtime';
+import type { ReactElement } from 'react';
+
+// @public
+export const EntityAlertBlueprint: ExtensionBlueprint<{
+  kind: 'entity-alert';
+  params: {
+    loader: () => Promise<ReactElement | null>;
+    filter?: string | ((entity: Entity) => boolean);
+  };
+  output:
+    | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
+    | ExtensionDataRef<
+        (entity: Entity) => boolean,
+        'catalog.entity-filter-function',
+        {
+          optional: true;
+        }
+      >
+    | ExtensionDataRef<
+        string,
+        'catalog.entity-filter-expression',
+        {
+          optional: true;
+        }
+      >;
+  inputs: {};
+  config: {
+    filter: string | undefined;
+  };
+  configInput: {
+    filter?: string | undefined;
+  };
+  dataRefs: {
+    filterFunction: ConfigurableExtensionDataRef<
+      (entity: Entity) => boolean,
+      'catalog.entity-filter-function',
+      {}
+    >;
+    filterExpression: ConfigurableExtensionDataRef<
+      string,
+      'catalog.entity-filter-expression',
+      {}
+    >;
+  };
+}>;
 
 // @alpha
 export function EntityContextMenu(props: {
@@ -17,7 +67,7 @@ export function EntityContextMenu(props: {
     onClick: () => void;
   }[];
   contextMenuItems?: EntityContextMenuItemDataWithNode[];
-}): JSX_2.Element;
+}): JSX_3.Element;
 
 // @alpha
 export type EntityContextMenuItemDataWithNode = {
@@ -30,5 +80,5 @@ export function EntityHeaderBui(props: {
   tabs: HeaderNavTabItem[];
   activeTabId?: string;
   contextMenuItems?: EntityContextMenuItemDataWithNode[];
-}): JSX_2.Element;
+}): JSX_3.Element;
 ```

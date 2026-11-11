@@ -400,9 +400,40 @@ When this package’s **default feature loader** is enabled (`appDefaultsFeature
 ### Overview layout
 
 - Extension: `entity-content-layout:catalog/rhdh` on `entity-content:catalog/overview`
+- Overview content override adds an **`alerts`** input on `entity-content:catalog/overview` (same extension ID as upstream) so plugins can contribute warning-band messages without replacing the layout
 - **Info** cards (About, Links) → **left** column — `type: info` is set in `catalog-plugin-override`, not in app config
 - **Content** cards (default / `type: content`) → **right** column
-- Full-width warnings for orphan, relation, and processing errors (same as upstream)
+- Full-width warnings for orphan, relation, and processing errors (same as upstream), then plugin **alerts**
+
+#### Overview alerts (`EntityAlertBlueprint`)
+
+Plugins can surface Error / Warning / Info validation messages next to `EntityOrphanWarning` via `EntityAlertBlueprint` from `@red-hat-developer-hub/backstage-plugin-app-react` (or a plain `kind: 'entity-alert'` extension attaching to `entity-content:catalog/overview` / `alerts`):
+
+```tsx
+import { EntityAlertBlueprint } from '@red-hat-developer-hub/backstage-plugin-app-react';
+
+export const failingMetricsAlert = EntityAlertBlueprint.make({
+  name: 'failing-metrics',
+  params: {
+    loader: async () => {
+      const { EntityScorecardAlert } = await import('./EntityScorecardAlert');
+      return <EntityScorecardAlert />; // or null when inactive
+    },
+  },
+});
+```
+
+Disable or narrow per install:
+
+```yaml
+app:
+  extensions:
+    - entity-alert:scorecard/failing-metrics: false
+    # or:
+    - entity-alert:scorecard/failing-metrics:
+        config:
+          filter: kind:component
+```
 
 Optional override (only if you need to change defaults):
 

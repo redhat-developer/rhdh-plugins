@@ -103,6 +103,10 @@ describe('entity page NFS defaults (integration)', () => {
 
     expect(entityPageLayoutExtensions.map(extensionSpec)).toEqual([
       expect.objectContaining({
+        kind: 'entity-content',
+        name: 'overview',
+      }),
+      expect.objectContaining({
         kind: 'entity-content-layout',
         name: 'rhdh',
         attachTo: { id: 'entity-content:catalog/overview', input: 'layouts' },

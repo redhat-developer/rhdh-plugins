@@ -17,3 +17,4 @@
 export { EntityHeaderBui } from './EntityHeader/EntityHeaderBui';
 export { EntityContextMenu } from './EntityContextMenu/EntityContextMenu';
 export type { EntityContextMenuItemDataWithNode } from './EntityContextMenu/EntityContextMenu';
+export { EntityAlertBlueprint } from './extensions/EntityAlertBlueprint';
