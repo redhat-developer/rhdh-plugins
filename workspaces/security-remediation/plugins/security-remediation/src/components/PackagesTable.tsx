@@ -1,0 +1,232 @@
+/*
+ * Copyright Red Hat, Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { useEffect, useState } from 'react';
+
+import type { ColumnConfig } from '@backstage/ui';
+import {
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  Cell,
+  CellText,
+  Flex,
+  SearchField,
+  Table,
+  Text,
+  useTable,
+} from '@backstage/ui';
+import type {
+  SecurityRemediationPackage,
+  PackageVerdict,
+} from '@red-hat-developer-hub/backstage-plugin-security-remediation-common';
+
+import {
+  mavenDependencySnippet,
+  primaryRemediation,
+} from '../utils/remediation';
+
+type Row = SecurityRemediationPackage & { id: string };
+
+function RemediationCell({ row }: { row: Row }) {
+  const [expanded, setExpanded] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const builds = row.remediation?.builds ?? [];
+  const primary = primaryRemediation(row);
+  const advisoryVersions = row.advisoryFixedVersions ?? [];
+  const shownVersion = primary ?? advisoryVersions.join(', ');
+  const others = builds.filter(build => build !== primary);
+  const snippet = mavenDependencySnippet(row);
+
+  useEffect(() => {
+    if (!copied) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setCopied(false), 2_000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  const copySnippet = async () => {
+    if (!snippet || !window.navigator.clipboard) {
+      return;
+    }
+    await window.navigator.clipboard.writeText(snippet);
+    setCopied(true);
+  };
+
+  return (
+    <Cell>
+      <Flex direction="column" gap="1" align="start">
+        {!primary && shownVersion ? (
+          <Text variant="body-small" color="secondary">
+            Advisory fixed version
+          </Text>
+        ) : null}
+        <Text
+          variant="body-medium"
+          color={shownVersion ? 'primary' : 'secondary'}
+        >
+          {shownVersion || '—'}
+        </Text>
+        {!primary && shownVersion ? (
+          <Text variant="body-small" color="secondary">
+            Not a confirmed remediated build
+          </Text>
+        ) : null}
+        {row.remediation?.repository ? (
+          <Text variant="body-small" color="secondary">
+            {row.remediation.repository}
+          </Text>
+        ) : null}
+        {others.length > 0 ? (
+          <>
+            <Button
+              variant="tertiary"
+              aria-expanded={expanded}
+              onPress={() => setExpanded(value => !value)}
+            >
+              {expanded ? 'hide' : `${others.length} more`}
+            </Button>
+            {expanded
+              ? others.map(build => (
+                  <Text key={build} variant="body-small" color="secondary">
+                    {build}
+                  </Text>
+                ))
+              : null}
+          </>
+        ) : null}
+        {snippet ? (
+          <Button variant="tertiary" onPress={copySnippet}>
+            {copied ? 'Copied' : 'Copy Maven snippet'}
+          </Button>
+        ) : null}
+      </Flex>
+    </Cell>
+  );
+}
+
+const VERDICT_LABEL: Record<PackageVerdict, string> = {
+  clean: 'Clean',
+  affected: 'Affected',
+  'remediated-available': 'Fix available',
+  'no-remediated-build': 'No confirmed build',
+  unknown: 'Unknown',
+};
+
+const VERDICT_COLOR: Record<
+  PackageVerdict,
+  'danger' | 'warning' | 'success' | 'secondary'
+> = {
+  clean: 'success',
+  affected: 'danger',
+  'remediated-available': 'success',
+  'no-remediated-build': 'warning',
+  unknown: 'secondary',
+};
+
+const columns: ColumnConfig<Row>[] = [
+  {
+    id: 'name',
+    label: 'Package',
+    isRowHeader: true,
+    cell: row => (
+      <CellText
+        title={row.name}
+        description={
+          row.version
+            ? `${row.ecosystem ?? ''} ${row.version}`.trim()
+            : undefined
+        }
+      />
+    ),
+  },
+  {
+    id: 'verdict',
+    label: 'Status',
+    cell: row => (
+      <Cell>
+        <Text
+          color={VERDICT_COLOR[row.verdict]}
+          weight="bold"
+          variant="body-small"
+        >
+          {VERDICT_LABEL[row.verdict]}
+        </Text>
+      </Cell>
+    ),
+  },
+  {
+    id: 'recommended',
+    label: 'Remediated build',
+    cell: row => <RemediationCell row={row} />,
+  },
+  {
+    id: 'licenses',
+    label: 'Licenses',
+    cell: row => (
+      <CellText
+        title={row.licenses.length > 0 ? row.licenses.join(', ') : '—'}
+      />
+    ),
+  },
+];
+
+/** Filterable package inventory table. */
+export function PackagesTable({
+  packages,
+}: {
+  packages: SecurityRemediationPackage[];
+}) {
+  const rows: Row[] = packages.map(pkg => ({ ...pkg, id: pkg.purl }));
+
+  const { tableProps, search } = useTable({
+    mode: 'complete',
+    data: rows,
+    paginationOptions: { type: 'page', pageSize: 10 },
+  });
+
+  return (
+    <Card>
+      <CardHeader>
+        <Flex justify="between" align="center" gap="2">
+          <Text variant="title-small" weight="bold">
+            Packages
+          </Text>
+          <SearchField
+            aria-label="Filter packages"
+            placeholder="Filter packages"
+            value={search.value}
+            onChange={search.onChange}
+            style={{ maxWidth: 320 }}
+          />
+        </Flex>
+      </CardHeader>
+      <CardBody>
+        <Table
+          columnConfig={columns}
+          {...tableProps}
+          emptyState={
+            <Text variant="body-small" color="secondary">
+              No packages match the current filter.
+            </Text>
+          }
+        />
+      </CardBody>
+    </Card>
+  );
+}

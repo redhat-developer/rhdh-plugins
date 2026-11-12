@@ -1,0 +1,40 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "github>lightwell-experience/renovate-config:java-manager#1.0.0"
+  ],
+  "osvVulnerabilityAlerts": false,
+  "packageRules": [
+    {
+      "description": "Lightwell remediated build for ch.qos.logback:logback-classic",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["maven"],
+      "matchPackageNames": ["ch.qos.logback:logback-classic"],
+      "registryUrls": ["https://packages.redhat.com/lightwell/java/remediated"],
+      "allowedVersions": "/^1\\.2\\.11\\.rhlw-\\d+$/",
+      "prPriority": 10,
+      "groupName": "Lightwell remediated builds"
+    },
+    {
+      "description": "Lightwell remediated build for ch.qos.logback:logback-core",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["maven"],
+      "matchPackageNames": ["ch.qos.logback:logback-core"],
+      "registryUrls": ["https://packages.redhat.com/lightwell/java/remediated"],
+      "allowedVersions": "/^1\\.2\\.11\\.rhlw-\\d+$/",
+      "prPriority": 10,
+      "groupName": "Lightwell remediated builds"
+    },
+    {
+      "description": "Lightwell remediated build for org.yaml:snakeyaml",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["maven"],
+      "matchPackageNames": ["org.yaml:snakeyaml"],
+      "registryUrls": ["https://packages.redhat.com/lightwell/java/remediated"],
+      "allowedVersions": "/^1\\.33\\.0\\.rhlw-\\d+$/",
+      "prPriority": 10,
+      "groupName": "Lightwell remediated builds"
+    }
+  ]
+}

@@ -35,6 +35,8 @@
 /workspaces/scorecard                               @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-plugins   @redhat-developer/rhdh-ui @christoph-jerolimov @its-mitesh-kumar @eswaraiahsapram
 /workspaces/test-plugins                            @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-ui @ciiay @divyanshiGupta @debsmita1 @logonoff
 /workspaces/x2a                                     @redhat-developer/rhdh-plugins-maintainers @mareklibra @eloycoto @yray-pixel
+/workspaces/dcm                                     @redhat-developer/rhdh-plugins-maintainers @asmasarw @jkilzi @mareklibra
+/workspaces/security-remediation                      @redhat-developer/rhdh-plugins-maintainers @karthikjeeyar @rohitkrai03
 
 # AI agent configuration — requires maintainer approval to prevent
 # agents from modifying their own guardrails.

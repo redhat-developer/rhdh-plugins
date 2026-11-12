@@ -1,0 +1,19 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: hello-world-app
+  description: Java component used to demonstrate a TPA finding and a Lightwell remediated build
+  tags:
+    - java
+    - maven
+    - security-remediation
+  annotations:
+    security-remediation.io/ecosystem: maven
+    # Must equal the root purl of the SBOM you upload
+    security-remediation.io/component-purl: pkg:maven/com.example/hello-world-app@1.0-SNAPSHOT
+    security-remediation.io/devspaces-repo: https://github.com/karthikjeeyar/rhdh-lightwell-poc-setup
+    security-remediation.io/devspaces-devfile: devfile.yaml
+spec:
+  type: service
+  lifecycle: experimental
+  owner: guests
