@@ -7,7 +7,7 @@
 base: https://raw.githubusercontent.com/fullsend-ai/agents/ea29de9bb8b1729b04c0597b48a5c7aae62deb71/harness/code.yaml#sha256=cfa49d4677cc4d6544fcf878e05b0f95620bbb62907289dbc5a22681a7679976
 
 agent: rhdh/agents/spec-generate.md
-model: claude-opus-4-6
+model: claude-opus-5-5
 image: ghcr.io/redhat-developer/rhdh-fullsend-code:0.57.1
 
 # The stock code publisher expects the sandbox agent to leave its commit on a
@@ -40,7 +40,7 @@ host_files:
 # while the Jira poller does not, so provide the repository's target branch.
 env:
   sandbox:
-    ANTHROPIC_DEFAULT_OPUS_MODEL: claude-opus-4-6
+    ANTHROPIC_DEFAULT_OPUS_MODEL: claude-opus-5-5
     TIMEOUT_SECONDS: '3000'
   runner:
     CODE_ALLOWED_TARGET_BRANCHES: 'main'
