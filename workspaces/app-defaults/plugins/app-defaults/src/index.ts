@@ -37,6 +37,7 @@ import { learningPathsModule } from './learning-paths';
 import globalHeaderPlugin from './global-header/plugin';
 import { globalHeaderModule } from './global-header/extensions/globalHeaderModule';
 import { globalHeaderTranslationsModule } from './global-header/globalHeaderTranslationsModule';
+import rhdhThemeModule from './theme';
 
 export { appDefaultsModule };
 
@@ -81,11 +82,30 @@ export { globalHeaderTranslationRef } from './global-header/translations/ref';
 export { default as globalHeaderPlugin } from './global-header/plugin';
 
 /**
+ * RHDH themes as NFS extensions (ThemeBlueprint).
+ * @public
+ */
+export { default as rhdhThemeModule } from './theme';
+
+/**
+ * Full-width Red Hat Developer Hub logo SVG.
+ * @public
+ */
+export { LogoFull } from './theme';
+
+/**
+ * Compact Red Hat Developer Hub logo SVG.
+ * @public
+ */
+export { LogoIcon } from './theme';
+
+/**
  * Feature loader that registers the RHDH app defaults module, the global
  * header (wrapper module, default toolbar/menu plugin, and translations),
- * the catalog entity header layout that localizes the catalog tab titles,
- * and all plugin overrides (catalog, catalog graph, scaffolder, API docs,
- * TechDocs) that add empty-state pages when no entities are available.
+ * the RHDH theme module, the catalog entity header layout that localizes the
+ * catalog tab titles, and all plugin overrides (catalog, catalog graph,
+ * scaffolder, API docs, TechDocs) that add empty-state pages when no entities
+ * are available.
  *
  * @public
  */
@@ -97,6 +117,7 @@ export default createFrontendFeatureLoader({
       globalHeaderModule,
       globalHeaderPlugin,
       globalHeaderTranslationsModule,
+      rhdhThemeModule,
       learningPathsModule,
       catalogPluginOverride,
       catalogModule,

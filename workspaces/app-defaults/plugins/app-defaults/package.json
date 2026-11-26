@@ -16,6 +16,8 @@
     "./global-header-module": "./src/global-header/globalHeaderModuleExport.ts",
     "./global-header-translations-module": "./src/global-header/globalHeaderTranslationsModuleExport.ts",
     "./global-header-components": "./src/global-header/componentsExport.ts",
+    "./theme-module": "./src/theme/themeModuleExport.ts",
+    "./theme-legacy": "./src/theme/legacyExports.ts",
     "./catalog-plugin-override": "./src/catalogPluginOverrideExport.ts",
     "./catalog-module": "./src/catalogModuleExport.ts",
     "./catalog-graph-plugin-override": "./src/catalogGraphPluginOverrideExport.ts",
@@ -53,6 +55,12 @@
       ],
       "global-header-components": [
         "src/global-header/componentsExport.ts"
+      ],
+      "theme-module": [
+        "src/theme/themeModuleExport.ts"
+      ],
+      "theme-legacy": [
+        "src/theme/legacyExports.ts"
       ],
       "catalog-plugin-override": [
         "src/catalogPluginOverrideExport.ts"
@@ -97,7 +105,18 @@
     ]
   },
   "sideEffects": [
-    "./src/global-header/configureMuiClassName.ts"
+    "./src/global-header/configureMuiClassName.ts",
+    "*.css",
+    "*.css.esm.js",
+    "**/*.css.esm.js",
+    "./src/theme/fonts.ts",
+    "./dist/theme/fonts.esm.js",
+    "./src/theme/index.ts",
+    "./dist/theme/index.esm.js",
+    "./src/theme/legacyExports.ts",
+    "./dist/theme/legacyExports.esm.js",
+    "./src/theme/themeModuleExport.ts",
+    "./dist/theme/themeModuleExport.esm.js"
   ],
   "configSchema": "config.d.ts",
   "scripts": {
@@ -136,6 +155,7 @@
     "@backstage/plugin-techdocs": "^1.20.0",
     "@backstage/plugin-techdocs-common": "^0.1.3",
     "@backstage/plugin-user-settings": "^0.9.9",
+    "@backstage/theme": "^0.7.4",
     "@backstage/ui": "^0.20.0",
     "@mui/icons-material": "^5.17.1",
     "@mui/material": "5.18.0",
@@ -154,7 +174,7 @@
     "@backstage/test-utils": "^1.8.0",
     "@testing-library/jest-dom": "^6.0.0",
     "@testing-library/react": "^16.0.0",
-    "@testing-library/user-event": "^14.0.0",
+    "@testing-library/user-event": "^14.6.13",
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "cross-fetch": "^4.0.0",
