@@ -66,10 +66,6 @@ workspace/test-plugins:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/test-plugins/**']
 
-workspace/theme:
-  - changed-files:
-      - any-glob-to-any-file: ['workspaces/theme/**']
-
 workspace/translations:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/translations/**']

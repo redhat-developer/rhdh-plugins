@@ -16,4 +16,3 @@ spec:
     - ./workspaces/extensions/catalog-info.yaml
     - ./workspaces/orchestrator/catalog-info.yaml
     - ./workspaces/test-plugins/catalog-info.yaml
-    - ./workspaces/theme/catalog-info.yaml
