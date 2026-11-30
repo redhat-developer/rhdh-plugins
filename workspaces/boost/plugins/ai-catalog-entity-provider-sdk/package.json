@@ -23,12 +23,12 @@
     ]
   },
   "dependencies": {
-    "@backstage/catalog-model": "^1.10.0",
-    "@backstage/plugin-catalog-node": "^2.2.4",
+    "@backstage/catalog-model": "^1.10.3",
+    "@backstage/plugin-catalog-node": "^3.0.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@backstage/cli": "^0.36.5"
+    "@backstage/cli": "^0.36.8"
   },
   "sideEffects": false,
   "scripts": {
