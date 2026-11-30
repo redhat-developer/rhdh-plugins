@@ -9,14 +9,14 @@ import type { PullRequest } from '@red-hat-developer-hub/backstage-plugin-pr-com
 import { SourceErrorCode } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import { SourceErrorCodes } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 
-// @public (undocumented)
+// @public
 export interface ListPullRequestsOptions {
   host: string;
   limit: number;
   token: string;
 }
 
-// @public (undocumented)
+// @public
 export interface ListPullRequestsResult {
   items: PullRequest[];
   truncated: boolean;
@@ -24,7 +24,6 @@ export interface ListPullRequestsResult {
 
 // @public
 export interface PrCompassProvidersExtensionPoint {
-  // (undocumented)
   addPullRequestProvider(...providers: Array<PullRequestProvider>): void;
 }
 
@@ -48,14 +47,11 @@ export class PullRequestProviderError extends CustomErrorBase {
     >,
     message?: string,
   );
-  // (undocumented)
   readonly code: Exclude<
     SourceErrorCode,
     typeof SourceErrorCodes.SCM_SESSION_REQUIRED
   >;
-  // (undocumented)
   static is(value: unknown): value is PullRequestProviderError;
-  // (undocumented)
   name: 'PullRequestProviderError';
 }
 ```

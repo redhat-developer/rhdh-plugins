@@ -17,6 +17,8 @@
 import type { PullRequest } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 
 /**
+ * Options for listing pull requests for the authenticated user.
+ *
  * @public
  */
 export interface ListPullRequestsOptions {
@@ -29,6 +31,8 @@ export interface ListPullRequestsOptions {
 }
 
 /**
+ * Result of listing pull requests for the authenticated user.
+ *
  * @public
  */
 export interface ListPullRequestsResult {

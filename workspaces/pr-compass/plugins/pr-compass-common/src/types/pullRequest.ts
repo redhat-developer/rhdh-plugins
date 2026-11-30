@@ -17,6 +17,8 @@
 import type { ScmUser, SourceStatus, PullRequestBadge } from '../types';
 
 /**
+ * A pull request retrieved from an SCM.
+ *
  * @public
  */
 export type PullRequest = {

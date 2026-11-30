@@ -26,6 +26,8 @@ export const PullRequestBadges = {
 } as const;
 
 /**
+ * A pull request triage badge value.
+ *
  * @public
  */
 export type PullRequestBadge =

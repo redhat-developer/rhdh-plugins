@@ -17,7 +17,7 @@ export type ListPullRequestsResponse = {
 // @public
 export const prCompassPermissions: BasicPermission[];
 
-// @public (undocumented)
+// @public
 export type PullRequest = {
   id: string;
   provider: string;
@@ -31,7 +31,7 @@ export type PullRequest = {
   author: ScmUser;
 };
 
-// @public (undocumented)
+// @public
 export type PullRequestBadge =
   (typeof PullRequestBadges)[keyof typeof PullRequestBadges];
 
@@ -48,7 +48,7 @@ export const PullRequestBadges: {
 // @public
 export const pullRequestReadPermission: BasicPermission;
 
-// @public (undocumented)
+// @public
 export type ScmUser = {
   id: string;
   username?: string;

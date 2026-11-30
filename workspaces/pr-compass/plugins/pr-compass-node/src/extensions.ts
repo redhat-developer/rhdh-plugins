@@ -23,6 +23,7 @@ import type { PullRequestProvider } from './api';
  * @public
  */
 export interface PrCompassProvidersExtensionPoint {
+  /** Registers one or more pull request providers. */
   addPullRequestProvider(...providers: Array<PullRequestProvider>): void;
 }
 

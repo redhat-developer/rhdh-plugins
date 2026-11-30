@@ -32,8 +32,10 @@ const providerErrorCodes: ReadonlySet<string> = new Set(
  * @public
  */
 export class PullRequestProviderError extends CustomErrorBase {
+  /** Always `'PullRequestProviderError'`, used by {@link PullRequestProviderError.is} to recognize this error. */
   name = 'PullRequestProviderError' as const;
 
+  /** Checks whether the value is a `PullRequestProviderError`. */
   static is(value: unknown): value is PullRequestProviderError {
     if (!isError(value) || value.name !== 'PullRequestProviderError') {
       return false;
@@ -43,6 +45,7 @@ export class PullRequestProviderError extends CustomErrorBase {
   }
 
   constructor(
+    /** Failure reason reported by the provider, e.g. `UNAUTHORIZED` or `RATE_LIMITED`. */
     readonly code: Exclude<
       SourceErrorCode,
       typeof SourceErrorCodes.SCM_SESSION_REQUIRED

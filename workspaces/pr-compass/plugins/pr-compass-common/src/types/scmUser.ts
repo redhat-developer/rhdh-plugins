@@ -15,6 +15,8 @@
  */
 
 /**
+ * An SCM user, e.g. a pull request author.
+ *
  * @public
  */
 export type ScmUser = {
