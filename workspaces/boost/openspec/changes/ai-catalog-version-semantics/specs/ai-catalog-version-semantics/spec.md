@@ -263,7 +263,7 @@ prerequisites that this change SHALL NOT define.
 
 ### Requirement: Fallback format divergence SHALL be documented
 
-The two current normalizers produce structurally different fallback values:
+The contract SHALL document the two current normalizers' structurally different fallback values:
 `normalizeAIAssetVersion` produces `0.0.0-unknown` (SemVer pre-release) and
 `resolveVersion` produces `0.0.0+<12 hex>` (SemVer build metadata). Under
 SemVer, `0.0.0-unknown` has lower precedence than `0.0.0`, while
