@@ -82,11 +82,21 @@ jobs:
       FULLSEND_JIRA_EMAIL: ${{ secrets.FULLSEND_JIRA_EMAIL || secrets.JIRA_USER_EMAIL }}
       FULLSEND_JIRA_CLIENT_ID: ${{ secrets.FULLSEND_JIRA_CLIENT_ID }}
       FULLSEND_JIRA_CLIENT_SECRET: ${{ secrets.FULLSEND_JIRA_CLIENT_SECRET }}
-      # The GitHub-origin CVE reviewer's host scripts use these legacy Jira credentials.
+      # Host-side Jira for GitHub-origin CVE reviewer (pre_script). Keys must
+      # NOT be JIRA_TOKEN / JIRA_USER_EMAIL — those are reserved on fullsend
+      # >= 0.57 (ADR 0136) and abort harness launch. Prefer an explicit
+      # FULLSEND_GITHUB_RUNNER_SECRETS secret; otherwise build from
+      # FULLSEND_JIRA_* (legacy JIRA_* fallback). '{}' when unset so other
+      # /fs-* agents are not blocked by empty short values.
       FULLSEND_GITHUB_RUNNER_SECRETS: >-
-        ${{ secrets.FULLSEND_GITHUB_RUNNER_SECRETS
-            || format('{{"JIRA_TOKEN":"{0}","JIRA_USER_EMAIL":"{1}"}}',
-                      secrets.JIRA_TOKEN, secrets.JIRA_USER_EMAIL) }}
+        ${{ secrets.FULLSEND_GITHUB_RUNNER_SECRETS != ''
+            && secrets.FULLSEND_GITHUB_RUNNER_SECRETS
+            || ((secrets.FULLSEND_JIRA_TOKEN || secrets.JIRA_TOKEN) != ''
+                && (secrets.FULLSEND_JIRA_EMAIL || secrets.JIRA_USER_EMAIL) != ''
+                && format('{{"RHIDP_JIRA_TOKEN":"{0}","RHIDP_JIRA_USER_EMAIL":"{1}"}}',
+                          secrets.FULLSEND_JIRA_TOKEN || secrets.JIRA_TOKEN,
+                          secrets.FULLSEND_JIRA_EMAIL || secrets.JIRA_USER_EMAIL)
+                || '{}') }}
 
   stop-fix:
     # Job-level if: is intentionally coarse — it only screens for the
