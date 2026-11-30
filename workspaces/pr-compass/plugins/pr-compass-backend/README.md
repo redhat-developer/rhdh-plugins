@@ -26,7 +26,7 @@ backend.add(
 
 ## Configuration
 
-`prCompass.maxPullRequests` is the maximum number of pull requests each provider will return per source and request. The default is `100`. Sources are queried in parallel, so the combined result can contain up to this limit for each source. Providers are responsible for honoring the limit and reporting whether their results were truncated.
+`prCompass.maxPullRequests` is the maximum number of pull requests each provider will return per source and request. It must be an integer between `1` and `1000`. The default is `100`. Sources are queried in parallel, so the combined result can contain up to this limit for each source. Providers are responsible for honoring the limit and reporting whether their results were truncated.
 
 ```yaml
 prCompass:
@@ -47,6 +47,9 @@ The PR Compass backend registers the following permission:
 2. For each source, the frontend uses its `baseUrl` to request the user's credentials from the Backstage `ScmAuthApi`. The source's `baseUrl` comes from the integration `baseUrl` configuration, or from its `host` when no base URL is configured.
 3. The frontend sends the available tokens to `GET /api/pr-compass/pull-requests` in the `x-scm-tokens` header as a JSON map from source ID to token. Each source ID identifies an integration by its type and host in the format of `type:host`.
 4. The backend passes each token to the matching provider to retrieve pull requests on behalf of the user. It combines and ranks the results, returns the requested page, and reports the outcome for each source. Sources without a token are reported as requiring an SCM session.
+
+> [!NOTE]
+> SCM integrations are resolved once, when the backend starts. Adding, removing or updating integrations requires a backend restart.
 
 ## API
 

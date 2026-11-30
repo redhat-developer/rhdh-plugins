@@ -24,7 +24,7 @@ export function validateScmTokensHeader(
 ): Record<string, string> {
   if (rawTokenHeader.length > SCM_TOKENS_MAX_BYTES) {
     throw new InputError(
-      `Invalid '${SCM_TOKENS_HEADER}' header: must not exceed ${SCM_TOKENS_MAX_BYTES} bytes`,
+      `Invalid '${SCM_TOKENS_HEADER}' header: must not exceed maximum allowed size ${SCM_TOKENS_MAX_BYTES}`,
     );
   }
 

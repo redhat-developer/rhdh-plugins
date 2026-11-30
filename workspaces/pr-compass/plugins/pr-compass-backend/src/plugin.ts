@@ -23,11 +23,11 @@ import {
   prCompassProvidersExtensionPoint,
   type PullRequestProvider,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-node';
+import { readMaxPullRequests } from './config';
 import { PullRequestProvidersRegistry } from './providers/PullRequestProvidersRegistry';
 import { PullRequestService } from './service/PullRequestService';
 import { SourceResolver } from './service/SourceResolver';
 import { createRouter } from './service/router';
-import { DEFAULT_MAX_PULL_REQUESTS } from './constants';
 
 /**
  * The PR Compass backend plugin.
@@ -68,9 +68,7 @@ export const prCompassPlugin = createBackendPlugin({
           providersRegistry: registry,
         });
 
-        const maxPullRequests =
-          config.getOptionalNumber('prCompass.maxPullRequests') ??
-          DEFAULT_MAX_PULL_REQUESTS;
+        const maxPullRequests = readMaxPullRequests(config);
 
         const pullRequestService = new PullRequestService({
           sourceResolver: sources,

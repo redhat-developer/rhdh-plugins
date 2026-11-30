@@ -150,4 +150,22 @@ describe('prCompassPlugin (startTestBackend)', () => {
       });
     });
   });
+
+  describe('invalid configuration', () => {
+    it('fails to start when `prCompass.maxPullRequests` is below 1', async () => {
+      await expect(
+        startTestBackend({
+          features: [
+            prCompassPlugin,
+            testPrProviderModule,
+            mockServices.rootConfig.factory({
+              data: { prCompass: { maxPullRequests: 0 } },
+            }),
+          ],
+        }),
+      ).rejects.toThrow(
+        /prCompass\.maxPullRequests configuration: must be an integer of at least 1, got 0/,
+      );
+    });
+  });
 });

@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-import type { RootConfigService } from '@backstage/backend-plugin-api';
-import { ScmIntegrations } from '@backstage/integration';
+import type { Config } from '@backstage/config';
 import { ConflictError } from '@backstage/errors';
+import { ScmIntegrations } from '@backstage/integration';
 import type { Source } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import type { PullRequestProvidersRegistry } from '../providers/PullRequestProvidersRegistry';
 
@@ -40,7 +40,7 @@ export class SourceResolver {
   private constructor(private readonly sources: Map<string, Source>) {}
 
   static fromConfig(
-    config: RootConfigService,
+    config: Config,
     deps: SourceResolverOptions,
   ): SourceResolver {
     const integrations = ScmIntegrations.fromConfig(config);

@@ -15,3 +15,6 @@
  */
 
 export const DEFAULT_MAX_PULL_REQUESTS = 100;
+
+/**  Upper bound for `prCompass.maxPullRequests`. */
+export const MAX_ALLOWED_PULL_REQUESTS = 1000;

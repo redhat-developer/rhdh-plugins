@@ -274,7 +274,7 @@ describe('createRouter', () => {
 
       expect(res.status).toBe(400);
       expect(res.body.error.message).toContain(
-        `must not exceed ${SCM_TOKENS_MAX_BYTES} bytes`,
+        `must not exceed maximum allowed size ${SCM_TOKENS_MAX_BYTES}`,
       );
       expect(provider.listPullRequests).not.toHaveBeenCalled();
     });

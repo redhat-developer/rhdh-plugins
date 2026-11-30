@@ -57,7 +57,7 @@ describe('validateScmTokensHeader', () => {
 
     expect(() => validateScmTokensHeader(oversized)).toThrow(InputError);
     expect(() => validateScmTokensHeader(oversized)).toThrow(
-      `Invalid 'x-scm-tokens' header: must not exceed ${SCM_TOKENS_MAX_BYTES} bytes`,
+      `Invalid 'x-scm-tokens' header: must not exceed maximum allowed size ${SCM_TOKENS_MAX_BYTES}`,
     );
     expect(() => validateScmTokensHeader(oversized)).not.toThrow('ghu_secret');
   });
