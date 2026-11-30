@@ -26,7 +26,6 @@ workspace/extensions:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/extensions/**']
 
-
 workspace/homepage:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/homepage/**']

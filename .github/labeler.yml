@@ -19,7 +19,6 @@ workspace/dcm:
 workspace/extensions:
   - 'Workspace\\s*extensions'
 
-
 workspace/homepage:
   - 'Workspace\\s*homepage'
 
