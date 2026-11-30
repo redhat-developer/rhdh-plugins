@@ -43,8 +43,8 @@ allowed_remote_resources:
   - https://raw.githubusercontent.com/fullsend-ai/agents/
   - https://github.com/redhat-developer/rhdh-skills/
 tracker:
-  github:
-    allowed_targets:
-      repos:
-        - redhat-developer/rhdh-plugins
-        - fullsend-ai/fullsend
+  # The agent job reads this config from its own checkout. Keep the site URL
+  # aligned with the JIRA_BASE_URL repository variable used by the poll job.
+  jira:
+    base_url: https://redhat.atlassian.net/
+    project: RHIDP
