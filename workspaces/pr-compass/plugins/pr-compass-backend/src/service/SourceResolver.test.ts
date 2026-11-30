@@ -15,6 +15,7 @@
  */
 
 import { ConfigReader } from '@backstage/config';
+import { ConflictError } from '@backstage/errors';
 import { createMockPullRequestProvider } from '../../__fixtures__';
 import { PullRequestProvidersRegistry } from '../providers/PullRequestProvidersRegistry';
 import { SourceResolver } from './SourceResolver';
@@ -227,9 +228,9 @@ describe('SourceResolver', () => {
       ]);
     });
 
-    it('throws on a duplicate SCM source', () => {
+    it('throws a ConflictError on a duplicate SCM source', () => {
       registry.register(createMockPullRequestProvider('github'));
-      expect(() =>
+      const fromConfig = () =>
         SourceResolver.fromConfig(
           new ConfigReader({
             integrations: {
@@ -243,8 +244,12 @@ describe('SourceResolver', () => {
             },
           }),
           { providersRegistry: registry },
-        ),
-      ).toThrow('Duplicate SCM source');
+        );
+
+      expect(fromConfig).toThrow(ConflictError);
+      expect(fromConfig).toThrow(
+        "Duplicate SCM source: 'github:shared.example'",
+      );
     });
 
     it('keeps a configured base URL, including its scheme, port and path', () => {

@@ -16,6 +16,7 @@
 
 import type { RootConfigService } from '@backstage/backend-plugin-api';
 import { ScmIntegrations } from '@backstage/integration';
+import { ConflictError } from '@backstage/errors';
 import type { Source } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import type { PullRequestProvidersRegistry } from '../providers/PullRequestProvidersRegistry';
 
@@ -59,7 +60,7 @@ export class SourceResolver {
 
       const source = this.toSource(scmAuthIntegration);
       if (sources.has(source.id)) {
-        throw new Error(`Duplicate SCM source: '${source.id}'`);
+        throw new ConflictError(`Duplicate SCM source: '${source.id}'`);
       }
       sources.set(source.id, source);
     }
