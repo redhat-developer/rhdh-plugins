@@ -32,6 +32,23 @@ import {
 const WORKFLOW = 'prepare-npm-bootstrap.yml';
 const WORKFLOW_NAME = 'Prepare npm bootstrap packages';
 
+// A publishing terminal must explicitly select its installed tools. Never
+// resolve gh or npm through PATH while handling a reviewed artifact.
+export function selectedTool(variable) {
+  const executable = process.env[variable];
+  if (!executable || !path.isAbsolute(executable))
+    throw new Error(
+      `${variable} must be an absolute path to the trusted executable`,
+    );
+  const resolved = fs.realpathSync(executable);
+  fs.accessSync(resolved, fs.constants.X_OK);
+  if (!fs.statSync(resolved).isFile())
+    throw new Error(`${variable} must point to a regular executable`);
+  if (variable === 'RHDH_NPM_BIN' && !resolved.endsWith('/npm-cli.js'))
+    throw new Error('RHDH_NPM_BIN must point to npm-cli.js');
+  return resolved;
+}
+
 export function options(argv) {
   const args = { apply: false };
   for (let i = 0; i < argv.length; i++) {
@@ -175,9 +192,13 @@ export async function registryStatus(pkg, request = fetch) {
 
 function ghJson(endpoint) {
   return JSON.parse(
-    execFileSync('gh', ['api', `repos/${REPOSITORY}/${endpoint}`], {
-      encoding: 'utf8',
-    }),
+    execFileSync(
+      selectedTool('RHDH_GH_BIN'),
+      ['api', `repos/${REPOSITORY}/${endpoint}`],
+      {
+        encoding: 'utf8',
+      },
+    ),
   );
 }
 
@@ -196,7 +217,7 @@ export async function main(argv = process.argv.slice(2)) {
       const run = ghJson(`actions/runs/${runId}`);
       validateRun(run, workflow);
       execFileSync(
-        'gh',
+        selectedTool('RHDH_GH_BIN'),
         [
           'run',
           'download',
@@ -230,8 +251,9 @@ export async function main(argv = process.argv.slice(2)) {
     for (let i = 0; i < packages.length; i++) {
       if (status[i] !== 'NEW') continue;
       execFileSync(
-        'npm',
+        process.execPath,
         [
+          selectedTool('RHDH_NPM_BIN'),
           'publish',
           path.join(directory, packages[i].filename),
           '--dry-run',
@@ -277,8 +299,9 @@ export async function main(argv = process.argv.slice(2)) {
       if ((await registryStatus(pkg)) !== 'NEW')
         throw new Error(`Registry changed before publishing ${pkg.name}`);
       execFileSync(
-        'npm',
+        process.execPath,
         [
+          selectedTool('RHDH_NPM_BIN'),
           'publish',
           path.join(directory, pkg.filename),
           '--tag',

@@ -19,10 +19,28 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+const GIT = '/usr/bin/git';
+const TAR = '/usr/bin/tar';
+
+// Run the Yarn release shipped with the trusted bootstrap tools, not a
+// PATH-resolved executable from the source checkout being prepared.
+export function trustedYarn() {
+  const toolsRoot = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '../..',
+  );
+  const config = fs.readFileSync(path.join(toolsRoot, '.yarnrc.yml'), 'utf8');
+  const release =
+    /^yarnPath:\s*(\.yarn\/releases\/yarn-[\w.-]+\.cjs)\s*$/m.exec(config)?.[1];
+  if (!release) throw new Error('Trusted checkout has no pinned Yarn release');
+  return path.join(toolsRoot, release);
+}
+
 // Self-contained: the local npm trust setup/cleanup scripts are not shipped to CI.
 export function packageInventory(root, workspace) {
   const tracked = execFileSync(
-    'git',
+    GIT,
     [
       '-C',
       root,
@@ -119,7 +137,7 @@ export function publishOrder(packages) {
 
 export function packedManifest(archive) {
   return JSON.parse(
-    execFileSync('tar', ['-xOzf', archive, 'package/package.json'], {
+    execFileSync(TAR, ['-xOzf', archive, 'package/package.json'], {
       encoding: 'utf8',
     }),
   );
@@ -197,7 +215,7 @@ export async function main(
       );
     if (
       execFileSync(
-        'git',
+        GIT,
         ['-C', root, 'status', '--porcelain', '--untracked-files=no'],
         { encoding: 'utf8' },
       ).trim()
@@ -205,7 +223,7 @@ export async function main(
       throw new Error('--local requires a clean tracked source checkout');
   }
   if (
-    execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], {
+    execFileSync(GIT, ['-C', root, 'rev-parse', 'HEAD'], {
       encoding: 'utf8',
     }).trim() !== args.sha
   )
@@ -254,18 +272,33 @@ export async function main(
       pkg.filename,
       `${JSON.stringify({ ...pkg.manifest, version: pkg.version }, null, 2)}\n`,
     );
+  const yarn = trustedYarn();
   const env = { ...process.env, YARN_ENABLE_SCRIPTS: 'false' };
-  execFileSync('yarn', ['install'], { cwd: workspace, env, stdio: 'inherit' });
-  execFileSync('yarn', ['tsc:full'], { cwd: workspace, stdio: 'inherit' });
-  execFileSync('yarn', ['build:all'], { cwd: workspace, stdio: 'inherit' });
+  execFileSync(process.execPath, [yarn, 'install'], {
+    cwd: workspace,
+    env,
+    stdio: 'inherit',
+  });
+  execFileSync(process.execPath, [yarn, 'tsc:full'], {
+    cwd: workspace,
+    stdio: 'inherit',
+  });
+  execFileSync(process.execPath, [yarn, 'build:all'], {
+    cwd: workspace,
+    stdio: 'inherit',
+  });
   const entries = [];
   for (const pkg of planned) {
     const filename = artifactName(pkg.name);
     const archive = path.join(out, filename);
-    execFileSync('yarn', ['workspace', pkg.name, 'pack', '--out', archive], {
-      cwd: workspace,
-      stdio: 'inherit',
-    });
+    execFileSync(
+      process.execPath,
+      [yarn, 'workspace', pkg.name, 'pack', '--out', archive],
+      {
+        cwd: workspace,
+        stdio: 'inherit',
+      },
+    );
     const packed = packedManifest(archive);
     if (packed.name !== pkg.name || packed.version !== pkg.version)
       throw new Error(

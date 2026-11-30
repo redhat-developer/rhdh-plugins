@@ -82,15 +82,20 @@ node scripts/ci/prepare-npm-bootstrap.js --local \
   --root "$BOOT/source" --out "$BOOT/artifacts" \
   --workspace boost --sha 06b93298ae715c7d936878ebc9a055a1c92b02b8 \
   --pr 5693 --source-kind merged
-node scripts/ci/bootstrap-npm-packages.js --workspace boost --artifact-dir "$BOOT/artifacts"
+RHDH_GH_BIN="$(realpath "$(command -v gh)")" \
+RHDH_NPM_BIN="$(realpath "$(command -v npm)")" \
+  node scripts/ci/bootstrap-npm-packages.js --workspace boost --artifact-dir "$BOOT/artifacts"
 # --artifact-dir only previews and runs npm publish --dry-run; --apply is refused.
 ```
 
 Preparation runs the same TypeScript, build, and Yarn pack steps as the release pipeline; it changes package versions only in the disposable worktree. The local artifacts remain for manual inspection. A local preview cannot authorize publication: the publishing helper requires a verified successful GitHub Actions artifact for `--apply`.
 
-Check that the CI run succeeded and review its approved source commit. From a checkout containing `scripts/ci/bootstrap-npm-packages.js`, the maintainer previews the exact packages, hashes, dependencies, and `npm publish --dry-run` contents, then logs in personally and confirms the real publish:
+Check that the CI run succeeded and review its approved source commit. From a checkout containing `scripts/ci/bootstrap-npm-packages.js`, the maintainer previews the exact packages, hashes, dependencies, and `npm publish --dry-run` contents, then logs in personally and confirms the real publish. Select the trusted installations of `gh` and `npm` by absolute path; the helper does not look them up on `PATH`:
 
 ```bash
+export RHDH_GH_BIN="$(realpath "$(command -v gh)")"
+export RHDH_NPM_BIN="$(realpath "$(command -v npm)")"
+# Inspect both resolved paths before continuing; do not use tools from the artifact directory.
 node scripts/ci/bootstrap-npm-packages.js --workspace=<workspace> --run-id=<run-id>
 npm login  # authorized maintainer; browser 2FA, not a CI secret
 node scripts/ci/bootstrap-npm-packages.js --workspace=<workspace> --run-id=<run-id> --apply
