@@ -14,9 +14,11 @@
  * limitations under the License.
  */
 
-import { PullRequestBadges } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
+import {
+  type PullRequest,
+  PullRequestBadges,
+} from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 
-import type { PullRequest } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import { pr } from '../__fixtures__/mockPullRequest';
 
 export const githubPullRequests: PullRequest[] = [
