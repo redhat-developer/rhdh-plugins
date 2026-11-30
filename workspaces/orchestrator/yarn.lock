@@ -9644,7 +9644,7 @@ __metadata:
     cloudevents: "npm:^10.0.0"
     express: "npm:^4.21.2"
     fs-extra: "npm:^10.1.0"
-    isomorphic-git: "npm:^1.38.6"
+    isomorphic-git: "npm:^1.38.8"
     js-yaml: "npm:^4.1.0"
     kafkajs: "npm:^2.2.4"
     lodash: "npm:^4.18.1"
@@ -23214,7 +23214,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"isomorphic-git@npm:^1.23.0, isomorphic-git@npm:^1.38.6":
+"isomorphic-git@npm:^1.23.0":
   version: 1.38.6
   resolution: "isomorphic-git@npm:1.38.6"
   dependencies:
@@ -23232,6 +23232,27 @@ __metadata:
   bin:
     isogit: cli.cjs
   checksum: 10c0/1ddc344bcf135ecf642672b17a18baaeac28a6d5fd51a758bccd6b97b36794ef7ae7fffeaeab4de36cac90ac4ad73c66ccbbcb31c2950aae2c5a9967f01a8584
+  languageName: node
+  linkType: hard
+
+"isomorphic-git@npm:^1.38.8":
+  version: 1.38.8
+  resolution: "isomorphic-git@npm:1.38.8"
+  dependencies:
+    async-lock: "npm:^1.4.1"
+    clean-git-ref: "npm:^2.0.1"
+    crc-32: "npm:^1.2.0"
+    diff3: "npm:0.0.3"
+    ignore: "npm:^5.1.4"
+    minimisted: "npm:^2.0.0"
+    pako: "npm:^1.0.10"
+    pify: "npm:^4.0.1"
+    readable-stream: "npm:^4.0.0"
+    sha.js: "npm:^2.4.12"
+    simple-get: "npm:^4.0.1"
+  bin:
+    isogit: cli.cjs
+  checksum: 10c0/82641633a9c7b28a82b11f79c95e94d24ae02950494de0546e4581af8389fe45671dd8a6e4e5d1d9a7c74e15976324f87cd594fc923cd80c71a719d544a76bf9
   languageName: node
   linkType: hard
 
