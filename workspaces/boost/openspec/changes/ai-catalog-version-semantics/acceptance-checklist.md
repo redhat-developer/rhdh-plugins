@@ -4,11 +4,11 @@ Planning verification for RHIDP-18845. These checks confirm spec completeness
 and planning quality. Implementation tasks are in [tasks.md](tasks.md).
 
 Unchecked PC, BV, and XR items await the planned acceptance review; they do
-not assert that the corresponding content is missing. The independent
-OpenSpec audit (V-4) is also a pre-merge step, deliberately pending until
-Fullsend review corrections stabilize. This follow-up does not complete
-those checks or replace the audit. Check items only after recording the
-applicable verification evidence.
+not assert that the corresponding content is missing. The initial independent
+OpenSpec audit ran; its findings and pending rerun are recorded below (V-4).
+These corrections do not complete the remaining acceptance checks or replace
+the audit rerun. Check items only after recording the applicable verification
+evidence.
 
 ## Planning completeness
 
@@ -48,15 +48,16 @@ applicable verification evidence.
 - [x] V-1: OpenSpec CLI validation passes
 - [x] V-2: Markdown formatting valid
 - [x] V-3: Relative links resolve to existing files
-- [ ] V-4: Independent audit pending until run
+- [ ] V-4: Independent audit rerun pending after initial findings were addressed
 
 ## Fullsend review reconciliation
 
 This follow-up adds the missing observed-output matrix, proposes a single
 leading-v classification rule, attributes collisions to the actual helper,
 and exposes future-task prerequisites visibly. Proposed keys/rules still await
-maintainer review; source Location contracts are unchanged. The independent
-OpenSpec audit and broader local explore/grill-me pass remain pending.
+maintainer review; source Location contracts are unchanged. The initial
+independent audit is recorded below; the broader local explore/grill-me pass
+remains pending.
 
 The matrix uses complete commit/digest fixtures and separate SDK/skills outputs.
 The current SDK's narrow SemVer regex remains documented behavior, not a runtime
@@ -74,5 +75,15 @@ Verification of this follow-up:
   only this follow-up, not reconstructed Fullsend generation history.
 - All **22 provisional future implementation tasks remain unchecked**. The
   custom schema/config scaffolding remains removed.
-- Independent OpenSpec audit remains pending; these focused checks do not
+- Independent OpenSpec audit rerun remains pending; these focused checks do not
   replace it or complete the broader acceptance checklist.
+
+## Initial independent audit and remediation
+
+The [Fullsend audit](https://github.com/redhat-developer/rhdh-plugins/pull/5750#issuecomment-7292926801)
+reviewed snapshot `4f67f00b457f07032350d9f9a0879011178b1614` and reported
+**0 critical findings, 2 warnings, and 1 suggestion**. This follow-up records
+the annotation-guide edits in proposal/design touchpoints and impact,
+acknowledges the sibling change's broader ownership, and moves the RBAC scope
+note out of the scenario steps. The maintainer will sign/push and rerun the
+audit; these edits have not yet received an independent audit verdict.

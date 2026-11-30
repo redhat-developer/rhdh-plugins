@@ -63,13 +63,19 @@ behavior.
 
 ## Canonical Touchpoints
 
-Change type: **docs-only** planning. No canonical document updates.
+Change type: **docs-only** planning with current-behavior documentation corrections.
 
 - Product PRDs under `specifications/prd/`: **None** modified.
 - ADRs under `specifications/adr/`: **None** modified.
 - Long-lived specifications under `openspec/specs/`: **None** modified. The
   [implemented OGX specification](../../specs/ogx-entity-provider/spec.md)
   remains the release behavior reference.
+- [Annotation specification](../../../specifications/annotation-specification.md):
+  clarify the observed SDK/skills fallback differences and SDK pass-through
+  limits, and link to this change's version example matrix. The document's
+  broader annotation/schema-alignment scope remains with
+  [upstream-schema-alignment](../upstream-schema-alignment/proposal.md#annotation-specification-document);
+  these corrections do not transfer ownership or adopt proposed metadata keys.
 
 ## Dependencies
 
@@ -90,4 +96,7 @@ Change type: **docs-only** planning. No canonical document updates.
 
 - `workspaces/boost/openspec/changes/ai-catalog-version-semantics/` — this
   change directory (new).
+- `workspaces/boost/specifications/annotation-specification.md` — correct
+  observed version normalization/fallback documentation and add cross-references
+  to the version example matrix and fallback-divergence decision.
 - No runtime code, plugin packages, dependencies, or configuration changes.

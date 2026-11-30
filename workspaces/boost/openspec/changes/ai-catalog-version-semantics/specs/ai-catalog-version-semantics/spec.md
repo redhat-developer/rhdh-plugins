@@ -272,6 +272,9 @@ normalized version alone. Cross-version identity, multi-version
 representation, and version-scoped authorization are RHDHPLAN-1508
 prerequisites that this change SHALL NOT define.
 
+This contract does not redesign RBAC or define policy inheritance; those
+decisions remain with RHDHPLAN-1508.
+
 #### Scenario: Same asset identity with different versions
 
 - **GIVEN** a provider updates a single catalog entity with a new version
@@ -289,7 +292,6 @@ prerequisites that this change SHALL NOT define.
 - **GIVEN** RHDHPLAN-1508 defines version-scoped authorization requirements
 - **WHEN** those requirements need version metadata for policy evaluation
 - **THEN** they consume the scheme, original, and normalized version annotations
-- **AND** this contract does not redesign RBAC or define policy inheritance
 
 ### Requirement: Fallback format divergence SHALL be documented
 

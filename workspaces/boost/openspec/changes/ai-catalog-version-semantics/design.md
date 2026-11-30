@@ -6,13 +6,21 @@
 
 ## Canonical Touchpoints
 
-Change type: **docs-only** planning. No canonical document updates.
+Change type: **docs-only** planning with current-behavior documentation corrections.
 
 - Product PRDs under `specifications/prd/`: **None** modified.
 - ADRs under `specifications/adr/`: **None** modified.
 - Long-lived specifications under `openspec/specs/`: **None** modified. The
   [implemented OGX specification](../../specs/ogx-entity-provider/spec.md)
   remains the release behavior reference.
+- [Annotation specification](../../../specifications/annotation-specification.md):
+  clarify the observed SDK/skills fallback differences and SDK pass-through
+  limits, and add matrix/decision cross-references. This intentionally updates
+  the document covered by
+  [upstream-schema-alignment](../upstream-schema-alignment/proposal.md#annotation-specification-document)
+  without transferring its broader annotation/schema-alignment ownership or
+  changing entity mappings. The proposed metadata keys remain pending review;
+  this correction does not add them to the current annotation contract.
 
 ## Context
 
