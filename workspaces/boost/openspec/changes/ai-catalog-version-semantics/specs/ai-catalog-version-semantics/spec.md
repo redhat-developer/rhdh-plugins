@@ -1,19 +1,16 @@
 # AI Catalog Version Semantics
 
+> **Proposed target contract — pending maintainer review.** Normative wording
+> defines the candidate contract for later acceptance and implementation; it
+> does not establish accepted keys or current provider behavior. Observed
+> normalizer results are labeled separately.
+
+The required nonempty `rhdh.io/ai-asset-version` baseline is owned by
+[the metadata-provenance specification](../../../ai-catalog-metadata-provenance/specs/ai-catalog-metadata-provenance/spec.md#requirement-rhdhioai-asset-version-annotation-semantics).
+It is inherited here rather than added a second time. Source Location records
+remain outside AI asset version-annotation requirements.
+
 ## ADDED Requirements
-
-### Requirement: Version annotation is required on AI asset entities
-
-All AI asset entities MUST carry the `rhdh.io/ai-asset-version` annotation
-with a non-empty string value. This restates the requirement from
-[ai-catalog-metadata-provenance](../../../ai-catalog-metadata-provenance/specs/ai-catalog-metadata-provenance/spec.md)
-and the current SDK validation.
-
-#### Scenario: Version annotation present
-
-- **GIVEN** an entity carries any `rhdh.io/ai-asset-*` annotation
-- **WHEN** the CatalogProcessor validates the entity
-- **THEN** the entity MUST have `rhdh.io/ai-asset-version` set to a non-empty string
 
 ### Requirement: Version scheme classification
 
@@ -27,12 +24,26 @@ lowercase hex), `digest` (algorithm-qualified `<alg>:<hex>`), `date`
 (`YYYYMMDD` or `YYYY-MM-DD`), `opaque` (any other non-empty string including
 mutable tags), and `unknown` (empty, missing, or absent).
 
+Under this proposal, exactly one leading lowercase `v` MAY decorate SemVer:
+when removing it yields valid SemVer, the scheme MUST be `semver`, with the
+supplied original retained. This rule does not change current normalizer output.
 Mutable tags (e.g., `latest`, `stable`) MUST be classified as `opaque`.
 
 #### Scenario: SemVer version classified
 
 - **WHEN** scheme classification is applied to `1.2.3`
 - **THEN** the scheme is `semver`
+
+#### Scenario: Single leading v classified as decorated SemVer
+
+- **WHEN** scheme classification is applied to `v1.2.3`
+- **THEN** the proposed scheme is `semver`
+- **AND** the supplied original remains `v1.2.3`
+
+#### Scenario: Repeated v prefix is not decorated SemVer
+
+- **WHEN** scheme classification is applied to `vv1.2.3`
+- **THEN** the proposed scheme is `opaque`
 
 #### Scenario: Two-segment dotted number classified as semver-like
 
@@ -90,10 +101,11 @@ supply. When the source provides no version, the original MUST be absent.
 - **WHEN** the adopting provider builds entity metadata
 - **THEN** the original version is absent from metadata (not a synthesized placeholder)
 
-#### Scenario: Leading v prefix removed but preserved as original
+#### Scenario: Skills leading v prefix removed but preserved as original
 
 - **GIVEN** a source supplies version `v1.2.3`
-- **WHEN** the adopting provider builds entity metadata
+- **AND** the adopting provider uses the existing skills `resolveVersion` helper
+- **WHEN** it builds the proposed version metadata
 - **THEN** the original version `v1.2.3` is preserved in metadata
 - **AND** the normalized `rhdh.io/ai-asset-version` is `1.2.3`
 
@@ -119,6 +131,7 @@ All proposed keys are pending maintainer review.
 #### Scenario: Metadata keys for a date version
 
 - **GIVEN** a source supplies version `2026-07-08`
+- **AND** the adopting provider uses `normalizeAIAssetVersion` for that supplied value
 - **WHEN** the adopting provider populates version metadata
 - **THEN** `rhdh.io/ai-asset-version` is `0.0.0-20260708`
 - **AND** `rhdh.io/ai-version-scheme` is `date`
@@ -169,12 +182,13 @@ locally derived content digest for an absent upstream version.
 
 ### Requirement: Normalization collision and information loss constraints
 
-Consumers MUST NOT treat normalized version equality as proof that two entities
-represent the same upstream revision. The following collisions are inherent:
-`0.0.0-unknown` collapse (multiple opaque/missing values), date format collapse
-(`YYYYMMDD` vs `YYYY-MM-DD`), digest-hex truncation (12-char window), and
-leading-v removal (`v1.2.3` vs `1.2.3`). Scheme and original-value metadata
-resolve these collisions.
+Consumers MUST NOT treat normalized version equality as proof of equal revisions.
+The SDK collapses unsupported strings to unknown and compact/dashed dates to
+one value; skills truncates fallback record digests and removes one leading v.
+These are helper-specific observations. Original/scheme metadata distinguishes
+supplied strings when available, but absent originals, mutable tags, and digest
+prefix collisions still require separate source/content evidence. Exact
+revision-identity APIs and representation remain deferred.
 
 #### Scenario: Two opaque values normalize to same fallback
 
@@ -186,9 +200,23 @@ resolve these collisions.
 #### Scenario: Two date formats normalize to same value
 
 - **GIVEN** entity A with original version `20260708` and entity B with original version `2026-07-08`
-- **WHEN** both are normalized
+- **WHEN** both are normalized by `normalizeAIAssetVersion`
 - **THEN** both produce `0.0.0-20260708`
 - **AND** their original values are preserved separately
+
+#### Scenario: Valid SemVer can reach the current SDK unknown fallback
+
+- **GIVEN** versions `1.2.3+build.1` and `1.2.3-alpha-1`
+- **WHEN** the current `normalizeAIAssetVersion` processes each string
+- **THEN** both outputs are `0.0.0-unknown`
+
+#### Scenario: Unknown source versions do not resolve a record-digest collision
+
+- **GIVEN** two skill records without declared versions have different full record digests sharing their first 12 hex digits
+- **WHEN** `resolveVersion` processes the records and the proposed metadata is populated
+- **THEN** both normalized versions are equal
+- **AND** both original annotations are absent and both schemes are `unknown`
+- **AND** those metadata values alone do not establish equal revisions
 
 #### Scenario: Normalized equality is not revision identity
 
@@ -201,7 +229,9 @@ resolve these collisions.
 Consumers MUST respect scheme-specific ordering rules. SemVer versions SHALL
 be compared by SemVer precedence. Commit hashes and digests MUST NOT be used
 to infer chronological ordering. Cross-scheme comparison is undefined. Opaque
-and unknown versions have no defined ordering.
+and unknown versions have no defined ordering. A lossy unknown sentinel MUST
+NOT be used as the SemVer precedence value of a recoverable original string;
+classification alone does not make a current SDK fallback lossless.
 
 #### Scenario: SemVer versions are comparable by SemVer precedence
 
@@ -278,7 +308,7 @@ RHIDP-18847 SDK decision.
 
 #### Scenario: Skills fallback produces build-metadata format
 
-- **WHEN** `resolveVersion` processes a missing declared version with record digest `sha256:abcdef1234567890...`
+- **WHEN** `resolveVersion` processes a missing declared version with record digest `sha256:abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890`
 - **THEN** the result is `0.0.0+abcdef123456` (SemVer build metadata)
 
 #### Scenario: The two fallback formats are not SemVer-equal
@@ -289,11 +319,12 @@ RHIDP-18847 SDK decision.
 
 ### Requirement: Version example matrix SHALL cover all AC input classes
 
-The version example matrix in [design.md](../../design.md) MUST include at
+The version example matrix in [design.md](../../design.md#version-example-matrix) MUST include at
 least one row for each Jira AC input class: SemVer, non-SemVer dotted numbers,
 full commits, algorithm-qualified OCI digests, dates, opaque/missing/ambiguous
 values, and mutable tags. Each row MUST record the original value, proposed
-scheme, and current normalized output. No row SHALL invent version data the
+scheme, and separate current outputs for the SDK and skills helpers, with
+explicit input conditions for absent values and the skills record digest. No row SHALL invent version data the
 source did not supply.
 
 #### Scenario: Every AC input class appears in the matrix
@@ -306,7 +337,7 @@ source did not supply.
 
 - **GIVEN** any row in the version example matrix
 - **WHEN** the original value is non-empty
-- **THEN** the original-preserved column records the exact supplied value
+- **THEN** the original-supplied-value column records the exact supplied value
 
 ### Requirement: Frontend version decisions SHALL remain pending
 

@@ -1,5 +1,9 @@
 # Design: AI Catalog Version Semantics
 
+> **Proposed target contract — pending maintainer review.** Candidate keys and
+> version rules below are not accepted or implemented merely because the draft
+> uses normative language. Current-helper observations are identified separately.
+
 ## Canonical Touchpoints
 
 Change type: **docs-only** planning. No canonical document updates.
@@ -94,15 +98,15 @@ A version's scheme is a syntactic classification of the original
 supplied value. Seven scheme values cover the observed input space plus
 the classes identified in the Jira AC:
 
-| Scheme value  | Pattern                                 | Examples                        |
-| ------------- | --------------------------------------- | ------------------------------- |
-| `semver`      | Valid SemVer (semver.org)               | `1.2.3`, `2.0.0-beta.1`         |
-| `semver-like` | Dotted numeric, not full SemVer         | `2.1`, `10.3.4.2`               |
-| `commit`      | Full 40-character lowercase hexadecimal | `a1b2c3d4...` (40 chars)        |
-| `digest`      | Algorithm-qualified `<alg>:<hex>`       | `sha256:abcdef...` (64 hex)     |
-| `date`        | `YYYYMMDD` or `YYYY-MM-DD`              | `20260708`, `2026-07-08`        |
-| `opaque`      | Non-empty, none of the above            | `latest`, `stable`, `custom-v2` |
-| `unknown`     | Empty, missing, absent                  | `""`, `undefined`               |
+| Scheme value  | Pattern                                                   | Examples                          |
+| ------------- | --------------------------------------------------------- | --------------------------------- |
+| `semver`      | Valid SemVer, optionally decorated with one lowercase `v` | `1.2.3`, `2.0.0-beta.1`, `v1.2.3` |
+| `semver-like` | Dotted numeric, not full SemVer                           | `2.1`, `10.3.4.2`                 |
+| `commit`      | Full 40-character lowercase hexadecimal                   | `a1b2c3d4...` (40 chars)          |
+| `digest`      | Algorithm-qualified `<alg>:<hex>`                         | `sha256:abcdef...` (64 hex)       |
+| `date`        | `YYYYMMDD` or `YYYY-MM-DD`                                | `20260708`, `2026-07-08`          |
+| `opaque`      | Non-empty, none of the above                              | `latest`, `stable`, `custom-v2`   |
+| `unknown`     | Empty, missing, absent                                    | `""`, `undefined`                 |
 
 **Rationale:** The taxonomy reflects the actual variety seen across the five
 providers and the Jira AC's explicit input classes. Each value defines a
@@ -111,15 +115,67 @@ versions that are common in upstream registries but do not satisfy full SemVer.
 `opaque` captures mutable tags and free-form strings that are not version
 identifiers.
 
+**Proposed leading-v rule:** If removing exactly one leading lowercase `v`
+yields valid SemVer, classify the supplied value as `semver`, keeping the exact
+supplied original available. This is a classification rule, not a requirement
+to change either existing normalizer. `vv1.2.3` does not satisfy it. Prefix
+handling for comparison/normalization must not discard the supplied original.
+
 **Short hex strings (7–12 characters):** The existing SDK normalizer treats
-these as commit hashes. The scheme taxonomy does not reclassify them. Future
-SDK alignment (RHIDP-18847) can extend the scheme set or refine the
-classification boundary. The 7–12-character range is documented as existing
-SDK behavior, not a new scheme value.
+these as commit hashes after its date checks. The proposed full-length `commit`
+rule does not match short `deadbeef`, which falls to `opaque` by exclusion;
+that syntactic label does not establish the source's semantic intent. This
+neither changes today's SDK heuristic nor expands a short token into an
+invented full commit. Final SDK/profile handling remains future work.
 
 **Alternative considered:** A three-value taxonomy (`semver`, `hash`,
 `other`). Too coarse to distinguish dates, digests, and mutable tags, all of
 which have different comparison and ordering properties.
+
+### Version example matrix
+
+The scheme column is a **proposed classification**, not current provider output.
+The two output columns are observed calls to the current helpers, not a selected
+future normalized representation. All skills calls use the same valid derived
+record digest:
+`sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef`.
+That fixture is distinct from the upstream OCI artifact digest in the table.
+Provider profiles may supply other inputs; these calls are not a claim that
+all providers currently invoke either helper or publish the proposed keys.
+
+| Input class                  | Original supplied value                                                   | Proposed scheme | Current SDK output                   | Current skills output |
+| ---------------------------- | ------------------------------------------------------------------------- | --------------- | ------------------------------------ | --------------------- |
+| SemVer                       | `1.2.3`                                                                   | `semver`        | `1.2.3`                              | `1.2.3`               |
+| SemVer prerelease            | `2.1.0-rc.1`                                                              | `semver`        | `2.1.0-rc.1`                         | `2.1.0-rc.1`          |
+| SemVer build metadata        | `1.2.3+build.1`                                                           | `semver`        | `0.0.0-unknown`                      | `1.2.3+build.1`       |
+| SemVer hyphenated prerelease | `1.2.3-alpha-1`                                                           | `semver`        | `0.0.0-unknown`                      | `1.2.3-alpha-1`       |
+| Decorated SemVer             | `v1.2.3`                                                                  | `semver`        | `0.0.0-unknown`                      | `1.2.3`               |
+| Two-part dotted              | `2.1`                                                                     | `semver-like`   | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
+| Four-part dotted             | `10.3.4.2`                                                                | `semver-like`   | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
+| Full commit                  | `a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2`                                | `commit`        | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
+| OCI artifact digest          | `sha256:abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890` | `digest`        | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
+| Compact date                 | `20260708`                                                                | `date`          | `0.0.0-20260708`                     | `0.0.0+0123456789ab`  |
+| Dashed date                  | `2026-07-08`                                                              | `date`          | `0.0.0-20260708`                     | `0.0.0+0123456789ab`  |
+| Opaque identifier            | `custom-v2`                                                               | `opaque`        | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
+| Mutable tag                  | `latest`                                                                  | `opaque`        | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
+| Mutable tag                  | `stable`                                                                  | `opaque`        | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
+| Ambiguous short hex          | `deadbeef`                                                                | `opaque`        | `0.0.0-deadbeef`                     | `0.0.0+0123456789ab`  |
+| Empty supplied string        | `""`                                                                      | `unknown`       | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
+| Absent source value          | _(absent)_                                                                | `unknown`       | Not called: helper requires a string | `0.0.0+0123456789ab`  |
+
+Original values above are literal, complete inputs; full commits and digests are
+not abbreviated. The absent row supplies `undefined` only to `resolveVersion`;
+`normalizeAIAssetVersion` requires a string, so its provider must first decide
+what input to supply. No missing upstream version is fabricated in this matrix.
+A caller-supplied unknown sentinel is a compatibility input, not an original
+version reported by the source.
+
+A leading `v` does not make the current SDK strip that prefix. Likewise, a
+strictly valid SemVer scheme does not imply the SDK's narrower regex preserves
+the value: build metadata and hyphenated prereleases fall back to unknown today.
+These are compatibility observations, not runtime changes. The eventual
+normalization/API and adoption decisions remain RHIDP-18847 and
+RHIDP-18849/RHIDP-18850 responsibilities.
 
 ### Decision 2: Two new annotation keys for original value and scheme
 
@@ -147,24 +203,41 @@ long digests. `spec` fields are kind-specific; annotations apply to all entity
 kinds.
 
 **Status: Pending maintainer review.** These keys are not implemented by this
-planning change. SDK integration belongs to RHIDP-18847.
+planning change. SDK integration belongs to RHIDP-18847. Once accepted, the
+future code-documentation work must reconcile the annotation specification
+with the final contract without presenting proposed keys as implemented now;
+see tasks.md section 6.
 
 ### Decision 3: Normalization is lossy — collision documentation
 
-Normalization collapses multiple distinct originals to the same normalized
-output. The spec documents four collision classes:
+Normalization can collapse distinct inputs; the following observations are
+specific to the named helper and the matrix fixtures:
 
-1. **`0.0.0-unknown` collapse:** All opaque values (`latest`, `stable`,
-   `custom-v2`, etc.) and missing values produce the same normalized output.
-2. **Date format collapse:** `YYYYMMDD` and `YYYY-MM-DD` produce the same
-   `0.0.0-YYYYMMDD`.
-3. **Digest-hex truncation:** Records differing only after the 12th hex digit
-   of the skill-record digest produce the same `0.0.0+<hex>`.
-4. **Leading-v removal:** `v1.2.3` and `1.2.3` produce the same `1.2.3`.
+1. **SDK unknown collapse — `normalizeAIAssetVersion`:** `latest`, `stable`,
+   `custom-v2`, and an empty string produce `0.0.0-unknown`. Valid SemVer
+   `1.2.3+build.1` and `1.2.3-alpha-1` also reach this fallback because the
+   helper's regex is narrower than SemVer. A missing value requires an explicit
+   provider-supplied string; this helper does not accept `undefined`.
+2. **SDK date-format collapse — `normalizeAIAssetVersion`:** `20260708` and
+   `2026-07-08` both produce `0.0.0-20260708`. This is not a property of
+   `resolveVersion`, which instead uses the supplied record-digest fallback
+   for either date-shaped string.
+3. **Skills digest-prefix collision — `resolveVersion`:** With no valid
+   declared version, different full record digests sharing the first 12 hex
+   digits yield the same `0.0.0+<hex>`. The full locally derived digest remains
+   distinct from an upstream version or OCI artifact digest.
+4. **Skills leading-v collapse — `resolveVersion`:** `v1.2.3` and `1.2.3`
+   both produce `1.2.3`. The current SDK does not exhibit this pairwise
+   collision: it produces unknown for the former and `1.2.3` for the latter.
 
-**Rationale:** Documenting collisions prevents consumers from treating
-normalized equality as revision identity. Original-value and scheme metadata
-resolve these collisions for consumers that need to distinguish originals.
+**Rationale:** Original/scheme metadata can distinguish transformed supplied
+strings; it does not guarantee unique revision identity. In particular, two
+unversioned skill records can both have absent originals and `unknown` schemes
+while their distinct full record digests share a 12-character prefix. Mutable
+tags can also retain the same original while content changes. Full content or
+source-revision evidence must remain separate; its SDK/profile representation
+belongs to RHIDP-18847/RHIDP-18850. No new revision-identity field is selected
+here, and normalized equality is never sufficient proof of equal revisions.
 
 **Alternative considered:** Define a collision-free normalization that includes
 the scheme as a prefix. This would break backward compatibility with existing
@@ -184,8 +257,11 @@ Version comparison is defined within a scheme, not across schemes.
 | `opaque`      | No ordering                                        |
 | `unknown`     | No ordering                                        |
 
-**Cross-scheme:** Undefined. A consumer MUST NOT compare a `semver` version
-with a `date` version.
+**Cross-scheme:** No ordering is defined between different schemes. A consumer
+MUST NOT infer one by comparing their normalized fallback strings. Within a
+scheme, comparison needs recoverable source values; a lossy SDK unknown
+sentinel is not the source's SemVer precedence value. Exact shared comparison
+APIs remain with RHIDP-18847.
 
 **Rationale:** Only SemVer and date schemes have well-defined ordering.
 Commit hashes and digests are content-addressable identifiers; lexicographic

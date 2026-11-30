@@ -1,17 +1,27 @@
-<!-- After each completed task, commit the changes. -->
+# Tasks: AI Catalog Version Semantics
 
-<!-- These are provisional future tasks for code, conformance tests, and
-     code documentation. No implementation tasks are defined in this
-     planning stage. Planning verification checks are in
-     acceptance-checklist.md. All tasks remain unchecked until their
-     implementation and required verification are completed in future
-     coding stories. -->
+> **Provisional future implementation tasks.** These unchecked tasks describe
+> future code, its conformance tests, and its documentation. This planning PR
+> executes none of them, creates no coding stories, and completes none on merge.
+> Planning evidence and verification belong in
+> [acceptance-checklist.md](acceptance-checklist.md).
+>
+> RHIDP-18847 first settles shared/per-kind SDK APIs for sections 1–2 and the
+> SDK portions of sections 5–6. RHIDP-18849 settles OGX adoption for section 3;
+> RHIDP-18850 settles ai-integrations adoption for section 4. Their accepted
+> profiles and RHIDP-18846/18848 lifecycle/safety contracts constrain applicable
+> conformance work. Those are specification prerequisites, not coding stories
+> implementing these tasks. Later coding stories will map to the final numbered
+> tasks after all dependent contracts are accepted; function signatures, export
+> names, candidate keys, and provider behavior below may still be revised.
+
+<!-- After each completed implementation task, commit the changes. -->
 
 ## 1. SDK Version Scheme Classification
 
-- [ ] 1.1 Implement version scheme classifier function in `ai-catalog-entity-provider-sdk` that maps an original version string to one of the seven scheme values (`semver`, `semver-like`, `commit`, `digest`, `date`, `opaque`, `unknown`)
-- [ ] 1.2 Add unit tests for scheme classification covering every row of the version example matrix in the spec
-- [ ] 1.3 Export the classifier and scheme type from the SDK package entry point
+- [ ] 1.1 Implement the accepted version scheme classification contract, after RHIDP-18847 settles its API, in `ai-catalog-entity-provider-sdk` that maps an original version string to one of the seven scheme values (`semver`, `semver-like`, `commit`, `digest`, `date`, `opaque`, `unknown`)
+- [ ] 1.2 Add unit tests for scheme classification covering every row of the [version example matrix](design.md#version-example-matrix)
+- [ ] 1.3 Export the accepted helper and scheme type from the SDK package entry point once RHIDP-18847 settles the public surface
 
 ## 2. Original-Value Preservation
 
@@ -36,7 +46,7 @@
 ## 5. Conformance Tests
 
 - [ ] 5.1 Add conformance test: every scheme value in the taxonomy has at least one test case in the classifier
-- [ ] 5.2 Add conformance test: normalization collision cases from Decision 3 — verify that colliding originals produce the same normalized value and can be distinguished through original/scheme metadata
+- [ ] 5.2 Add conformance test: normalization collision cases from Decision 3 — verify helper-specific collisions and preservation of supplied originals; verify absent originals and digest-prefix collisions are not claimed to establish revision identity
 - [ ] 5.3 Add conformance test: upstream artifact digest and skill-record digest are stored and interpreted independently
 - [ ] 5.4 Add conformance test: absent source version results in absent original annotation and `unknown` scheme, not empty string or placeholder
 
@@ -45,3 +55,5 @@
 - [ ] 6.1 Update `ai-catalog-entity-provider-sdk` package README with version semantics annotation documentation
 - [ ] 6.2 Document version scheme taxonomy and comparison constraints in SDK JSDoc
 - [ ] 6.3 Update relevant `app-config.*.yaml` examples if version-related configuration changes
+
+- [ ] 6.4 After metadata-key acceptance and SDK design, reconcile `specifications/annotation-specification.md` with the final accepted contract and migration guidance as part of implementation documentation; distinguish proposed behavior from implemented/released behavior
