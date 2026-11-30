@@ -43,7 +43,10 @@ export class PullRequestProviderError extends CustomErrorBase {
   }
 
   constructor(
-    readonly code: Exclude<SourceErrorCode, 'SCM_SESSION_REQUIRED'>,
+    readonly code: Exclude<
+      SourceErrorCode,
+      typeof SourceErrorCodes.SCM_SESSION_REQUIRED
+    >,
     message?: string,
   ) {
     super(message ?? code);

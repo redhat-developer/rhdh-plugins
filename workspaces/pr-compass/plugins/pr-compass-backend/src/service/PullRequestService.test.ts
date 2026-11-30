@@ -359,7 +359,7 @@ describe('PullRequestService', () => {
   });
 
   it.each([
-    SourceErrorCodes.UNAUTHORISED,
+    SourceErrorCodes.UNAUTHORIZED,
     SourceErrorCodes.FORBIDDEN,
     SourceErrorCodes.RATE_LIMITED,
     SourceErrorCodes.FETCH_FAILED,

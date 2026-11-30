@@ -72,7 +72,7 @@ export type SourceErrorCode =
 // @public
 export const SourceErrorCodes: {
   readonly SCM_SESSION_REQUIRED: 'SCM_SESSION_REQUIRED';
-  readonly UNAUTHORISED: 'UNAUTHORISED';
+  readonly UNAUTHORIZED: 'UNAUTHORIZED';
   readonly FORBIDDEN: 'FORBIDDEN';
   readonly RATE_LIMITED: 'RATE_LIMITED';
   readonly FETCH_FAILED: 'FETCH_FAILED';

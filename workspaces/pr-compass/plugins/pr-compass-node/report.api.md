@@ -7,6 +7,7 @@ import { CustomErrorBase } from '@backstage/errors';
 import { ExtensionPoint } from '@backstage/backend-plugin-api';
 import type { PullRequest } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import { SourceErrorCode } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
+import { SourceErrorCodes } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 
 // @public (undocumented)
 export interface ListPullRequestsOptions {
@@ -41,11 +42,17 @@ export interface PullRequestProvider {
 // @public
 export class PullRequestProviderError extends CustomErrorBase {
   constructor(
-    code: Exclude<SourceErrorCode, 'SCM_SESSION_REQUIRED'>,
+    code: Exclude<
+      SourceErrorCode,
+      typeof SourceErrorCodes.SCM_SESSION_REQUIRED
+    >,
     message?: string,
   );
   // (undocumented)
-  readonly code: Exclude<SourceErrorCode, 'SCM_SESSION_REQUIRED'>;
+  readonly code: Exclude<
+    SourceErrorCode,
+    typeof SourceErrorCodes.SCM_SESSION_REQUIRED
+  >;
   // (undocumented)
   static is(value: unknown): value is PullRequestProviderError;
   // (undocumented)
