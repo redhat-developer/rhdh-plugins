@@ -57,9 +57,10 @@ Configure the Actions variable `JIRA_BASE_URL` and secrets
 the existing `JIRA_TOKEN` and `JIRA_USER_EMAIL` names as fallbacks. For
 GitHub-origin CVE reviewer runs (`/fs-cve-pr-review` / `cve-fix`), those
 values are passed to host scripts via `FULLSEND_GITHUB_RUNNER_SECRETS` under
-non-reserved keys `RHIDP_JIRA_TOKEN` / `RHIDP_JIRA_USER_EMAIL` (do not put
-`JIRA_TOKEN` / `JIRA_USER_EMAIL` in that JSON — fullsend >= 0.57 refuses
-them). Existing Fullsend GCP and mint credentials are also required for the
+`JIRA_API_TOKEN` / `JIRA_API_EMAIL` (do not put reserved `JIRA_TOKEN` /
+`JIRA_USER_EMAIL` in that JSON — fullsend >= 0.57 refuses them; see
+[BYOA host-side secrets](https://github.com/fullsend-ai/fullsend/blob/v0.57.1/docs/guides/user/bring-your-own-agent.md#pass-secrets-to-host-side-scripts-github)).
+Existing Fullsend GCP and mint credentials are also required for the
 downstream agents. The RHDH AI team ID comes from Parasol's poller for
 `https://stage-redhat.atlassian.net`; verify the ID if `JIRA_BASE_URL` points
 to a different Jira instance.
