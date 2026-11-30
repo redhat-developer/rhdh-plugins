@@ -280,15 +280,20 @@ export async function remind({ github, owner, repo, pr, cutoff, request }) {
   const newPackages = missing.filter(name => unpublished.has(name));
   const existing = missing.filter(name => !unpublished.has(name));
   const sections = [];
+  const newNames = newPackages.map(name => `- \`${name}\``).join('\n');
+  const existingNames = existing.map(name => `- \`${name}\``).join('\n');
   if (newPackages.length)
     sections.push(
-      `**First bootstrap publish required:** These packages do not exist on npm, so trusted publishing cannot be configured yet:\n\n${newPackages.map(name => `- \`${name}\``).join('\n')}\n\nBefore merging, ping the release maintainers \`@rhdh-cope\` in \`#rhdh-plugins-ecosystem\` on Slack to prepare and perform the first \`bootstrap\`-tagged publish. See [Bootstrap new npm packages](https://github.com/redhat-developer/rhdh-plugins/blob/main/.github/workflows/README.md#bootstrap-new-npm-packages) for the workflow, verification, and maintainer hand-off. The planned stable version can then publish through \`${target.workflow}\` after its trusted-publisher connection is configured.`,
+      `**First bootstrap publish required:** These packages do not exist on npm, so trusted publishing cannot be configured yet:\n\n${newNames}\n\nBefore merging, ping the release maintainers \`@rhdh-cope\` in \`#rhdh-plugins-ecosystem\` on Slack to prepare and perform the first \`bootstrap\`-tagged publish. See [Bootstrap new npm packages](https://github.com/redhat-developer/rhdh-plugins/blob/main/.github/workflows/README.md#bootstrap-new-npm-packages) for the workflow, verification, and maintainer hand-off. The planned stable version can then publish through \`${target.workflow}\` after its trusted-publisher connection is configured.`,
     );
   if (existing.length)
     sections.push(
-      `**Trusted-publishing validation needed:** No publish through \`${target.workflow}\` on \`${target.base}\` has been confirmed since its cutover for:\n\n${existing.map(name => `- \`${name}\``).join('\n')}\n\nPing \`@rhdh-cope\` in \`#rhdh-plugins-ecosystem\` on Slack to verify the configured publisher and release path.`,
+      `**Trusted-publishing validation needed:** No publish through \`${target.workflow}\` on \`${target.base}\` has been confirmed since its cutover for:\n\n${existingNames}\n\nPing \`@rhdh-cope\` in \`#rhdh-plugins-ecosystem\` on Slack to verify the configured publisher and release path.`,
     );
-  const body = `${MARKER}\n${sections.length ? `${sections.join('\n\n')}\n\nThis check is non-required; review the first-release plan explicitly before merging.` : 'All packages versioned by this PR have a confirmed publish through this workflow since the trusted-publishing cutover.'}`;
+  const message = sections.length
+    ? `${sections.join('\n\n')}\n\nThis check is non-required; review the first-release plan explicitly before merging.`
+    : 'All packages versioned by this PR have a confirmed publish through this workflow since the trusted-publishing cutover.';
+  const body = `${MARKER}\n${message}`;
   if (previous && previous.body !== body) {
     await github.rest.issues.updateComment({
       owner,

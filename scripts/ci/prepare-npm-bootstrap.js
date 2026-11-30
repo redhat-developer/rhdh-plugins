@@ -77,15 +77,13 @@ export function packageInventory(root, workspace) {
 export async function registryAvailability(packages, request = fetch) {
   const available = [];
   const unpublished = [];
-  for (let i = 0; i < packages.length; i += 6) {
+  async function checkBatch(index) {
+    if (index >= packages.length) return;
     await Promise.all(
-      packages.slice(i, i + 6).map(async pkg => {
+      packages.slice(index, index + 6).map(async pkg => {
         const response = await request(
           `https://registry.npmjs.org/${encodeURIComponent(pkg.name)}`,
-          {
-            method: 'HEAD',
-            signal: AbortSignal.timeout(15000),
-          },
+          { method: 'HEAD', signal: AbortSignal.timeout(15000) },
         );
         if (response.status === 404) unpublished.push(pkg);
         else if (response.ok) available.push(pkg);
@@ -95,7 +93,9 @@ export async function registryAvailability(packages, request = fetch) {
           );
       }),
     );
+    await checkBatch(index + 6);
   }
+  await checkBatch(0);
   return { available, unpublished };
 }
 
@@ -125,7 +125,9 @@ export function publishOrder(packages) {
       throw new Error(`Circular bootstrap dependency: ${pkg.name}`);
     if (state.get(pkg.name) === 'done') return;
     state.set(pkg.name, 'visiting');
-    for (const name of Object.keys(pkg.manifest.dependencies || {}).sort())
+    for (const name of Object.keys(pkg.manifest.dependencies || {}).sort(
+      (a, b) => a.localeCompare(b),
+    ))
       if (byName.has(name)) visit(byName.get(name));
     state.set(pkg.name, 'done');
     ordered.push(pkg);
@@ -177,8 +179,8 @@ export function options(argv) {
     !args.workspace ||
     !args.sha ||
     !/^[a-z][a-z0-9-]*$/.test(args.workspace) ||
-    !/^[0-9a-f]{40}$/.test(args.sha) ||
-    !/^[1-9][0-9]*$/.test(args.pr || '') ||
+    !/^[\da-f]{40}$/.test(args.sha) ||
+    !/^[1-9]\d*$/.test(args.pr || '') ||
     !['open', 'merged'].includes(args['source-kind'])
   )
     throw new Error(
@@ -187,17 +189,9 @@ export function options(argv) {
   return args;
 }
 
-export async function main(
-  argv = process.argv.slice(2),
-  request = fetch,
-  environment = process.env,
-) {
+function validateCheckout(args, root, out, environment) {
   // Changes package manifests: CI uses an ephemeral checkout; local preparation
   // requires a clean linked worktree so the primary checkout is safe.
-  const args = options(argv);
-  const root = path.resolve(args.root);
-  const workspace = path.join(root, 'workspaces', args.workspace);
-  const out = path.resolve(args.out);
   if (out === root || out.startsWith(`${root}${path.sep}`))
     throw new Error('Artifact output must be outside the source checkout');
   if (environment.GITHUB_ACTIONS === 'true') {
@@ -228,13 +222,10 @@ export async function main(
     }).trim() !== args.sha
   )
     throw new Error('Checkout does not match approved source commit');
-  const { available, unpublished } = await registryAvailability(
-    packageInventory(root, args.workspace),
-    request,
-  );
-  if (!unpublished.length)
-    throw new Error('No unpublished public packages in this workspace');
-  const planned = publishOrder(
+}
+
+function planPackages(root, unpublished) {
+  return publishOrder(
     unpublished.map(pkg => {
       artifactName(pkg.name);
       if (pkg.manifest.publishConfig?.access !== 'public')
@@ -251,21 +242,75 @@ export async function main(
       };
     }),
   );
+}
+
+function packPackage(pkg, planned, workspace, out, yarn) {
+  const filename = artifactName(pkg.name);
+  const archive = path.join(out, filename);
+  execFileSync(
+    process.execPath,
+    [yarn, 'workspace', pkg.name, 'pack', '--out', archive],
+    { cwd: workspace, stdio: 'inherit' },
+  );
+  const packed = packedManifest(archive);
+  if (packed.name !== pkg.name || packed.version !== pkg.version)
+    throw new Error(
+      `Packed name/version differs from approved source: ${pkg.name}`,
+    );
+  for (const [name, range] of Object.entries(packed.dependencies || {}))
+    if (range.startsWith('workspace:'))
+      throw new Error(
+        `Unresolved workspace dependency: ${pkg.name} -> ${name}`,
+      );
+  for (const dependency of planned)
+    if (
+      pkg.manifest.dependencies?.[dependency.name] &&
+      !packed.dependencies?.[dependency.name]?.includes(dependency.version)
+    )
+      throw new Error(
+        `Packed dependency does not use bootstrap version: ${pkg.name} -> ${dependency.name}`,
+      );
+  return {
+    name: pkg.name,
+    originalVersion: pkg.originalVersion,
+    version: pkg.version,
+    filename,
+    integrity: integrity(archive),
+    dependencies: packed.dependencies || {},
+  };
+}
+
+export async function main(
+  argv = process.argv.slice(2),
+  request = fetch,
+  environment = process.env,
+) {
+  const args = options(argv);
+  const root = path.resolve(args.root);
+  const workspace = path.join(root, 'workspaces', args.workspace);
+  const out = path.resolve(args.out);
+  validateCheckout(args, root, out, environment);
+  const { available, unpublished } = await registryAvailability(
+    packageInventory(root, args.workspace),
+    request,
+  );
+  if (!unpublished.length)
+    throw new Error('No unpublished public packages in this workspace');
+  const planned = planPackages(root, unpublished);
   // Check once more before modifying the temporary checkout; any registry
   // error or competing first publication stops the entire batch.
-  for (const pkg of planned) {
-    const response = await request(
-      `https://registry.npmjs.org/${encodeURIComponent(pkg.name)}`,
-      {
-        method: 'HEAD',
-        signal: AbortSignal.timeout(15000),
-      },
-    );
-    if (response.status !== 404)
-      throw new Error(
-        `Package appeared on npm: ${pkg.name} (${response.status})`,
+  await Promise.all(
+    planned.map(async pkg => {
+      const response = await request(
+        `https://registry.npmjs.org/${encodeURIComponent(pkg.name)}`,
+        { method: 'HEAD', signal: AbortSignal.timeout(15000) },
       );
-  }
+      if (response.status !== 404)
+        throw new Error(
+          `Package appeared on npm: ${pkg.name} (${response.status})`,
+        );
+    }),
+  );
   fs.mkdirSync(out, { recursive: true });
   for (const pkg of planned)
     fs.writeFileSync(
@@ -287,45 +332,9 @@ export async function main(
     cwd: workspace,
     stdio: 'inherit',
   });
-  const entries = [];
-  for (const pkg of planned) {
-    const filename = artifactName(pkg.name);
-    const archive = path.join(out, filename);
-    execFileSync(
-      process.execPath,
-      [yarn, 'workspace', pkg.name, 'pack', '--out', archive],
-      {
-        cwd: workspace,
-        stdio: 'inherit',
-      },
-    );
-    const packed = packedManifest(archive);
-    if (packed.name !== pkg.name || packed.version !== pkg.version)
-      throw new Error(
-        `Packed name/version differs from approved source: ${pkg.name}`,
-      );
-    for (const [name, range] of Object.entries(packed.dependencies || {}))
-      if (range.startsWith('workspace:'))
-        throw new Error(
-          `Unresolved workspace dependency: ${pkg.name} -> ${name}`,
-        );
-    for (const dependency of planned)
-      if (
-        pkg.manifest.dependencies?.[dependency.name] &&
-        !packed.dependencies?.[dependency.name]?.includes(dependency.version)
-      )
-        throw new Error(
-          `Packed dependency does not use bootstrap version: ${pkg.name} -> ${dependency.name}`,
-        );
-    entries.push({
-      name: pkg.name,
-      originalVersion: pkg.originalVersion,
-      version: pkg.version,
-      filename,
-      integrity: integrity(archive),
-      dependencies: packed.dependencies || {},
-    });
-  }
+  const entries = planned.map(pkg =>
+    packPackage(pkg, planned, workspace, out, yarn),
+  );
   fs.writeFileSync(
     path.join(out, 'manifest.json'),
     `${JSON.stringify(
@@ -352,8 +361,10 @@ if (
   process.argv[1] &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  main().catch(error => {
+  try {
+    await main();
+  } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
-  });
+  }
 }

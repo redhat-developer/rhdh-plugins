@@ -21,7 +21,50 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { selectedTool } from './bootstrap-npm-packages.js';
-import { trustedYarn } from './prepare-npm-bootstrap.js';
+import {
+  publishOrder,
+  registryAvailability,
+  trustedYarn,
+} from './prepare-npm-bootstrap.js';
+
+test('registry inventory keeps at most six requests in flight', async () => {
+  const packages = Array.from({ length: 8 }, (_, i) => ({
+    name: `@red-hat-developer-hub/example-${i}`,
+  }));
+  let active = 0;
+  let peak = 0;
+  const request = async () => {
+    active++;
+    peak = Math.max(peak, active);
+    await new Promise(resolve => setImmediate(resolve));
+    active--;
+    return { status: 404 };
+  };
+  const result = await registryAvailability(packages, request);
+  assert.equal(peak, 6);
+  assert.equal(result.unpublished.length, 8);
+});
+
+test('orders dependencies alphabetically before their dependents', () => {
+  const names = ['@red-hat-developer-hub/z', '@red-hat-developer-hub/a'];
+  const packages = [
+    {
+      name: '@red-hat-developer-hub/consumer',
+      manifest: {
+        dependencies: Object.fromEntries(names.map(name => [name, '*'])),
+      },
+    },
+    ...names.map(name => ({ name, manifest: {} })),
+  ];
+  assert.deepEqual(
+    publishOrder(packages).map(pkg => pkg.name),
+    [
+      '@red-hat-developer-hub/a',
+      '@red-hat-developer-hub/z',
+      '@red-hat-developer-hub/consumer',
+    ],
+  );
+});
 
 test('uses a pinned Yarn release from the trusted tools checkout', () => {
   const yarn = trustedYarn();

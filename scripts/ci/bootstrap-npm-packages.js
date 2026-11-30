@@ -64,7 +64,7 @@ export function options(argv) {
   if (
     !/^[a-z][a-z0-9-]*$/.test(args.workspace || '') ||
     Boolean(args.runId) === Boolean(args.artifactDir) ||
-    (args.runId && !/^[1-9][0-9]*$/.test(args.runId))
+    (args.runId && !/^[1-9]\d*$/.test(args.runId))
   )
     throw new Error(
       'Required: --workspace and exactly one of numeric --run-id or --artifact-dir',
@@ -202,6 +202,60 @@ function ghJson(endpoint) {
   );
 }
 
+function previewPackages(directory, packages, status) {
+  for (let i = 0; i < packages.length; i++) {
+    const pkg = packages[i];
+    console.log(`${status[i]} ${pkg.name}@${pkg.version} ${pkg.integrity}`);
+    for (const [name, range] of Object.entries(pkg.dependencies))
+      if (name.startsWith('@red-hat-developer-hub/'))
+        console.log(`  dependency ${name}@${range}`);
+  }
+  packages
+    .filter((_, index) => status[index] === 'NEW')
+    .forEach(pkg => {
+      execFileSync(
+        process.execPath,
+        [
+          selectedTool('RHDH_NPM_BIN'),
+          'publish',
+          path.join(directory, pkg.filename),
+          '--dry-run',
+          '--tag',
+          BOOTSTRAP_TAG,
+          '--access',
+          'public',
+          '--ignore-scripts',
+        ],
+        { stdio: 'inherit' },
+      );
+    });
+}
+
+async function publishNewPackages(directory, packages, status, index = 0) {
+  if (index >= packages.length) return;
+  const pkg = packages[index];
+  if (status[index] !== 'ALREADY_PUBLISHED') {
+    if ((await registryStatus(pkg)) !== 'NEW')
+      throw new Error(`Registry changed before publishing ${pkg.name}`);
+    execFileSync(
+      process.execPath,
+      [
+        selectedTool('RHDH_NPM_BIN'),
+        'publish',
+        path.join(directory, pkg.filename),
+        '--tag',
+        BOOTSTRAP_TAG,
+        '--access',
+        'public',
+        '--ignore-scripts',
+      ],
+      { stdio: 'inherit' },
+    );
+    console.log(`PUBLISHED ${pkg.name}@${pkg.version}`);
+  }
+  await publishNewPackages(directory, packages, status, index + 1);
+}
+
 export async function main(argv = process.argv.slice(2)) {
   const { apply, runId, workspace, artifactDir } = options(argv);
   if (apply && (!process.stdin.isTTY || !process.stdout.isTTY))
@@ -238,34 +292,11 @@ export async function main(argv = process.argv.slice(2)) {
     const packages = verifyArtifact(directory, manifest, workspace);
     validateSource(manifest, ghJson(`pulls/${manifest.sourcePr}`));
     const status = await Promise.all(packages.map(pkg => registryStatus(pkg)));
+    const sourceLabel = artifactDir ? 'LOCAL PREVIEW ONLY' : `run ${runId}`;
     console.log(
-      `Approved source ${manifest.sourceSha} (PR #${manifest.sourcePr}); tag ${BOOTSTRAP_TAG}; ${artifactDir ? 'LOCAL PREVIEW ONLY' : `run ${runId}`}`,
+      `Approved source ${manifest.sourceSha} (PR #${manifest.sourcePr}); tag ${BOOTSTRAP_TAG}; ${sourceLabel}`,
     );
-    for (let i = 0; i < packages.length; i++) {
-      const pkg = packages[i];
-      console.log(`${status[i]} ${pkg.name}@${pkg.version} ${pkg.integrity}`);
-      for (const [name, range] of Object.entries(pkg.dependencies))
-        if (name.startsWith('@red-hat-developer-hub/'))
-          console.log(`  dependency ${name}@${range}`);
-    }
-    for (let i = 0; i < packages.length; i++) {
-      if (status[i] !== 'NEW') continue;
-      execFileSync(
-        process.execPath,
-        [
-          selectedTool('RHDH_NPM_BIN'),
-          'publish',
-          path.join(directory, packages[i].filename),
-          '--dry-run',
-          '--tag',
-          BOOTSTRAP_TAG,
-          '--access',
-          'public',
-          '--ignore-scripts',
-        ],
-        { stdio: 'inherit' },
-      );
-    }
+    previewPackages(directory, packages, status);
     if (!apply) {
       console.log(
         'PREVIEW ONLY: no npm publish. Log in with npm before --apply.',
@@ -293,27 +324,7 @@ export async function main(argv = process.argv.slice(2)) {
     }
     if (answer.trim() !== `PUBLISH ${count}`)
       throw new Error('Cancelled; no packages published');
-    for (let i = 0; i < packages.length; i++) {
-      if (status[i] === 'ALREADY_PUBLISHED') continue;
-      const pkg = packages[i];
-      if ((await registryStatus(pkg)) !== 'NEW')
-        throw new Error(`Registry changed before publishing ${pkg.name}`);
-      execFileSync(
-        process.execPath,
-        [
-          selectedTool('RHDH_NPM_BIN'),
-          'publish',
-          path.join(directory, pkg.filename),
-          '--tag',
-          BOOTSTRAP_TAG,
-          '--access',
-          'public',
-          '--ignore-scripts',
-        ],
-        { stdio: 'inherit' },
-      );
-      console.log(`PUBLISHED ${pkg.name}@${pkg.version}`);
-    }
+    await publishNewPackages(directory, packages, status);
     console.log(
       'Wait to configure trusted publishing until the stable CI release is ready; then publish it within two days.',
     );
@@ -326,8 +337,10 @@ if (
   process.argv[1] &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  main().catch(error => {
+  try {
+    await main();
+  } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
-  });
+  }
 }
