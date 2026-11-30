@@ -46,7 +46,7 @@ env:
     CODE_ALLOWED_TARGET_BRANCHES: 'main'
     # Directory resource digest for the pinned stock code harness above. The
     # wrapper delegates to its post-code.sh after normalizing the branch.
-    SPEC_GENERATE_BASE_SCRIPTS_SHA256: '4db593f33ca767a71bc3f0cf32904bd8e701379beb3b8c14973e895cc9e2e3c0'
+    SPEC_GENERATE_BASE_SCRIPTS_SHA256: '1326338418b9df0f4e834da47d42076281ba7609d5b61b15f1ea90384a1e4d31'
 
 timeout_minutes: 50
 
