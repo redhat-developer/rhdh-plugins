@@ -27,13 +27,13 @@ with non-empty-string validation, deferring normalization rules to this change.
 revision `719a89f8061b0ee7f232451e47629d5ef60eea6e`, revalidated at
 `8af3d2f4e0dbbf57b8425c688a02551f82289c4a`):
 
-| Provider       | Version source                       | Normalizer used            | Fallback                   | Original preserved |
-| -------------- | ------------------------------------ | -------------------------- | -------------------------- | ------------------ |
-| OGX model      | `config.serverVersion`               | `normalizeAIAssetVersion`  | `0.0.0-unknown`            | No                 |
-| OGX agent      | `agent.version` from config          | `normalizeAIAssetVersion`  | `0.0.0-unknown`            | No                 |
-| Model catalog  | Source API annotations               | None (SDK not adopted)     | No guaranteed version      | N/A                |
-| MCP registry   | `doc.version` from registry JSON     | None (native annotation)   | Required field, no default | Raw value kept     |
-| Skills catalog | `record.version` from snapshot       | `resolveVersion`           | `0.0.0+<12 hex of digest>` | No                 |
+| Provider       | Version source                   | Normalizer used           | Fallback                   | Original preserved |
+| -------------- | -------------------------------- | ------------------------- | -------------------------- | ------------------ |
+| OGX model      | `config.serverVersion`           | `normalizeAIAssetVersion` | `0.0.0-unknown`            | No                 |
+| OGX agent      | `agent.version` from config      | `normalizeAIAssetVersion` | `0.0.0-unknown`            | No                 |
+| Model catalog  | Source API annotations           | None (SDK not adopted)    | No guaranteed version      | N/A                |
+| MCP registry   | `doc.version` from registry JSON | None (native annotation)  | Required field, no default | Raw value kept     |
+| Skills catalog | `record.version` from snapshot   | `resolveVersion`          | `0.0.0+<12 hex of digest>` | No                 |
 
 **Two normalizer implementations exist:**
 
@@ -94,15 +94,15 @@ A version's scheme is a syntactic classification of the original
 supplied value. Seven scheme values cover the observed input space plus
 the classes identified in the Jira AC:
 
-| Scheme value  | Pattern                                                              | Examples                                |
-| ------------- | -------------------------------------------------------------------- | --------------------------------------- |
-| `semver`      | Valid SemVer (semver.org)                                            | `1.2.3`, `2.0.0-beta.1`                |
-| `semver-like` | Dotted numeric, not full SemVer                                      | `2.1`, `10.3.4.2`                       |
-| `commit`      | Full 40-character lowercase hexadecimal                              | `a1b2c3d4...` (40 chars)               |
-| `digest`      | Algorithm-qualified `<alg>:<hex>`                                    | `sha256:abcdef...` (64 hex)            |
-| `date`        | `YYYYMMDD` or `YYYY-MM-DD`                                          | `20260708`, `2026-07-08`               |
-| `opaque`      | Non-empty, none of the above                                         | `latest`, `stable`, `custom-v2`        |
-| `unknown`     | Empty, missing, absent                                                | `""`, `undefined`                       |
+| Scheme value  | Pattern                                 | Examples                        |
+| ------------- | --------------------------------------- | ------------------------------- |
+| `semver`      | Valid SemVer (semver.org)               | `1.2.3`, `2.0.0-beta.1`         |
+| `semver-like` | Dotted numeric, not full SemVer         | `2.1`, `10.3.4.2`               |
+| `commit`      | Full 40-character lowercase hexadecimal | `a1b2c3d4...` (40 chars)        |
+| `digest`      | Algorithm-qualified `<alg>:<hex>`       | `sha256:abcdef...` (64 hex)     |
+| `date`        | `YYYYMMDD` or `YYYY-MM-DD`              | `20260708`, `2026-07-08`        |
+| `opaque`      | Non-empty, none of the above            | `latest`, `stable`, `custom-v2` |
+| `unknown`     | Empty, missing, absent                  | `""`, `undefined`               |
 
 **Rationale:** The taxonomy reflects the actual variety seen across the five
 providers and the Jira AC's explicit input classes. Each value defines a
@@ -123,9 +123,9 @@ which have different comparison and ordering properties.
 
 ### Decision 2: Two new annotation keys for original value and scheme
 
-| Key                            | Type   | Placement  | Condition                                      |
-| ------------------------------ | ------ | ---------- | ---------------------------------------------- |
-| `rhdh.io/ai-version-scheme`   | string | annotation | Required for adopting providers                 |
+| Key                           | Type   | Placement  | Condition                                             |
+| ----------------------------- | ------ | ---------- | ----------------------------------------------------- |
+| `rhdh.io/ai-version-scheme`   | string | annotation | Required for adopting providers                       |
 | `rhdh.io/ai-version-original` | string | annotation | Required when original ≠ normalized; absent otherwise |
 
 **Rationale:** Annotations are the established metadata surface for AI asset
@@ -174,15 +174,15 @@ consumers of `rhdh.io/ai-asset-version` and is deferred to RHIDP-18847.
 
 Version comparison is defined within a scheme, not across schemes.
 
-| Scheme        | Ordering                                                     |
-| ------------- | ------------------------------------------------------------ |
-| `semver`      | SemVer precedence rules (semver.org §11)                     |
-| `semver-like` | No ordering defined (too varied for a single rule)           |
-| `commit`      | No ordering (hashes have no inherent chronology)             |
-| `digest`      | No ordering (content-addressable, no chronology)             |
-| `date`        | Chronological ordering by date value                         |
-| `opaque`      | No ordering                                                  |
-| `unknown`     | No ordering                                                  |
+| Scheme        | Ordering                                           |
+| ------------- | -------------------------------------------------- |
+| `semver`      | SemVer precedence rules (semver.org §11)           |
+| `semver-like` | No ordering defined (too varied for a single rule) |
+| `commit`      | No ordering (hashes have no inherent chronology)   |
+| `digest`      | No ordering (content-addressable, no chronology)   |
+| `date`        | Chronological ordering by date value               |
+| `opaque`      | No ordering                                        |
+| `unknown`     | No ordering                                        |
 
 **Cross-scheme:** Undefined. A consumer MUST NOT compare a `semver` version
 with a `date` version.
