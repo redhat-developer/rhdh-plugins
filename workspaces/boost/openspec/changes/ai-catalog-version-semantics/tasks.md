@@ -15,8 +15,6 @@
 > tasks after all dependent contracts are accepted; function signatures, export
 > names, candidate keys, and provider behavior below may still be revised.
 
-<!-- After each completed implementation task, commit the changes. -->
-
 ## 1. SDK Version Scheme Classification
 
 - [ ] 1.1 Implement the accepted version scheme classification contract, after RHIDP-18847 settles its API, in `ai-catalog-entity-provider-sdk` that maps an original version string to one of the seven scheme values (`semver`, `semver-like`, `commit`, `digest`, `date`, `opaque`, `unknown`)
@@ -55,5 +53,4 @@
 - [ ] 6.1 Update `ai-catalog-entity-provider-sdk` package README with version semantics annotation documentation
 - [ ] 6.2 Document version scheme taxonomy and comparison constraints in SDK JSDoc
 - [ ] 6.3 Update relevant `app-config.*.yaml` examples if version-related configuration changes
-
 - [ ] 6.4 After metadata-key acceptance and SDK design, reconcile `specifications/annotation-specification.md` with the final accepted contract and migration guidance as part of implementation documentation; distinguish proposed behavior from implemented/released behavior

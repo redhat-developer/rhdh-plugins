@@ -3,6 +3,13 @@
 Planning verification for RHIDP-18845. These checks confirm spec completeness
 and planning quality. Implementation tasks are in [tasks.md](tasks.md).
 
+Unchecked PC, BV, and XR items await the planned acceptance review; they do
+not assert that the corresponding content is missing. The independent
+OpenSpec audit (V-4) is also a pre-merge step, deliberately pending until
+Fullsend review corrections stabilize. This follow-up does not complete
+those checks or replace the audit. Check items only after recording the
+applicable verification evidence.
+
 ## Planning completeness
 
 - [x] PC-1: All Jira AC input classes are covered in the version example matrix: SemVer, non-SemVer dotted numbers, full commits, algorithm-qualified OCI digests, dates, opaque/missing/ambiguous values, and mutable tags

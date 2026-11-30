@@ -193,9 +193,11 @@ The scheme annotation is populated from the original value, not the normalized
 form. When the original is absent (source provides no version), scheme is
 `unknown` and the original annotation is absent (not empty string).
 
-**Key naming:** Follows the existing `rhdh.io/ai-asset-*` pattern established
-by the metadata provenance contract. The `ai-version-` infix distinguishes
-version semantics keys from the existing asset-level `ai-asset-version`.
+**Key naming:** The proposed keys deliberately use `rhdh.io/ai-version-*`
+rather than the baseline `rhdh.io/ai-asset-*` prefix. They share the existing
+annotation metadata surface, while grouping scheme and original-value details
+separately from the required asset category, version, and source annotations.
+This naming proposal does not rename or extend the baseline annotation trio.
 
 **Alternative considered:** Store original and scheme in `spec` fields or
 `metadata.labels`. Labels are constrained to 63 characters and cannot hold
@@ -206,7 +208,7 @@ kinds.
 planning change. SDK integration belongs to RHIDP-18847. Once accepted, the
 future code-documentation work must reconcile the annotation specification
 with the final contract without presenting proposed keys as implemented now;
-see tasks.md section 6.
+see [future code documentation tasks](tasks.md#6-code-documentation).
 
 ### Decision 3: Normalization is lossy — collision documentation
 
