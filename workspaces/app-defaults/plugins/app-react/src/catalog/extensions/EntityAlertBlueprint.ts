@@ -28,8 +28,7 @@ import { z } from 'zod';
  * Blueprint for plugins to contribute entity-scoped alerts on the Catalog
  * Entity Overview tab.
  *
- * Plugins own the alert UI (for example `WarningPanel` / `ErrorPanel`) and
- * return it from `loader`. Return `null` when the alert should not show.
+ * Plugins own the alert UI. Return `null` when the alert should not show.
  *
  * Alerts attach to `entity-content:catalog/overview` `alerts` and are rendered
  * **after** built-in system warnings (orphan, relation, processing), when the

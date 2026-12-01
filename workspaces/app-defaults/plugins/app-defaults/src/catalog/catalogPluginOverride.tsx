@@ -21,8 +21,6 @@ import { entityDependenciesCatalogCardAttachments } from './entityDependenciesCa
 import { entityOverviewCatalogCardDefaults } from './entityOverviewCatalogCardDefaults';
 import { entityPageLayoutExtensions } from './entityPageLayoutExtensions';
 import { entityPageTabExtensions } from './entityPageTabExtensions';
-import { entityOverviewContentExtension } from './entityOverviewContentExtension';
-import { entityOverviewLayoutExtension } from './entityOverviewLayoutExtension';
 
 /**
  * Override of the Backstage catalog plugin that adds an empty state
@@ -37,8 +35,6 @@ export const catalogPluginOverride = catalogPlugin.withOverrides({
     ...entityDependenciesCatalogCardAttachments,
     ...entityPageLayoutExtensions,
     ...entityPageTabExtensions,
-    entityOverviewContentExtension,
-    entityOverviewLayoutExtension,
     catalogPlugin.getExtension('page:catalog').override({
       factory(originalFactory) {
         const original = originalFactory();

@@ -199,8 +199,9 @@ export default createFrontendPlugin({
 ### Contributing Overview Entity Alerts
 
 Use `EntityAlertBlueprint` so plugins can mount their own alert UI in the
-Catalog entity Overview warning band. The plugin owns the component (for
-example `WarningPanel`); return `null` when inactive:
+Catalog entity Overview warning band. Prefer `@backstage/ui` `Alert` so
+contributions match catalog system warnings (`EntityRelationWarning`,
+`EntityOrphanWarning`). Return `null` when inactive:
 
 ```tsx
 import { createFrontendPlugin } from '@backstage/frontend-plugin-api';

@@ -407,18 +407,23 @@ When this package’s **default feature loader** is enabled (`appDefaultsFeature
 
 #### Overview alerts (`EntityAlertBlueprint`)
 
-Plugins can surface Error / Warning / Info validation messages next to `EntityOrphanWarning` via `EntityAlertBlueprint` from `@red-hat-developer-hub/backstage-plugin-app-react` (or a plain `kind: 'entity-alert'` extension attaching to `entity-content:catalog/overview` / `alerts`):
+Plugins can surface Error / Warning / Info validation messages next to `EntityOrphanWarning` via `EntityAlertBlueprint` from `@red-hat-developer-hub/backstage-plugin-app-react` (or a plain `kind: 'entity-alert'` extension attaching to `entity-content:catalog/overview` / `alerts`). Prefer `@backstage/ui` `Alert` so plugin alerts match catalog system warnings:
 
 ```tsx
+import { Alert } from '@backstage/ui';
 import { EntityAlertBlueprint } from '@red-hat-developer-hub/backstage-plugin-app-react';
 
 export const failingMetricsAlert = EntityAlertBlueprint.make({
   name: 'failing-metrics',
   params: {
-    loader: async () => {
-      const { EntityScorecardAlert } = await import('./EntityScorecardAlert');
-      return <EntityScorecardAlert />; // or null when inactive
-    },
+    loader: async () => (
+      <Alert
+        status="danger"
+        icon
+        title="2 metrics failing"
+        description="GitHub open PRs and code coverage are below threshold."
+      />
+    ),
   },
 });
 ```
