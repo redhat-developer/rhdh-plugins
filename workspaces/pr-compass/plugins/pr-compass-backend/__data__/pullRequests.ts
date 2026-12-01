@@ -29,7 +29,7 @@ export const githubPullRequests: PullRequest[] = [
       number: 841,
       title: 'Add retry to the API client',
     },
-    { username: 'alice', ageDays: 4, accountType: ScmUserAccountTypes.User },
+    { username: 'alice', ageDays: 4 },
   ),
   pr(
     {
@@ -37,7 +37,7 @@ export const githubPullRequests: PullRequest[] = [
       number: 839,
       title: 'Fix flaky scheduler test',
     },
-    { username: 'bob', ageDays: 9, accountType: ScmUserAccountTypes.User },
+    { username: 'bob', ageDays: 9 },
   ),
   pr(
     {
@@ -46,7 +46,7 @@ export const githubPullRequests: PullRequest[] = [
       badge: PullRequestBadges.InProgress,
       title: 'Split adapter',
     },
-    { username: 'john', ageDays: 2, accountType: ScmUserAccountTypes.User },
+    { username: 'john', ageDays: 2 },
   ),
   pr(
     {

@@ -52,7 +52,7 @@ export const pullRequestReadPermission: BasicPermission;
 export type ScmUser = {
   id: string;
   username: string;
-  accountType?: ScmUserAccountType;
+  accountType: ScmUserAccountType;
   displayName?: string;
   avatarUrl?: string;
 };

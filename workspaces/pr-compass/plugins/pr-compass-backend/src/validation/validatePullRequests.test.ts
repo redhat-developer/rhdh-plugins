@@ -30,18 +30,15 @@ describe('validatePullRequests', () => {
 
   it('accepts an author account type', () => {
     const human = pr({ number: 1 });
-    const bot = pr({ number: 2 }, { username: 'fullsend-ai-coder[bot]' });
+    const bot = pr(
+      { number: 2 },
+      {
+        username: 'fullsend-ai-coder[bot]',
+        accountType: ScmUserAccountTypes.Bot,
+      },
+    );
 
-    const { valid } = validatePullRequests([
-      {
-        ...human,
-        author: { ...human.author, accountType: ScmUserAccountTypes.User },
-      },
-      {
-        ...bot,
-        author: { ...bot.author, accountType: ScmUserAccountTypes.Bot },
-      },
-    ]);
+    const { valid } = validatePullRequests([human, bot]);
 
     expect(valid.map(pullRequest => pullRequest.author.accountType)).toEqual([
       ScmUserAccountTypes.User,
@@ -64,6 +61,10 @@ describe('validatePullRequests', () => {
     [
       'a blank author username',
       { author: { id: 'github.com/123', username: '' } },
+    ],
+    [
+      'an author without an account type',
+      { author: { id: 'github.com/123', username: 'jdoe' } },
     ],
     [
       'an unknown author account type',

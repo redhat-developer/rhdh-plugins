@@ -42,7 +42,7 @@ export function validatePullRequests(items: unknown[]): {
       author: z.object({
         id: z.string().min(1),
         username: z.string().min(1),
-        accountType: z.nativeEnum(ScmUserAccountTypes).optional(),
+        accountType: z.nativeEnum(ScmUserAccountTypes),
         displayName: z.string().optional(),
         avatarUrl: z.string().optional(),
       }),

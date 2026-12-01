@@ -40,7 +40,8 @@ export type ScmUserAccountType =
 export type ScmUser = {
   id: string;
   username: string;
-  accountType?: ScmUserAccountType;
+  /** Account kind, {@link ScmUserAccountTypes.User} when the SCM does not distinguish bots. */
+  accountType: ScmUserAccountType;
   displayName?: string;
   avatarUrl?: string;
 };

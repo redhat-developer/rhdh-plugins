@@ -16,6 +16,7 @@
 
 import {
   PullRequestBadges,
+  ScmUserAccountTypes,
   type PullRequest,
   type ScmUserAccountType,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
@@ -52,7 +53,7 @@ export function pr(
     author: {
       id: `${host}/${username}`, // mocked from username for easier test setup
       username,
-      accountType: options?.accountType,
+      accountType: options?.accountType ?? ScmUserAccountTypes.User,
       avatarUrl: `https://avatars.example/${username}`,
     },
     ...overrides,
