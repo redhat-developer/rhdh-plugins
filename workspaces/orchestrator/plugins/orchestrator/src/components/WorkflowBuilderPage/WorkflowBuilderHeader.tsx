@@ -32,7 +32,7 @@ export type WorkflowBuilderHeaderProps = {
 };
 
 /**
- * Page-context header (prototype / BUI):
+ * Page-context header:
  * icon | editable name + description | Edit workflow files | Close
  *
  * BUI `Button` / `Flex` / `Text` are used with public props only (no style overrides).

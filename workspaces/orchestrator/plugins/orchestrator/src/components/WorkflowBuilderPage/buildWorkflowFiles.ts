@@ -1,0 +1,1483 @@
+/*
+ * Copyright Red Hat, Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import * as yaml from 'js-yaml';
+
+import { resolveWorkflowFileId } from './starterFiles';
+import type {
+  WorkflowBuilderActionArgument,
+  WorkflowBuilderAdvancedSettings,
+  WorkflowBuilderCatalog,
+  WorkflowBuilderDataField,
+  WorkflowBuilderFiles,
+  WorkflowBuilderFunction,
+  WorkflowBuilderIdentity,
+  WorkflowBuilderOutputSchema,
+  WorkflowBuilderQuestion,
+  WorkflowBuilderQuestionStep,
+  WorkflowBuilderStep,
+  WorkflowBuilderStepAction,
+  WorkflowBuilderWorkflowError,
+} from './types';
+import {
+  DEFAULT_BUILDER_ADVANCED_SETTINGS,
+  DEFAULT_BUILDER_CATALOG,
+  DEFAULT_BUILDER_OUTPUT_SCHEMA,
+  DEFAULT_OUTPUT_SUMMARY_MESSAGE,
+  isBackstagePickerWidget,
+  isCatchAllWorkflowErrorCode,
+  WORKFLOW_TYPE_INFRASTRUCTURE_ANNOTATION,
+  workflowErrorNameForCode,
+} from './types';
+
+/** Escape a value for inclusion inside a YAML double-quoted scalar. */
+const escapeYamlDoubleQuoted = (value: string): string =>
+  value
+    .replaceAll('\\', String.raw`\\`)
+    .replaceAll('"', String.raw`\"`)
+    .replaceAll('\r', String.raw`\r`)
+    .replaceAll('\n', String.raw`\n`)
+    .replaceAll('\t', String.raw`\t`);
+
+const yamlDoubleQuoted = (value: string): string =>
+  `"${escapeYamlDoubleQuoted(value)}"`;
+
+const indent = (level: number, line: string): string =>
+  `${'  '.repeat(level)}${line}`;
+
+const stepById = (
+  steps: WorkflowBuilderStep[],
+  id: string | undefined,
+): WorkflowBuilderStep | undefined =>
+  id ? steps.find(step => step.id === id) : undefined;
+
+/** Unique SW state names (transitions target names; duplicate labels get suffixes). */
+const uniqueStateNamesById = (
+  steps: WorkflowBuilderStep[],
+): Map<string, string> => {
+  const used = new Set<string>();
+  const byId = new Map<string, string>();
+  for (const step of steps) {
+    const base = step.name.trim() || 'State';
+    let name = base;
+    let n = 2;
+    while (used.has(name)) {
+      name = `${base}_${n}`;
+      n += 1;
+    }
+    used.add(name);
+    byId.set(step.id, name);
+  }
+  return byId;
+};
+
+const stateName = (
+  names: Map<string, string>,
+  step: WorkflowBuilderStep,
+): string => names.get(step.id) ?? step.name;
+
+const emitTransitionOrEnd = (
+  lines: string[],
+  step: WorkflowBuilderStep,
+  steps: WorkflowBuilderStep[],
+  names: Map<string, string>,
+  level: number,
+): void => {
+  const next =
+    !step.end && step.transitionStepId
+      ? stepById(steps, step.transitionStepId)
+      : undefined;
+  if (!step.end && next) {
+    lines.push(
+      indent(level, `transition: ${yamlDoubleQuoted(stateName(names, next))}`),
+    );
+    return;
+  }
+  // SW states need end or transition — fall back to terminate when neither is set.
+  lines.push(indent(level, 'end:'));
+  lines.push(indent(level + 1, 'terminate: true'));
+};
+
+const parseInjectData = (injectDataJson: string | undefined): unknown => {
+  if (!injectDataJson?.trim()) {
+    return {};
+  }
+  try {
+    return JSON.parse(injectDataJson) as unknown;
+  } catch {
+    return {};
+  }
+};
+
+const emitInjectData = (
+  lines: string[],
+  data: unknown,
+  level: number,
+): void => {
+  lines.push(indent(level, 'data:'));
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return;
+  }
+  for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
+    if (typeof value === 'string') {
+      lines.push(indent(level + 1, `${key}: ${yamlDoubleQuoted(value)}`));
+    } else if (
+      typeof value === 'number' ||
+      typeof value === 'boolean' ||
+      value === null
+    ) {
+      lines.push(indent(level + 1, `${key}: ${String(value)}`));
+    } else {
+      lines.push(
+        indent(level + 1, `${key}: ${yamlDoubleQuoted(JSON.stringify(value))}`),
+      );
+    }
+  }
+};
+
+/** /SW expression or literal for an action argument / data field. */
+const valueFromSource = (
+  source:
+    | WorkflowBuilderActionArgument['source']
+    | WorkflowBuilderDataField['source'],
+  key: string,
+  literalValue?: string,
+): string => {
+  if (source === 'literal') {
+    return literalValue ?? '';
+  }
+  // entity / text → jq from state data (same shape as runParameter).
+  return `\${ .${key.trim()} }`;
+};
+
+/**
+ * Emit functionRef (+ arguments); short form when no args,
+ * otherwise refName + arguments map with JSON-stringified values.
+ */
+const emitFunctionRef = (
+  lines: string[],
+  level: number,
+  refName: string,
+  args: WorkflowBuilderActionArgument[] | WorkflowBuilderDataField[] = [],
+): void => {
+  const usable = args.filter(arg => {
+    const key = 'key' in arg ? arg.key.trim() : arg.name.trim();
+    if (!key) {
+      return false;
+    }
+    const value = valueFromSource(
+      arg.source,
+      key,
+      'literalValue' in arg ? arg.literalValue : undefined,
+    );
+    return value !== '';
+  });
+
+  if (usable.length === 0) {
+    lines.push(indent(level, `functionRef: ${yamlDoubleQuoted(refName)}`));
+    return;
+  }
+
+  lines.push(indent(level, 'functionRef:'));
+  lines.push(indent(level + 1, `refName: ${yamlDoubleQuoted(refName)}`));
+  lines.push(indent(level + 1, 'arguments:'));
+  for (const arg of usable) {
+    const key = 'key' in arg ? arg.key.trim() : arg.name.trim();
+    const value = valueFromSource(
+      arg.source,
+      key,
+      'literalValue' in arg ? arg.literalValue : undefined,
+    );
+    lines.push(indent(level + 2, `${key}: ${yamlDoubleQuoted(value)}`));
+  }
+};
+
+/** Derived consumed-event name for a callback state. */
+const callbackEventNameForState = (stateNameValue: string): string =>
+  `${stateNameValue}Completed`;
+
+const emitAction = (
+  lines: string[],
+  level: number,
+  action: Pick<
+    WorkflowBuilderStepAction,
+    'name' | 'functionRefName' | 'saveResponseAs' | 'arguments'
+  >,
+): void => {
+  lines.push(
+    indent(
+      level,
+      `- name: ${yamlDoubleQuoted(action.name.trim() || 'action')}`,
+    ),
+  );
+  if (action.functionRefName?.trim()) {
+    emitFunctionRef(
+      lines,
+      level + 1,
+      action.functionRefName.trim(),
+      action.arguments ?? [],
+    );
+  }
+  if (action.saveResponseAs?.trim()) {
+    lines.push(indent(level + 1, 'actionDataFilter:'));
+    lines.push(
+      indent(level + 2, `toStateData: .${action.saveResponseAs.trim()}`),
+    );
+  }
+};
+
+type WorkflowErrorDefinition = {
+  name: string;
+  /** Omitted for catch-all `*` (SW 0.8 errors.json). */
+  code?: string;
+};
+
+/**
+ * Named workflow errors referenced by handlers (SW 0.8 top-level `errors:`).
+ * Catch-all `.*` → name `*` with no `code` (schema: should not define code for `*`).
+ */
+const collectErrorDefinitions = (
+  steps: WorkflowBuilderStep[],
+  workflowErrors: WorkflowBuilderWorkflowError[],
+): WorkflowErrorDefinition[] => {
+  const byName = new Map<string, WorkflowErrorDefinition>();
+  for (const step of steps) {
+    for (const handler of step.errorHandlers ?? []) {
+      const name = workflowErrorNameForCode(handler.errorType);
+      if (isCatchAllWorkflowErrorCode(handler.errorType)) {
+        byName.set(name, { name });
+      } else {
+        byName.set(name, { name, code: handler.errorType });
+      }
+    }
+  }
+  for (const error of workflowErrors) {
+    const name = workflowErrorNameForCode(error.code);
+    if (isCatchAllWorkflowErrorCode(error.code)) {
+      byName.set(name, { name });
+    } else {
+      byName.set(name, { name, code: error.code });
+    }
+  }
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+};
+
+/** Top-level `errors:` (SW 0.8: name required; code omitted for `*`). */
+const serializeErrors = (errors: WorkflowErrorDefinition[]): string[] => {
+  if (errors.length === 0) {
+    return [];
+  }
+  const lines = ['errors:'];
+  for (const error of errors) {
+    lines.push(indent(1, `- name: ${yamlDoubleQuoted(error.name)}`));
+    if (error.code !== undefined && error.name !== '*') {
+      lines.push(indent(2, `code: ${yamlDoubleQuoted(error.code)}`));
+    }
+  }
+  lines.push('');
+  return lines;
+};
+
+/**
+ * Emit a constant value per SW 0.8 (object / number / boolean / string).
+ * Authoring stores a string; JSON literals become native YAML values.
+ * Returns either an inline scalar (`"us-east-1"`, `18`) or block body lines
+ * already indented for nesting under `constants.<key>:`.
+ */
+const serializeConstantValue = (
+  raw: string,
+): { inline: string } | { block: string[] } => {
+  const trimmed = raw.trim();
+  if (trimmed === '') {
+    return { inline: yamlDoubleQuoted('') };
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    if (parsed !== null && typeof parsed === 'object') {
+      const dumped = yaml
+        .dump(parsed, {
+          indent: 2,
+          lineWidth: -1,
+          noRefs: true,
+          quotingType: '"',
+        })
+        .replace(/\n$/, '');
+      return {
+        block: dumped.split('\n').map(line => indent(2, line)),
+      };
+    }
+    if (typeof parsed === 'number' || typeof parsed === 'boolean') {
+      return { inline: String(parsed) };
+    }
+    if (parsed === null) {
+      return { inline: 'null' };
+    }
+    if (typeof parsed === 'string') {
+      return { inline: yamlDoubleQuoted(parsed) };
+    }
+  } catch {
+    // not JSON
+  }
+
+  if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(trimmed)) {
+    return { inline: trimmed };
+  }
+  if (trimmed === 'true' || trimmed === 'false' || trimmed === 'null') {
+    return { inline: trimmed };
+  }
+  return { inline: yamlDoubleQuoted(raw) };
+};
+
+/** Top-level `constants:` object map (SW 0.8). */
+const serializeConstants = (
+  advanced: WorkflowBuilderAdvancedSettings,
+): string[] => {
+  const entries = advanced.constants.filter(c => c.name.trim() !== '');
+  if (entries.length === 0) {
+    return [];
+  }
+  const lines = ['constants:'];
+  for (const entry of entries) {
+    const key = entry.name.trim();
+    const serialized = serializeConstantValue(entry.value);
+    if ('inline' in serialized) {
+      lines.push(indent(1, `${key}: ${serialized.inline}`));
+    } else {
+      lines.push(indent(1, `${key}:`));
+      lines.push(...serialized.block);
+    }
+  }
+  lines.push('');
+  return lines;
+};
+
+/** Top-level `secrets:` name list (SW 0.8). */
+const serializeSecrets = (
+  advanced: WorkflowBuilderAdvancedSettings,
+): string[] => {
+  const names = advanced.secrets
+    .map(secret => secret.name.trim())
+    .filter(Boolean);
+  if (names.length === 0) {
+    return [];
+  }
+  const lines = ['secrets:'];
+  for (const name of names) {
+    lines.push(indent(1, `- ${yamlDoubleQuoted(name)}`));
+  }
+  lines.push('');
+  return lines;
+};
+
+/** Top-level `timeouts.workflowExecTimeout` when duration is set. */
+const serializeTimeouts = (
+  advanced: WorkflowBuilderAdvancedSettings,
+  steps: WorkflowBuilderStep[],
+  names: Map<string, string>,
+): string[] => {
+  const duration = advanced.runtime.executionTimeout.trim();
+  if (!duration) {
+    return [];
+  }
+  const lines = ['timeouts:', indent(1, 'workflowExecTimeout:')];
+  lines.push(indent(2, `duration: ${yamlDoubleQuoted(duration)}`));
+  // SW 0.8 spec default is false — only emit when author opts into interrupt.
+  if (advanced.runtime.interruptOnTimeout) {
+    lines.push(indent(2, 'interrupt: true'));
+  }
+  const runBefore = stepById(steps, advanced.runtime.runBeforeStepId);
+  if (runBefore) {
+    lines.push(
+      indent(2, `runBefore: ${yamlDoubleQuoted(stateName(names, runBefore))}`),
+    );
+  }
+  lines.push('');
+  return lines;
+};
+
+const emitOnErrorsTransitionOrEnd = (
+  lines: string[],
+  steps: WorkflowBuilderStep[],
+  names: Map<string, string>,
+  transitionStepId: string | undefined,
+): void => {
+  const target = stepById(steps, transitionStepId);
+  if (target) {
+    lines.push(
+      indent(4, `transition: ${yamlDoubleQuoted(stateName(names, target))}`),
+    );
+  } else {
+    lines.push(indent(4, 'end: true'));
+  }
+};
+
+/**
+ * State `onErrors` (SW 0.8): each entry needs errorRef/errorRefs and
+ * transition or end.
+ *
+ * When the step has no Error Handling rows, Advanced settings workflow errors
+ * apply unless the step overrides them.
+ */
+const emitErrorHandlers = (
+  lines: string[],
+  step: WorkflowBuilderStep,
+  steps: WorkflowBuilderStep[],
+  names: Map<string, string>,
+  workflowErrors: WorkflowBuilderWorkflowError[],
+): void => {
+  const handlers = step.errorHandlers ?? [];
+  if (handlers.length > 0) {
+    lines.push(indent(2, 'onErrors:'));
+    for (const handler of handlers) {
+      const errorRef = workflowErrorNameForCode(handler.errorType);
+      lines.push(indent(3, `- errorRef: ${yamlDoubleQuoted(errorRef)}`));
+      if (handler.action === 'transition') {
+        emitOnErrorsTransitionOrEnd(
+          lines,
+          steps,
+          names,
+          handler.transitionStepId,
+        );
+      } else {
+        lines.push(indent(4, 'end: true'));
+      }
+    }
+    return;
+  }
+
+  if (workflowErrors.length === 0) {
+    return;
+  }
+  lines.push(indent(2, 'onErrors:'));
+  for (const error of workflowErrors) {
+    const errorRef =
+      error.code === '.*' ? '*' : workflowErrorNameForCode(error.code);
+    lines.push(indent(3, `- errorRef: ${yamlDoubleQuoted(errorRef)}`));
+    if (error.action === 'transition') {
+      emitOnErrorsTransitionOrEnd(lines, steps, names, error.transitionStepId);
+    } else {
+      lines.push(indent(4, 'end: true'));
+    }
+  }
+};
+
+/** Switch condition expression: runParameter → jq path; custom → as-is. */
+const emitSwitchConditionExpression = (condition: {
+  source: string;
+  expression: string;
+}): string => {
+  const raw = condition.expression.trim();
+  if (condition.source === 'runParameter') {
+    if (!raw) {
+      return '${ true }';
+    }
+    // Already a jq expression — pass through.
+    if (raw.startsWith('${') || raw.startsWith('{{')) {
+      return raw;
+    }
+    return `\${ .${raw} }`;
+  }
+  return raw || '${ true }';
+};
+
+/** Top-level `events:` from event/callback state refs (SW 0.8 consumed events). */
+const serializeEvents = (
+  steps: WorkflowBuilderStep[],
+  stateNames: Map<string, string>,
+): string[] => {
+  const eventNames: string[] = [];
+  for (const step of steps) {
+    if (step.type === 'event') {
+      const name = step.eventRefName?.trim() ?? '';
+      if (name) {
+        eventNames.push(name);
+      }
+    } else if (step.type === 'callback') {
+      eventNames.push(callbackEventNameForState(stateName(stateNames, step)));
+    }
+  }
+  const names = [...new Set(eventNames)];
+  if (names.length === 0) {
+    return [];
+  }
+  const lines = ['events:'];
+  for (const name of names) {
+    lines.push(indent(1, `- name: ${yamlDoubleQuoted(name)}`));
+    lines.push(indent(2, `type: ${yamlDoubleQuoted(name)}`));
+    lines.push(indent(2, 'kind: consumed'));
+  }
+  lines.push('');
+  return lines;
+};
+
+const resolveStartName = (
+  steps: WorkflowBuilderStep[],
+  names: Map<string, string>,
+): string => {
+  const start = steps.find(step => step.isStart) ?? steps[0];
+  return start ? stateName(names, start) : 'Start';
+};
+
+const serializeState = (
+  step: WorkflowBuilderStep,
+  steps: WorkflowBuilderStep[],
+  names: Map<string, string>,
+  workflowErrors: WorkflowBuilderWorkflowError[] = [],
+): string[] => {
+  const lines: string[] = [
+    indent(1, `- name: ${yamlDoubleQuoted(stateName(names, step))}`),
+    indent(2, `type: ${step.type}`),
+  ];
+  if (step.description?.trim()) {
+    lines.push(indent(2, `metadata:`));
+    lines.push(
+      indent(3, `description: ${yamlDoubleQuoted(step.description.trim())}`),
+    );
+  }
+
+  switch (step.type) {
+    case 'inject': {
+      const fromFields = (step.dataFields ?? []).filter(field =>
+        field.key.trim(),
+      );
+      if (fromFields.length > 0) {
+        const data: Record<string, string> = {};
+        for (const field of fromFields) {
+          data[field.key.trim()] = valueFromSource(
+            field.source,
+            field.key.trim(),
+            field.literalValue,
+          );
+        }
+        emitInjectData(lines, data, 2);
+      } else {
+        emitInjectData(lines, parseInjectData(step.injectDataJson), 2);
+      }
+      emitErrorHandlers(lines, step, steps, names, workflowErrors);
+      emitTransitionOrEnd(lines, step, steps, names, 2);
+      break;
+    }
+    case 'operation': {
+      const actions = step.actions ?? [];
+      lines.push(indent(2, 'actions:'));
+      if (actions.length === 0) {
+        emitAction(lines, 3, { name: 'action', functionRefName: undefined });
+      } else {
+        for (const action of actions) {
+          emitAction(lines, 3, action);
+        }
+      }
+      emitErrorHandlers(lines, step, steps, names, workflowErrors);
+      emitTransitionOrEnd(lines, step, steps, names, 2);
+      break;
+    }
+    case 'switch': {
+      lines.push(indent(2, 'dataConditions:'));
+      const conditions = step.switchConditions ?? [];
+      if (conditions.length === 0) {
+        lines.push(indent(3, '[]'));
+      } else {
+        for (const condition of conditions) {
+          const target = stepById(steps, condition.transitionStepId);
+          lines.push(
+            indent(
+              3,
+              `- condition: ${yamlDoubleQuoted(emitSwitchConditionExpression(condition))}`,
+            ),
+          );
+          if (target) {
+            lines.push(
+              indent(
+                4,
+                `transition: ${yamlDoubleQuoted(stateName(names, target))}`,
+              ),
+            );
+          } else {
+            lines.push(indent(4, 'end: true'));
+          }
+        }
+      }
+      const defaultTarget = stepById(
+        steps,
+        step.switchDefaultTransitionStepId ?? step.transitionStepId,
+      );
+      lines.push(indent(2, 'defaultCondition:'));
+      if (defaultTarget) {
+        lines.push(
+          indent(
+            3,
+            `transition: ${yamlDoubleQuoted(stateName(names, defaultTarget))}`,
+          ),
+        );
+      } else {
+        lines.push(indent(3, 'end: true'));
+      }
+      emitErrorHandlers(lines, step, steps, names, workflowErrors);
+      break;
+    }
+    case 'event': {
+      const eventName = step.eventRefName?.trim() || 'Event';
+      lines.push(indent(2, 'onEvents:'));
+      lines.push(indent(3, '- eventRefs:'));
+      lines.push(indent(5, `- ${yamlDoubleQuoted(eventName)}`));
+      if (step.eventFunctionRefName?.trim()) {
+        lines.push(indent(4, 'actions:'));
+        emitAction(lines, 5, {
+          name: 'onEvent',
+          functionRefName: step.eventFunctionRefName.trim(),
+          arguments: [],
+        });
+      }
+      emitErrorHandlers(lines, step, steps, names, workflowErrors);
+      emitTransitionOrEnd(lines, step, steps, names, 2);
+      break;
+    }
+    case 'parallel': {
+      const branches = step.parallelBranches ?? [];
+      const completion = step.parallelCompletionType ?? 'allOf';
+      lines.push(indent(2, `completionType: ${completion}`));
+      if (completion === 'atLeast' && step.parallelMinBranches) {
+        lines.push(indent(2, `numCompleted: ${step.parallelMinBranches}`));
+      }
+      lines.push(indent(2, 'branches:'));
+      if (branches.length === 0) {
+        lines.push(indent(3, `- name: ${yamlDoubleQuoted('branch1')}`));
+        lines.push(indent(4, 'actions: []'));
+      } else {
+        for (const branch of branches) {
+          lines.push(
+            indent(3, `- name: ${yamlDoubleQuoted(branch.name || 'branch')}`),
+          );
+          if (branch.functionRefName?.trim()) {
+            lines.push(indent(4, 'actions:'));
+            emitAction(lines, 5, {
+              name: branch.name || 'branchAction',
+              functionRefName: branch.functionRefName.trim(),
+            });
+          } else {
+            lines.push(indent(4, 'actions: []'));
+          }
+        }
+      }
+      // SW 0.8: next-step is on the parallel state. Prefer state-level; else
+      // lift a unanimous branch target, else the first branch target.
+      const branchTargets = branches
+        .map(branch => branch.transitionStepId)
+        .filter((id): id is string => Boolean(id));
+      const unanimous =
+        branchTargets.length > 0 &&
+        branchTargets.every(id => id === branchTargets[0])
+          ? branchTargets[0]
+          : undefined;
+      const branchTransitionId = unanimous ?? branchTargets[0];
+      const parallelStep: WorkflowBuilderStep =
+        !step.end && !step.transitionStepId && branchTransitionId
+          ? { ...step, transitionStepId: branchTransitionId }
+          : step;
+      emitErrorHandlers(lines, parallelStep, steps, names, workflowErrors);
+      emitTransitionOrEnd(lines, parallelStep, steps, names, 2);
+      break;
+    }
+    case 'sleep': {
+      const duration = (step.sleepDuration ?? '').trim() || 'PT5S';
+      lines.push(indent(2, `duration: ${yamlDoubleQuoted(duration)}`));
+      emitErrorHandlers(lines, step, steps, names, workflowErrors);
+      emitTransitionOrEnd(lines, step, steps, names, 2);
+      break;
+    }
+    case 'callback': {
+      const fnName = step.callbackFunctionRefName?.trim();
+      lines.push(indent(2, 'action:'));
+      lines.push(
+        indent(3, `name: ${yamlDoubleQuoted(fnName || 'callbackAction')}`),
+      );
+      if (fnName) {
+        emitFunctionRef(lines, 3, fnName, []);
+      }
+      const eventRef = callbackEventNameForState(stateName(names, step));
+      lines.push(indent(2, `eventRef: ${yamlDoubleQuoted(eventRef)}`));
+      const eventTimeout = (step.callbackEventTimeout ?? '').trim();
+      if (eventTimeout) {
+        lines.push(indent(2, 'timeouts:'));
+        lines.push(
+          indent(3, `eventTimeout: ${yamlDoubleQuoted(eventTimeout)}`),
+        );
+      }
+      emitErrorHandlers(lines, step, steps, names, workflowErrors);
+      emitTransitionOrEnd(lines, step, steps, names, 2);
+      break;
+    }
+    case 'foreach': {
+      const collection = (step.foreachCollection ?? '').trim() || '${ .items }';
+      const mode = step.foreachMode === 'parallel' ? 'parallel' : 'sequential';
+      const actions = step.actions ?? [];
+      lines.push(indent(2, `inputCollection: ${yamlDoubleQuoted(collection)}`));
+      lines.push(indent(2, `mode: ${mode}`));
+      lines.push(indent(2, 'actions:'));
+      if (actions.length === 0) {
+        emitAction(lines, 3, { name: 'action', functionRefName: undefined });
+      } else {
+        for (const action of actions) {
+          emitAction(lines, 3, action);
+        }
+      }
+      emitErrorHandlers(lines, step, steps, names, workflowErrors);
+      emitTransitionOrEnd(lines, step, steps, names, 2);
+      break;
+    }
+    default:
+      break;
+  }
+
+  return lines;
+};
+
+const serializeFunctions = (fns: WorkflowBuilderFunction[]): string[] => {
+  if (fns.length === 0) {
+    return [];
+  }
+  const lines = ['functions:'];
+  for (const fn of fns) {
+    lines.push(indent(1, `- name: ${yamlDoubleQuoted(fn.name)}`));
+    lines.push(indent(2, `type: ${yamlDoubleQuoted(fn.type || 'custom')}`));
+    // SW 0.8: operation is required on every function.
+    lines.push(
+      indent(2, `operation: ${yamlDoubleQuoted(fn.operation.trim())}`),
+    );
+    if (fn.description.trim()) {
+      lines.push(indent(2, `metadata:`));
+      lines.push(indent(3, `description: ${yamlDoubleQuoted(fn.description)}`));
+    }
+  }
+  lines.push('');
+  return lines;
+};
+
+const propertyKeyForQuestion = (title: string, id: string): string => {
+  const slug = title
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return slug || `question_${id.slice(0, 8)}`;
+};
+
+/** Ensure schema/template property keys stay unique when titles collide. */
+const uniquePropertyKeyForQuestion = (
+  title: string,
+  id: string,
+  used: Set<string>,
+): string => {
+  const base = propertyKeyForQuestion(title, id);
+  if (!used.has(base)) {
+    used.add(base);
+    return base;
+  }
+  const suffix = id.replace(/[^a-z0-9]/gi, '').slice(0, 8) || 'dup';
+  let key = `${base}_${suffix}`;
+  let n = 2;
+  while (used.has(key)) {
+    key = `${base}_${suffix}_${n}`;
+    n += 1;
+  }
+  used.add(key);
+  return key;
+};
+
+const ACTIVE_FETCH_WIDGETS_FOR_SCHEMA = new Set([
+  'ActiveTextInput',
+  'ActiveText',
+  'ActiveDropdown',
+  'ActiveMultiSelect',
+  'ActiveBoolean',
+  'SchemaUpdater',
+]);
+
+const DEFAULT_CUSTOM_WIDGET_NAME = 'ActiveMultiSelect';
+
+const splitCsv = (raw: string | undefined): string[] =>
+  (raw ?? '')
+    .split(',')
+    .map(item => item.trim())
+    .filter(Boolean);
+
+/** Parse authoring JSON object strings for fetch:headers / fetch:body. */
+const parseJsonObject = (
+  raw: string | undefined,
+): Record<string, unknown> | undefined => {
+  if (!raw?.trim()) {
+    return undefined;
+  }
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    // Leave invalid JSON out of schema; author can fix in Edit files later.
+  }
+  return undefined;
+};
+
+/** Build schema `ui:props` from Questions fetch + widget-specific props. */
+const buildUiPropsForWidget = (
+  question: WorkflowBuilderQuestion,
+  widget: string,
+): Record<string, unknown> => {
+  const uiProps: Record<string, unknown> = {};
+  const fetch = question.fetch;
+
+  if (widget === 'ActiveText' && question.displayText?.trim()) {
+    uiProps['ui:text'] = question.displayText.trim();
+  }
+  if (widget === 'ActiveMultiSelect' && question.allowNewItems) {
+    uiProps['ui:allowNewItems'] = true;
+  }
+
+  if (!fetch) {
+    return uiProps;
+  }
+
+  if (fetch.url?.trim()) {
+    uiProps['fetch:url'] = fetch.url.trim();
+  }
+  if (fetch.method) {
+    uiProps['fetch:method'] = fetch.method;
+  }
+  const headers = parseJsonObject(fetch.headersJson);
+  if (headers) {
+    uiProps['fetch:headers'] = headers;
+  }
+  // fetch:body is only meaningful for POST (per form-widgets docs).
+  if ((fetch.method || 'GET') === 'POST') {
+    const body = parseJsonObject(fetch.bodyJson);
+    if (body) {
+      uiProps['fetch:body'] = body;
+    }
+  }
+  if (fetch.responseValue?.trim()) {
+    uiProps['fetch:response:value'] = fetch.responseValue.trim();
+  }
+  if (fetch.responseDefault?.trim()) {
+    if (widget === 'ActiveBoolean') {
+      const lower = fetch.responseDefault.trim().toLowerCase();
+      uiProps['fetch:response:default'] = lower === 'true' || lower === '1';
+    } else if (widget === 'ActiveMultiSelect') {
+      uiProps['fetch:response:default'] = splitCsv(fetch.responseDefault);
+    } else {
+      uiProps['fetch:response:default'] = fetch.responseDefault.trim();
+    }
+  }
+  if (widget === 'ActiveDropdown' && fetch.responseLabel?.trim()) {
+    uiProps['fetch:response:label'] = fetch.responseLabel.trim();
+  }
+  if (
+    (widget === 'ActiveTextInput' || widget === 'ActiveMultiSelect') &&
+    fetch.responseAutocomplete?.trim()
+  ) {
+    uiProps['fetch:response:autocomplete'] = fetch.responseAutocomplete.trim();
+  }
+  if (widget === 'ActiveMultiSelect' && fetch.responseMandatory?.trim()) {
+    uiProps['fetch:response:mandatory'] = fetch.responseMandatory.trim();
+  }
+  const retrigger = splitCsv(fetch.retrigger);
+  if (retrigger.length > 0) {
+    uiProps['fetch:retrigger'] = retrigger;
+  }
+  if (fetch.clearOnRetrigger) {
+    uiProps['fetch:clearOnRetrigger'] = true;
+  }
+  if (fetch.skipInitialValue) {
+    uiProps['fetch:skipInitialValue'] = true;
+  }
+  if (
+    fetch.retryMaxAttempts !== undefined &&
+    Number.isFinite(fetch.retryMaxAttempts)
+  ) {
+    uiProps['fetch:retry:maxAttempts'] = fetch.retryMaxAttempts;
+  }
+  if (fetch.retryDelay !== undefined && Number.isFinite(fetch.retryDelay)) {
+    uiProps['fetch:retry:delay'] = fetch.retryDelay;
+  }
+  if (fetch.retryBackoff !== undefined && Number.isFinite(fetch.retryBackoff)) {
+    uiProps['fetch:retry:backoff'] = fetch.retryBackoff;
+  }
+  const statusCodes = (fetch.retryStatusCodes ?? '')
+    .split(',')
+    .map(part => Number.parseInt(part.trim(), 10))
+    .filter(code => Number.isFinite(code));
+  if (statusCodes.length > 0) {
+    uiProps['fetch:retry:statusCodes'] = statusCodes;
+  }
+  if (fetch.errorSilent) {
+    uiProps['fetch:error:silent'] = true;
+  }
+  if (fetch.errorIgnoreUnready) {
+    uiProps['fetch:error:ignoreUnready'] = true;
+  }
+
+  // validate:* (ActiveTextInput / ActiveDropdown / ActiveMultiSelect)
+  const validate = question.validate;
+  if (validate) {
+    if (validate.url?.trim()) {
+      uiProps['validate:url'] = validate.url.trim();
+      // Match Questions UI default (GET) when method was never touched.
+      uiProps['validate:method'] = validate.method || 'GET';
+    }
+    const validateHeaders = parseJsonObject(validate.headersJson);
+    if (validateHeaders) {
+      uiProps['validate:headers'] = validateHeaders;
+    }
+    if ((validate.method || 'GET') === 'POST') {
+      const validateBody = parseJsonObject(validate.bodyJson);
+      if (validateBody) {
+        uiProps['validate:body'] = validateBody;
+      }
+    }
+    const validateRetrigger = splitCsv(validate.retrigger);
+    if (validateRetrigger.length > 0) {
+      uiProps['validate:retrigger'] = validateRetrigger;
+    }
+  }
+
+  return uiProps;
+};
+
+type QuestionSchemaParts = {
+  properties: Record<string, Record<string, unknown>>;
+  required: string[];
+  stepNames: Record<string, string>;
+  stepCount: number;
+};
+
+/** Shared Questions → JSON Schema properties (input schema + template parameters). */
+const buildQuestionSchemaParts = (
+  questions: WorkflowBuilderQuestion[],
+  questionSteps: WorkflowBuilderQuestionStep[],
+  reservedKeys: string[] = [],
+): QuestionSchemaParts => {
+  const stepNames: Record<string, string> = {};
+  questionSteps.forEach((step, index) => {
+    stepNames[String(index + 1)] = step.name;
+  });
+
+  const properties: Record<string, Record<string, unknown>> = {};
+  const required: string[] = [];
+  const usedKeys = new Set<string>(reservedKeys.map(key => key.toLowerCase()));
+
+  for (const question of questions) {
+    const key = uniquePropertyKeyForQuestion(
+      question.title,
+      question.id,
+      usedKeys,
+    );
+    const stepIndex = questionSteps.findIndex(
+      step => step.id === question.stepId,
+    );
+    const customWidget =
+      question.answerType === 'custom'
+        ? question.widget?.trim() || DEFAULT_CUSTOM_WIDGET_NAME
+        : undefined;
+
+    let schemaType: 'integer' | 'boolean' | 'array' | 'string' = 'string';
+    if (question.answerType === 'integer') {
+      schemaType = 'integer';
+    } else if (
+      question.answerType === 'boolean' ||
+      customWidget === 'ActiveBoolean'
+    ) {
+      schemaType = 'boolean';
+    } else if (customWidget === 'ActiveMultiSelect') {
+      schemaType = 'array';
+    }
+
+    const property: Record<string, unknown> = {
+      title: question.title,
+      type: schemaType,
+    };
+    // Only annotate questions that still point at a known wizard step.
+    if (stepIndex >= 0) {
+      property['x-orchestrator-wizard-step'] = stepIndex + 1;
+    }
+    if (customWidget === 'ActiveMultiSelect') {
+      property.items = { type: 'string' };
+    }
+
+    const uiOptions: Record<string, unknown> = {};
+
+    if (question.answerType === 'entity') {
+      property['ui:field'] = 'EntityPicker';
+      uiOptions.catalogFilter = {
+        kind: question.entityKind?.trim() || 'Component',
+      };
+    }
+
+    // RJSF hidden input replaces any custom widget/field — skip Active*/pickers.
+    const useHiddenWidget = Boolean(question.hiddenWidget);
+    if (useHiddenWidget) {
+      property['ui:widget'] = 'hidden';
+    } else if (question.answerType === 'custom' && customWidget) {
+      // Backstage pickers are fields; Orchestrator Active* are widgets.
+      if (isBackstagePickerWidget(customWidget)) {
+        property['ui:field'] = customWidget;
+      } else {
+        property['ui:widget'] = customWidget;
+      }
+
+      if (isBackstagePickerWidget(customWidget)) {
+        if (question.allowedKinds && question.allowedKinds.length > 0) {
+          uiOptions.allowedKinds = question.allowedKinds;
+        }
+        if (question.catalogFilterKind?.trim()) {
+          uiOptions.catalogFilter = {
+            kind: question.catalogFilterKind.trim(),
+          };
+        }
+      }
+
+      // Only Backstage Select uses static items / allowMultiple in ui:options.
+      if (customWidget === 'Select') {
+        const items = splitCsv(question.selectableValues);
+        if (items.length > 0) {
+          uiOptions.items = items;
+          property.enum = items;
+        }
+        if (question.allowMultiple) {
+          uiOptions.allowMultiple = true;
+          property.type = 'array';
+          property.items = { type: 'string' };
+          delete property.enum;
+        }
+      }
+
+      if (
+        (customWidget === 'ActiveTextInput' || customWidget === 'Select') &&
+        question.placeholder?.trim()
+      ) {
+        uiOptions.placeholder = question.placeholder.trim();
+      }
+
+      if (ACTIVE_FETCH_WIDGETS_FOR_SCHEMA.has(customWidget)) {
+        const uiProps = buildUiPropsForWidget(question, customWidget);
+        if (Object.keys(uiProps).length > 0) {
+          property['ui:props'] = uiProps;
+        }
+      }
+    }
+
+    if (Object.keys(uiOptions).length > 0) {
+      property['ui:options'] = uiOptions;
+    }
+
+    if (question.helpText.trim()) {
+      // Scaffolder shows this under the field (not schema `description`).
+      property['ui:help'] = question.helpText;
+    }
+
+    // ActiveText / SchemaUpdater are not user value fields with schema defaults.
+    const skipSchemaDefault =
+      question.answerType === 'entity' ||
+      question.answerType === 'boolean' ||
+      customWidget === 'ActiveText' ||
+      customWidget === 'SchemaUpdater';
+
+    if (!skipSchemaDefault && question.defaultAnswer.trim()) {
+      if (question.answerType === 'integer') {
+        const asNumber = Number(question.defaultAnswer);
+        property.default = Number.isFinite(asNumber)
+          ? asNumber
+          : question.defaultAnswer;
+      } else if (customWidget === 'ActiveBoolean') {
+        property.default =
+          question.defaultAnswer.toLowerCase() === 'true' ||
+          question.defaultAnswer === '1';
+      } else if (
+        customWidget === 'ActiveMultiSelect' ||
+        (customWidget === 'Select' && question.allowMultiple)
+      ) {
+        property.default = splitCsv(question.defaultAnswer);
+      } else if (customWidget === 'Select') {
+        const [first] = splitCsv(question.defaultAnswer);
+        if (first) {
+          property.default = first;
+        }
+      } else {
+        property.default = question.defaultAnswer;
+      }
+    }
+    // Orchestrator visual hide — independent of ui:widget (see docs table).
+    if (question.hidden) {
+      property['ui:hidden'] = true;
+    }
+    if (question.readOnly) {
+      property['ui:readonly'] = true;
+    }
+    if (question.autofocus) {
+      property['ui:autofocus'] = true;
+    }
+    if (question.answerType === 'integer') {
+      if (question.minimum !== undefined && Number.isFinite(question.minimum)) {
+        property.minimum = question.minimum;
+      }
+      if (question.maximum !== undefined && Number.isFinite(question.maximum)) {
+        property.maximum = question.maximum;
+      }
+    }
+    if (question.answerType === 'string' && question.dropdownOptions.trim()) {
+      const enums = question.dropdownOptions
+        .split(',')
+        .map(option => option.trim())
+        .filter(Boolean);
+      if (enums.length > 0) {
+        property.enum = enums;
+      }
+    }
+    properties[key] = property;
+    if (question.required) {
+      required.push(key);
+    }
+  }
+
+  return {
+    properties,
+    required,
+    stepNames,
+    stepCount: Math.max(1, questionSteps.length),
+  };
+};
+
+const buildInputSchemaFromQuestions = (
+  workflowName: string,
+  questions: WorkflowBuilderQuestion[],
+  questionSteps: WorkflowBuilderQuestionStep[],
+): string => {
+  const { properties, required, stepNames, stepCount } =
+    buildQuestionSchemaParts(questions, questionSteps);
+
+  return `${JSON.stringify(
+    {
+      $schema: 'http://json-schema.org/draft-07/schema#',
+      title: `${workflowName} parameters`,
+      'x-orchestrator-wizard-step-count': stepCount,
+      'x-orchestrator-wizard-step-names': stepNames,
+      type: 'object',
+      required,
+      properties,
+    },
+    null,
+    2,
+  )}\n`;
+};
+
+const OUTPUTS_SCHEMA_ITEMS = {
+  type: 'object',
+  properties: {
+    key: {
+      type: 'string',
+      description:
+        'Unique identifier of the option. Preferably human-readable.',
+    },
+    value: {
+      description: 'Free form value of the option.',
+      anyOf: [{ type: 'string' }, { type: 'number' }],
+    },
+    format: {
+      type: 'string',
+      enum: ['text', 'number', 'link', 'markdown'],
+      default: 'text',
+      description:
+        "More detailed type of the 'value' property. Defaults to 'text'.",
+    },
+  },
+  required: ['key', 'value'],
+} as const;
+
+/**
+ * Builds `schemas/<id>.output.schema.json` from the Output schema tab.
+ * Returns '' when the schema has not been created yet.
+ */
+export const buildOutputSchemaJson = (
+  workflowName: string,
+  outputSchema: WorkflowBuilderOutputSchema,
+): string => {
+  if (!outputSchema.enabled) {
+    return '';
+  }
+
+  const resultProperties: Record<string, unknown> = {
+    outputs: {
+      type: 'array',
+      description: 'Additional structured output of workflow processing.',
+      items: OUTPUTS_SCHEMA_ITEMS,
+    },
+  };
+
+  if (outputSchema.includeSummary) {
+    resultProperties.message = {
+      type: 'string',
+      description:
+        'High-level summary of the current status, free-form text, human readable.',
+      default:
+        outputSchema.summaryMessage.trim() || DEFAULT_OUTPUT_SUMMARY_MESSAGE,
+    };
+  }
+
+  if (
+    outputSchema.includeNextWorkflows &&
+    outputSchema.nextWorkflows.length > 0
+  ) {
+    resultProperties.nextWorkflows = {
+      type: 'array',
+      description:
+        'List of workflows suggested to run next. Items at lower indexes are of higher priority.',
+      items: {
+        type: 'object',
+        properties: {
+          id: {
+            type: 'string',
+            description: 'Workflow identifier',
+            enum: outputSchema.nextWorkflows.map(item => item.id),
+          },
+          name: {
+            type: 'string',
+            description: 'Human readable title describing the workflow.',
+            enum: outputSchema.nextWorkflows.map(item => item.name),
+          },
+        },
+        required: ['id', 'name'],
+      },
+    };
+  }
+
+  return `${JSON.stringify(
+    {
+      $schema: 'http://json-schema.org/draft-07/schema#',
+      title: `${workflowName} result`,
+      description: 'Result of a workflow execution',
+      type: 'object',
+      properties: {
+        result: {
+          type: 'object',
+          description: 'Result of a workflow execution',
+          properties: resultProperties,
+        },
+      },
+      'x-orchestrator-outputs': outputSchema.outputs.map(field => ({
+        key: field.key,
+        format: field.format,
+        source: field.source,
+      })),
+    },
+    null,
+    2,
+  )}\n`;
+};
+
+/** SW `extensions` entry pointing at the output schema file. */
+const serializeOutputSchemaExtension = (
+  outputSchema: WorkflowBuilderOutputSchema,
+  outputSchemaPath: string,
+): string[] => {
+  if (!outputSchema.enabled) {
+    return [];
+  }
+  return [
+    '',
+    'extensions:',
+    '  - extensionid: workflow-output-schema',
+    `    outputSchema: ${yamlDoubleQuoted(outputSchemaPath)}`,
+  ];
+};
+
+/**
+ * Catalog Template YAML: Questions mirror into `spec.parameters`,
+ * plus a single `orchestrator:run` step.
+ */
+const buildTemplateYaml = ({
+  workflowId,
+  name,
+  description,
+  owner,
+  componentRef,
+  questions,
+  questionSteps,
+}: {
+  workflowId: string;
+  name: string;
+  description: string;
+  owner: string;
+  componentRef: string;
+  questions: WorkflowBuilderQuestion[];
+  questionSteps: WorkflowBuilderQuestionStep[];
+}): string => {
+  const { properties, required, stepNames, stepCount } =
+    buildQuestionSchemaParts(
+      questions,
+      questionSteps,
+      componentRef.trim() ? ['componentref', 'componentRef'] : [],
+    );
+
+  const schemaProperties = { ...properties };
+  const schemaRequired = [...required];
+
+  // Inject Catalog component into parameters when set.
+  if (componentRef.trim()) {
+    schemaProperties.componentRef = {
+      title: 'Component',
+      type: 'string',
+      description:
+        'The catalog component this workflow will be associated with',
+      'ui:field': 'EntityPicker',
+      'ui:options': { catalogFilter: { kind: 'Component' } },
+      default: componentRef.trim(),
+    };
+    if (!schemaRequired.includes('componentRef')) {
+      schemaRequired.unshift('componentRef');
+    }
+  }
+
+  const template = {
+    apiVersion: 'scaffolder.backstage.io/v1beta3',
+    kind: 'Template',
+    metadata: {
+      name: workflowId,
+      title: name,
+      description: description || name,
+      tags: ['orchestrator', 'infrastructure'],
+    },
+    spec: {
+      type: 'workflow',
+      owner,
+      'x-orchestrator-wizard-step-count': stepCount,
+      'x-orchestrator-wizard-step-names': stepNames,
+      parameters: [
+        {
+          title: 'Workflow inputs',
+          required: schemaRequired,
+          properties: schemaProperties,
+        },
+      ],
+      steps: [
+        {
+          id: 'run-workflow',
+          name: `Run ${name}`,
+          action: 'orchestrator:run',
+          input: {
+            workflowId,
+          },
+        },
+      ],
+    },
+  };
+
+  return yaml.dump(template, {
+    lineWidth: -1,
+    noRefs: true,
+    quotingType: '"',
+  });
+};
+
+export type BuildWorkflowFilesArgs = {
+  identity: WorkflowBuilderIdentity;
+  steps: WorkflowBuilderStep[];
+  catalog?: WorkflowBuilderCatalog;
+  functions?: WorkflowBuilderFunction[];
+  questions?: WorkflowBuilderQuestion[];
+  questionSteps?: WorkflowBuilderQuestionStep[];
+  advancedSettings?: WorkflowBuilderAdvancedSettings;
+  outputSchema?: WorkflowBuilderOutputSchema;
+};
+
+/**
+ * Builds the four builder files from authoring state (SW 0.8).
+ */
+export const buildWorkflowFiles = ({
+  identity,
+  steps,
+  catalog = DEFAULT_BUILDER_CATALOG,
+  functions = [],
+  questions = [],
+  questionSteps = [{ id: 'step-1', name: 'Step 1' }],
+  advancedSettings = DEFAULT_BUILDER_ADVANCED_SETTINGS,
+  outputSchema = DEFAULT_BUILDER_OUTPUT_SCHEMA,
+}: BuildWorkflowFilesArgs): WorkflowBuilderFiles => {
+  const { name, description, version, specVersion } = identity;
+  const workflowId = resolveWorkflowFileId(identity.workflowId);
+  const inputSchemaPath = `schemas/${workflowId}.schema.json`;
+  const outputSchemaPath = `schemas/${workflowId}.output.schema.json`;
+  const stateNames = uniqueStateNamesById(steps);
+  const startName = resolveStartName(steps, stateNames);
+  // Template owner is required; fall back only when the Catalog tab is unset.
+  const owner = catalog.ownerRef.trim() || 'group:default/example';
+  const expressionLangLine =
+    advancedSettings.runtime.expressionLang !== 'jq'
+      ? [
+          `expressionLang: ${yamlDoubleQuoted(
+            advancedSettings.runtime.expressionLang,
+          )}`,
+        ]
+      : [];
+
+  const workflowYaml = [
+    `id: ${yamlDoubleQuoted(workflowId)}`,
+    `version: ${yamlDoubleQuoted(version)}`,
+    `specVersion: ${yamlDoubleQuoted(specVersion)}`,
+    `name: ${yamlDoubleQuoted(name)}`,
+    `description: ${yamlDoubleQuoted(description)}`,
+    'annotations:',
+    `  - '${WORKFLOW_TYPE_INFRASTRUCTURE_ANNOTATION}'`,
+    `dataInputSchema: ${yamlDoubleQuoted(inputSchemaPath)}`,
+    ...expressionLangLine,
+    ...serializeOutputSchemaExtension(outputSchema, outputSchemaPath),
+    '',
+    ...serializeFunctions(functions),
+    ...serializeEvents(steps, stateNames),
+    ...serializeConstants(advancedSettings),
+    ...serializeSecrets(advancedSettings),
+    ...serializeErrors(collectErrorDefinitions(steps, advancedSettings.errors)),
+    ...serializeTimeouts(advancedSettings, steps, stateNames),
+    `start: ${yamlDoubleQuoted(startName)}`,
+    'states:',
+    ...steps.flatMap(step =>
+      serializeState(step, steps, stateNames, advancedSettings.errors),
+    ),
+    '',
+  ].join('\n');
+
+  const inputSchemaJson = buildInputSchemaFromQuestions(
+    name,
+    questions,
+    questionSteps,
+  );
+
+  const templateYaml = buildTemplateYaml({
+    workflowId,
+    name,
+    description,
+    owner,
+    componentRef: catalog.componentRef,
+    questions,
+    questionSteps,
+  });
+
+  return {
+    workflowYaml,
+    templateYaml,
+    inputSchemaJson,
+    outputSchemaJson: buildOutputSchemaJson(name, outputSchema),
+  };
+};

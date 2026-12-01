@@ -3,20 +3,16 @@
   border: 0;
   outline: none;
   background: transparent;
-  padding: var(--bui-space-1, 0.25rem) var(--bui-space-2, 0.5rem);
+  padding: var(--bui-space-1) var(--bui-space-2);
   margin: 0;
   width: 100%;
-  color: var(--bui-fg-primary, inherit);
+  color: var(--bui-fg-primary);
   font: inherit;
 }
 
 .headerField:focus-visible {
-  outline: 1px solid var(--pf-t--global--color--brand--default, #06c);
+  outline: 1px solid var(--bui-bg-solid);
   outline-offset: 0;
-}
-
-:global([data-theme-mode='dark']) .headerField:focus-visible {
-  outline-color: var(--pf-t--global--color--brand--default, #92c5f9);
 }
 
 .nameField {

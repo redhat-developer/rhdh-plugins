@@ -16,63 +16,431 @@
 
 import {
   useCallback,
+  useMemo,
   useRef,
+  useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
 
 import {
   Box,
+  Button,
+  ButtonIcon,
+  Cell,
+  CellText,
+  Checkbox,
   Flex,
+  SearchField,
   Select,
   Tab,
+  Table,
   TabList,
   TabPanel,
   Tabs,
   Text,
   TextAreaField,
   TextField,
+  Tooltip,
+  TooltipTrigger,
+  useTable,
 } from '@backstage/ui';
 
+import AddIcon from '@mui/icons-material/Add';
+import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+
+import { useEntityFilterItems } from '../../hooks/useEntityFilterItems';
 import { useTranslation } from '../../hooks/useTranslation';
+import { useAllWorkflowOverviews } from '../../hooks/useWorkflowsCount';
+import { AddFunctionDialog } from './AddFunctionDialog';
+import { EditQuestionsDialog } from './EditQuestionsDialog';
+import { StepEditor } from './StepEditor';
 import {
+  rewriteFunctionRefsInSteps,
+  setStartStep,
+  withConfiguredFlag,
+} from './steps';
+import {
+  DEFAULT_OUTPUT_SUMMARY_MESSAGE,
   DEFAULT_WORKFLOW_SPEC_VERSION,
+  WORKFLOW_BUILDER_OUTPUT_FORMATS,
+  WORKFLOW_HTTP_ERROR_CODES,
+  type WorkflowBuilderAdvancedSettings,
+  type WorkflowBuilderAnswerType,
+  type WorkflowBuilderCatalog,
+  type WorkflowBuilderConstant,
+  type WorkflowBuilderExpressionLang,
+  type WorkflowBuilderFunction,
+  type WorkflowBuilderHttpErrorCode,
   type WorkflowBuilderIdentity,
+  type WorkflowBuilderOutputField,
+  type WorkflowBuilderOutputFormat,
+  type WorkflowBuilderOutputSchema,
+  type WorkflowBuilderQuestion,
+  type WorkflowBuilderQuestionStep,
+  type WorkflowBuilderSecret,
+  type WorkflowBuilderStep,
+  type WorkflowBuilderWorkflowError,
+  type WorkflowBuilderWorkflowErrorAction,
 } from './types';
 import styles from './WorkflowBuilderSidePanel.module.css';
 
-/** Matches prototype side-panel width. */
-export const SIDE_PANEL_MIN_WIDTH = 420;
-export const SIDE_PANEL_DEFAULT_WIDTH = 420;
+const newId = (prefix: string) => `${prefix}-${window.crypto.randomUUID()}`;
+
+const CATALOG_COMPONENT_KINDS = ['Component'];
+const CATALOG_OWNER_KINDS = ['Group', 'User'];
+
+/** EntityPicker-style label: "Title (kind:namespace/name)". */
+const toCatalogSelectOptions = (
+  items: Array<{ label: string; value: string | number }>,
+  current: string,
+  placeholder: string,
+): Array<{ id: string; label: string }> => {
+  const options = items.map(item => {
+    const value = String(item.value);
+    return {
+      id: value,
+      label: `${item.label} (${value})`,
+    };
+  });
+  const trimmed = current.trim();
+  if (trimmed && !options.some(option => option.id === trimmed)) {
+    options.unshift({ id: trimmed, label: trimmed });
+  }
+  return [{ id: '', label: placeholder }, ...options];
+};
+
+type QuestionTableRow = {
+  id: string;
+  step: string;
+  question: string;
+  type: string;
+  required: string;
+};
+
+type FunctionTableRow = {
+  id: string;
+  name: string;
+  type: string;
+  operation: string;
+};
+
+const answerTypeLabelKey = (
+  answerType: WorkflowBuilderAnswerType,
+):
+  | 'builder.questions.typeLabelEntity'
+  | 'builder.questions.typeLabelCustom'
+  | 'builder.questions.typeLabelText'
+  | 'builder.questions.typeLabelInteger'
+  | 'builder.questions.typeLabelBoolean' => {
+  switch (answerType) {
+    case 'entity':
+      return 'builder.questions.typeLabelEntity';
+    case 'custom':
+      return 'builder.questions.typeLabelCustom';
+    case 'integer':
+      return 'builder.questions.typeLabelInteger';
+    case 'boolean':
+      return 'builder.questions.typeLabelBoolean';
+    case 'string':
+    default:
+      return 'builder.questions.typeLabelText';
+  }
+};
+
+/** Default side-panel width. */
+export const SIDE_PANEL_MIN_WIDTH = 470;
+export const SIDE_PANEL_DEFAULT_WIDTH = 470;
 export const SIDE_PANEL_MAX_WIDTH = 760;
 const SIDE_PANEL_RESIZE_STEP = 16;
 
 export type WorkflowBuilderSidePanelProps = {
   identity: WorkflowBuilderIdentity;
   onIdentityChange: (next: WorkflowBuilderIdentity) => void;
+  catalog: WorkflowBuilderCatalog;
+  onCatalogChange: (next: WorkflowBuilderCatalog) => void;
+  /** Canvas steps — used in Questions Preview Create scaffolder YAML. */
+  steps: WorkflowBuilderStep[];
+  onStepsChange: (next: WorkflowBuilderStep[]) => void;
+  selectedStepId: string | null;
+  onSelectedStepIdChange: (stepId: string | null) => void;
+  questions: WorkflowBuilderQuestion[];
+  questionSteps: WorkflowBuilderQuestionStep[];
+  onQuestionsChange: (next: WorkflowBuilderQuestion[]) => void;
+  onQuestionStepsChange: (next: WorkflowBuilderQuestionStep[]) => void;
+  functions: WorkflowBuilderFunction[];
+  onFunctionsChange: (next: WorkflowBuilderFunction[]) => void;
+  outputSchema: WorkflowBuilderOutputSchema;
+  onOutputSchemaChange: (next: WorkflowBuilderOutputSchema) => void;
+  advancedSettings: WorkflowBuilderAdvancedSettings;
+  onAdvancedSettingsChange: (next: WorkflowBuilderAdvancedSettings) => void;
   width: number;
   onWidthChange: (width: number) => void;
 };
 
 /**
- * Identity / Workflow side panel using BUI fields (label, description, size).
- *
- * BUI TextField/Select ship with `border: none` + filled backgrounds. The
- * prototype needs transparent fields with a visible outline, so Identity
- * controls are wrapped with a scoped CSS module (not global BUI overrides).
+ * Workflow side panel: Identity, Catalog, Questions, Functions, Output schema,
+ * Advanced settings — or the step editor when a canvas step is selected.
  */
 export const WorkflowBuilderSidePanel = ({
   identity,
   onIdentityChange,
+  catalog,
+  onCatalogChange,
+  steps,
+  onStepsChange,
+  selectedStepId,
+  onSelectedStepIdChange,
+  questions,
+  questionSteps,
+  onQuestionsChange,
+  onQuestionStepsChange,
+  functions,
+  onFunctionsChange,
+  outputSchema,
+  onOutputSchemaChange,
+  advancedSettings,
+  onAdvancedSettingsChange,
   width,
   onWidthChange,
 }: WorkflowBuilderSidePanelProps) => {
   const { t } = useTranslation();
   const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
+  const stepsRef = useRef(steps);
+  stepsRef.current = steps;
+  const functionsRef = useRef(functions);
+  functionsRef.current = functions;
+  const [selectedTab, setSelectedTab] = useState('identity');
+  const [questionsDialogOpen, setQuestionsDialogOpen] = useState(false);
+  /** Row click focuses this question; Edit questions leaves it null. */
+  const [focusQuestionId, setFocusQuestionId] = useState<string | null>(null);
+  const [functionDialogOpen, setFunctionDialogOpen] = useState(false);
+  const [editingFunction, setEditingFunction] =
+    useState<WorkflowBuilderFunction | null>(null);
+  /** Show required errors only after the name field was blurred (not on Add). */
+  const [touchedConstantIds, setTouchedConstantIds] = useState(
+    () => new Set<string>(),
+  );
+  const [touchedSecretIds, setTouchedSecretIds] = useState(
+    () => new Set<string>(),
+  );
 
-  const update = (patch: Partial<WorkflowBuilderIdentity>) => {
+  const { items: componentItems } = useEntityFilterItems({
+    kinds: CATALOG_COMPONENT_KINDS,
+    defaultKind: 'component',
+  });
+  const { items: ownerItems } = useEntityFilterItems({
+    kinds: CATALOG_OWNER_KINDS,
+    defaultKind: 'group',
+  });
+  const { overviews: workflowOverviews } = useAllWorkflowOverviews();
+
+  const availableNextWorkflows = useMemo(() => {
+    const currentId = identity.workflowId.trim();
+    return (workflowOverviews ?? [])
+      .filter(
+        overview => overview.workflowId && overview.workflowId !== currentId,
+      )
+      .map(overview => ({
+        id: overview.workflowId,
+        name: overview.name?.trim() || overview.workflowId,
+      }));
+  }, [identity.workflowId, workflowOverviews]);
+
+  const componentOptions = useMemo(
+    () =>
+      toCatalogSelectOptions(
+        componentItems,
+        catalog.componentRef,
+        t('builder.catalog.componentPlaceholder'),
+      ),
+    [catalog.componentRef, componentItems, t],
+  );
+  const ownerOptions = useMemo(
+    () =>
+      toCatalogSelectOptions(
+        ownerItems,
+        catalog.ownerRef,
+        t('builder.catalog.ownerPlaceholder'),
+      ),
+    [catalog.ownerRef, ownerItems, t],
+  );
+
+  const updateIdentity = (patch: Partial<WorkflowBuilderIdentity>) => {
     onIdentityChange({ ...identity, ...patch });
   };
+
+  const updateAdvanced = (patch: Partial<WorkflowBuilderAdvancedSettings>) => {
+    onAdvancedSettingsChange({ ...advancedSettings, ...patch });
+  };
+
+  const updateOutputSchema = (patch: Partial<WorkflowBuilderOutputSchema>) => {
+    onOutputSchemaChange({ ...outputSchema, ...patch });
+  };
+
+  const createOutputSchema = () => {
+    onOutputSchemaChange({ ...outputSchema, enabled: true });
+  };
+
+  const addOutputField = () => {
+    const next: WorkflowBuilderOutputField = {
+      id: newId('output'),
+      key: '',
+      source: '',
+      format: 'text',
+    };
+    updateOutputSchema({ outputs: [...outputSchema.outputs, next] });
+  };
+
+  const updateOutputField = (
+    id: string,
+    patch: Partial<WorkflowBuilderOutputField>,
+  ) => {
+    updateOutputSchema({
+      outputs: outputSchema.outputs.map(field =>
+        field.id === id ? { ...field, ...patch } : field,
+      ),
+    });
+  };
+
+  const removeOutputField = (id: string) => {
+    updateOutputSchema({
+      outputs: outputSchema.outputs.filter(field => field.id !== id),
+    });
+  };
+
+  const setIncludeNextWorkflows = (checked: boolean) => {
+    updateOutputSchema({
+      includeNextWorkflows: checked,
+      nextWorkflows: checked ? outputSchema.nextWorkflows : [],
+    });
+  };
+
+  const toggleNextWorkflow = (workflowId: string, checked: boolean) => {
+    const existing = outputSchema.nextWorkflows;
+    if (checked) {
+      if (existing.some(item => item.id === workflowId)) {
+        return;
+      }
+      const match = availableNextWorkflows.find(item => item.id === workflowId);
+      if (!match) {
+        return;
+      }
+      updateOutputSchema({ nextWorkflows: [...existing, match] });
+      return;
+    }
+    updateOutputSchema({
+      nextWorkflows: existing.filter(item => item.id !== workflowId),
+    });
+  };
+
+  const outputFormatOptions = useMemo(
+    () =>
+      WORKFLOW_BUILDER_OUTPUT_FORMATS.map(format => {
+        const labels: Record<WorkflowBuilderOutputFormat, string> = {
+          text: t('builder.outputSchema.formatText'),
+          number: t('builder.outputSchema.formatNumber'),
+          link: t('builder.outputSchema.formatLink'),
+          markdown: t('builder.outputSchema.formatMarkdown'),
+        };
+        return { id: format, label: labels[format] };
+      }),
+    [t],
+  );
+
+  const httpErrorOptions = useMemo(() => {
+    const labels: Record<WorkflowBuilderHttpErrorCode, string> = {
+      '400': t('builder.advanced.errorCodes.400'),
+      '401': t('builder.advanced.errorCodes.401'),
+      '403': t('builder.advanced.errorCodes.403'),
+      '404': t('builder.advanced.errorCodes.404'),
+      '409': t('builder.advanced.errorCodes.409'),
+      '429': t('builder.advanced.errorCodes.429'),
+      '500': t('builder.advanced.errorCodes.500'),
+      '502': t('builder.advanced.errorCodes.502'),
+      '503': t('builder.advanced.errorCodes.503'),
+      '504': t('builder.advanced.errorCodes.504'),
+      '.*': t('builder.advanced.errorCodes.any'),
+    };
+    return WORKFLOW_HTTP_ERROR_CODES.map(code => ({
+      id: code,
+      label: labels[code],
+    }));
+  }, [t]);
+
+  const workflowErrorActionOptions = useMemo(
+    () => [
+      { id: 'end' as const, label: t('builder.advanced.errorEnd') },
+      { id: 'transition' as const, label: t('builder.advanced.errorGoTo') },
+    ],
+    [t],
+  );
+
+  const stepPickOptions = useMemo(
+    () => [
+      { id: '', label: t('builder.advanced.errorGoToChoose') },
+      ...steps.map(step => ({ id: step.id, label: step.name })),
+    ],
+    [steps, t],
+  );
+
+  const runBeforeOptions = useMemo(
+    () => [
+      { id: '', label: t('builder.advanced.runBeforeNone') },
+      ...steps.map(step => ({ id: step.id, label: step.name })),
+    ],
+    [steps, t],
+  );
+
+  const expressionLangOptions = useMemo(
+    () => [
+      { id: 'jq' as const, label: t('builder.advanced.expressionLangJq') },
+      {
+        id: 'jsonpath' as const,
+        label: t('builder.advanced.expressionLangJsonpath'),
+      },
+    ],
+    [t],
+  );
+
+  const addWorkflowError = () => {
+    const next: WorkflowBuilderWorkflowError = {
+      id: newId('wf-error'),
+      code: '500',
+      action: 'end',
+    };
+    updateAdvanced({ errors: [...advancedSettings.errors, next] });
+  };
+
+  const addConstant = () => {
+    const next: WorkflowBuilderConstant = {
+      id: newId('const'),
+      name: '',
+      value: '',
+    };
+    updateAdvanced({ constants: [...advancedSettings.constants, next] });
+  };
+
+  const addSecret = () => {
+    const next: WorkflowBuilderSecret = {
+      id: newId('secret'),
+      name: '',
+    };
+    updateAdvanced({ secrets: [...advancedSettings.secrets, next] });
+  };
+
+  const openQuestionsEditor = useCallback((questionId?: string | null) => {
+    setFocusQuestionId(questionId ?? null);
+    setQuestionsDialogOpen(true);
+  }, []);
+
+  const closeQuestionsEditor = useCallback(() => {
+    setQuestionsDialogOpen(false);
+    setFocusQuestionId(null);
+  }, []);
 
   const clampWidth = useCallback(
     (next: number) =>
@@ -107,7 +475,6 @@ export const WorkflowBuilderSidePanel = ({
 
   const onResizeKeyDown = useCallback(
     (event: ReactKeyboardEvent) => {
-      // Horizontal slider: Right/Up increase value, Left/Down decrease (WAI-ARIA).
       if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
         event.preventDefault();
         onWidthChange(clampWidth(width + SIDE_PANEL_RESIZE_STEP));
@@ -123,6 +490,255 @@ export const WorkflowBuilderSidePanel = ({
       }
     },
     [clampWidth, onWidthChange, width],
+  );
+
+  const questionsTabLabel =
+    questions.length > 0
+      ? `${t('builder.sidePanel.tabs.questions')} (${questions.length})`
+      : t('builder.sidePanel.tabs.questions');
+  const functionsTabLabel =
+    functions.length > 0
+      ? `${t('builder.sidePanel.tabs.functions')} (${functions.length})`
+      : t('builder.sidePanel.tabs.functions');
+
+  const questionRows = useMemo<QuestionTableRow[]>(
+    () =>
+      questions.map(question => ({
+        id: question.id,
+        step:
+          questionSteps.find(step => step.id === question.stepId)?.name ??
+          question.stepId,
+        question: question.title,
+        type: t(answerTypeLabelKey(question.answerType)),
+        required: question.required
+          ? t('builder.questions.requiredYes')
+          : t('builder.questions.requiredNo'),
+      })),
+    [questionSteps, questions, t],
+  );
+
+  const { tableProps: questionsTableProps, search: questionsSearch } =
+    useTable<QuestionTableRow>({
+      mode: 'complete',
+      data: questionRows,
+      paginationOptions: {
+        pageSize: 5,
+        pageSizeOptions: [5, 10, 25],
+      },
+      searchFn: (rows, search) => {
+        const needle = search.trim().toLowerCase();
+        if (!needle) {
+          return rows;
+        }
+        return rows.filter(
+          row =>
+            row.question.toLowerCase().includes(needle) ||
+            row.step.toLowerCase().includes(needle) ||
+            row.type.toLowerCase().includes(needle),
+        );
+      },
+    });
+
+  const questionColumns = useMemo(
+    () => [
+      {
+        id: 'step',
+        label: t('builder.questions.columnStep'),
+        cell: (item: QuestionTableRow) => <CellText title={item.step} />,
+      },
+      {
+        id: 'question',
+        label: t('builder.questions.columnQuestion'),
+        isRowHeader: true,
+        cell: (item: QuestionTableRow) => <CellText title={item.question} />,
+      },
+      {
+        id: 'type',
+        label: t('builder.questions.columnType'),
+        cell: (item: QuestionTableRow) => <CellText title={item.type} />,
+      },
+      {
+        id: 'required',
+        label: t('builder.questions.columnRequired'),
+        cell: (item: QuestionTableRow) => <CellText title={item.required} />,
+      },
+    ],
+    [t],
+  );
+
+  const functionRows = useMemo<FunctionTableRow[]>(
+    () =>
+      functions.map(fn => ({
+        id: fn.id,
+        name: fn.name,
+        type:
+          fn.type === 'rest'
+            ? t('builder.functions.typeRest')
+            : t('builder.functions.typeCustom'),
+        operation: fn.operation || t('builder.functions.notSet'),
+      })),
+    [functions, t],
+  );
+
+  const { tableProps: functionsTableProps, search: functionsSearch } =
+    useTable<FunctionTableRow>({
+      mode: 'complete',
+      data: functionRows,
+      paginationOptions: {
+        pageSize: 5,
+        pageSizeOptions: [5, 10, 25],
+      },
+      searchFn: (rows, search) => {
+        const needle = search.trim().toLowerCase();
+        if (!needle) {
+          return rows;
+        }
+        return rows.filter(
+          row =>
+            row.name.toLowerCase().includes(needle) ||
+            row.type.toLowerCase().includes(needle) ||
+            row.operation.toLowerCase().includes(needle),
+        );
+      },
+    });
+
+  const openAddFunction = useCallback(() => {
+    setEditingFunction(null);
+    setFunctionDialogOpen(true);
+  }, []);
+
+  const openEditFunction = useCallback(
+    (id: string) => {
+      const fn = functions.find(item => item.id === id);
+      if (!fn) {
+        return;
+      }
+      setEditingFunction(fn);
+      setFunctionDialogOpen(true);
+    },
+    [functions],
+  );
+
+  const deleteFunction = useCallback(
+    (id: string) => {
+      const current = functionsRef.current;
+      const removed = current.find(fn => fn.id === id);
+      const nextFunctions = current.filter(fn => fn.id !== id);
+      functionsRef.current = nextFunctions;
+      onFunctionsChange(nextFunctions);
+      if (removed?.name) {
+        const nextSteps = rewriteFunctionRefsInSteps(
+          stepsRef.current,
+          removed.name,
+          undefined,
+        );
+        stepsRef.current = nextSteps;
+        onStepsChange(nextSteps);
+      }
+    },
+    [onFunctionsChange, onStepsChange],
+  );
+
+  const saveFunction = useCallback(
+    (fn: WorkflowBuilderFunction) => {
+      const current = functionsRef.current;
+      const existing = current.find(item => item.id === fn.id);
+      const nextFunctions = existing
+        ? current.map(item => (item.id === fn.id ? fn : item))
+        : [...current, fn];
+      functionsRef.current = nextFunctions;
+      onFunctionsChange(nextFunctions);
+      if (existing && existing.name !== fn.name) {
+        const nextSteps = rewriteFunctionRefsInSteps(
+          stepsRef.current,
+          existing.name,
+          fn.name,
+        );
+        stepsRef.current = nextSteps;
+        onStepsChange(nextSteps);
+      }
+    },
+    [onFunctionsChange, onStepsChange],
+  );
+
+  const functionColumns = useMemo(
+    () => [
+      {
+        id: 'name',
+        label: t('builder.functions.columnName'),
+        isRowHeader: true,
+        cell: (item: FunctionTableRow) => <CellText title={item.name} />,
+      },
+      {
+        id: 'type',
+        label: t('builder.functions.columnType'),
+        cell: (item: FunctionTableRow) => <CellText title={item.type} />,
+      },
+      {
+        id: 'operation',
+        label: t('builder.functions.columnOperation'),
+        cell: (item: FunctionTableRow) => <CellText title={item.operation} />,
+      },
+      {
+        id: 'actions',
+        label: t('builder.functions.columnActions'),
+        cell: (item: FunctionTableRow) => (
+          <Cell>
+            <Flex
+              gap="1"
+              onClick={event => {
+                // Keep Actions buttons from also firing rowConfig.onClick.
+                event.stopPropagation();
+              }}
+            >
+              <TooltipTrigger>
+                <ButtonIcon
+                  variant="tertiary"
+                  size="small"
+                  icon={<EditOutlinedIcon fontSize="small" />}
+                  aria-label={t('builder.functions.edit')}
+                  onClick={() => openEditFunction(item.id)}
+                />
+                <Tooltip>{t('builder.functions.edit')}</Tooltip>
+              </TooltipTrigger>
+              <TooltipTrigger>
+                <ButtonIcon
+                  variant="tertiary"
+                  size="small"
+                  icon={<DeleteOutlineIcon fontSize="small" />}
+                  aria-label={t('builder.functions.delete')}
+                  onClick={() => deleteFunction(item.id)}
+                />
+                <Tooltip>{t('builder.functions.delete')}</Tooltip>
+              </TooltipTrigger>
+            </Flex>
+          </Cell>
+        ),
+      },
+    ],
+    [deleteFunction, openEditFunction, t],
+  );
+
+  const selectedStep = steps.find(step => step.id === selectedStepId) ?? null;
+
+  const handleSelectedStepChange = useCallback(
+    (next: WorkflowBuilderStep) => {
+      const nextSteps = stepsRef.current.map(step =>
+        step.id === next.id ? withConfiguredFlag(next) : step,
+      );
+      stepsRef.current = nextSteps;
+      onStepsChange(nextSteps);
+    },
+    [onStepsChange],
+  );
+
+  const handleSetStartStep = useCallback(
+    (stepId: string) => {
+      const nextSteps = setStartStep(stepsRef.current, stepId);
+      stepsRef.current = nextSteps;
+      onStepsChange(nextSteps);
+    },
+    [onStepsChange],
   );
 
   return (
@@ -154,102 +770,1140 @@ export const WorkflowBuilderSidePanel = ({
           zIndex: 2,
         }}
       />
-      <Flex
-        direction="column"
-        style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}
-      >
-        <Box p="4" pb="2" style={{ flexShrink: 0 }}>
-          <Text variant="body-medium" weight="bold" as="span">
-            {t('builder.sidePanel.workflow')}
-          </Text>
-        </Box>
-        <Tabs selectedKey="identity" className={styles.tabs}>
-          <TabList aria-label={t('builder.sidePanel.workflow')}>
-            <Tab id="identity" data-testid="builder-tab-identity">
-              {t('builder.sidePanel.tabs.identity')}
-            </Tab>
-            <Tab id="catalog" isDisabled>
-              {t('builder.sidePanel.tabs.catalog')}
-            </Tab>
-            <Tab id="questions" isDisabled>
-              {t('builder.sidePanel.tabs.questions')}
-            </Tab>
-            <Tab id="functions" isDisabled>
-              {t('builder.sidePanel.tabs.functions')}
-            </Tab>
-          </TabList>
-          <TabPanel id="identity">
-            <Flex
-              direction="column"
-              gap="3"
-              p="4"
-              className={styles.outlinedFields}
-            >
-              <TextField
-                label={t('builder.identity.name')}
-                description={t('builder.identity.nameHelper')}
-                value={identity.name}
-                onChange={value => update({ name: value })}
-                size="small"
-                name="builder-identity-name"
-                aria-label={t('builder.identity.name')}
-                data-testid="builder-identity-name"
-              />
-              <TextAreaField
-                label={t('builder.identity.description')}
-                description={t('builder.identity.descriptionHelper')}
-                value={identity.description}
-                onChange={value => update({ description: value })}
-                size="small"
-                rows={3}
-                name="builder-identity-description"
-                aria-label={t('builder.identity.description')}
-                data-testid="builder-identity-description"
-              />
-              <TextField
-                label={t('builder.identity.workflowId')}
-                description={t('builder.identity.workflowIdHelper')}
-                value={identity.workflowId}
-                onChange={value => update({ workflowId: value })}
-                size="small"
-                name="builder-identity-workflow-id"
-                aria-label={t('builder.identity.workflowId')}
-                data-testid="builder-identity-workflow-id"
-              />
-              <TextField
-                label={t('builder.identity.version')}
-                description={t('builder.identity.versionHelper')}
-                value={identity.version}
-                onChange={value => update({ version: value })}
-                size="small"
-                name="builder-identity-version"
-                aria-label={t('builder.identity.version')}
-                data-testid="builder-identity-version"
-              />
-              <Select
-                label={t('builder.identity.specVersion')}
-                description={t('builder.identity.specVersionHelper')}
-                size="small"
-                name="builder-identity-spec-version"
-                aria-label={t('builder.identity.specVersion')}
-                selectedKey={identity.specVersion}
-                onSelectionChange={key => {
-                  if (key !== null && key !== undefined) {
-                    update({ specVersion: String(key) });
+      {selectedStep ? (
+        <StepEditor
+          step={selectedStep}
+          steps={steps}
+          functions={functions}
+          onStepChange={handleSelectedStepChange}
+          onSetStartStep={handleSetStartStep}
+          onOpenFunctionsTab={() => {
+            onSelectedStepIdChange(null);
+            setSelectedTab('functions');
+          }}
+        />
+      ) : (
+        <Flex
+          direction="column"
+          style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}
+        >
+          <Box p="4" pb="2" style={{ flexShrink: 0 }}>
+            <Text variant="body-medium" weight="bold" as="span">
+              {t('builder.sidePanel.workflow')}
+            </Text>
+          </Box>
+          <Tabs
+            selectedKey={selectedTab}
+            onSelectionChange={key => setSelectedTab(String(key))}
+            className={styles.tabs}
+          >
+            <TabList aria-label={t('builder.sidePanel.workflow')}>
+              <Tab id="identity" data-testid="builder-tab-identity">
+                {t('builder.sidePanel.tabs.identity')}
+              </Tab>
+              <Tab id="catalog" data-testid="builder-tab-catalog">
+                {t('builder.sidePanel.tabs.catalog')}
+              </Tab>
+              <Tab id="questions" data-testid="builder-tab-questions">
+                {questionsTabLabel}
+              </Tab>
+              <Tab id="functions" data-testid="builder-tab-functions">
+                {functionsTabLabel}
+              </Tab>
+              <Tab id="outputSchema" data-testid="builder-tab-output-schema">
+                {t('builder.sidePanel.tabs.outputSchema')}
+              </Tab>
+              <Tab id="advanced" data-testid="builder-tab-advanced">
+                {t('builder.sidePanel.tabs.advanced')}
+              </Tab>
+            </TabList>
+
+            <TabPanel id="identity">
+              <Flex
+                direction="column"
+                gap="6"
+                p="4"
+                className={styles.outlinedFields}
+              >
+                <TextField
+                  label={t('builder.identity.name')}
+                  description={t('builder.identity.nameHelper')}
+                  value={identity.name}
+                  onChange={value => updateIdentity({ name: value })}
+                  size="small"
+                  name="builder-identity-name"
+                  aria-label={t('builder.identity.name')}
+                  data-testid="builder-identity-name"
+                />
+                <TextAreaField
+                  label={t('builder.identity.description')}
+                  description={t('builder.identity.descriptionHelper')}
+                  value={identity.description}
+                  onChange={value => updateIdentity({ description: value })}
+                  size="small"
+                  rows={3}
+                  name="builder-identity-description"
+                  aria-label={t('builder.identity.description')}
+                  data-testid="builder-identity-description"
+                />
+                <TextField
+                  label={t('builder.identity.workflowId')}
+                  description={t('builder.identity.workflowIdHelper')}
+                  value={identity.workflowId}
+                  onChange={value => updateIdentity({ workflowId: value })}
+                  size="small"
+                  name="builder-identity-workflow-id"
+                  aria-label={t('builder.identity.workflowId')}
+                  data-testid="builder-identity-workflow-id"
+                />
+                <TextField
+                  label={t('builder.identity.version')}
+                  description={t('builder.identity.versionHelper')}
+                  value={identity.version}
+                  onChange={value => updateIdentity({ version: value })}
+                  size="small"
+                  name="builder-identity-version"
+                  aria-label={t('builder.identity.version')}
+                  data-testid="builder-identity-version"
+                />
+                <Select
+                  label={t('builder.identity.specVersion')}
+                  description={t('builder.identity.specVersionHelper')}
+                  size="small"
+                  name="builder-identity-spec-version"
+                  aria-label={t('builder.identity.specVersion')}
+                  selectedKey={identity.specVersion}
+                  onSelectionChange={key => {
+                    if (key !== null && key !== undefined) {
+                      updateIdentity({ specVersion: String(key) });
+                    }
+                  }}
+                  options={[
+                    {
+                      id: DEFAULT_WORKFLOW_SPEC_VERSION,
+                      label: DEFAULT_WORKFLOW_SPEC_VERSION,
+                    },
+                  ]}
+                  data-testid="builder-identity-spec-version"
+                />
+              </Flex>
+            </TabPanel>
+
+            <TabPanel id="catalog">
+              <Flex
+                direction="column"
+                gap="6"
+                p="4"
+                className={styles.outlinedFields}
+              >
+                <Select
+                  label={t('builder.catalog.component')}
+                  description={t('builder.catalog.componentHelper')}
+                  selectedKey={catalog.componentRef}
+                  onSelectionChange={key =>
+                    onCatalogChange({
+                      ...catalog,
+                      componentRef:
+                        key === null || key === undefined ? '' : String(key),
+                    })
                   }
-                }}
-                options={[
-                  {
-                    id: DEFAULT_WORKFLOW_SPEC_VERSION,
-                    label: DEFAULT_WORKFLOW_SPEC_VERSION,
-                  },
-                ]}
-                data-testid="builder-identity-spec-version"
-              />
-            </Flex>
-          </TabPanel>
-        </Tabs>
-      </Flex>
+                  options={componentOptions}
+                  size="small"
+                  name="builder-catalog-component"
+                  aria-label={t('builder.catalog.component')}
+                  data-testid="builder-catalog-component"
+                />
+                <Select
+                  label={t('builder.catalog.owner')}
+                  description={t('builder.catalog.ownerHelper')}
+                  selectedKey={catalog.ownerRef}
+                  onSelectionChange={key =>
+                    onCatalogChange({
+                      ...catalog,
+                      ownerRef:
+                        key === null || key === undefined ? '' : String(key),
+                    })
+                  }
+                  options={ownerOptions}
+                  size="small"
+                  name="builder-catalog-owner"
+                  aria-label={t('builder.catalog.owner')}
+                  data-testid="builder-catalog-owner"
+                />
+              </Flex>
+            </TabPanel>
+
+            <TabPanel id="questions">
+              {questions.length === 0 ? (
+                <div className={styles.empty}>
+                  <AddCircleOutlineIcon
+                    className={styles.emptyIcon}
+                    fontSize="inherit"
+                    aria-hidden
+                  />
+                  <Text
+                    variant="body-medium"
+                    as="h3"
+                    className={styles.emptyTitle}
+                  >
+                    {t('builder.questions.emptyTitle')}
+                  </Text>
+                  <Text
+                    variant="body-medium"
+                    color="secondary"
+                    className={styles.emptyBody}
+                  >
+                    {t('builder.questions.emptyDescription')}
+                  </Text>
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    className={styles.emptyButton}
+                    onClick={() => openQuestionsEditor()}
+                    data-testid="builder-add-question"
+                  >
+                    {t('builder.questions.add')}
+                  </Button>
+                </div>
+              ) : (
+                <Flex
+                  direction="column"
+                  gap="3"
+                  p="4"
+                  style={{ minHeight: 0, overflow: 'auto' }}
+                >
+                  <Flex
+                    align="center"
+                    gap="2"
+                    justify="between"
+                    className={styles.outlinedFields}
+                  >
+                    <SearchField
+                      aria-label={t('builder.questions.searchPlaceholder')}
+                      placeholder={t('builder.questions.searchPlaceholder')}
+                      value={questionsSearch.value}
+                      onChange={questionsSearch.onChange}
+                      size="small"
+                      data-testid="builder-questions-search"
+                    />
+                    <Button
+                      variant="tertiary"
+                      size="small"
+                      iconStart={<EditOutlinedIcon fontSize="small" />}
+                      onClick={() => openQuestionsEditor()}
+                      data-testid="builder-edit-questions"
+                    >
+                      {t('builder.questions.edit')}
+                    </Button>
+                  </Flex>
+                  <Table
+                    {...questionsTableProps}
+                    columnConfig={questionColumns}
+                    rowConfig={{
+                      onClick: item => openQuestionsEditor(item.id),
+                    }}
+                    emptyState={
+                      <div className={styles.tableEmptySearch}>
+                        {t('builder.questions.noSearchMatch')}
+                      </div>
+                    }
+                    data-testid="builder-questions-table"
+                  />
+                </Flex>
+              )}
+            </TabPanel>
+
+            <TabPanel id="functions">
+              {functions.length === 0 ? (
+                <div className={styles.empty}>
+                  <AddCircleOutlineIcon
+                    className={styles.emptyIcon}
+                    fontSize="inherit"
+                    aria-hidden
+                  />
+                  <Text
+                    variant="body-medium"
+                    as="h3"
+                    className={styles.emptyTitle}
+                  >
+                    {t('builder.functions.emptyTitle')}
+                  </Text>
+                  <Text
+                    variant="body-medium"
+                    color="secondary"
+                    className={styles.emptyBody}
+                  >
+                    {t('builder.functions.emptyDescription')}
+                  </Text>
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    className={styles.emptyButton}
+                    onClick={openAddFunction}
+                    data-testid="builder-add-function"
+                  >
+                    {t('builder.functions.add')}
+                  </Button>
+                </div>
+              ) : (
+                <Flex
+                  direction="column"
+                  gap="3"
+                  p="4"
+                  style={{ minHeight: 0, overflow: 'auto' }}
+                >
+                  <Flex
+                    align="center"
+                    gap="2"
+                    justify="between"
+                    className={styles.outlinedFields}
+                  >
+                    <SearchField
+                      aria-label={t('builder.functions.searchPlaceholder')}
+                      placeholder={t('builder.functions.searchPlaceholder')}
+                      value={functionsSearch.value}
+                      onChange={functionsSearch.onChange}
+                      size="small"
+                      data-testid="builder-functions-search"
+                    />
+                    <Button
+                      variant="secondary"
+                      size="small"
+                      iconStart={<AddIcon fontSize="small" />}
+                      onClick={openAddFunction}
+                      data-testid="builder-add-function"
+                    >
+                      {t('builder.functions.add')}
+                    </Button>
+                  </Flex>
+                  <Table
+                    {...functionsTableProps}
+                    columnConfig={functionColumns}
+                    rowConfig={{
+                      onClick: item => openEditFunction(item.id),
+                    }}
+                    emptyState={
+                      <div className={styles.tableEmptySearch}>
+                        {t('builder.functions.noSearchMatch')}
+                      </div>
+                    }
+                    data-testid="builder-functions-table"
+                  />
+                </Flex>
+              )}
+            </TabPanel>
+
+            <TabPanel id="outputSchema">
+              {!outputSchema.enabled ? (
+                <div className={styles.empty}>
+                  <AddCircleOutlineIcon
+                    className={styles.emptyIcon}
+                    fontSize="inherit"
+                    aria-hidden
+                  />
+                  <Text
+                    variant="body-medium"
+                    as="h3"
+                    className={styles.emptyTitle}
+                  >
+                    {t('builder.outputSchema.emptyTitle')}
+                  </Text>
+                  <Text
+                    variant="body-medium"
+                    color="secondary"
+                    className={styles.emptyBody}
+                  >
+                    {t('builder.outputSchema.emptyDescription')}
+                  </Text>
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    className={styles.emptyButton}
+                    onClick={createOutputSchema}
+                    data-testid="builder-create-output-schema"
+                  >
+                    {t('builder.outputSchema.create')}
+                  </Button>
+                </div>
+              ) : (
+                <Flex
+                  direction="column"
+                  gap="6"
+                  p="4"
+                  className={styles.outlinedFields}
+                  data-testid="builder-output-schema"
+                >
+                  <div>
+                    <Text
+                      variant="body-medium"
+                      weight="bold"
+                      as="h3"
+                      className={styles.outputSchemaTitle}
+                    >
+                      {t('builder.outputSchema.title')}
+                    </Text>
+                    <Text
+                      variant="body-medium"
+                      color="secondary"
+                      className={styles.outputSchemaDescription}
+                    >
+                      {t('builder.outputSchema.description')}
+                    </Text>
+                  </div>
+
+                  <div className={styles.outputSchemaOption}>
+                    <div className={styles.checkboxRow}>
+                      <Checkbox
+                        isSelected={outputSchema.includeSummary}
+                        onChange={checked =>
+                          updateOutputSchema({
+                            includeSummary: checked,
+                            summaryMessage: checked
+                              ? outputSchema.summaryMessage ||
+                                DEFAULT_OUTPUT_SUMMARY_MESSAGE
+                              : outputSchema.summaryMessage,
+                          })
+                        }
+                        data-testid="builder-output-include-summary"
+                      >
+                        {t('builder.outputSchema.includeSummary')}
+                      </Checkbox>
+                      <TooltipTrigger>
+                        <ButtonIcon
+                          variant="tertiary"
+                          size="small"
+                          icon={
+                            <HelpOutlineIcon
+                              className={styles.helpIcon}
+                              fontSize="inherit"
+                            />
+                          }
+                          aria-label={t(
+                            'builder.outputSchema.includeSummaryHelp',
+                          )}
+                        />
+                        <Tooltip>
+                          {t('builder.outputSchema.includeSummaryHelp')}
+                        </Tooltip>
+                      </TooltipTrigger>
+                    </div>
+                    {outputSchema.includeSummary ? (
+                      <TextField
+                        label={t('builder.outputSchema.summaryMessage')}
+                        description={t(
+                          'builder.outputSchema.summaryMessageHelper',
+                        )}
+                        value={outputSchema.summaryMessage}
+                        onChange={value =>
+                          updateOutputSchema({ summaryMessage: value })
+                        }
+                        size="small"
+                        name="builder-output-summary-message"
+                        aria-label={t('builder.outputSchema.summaryMessage')}
+                        placeholder={t(
+                          'builder.outputSchema.summaryMessagePlaceholder',
+                        )}
+                        data-testid="builder-output-summary-message"
+                      />
+                    ) : null}
+                  </div>
+
+                  <div className={styles.outputSchemaOption}>
+                    <div className={styles.checkboxRow}>
+                      <Checkbox
+                        isSelected={outputSchema.includeNextWorkflows}
+                        onChange={setIncludeNextWorkflows}
+                        data-testid="builder-output-include-next-workflows"
+                      >
+                        {t('builder.outputSchema.includeNextWorkflows')}
+                      </Checkbox>
+                      <TooltipTrigger>
+                        <ButtonIcon
+                          variant="tertiary"
+                          size="small"
+                          icon={
+                            <HelpOutlineIcon
+                              className={styles.helpIcon}
+                              fontSize="inherit"
+                            />
+                          }
+                          aria-label={t(
+                            'builder.outputSchema.includeNextWorkflowsHelp',
+                          )}
+                        />
+                        <Tooltip>
+                          {t('builder.outputSchema.includeNextWorkflowsHelp')}
+                        </Tooltip>
+                      </TooltipTrigger>
+                    </div>
+                    {outputSchema.includeNextWorkflows &&
+                    availableNextWorkflows.length === 0 ? (
+                      <Text
+                        variant="body-medium"
+                        color="secondary"
+                        className={styles.advancedEmpty}
+                      >
+                        {t('builder.outputSchema.nextWorkflowsEmpty')}
+                      </Text>
+                    ) : null}
+                    {outputSchema.includeNextWorkflows &&
+                    availableNextWorkflows.length > 0 ? (
+                      <div
+                        className={styles.nextWorkflowsBox}
+                        data-testid="builder-output-next-workflows"
+                      >
+                        <Text
+                          variant="body-x-small"
+                          color="secondary"
+                          as="span"
+                          className={styles.nextWorkflowsBoxTitle}
+                        >
+                          {t('builder.outputSchema.nextWorkflowsTitle')}
+                        </Text>
+                        <Flex
+                          direction="column"
+                          gap="2"
+                          className={styles.nextWorkflowsList}
+                        >
+                          {availableNextWorkflows.map(workflow => (
+                            <Checkbox
+                              key={workflow.id}
+                              isSelected={outputSchema.nextWorkflows.some(
+                                item => item.id === workflow.id,
+                              )}
+                              onChange={checked =>
+                                toggleNextWorkflow(workflow.id, checked)
+                              }
+                              data-testid={`builder-output-next-workflow-${workflow.id}`}
+                            >
+                              {workflow.name}
+                            </Checkbox>
+                          ))}
+                        </Flex>
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <section className={styles.outputSchemaOutputs}>
+                    <div className={styles.advancedSectionHeader}>
+                      <div className={styles.checkboxRow}>
+                        <Text variant="body-medium" weight="bold" as="span">
+                          {t('builder.outputSchema.outputs')}
+                        </Text>
+                        <TooltipTrigger>
+                          <ButtonIcon
+                            variant="tertiary"
+                            size="small"
+                            icon={
+                              <HelpOutlineIcon
+                                className={styles.helpIcon}
+                                fontSize="inherit"
+                              />
+                            }
+                            aria-label={t('builder.outputSchema.outputsHelp')}
+                          />
+                          <Tooltip>
+                            {t('builder.outputSchema.outputsHelp')}
+                          </Tooltip>
+                        </TooltipTrigger>
+                      </div>
+                      <Button
+                        variant="tertiary"
+                        size="small"
+                        iconStart={<AddIcon fontSize="small" />}
+                        onClick={addOutputField}
+                        data-testid="builder-add-output"
+                      >
+                        {t('builder.outputSchema.addOutput')}
+                      </Button>
+                    </div>
+                    {outputSchema.outputs.length === 0 ? (
+                      <Text
+                        variant="body-medium"
+                        color="secondary"
+                        className={styles.outputSchemaOutputsEmpty}
+                      >
+                        {t('builder.outputSchema.outputsEmpty')}
+                      </Text>
+                    ) : (
+                      outputSchema.outputs.map((field, index) => (
+                        <div
+                          key={field.id}
+                          className={styles.advancedCard}
+                          data-testid={`builder-output-field-${field.id}`}
+                        >
+                          <div className={styles.advancedCardHeader}>
+                            <Text
+                              variant="body-x-small"
+                              color="secondary"
+                              as="span"
+                            >
+                              {t(
+                                'builder.outputSchema.outputCardTitle',
+                              ).replace('{{index}}', String(index + 1))}
+                            </Text>
+                            <Button
+                              variant="tertiary"
+                              size="small"
+                              onClick={() => removeOutputField(field.id)}
+                              data-testid={`builder-remove-output-${field.id}`}
+                            >
+                              {t('builder.outputSchema.remove')}
+                            </Button>
+                          </div>
+                          <TextField
+                            label={t('builder.outputSchema.key')}
+                            description={t('builder.outputSchema.keyHelper')}
+                            value={field.key}
+                            onChange={value =>
+                              updateOutputField(field.id, { key: value })
+                            }
+                            size="small"
+                            name={`builder-output-key-${field.id}`}
+                            aria-label={t('builder.outputSchema.key')}
+                            placeholder={t(
+                              'builder.outputSchema.keyPlaceholder',
+                            )}
+                            data-testid={`builder-output-key-${field.id}`}
+                          />
+                          <TextField
+                            label={t('builder.outputSchema.source')}
+                            description={t('builder.outputSchema.sourceHelper')}
+                            value={field.source}
+                            onChange={value =>
+                              updateOutputField(field.id, { source: value })
+                            }
+                            size="small"
+                            name={`builder-output-source-${field.id}`}
+                            aria-label={t('builder.outputSchema.source')}
+                            placeholder={t(
+                              'builder.outputSchema.sourcePlaceholder',
+                            )}
+                            data-testid={`builder-output-source-${field.id}`}
+                          />
+                          <Select
+                            label={t('builder.outputSchema.format')}
+                            description={
+                              (
+                                {
+                                  number: t(
+                                    'builder.outputSchema.formatHelperNumber',
+                                  ),
+                                  link: t(
+                                    'builder.outputSchema.formatHelperLink',
+                                  ),
+                                  markdown: t(
+                                    'builder.outputSchema.formatHelperMarkdown',
+                                  ),
+                                  text: t(
+                                    'builder.outputSchema.formatHelperText',
+                                  ),
+                                } as const
+                              )[field.format]
+                            }
+                            size="small"
+                            name={`builder-output-format-${field.id}`}
+                            aria-label={t('builder.outputSchema.format')}
+                            selectedKey={field.format}
+                            onSelectionChange={key => {
+                              if (
+                                key !== null &&
+                                key !== undefined &&
+                                WORKFLOW_BUILDER_OUTPUT_FORMATS.includes(
+                                  String(key) as WorkflowBuilderOutputFormat,
+                                )
+                              ) {
+                                updateOutputField(field.id, {
+                                  format: String(
+                                    key,
+                                  ) as WorkflowBuilderOutputFormat,
+                                });
+                              }
+                            }}
+                            options={outputFormatOptions}
+                            data-testid={`builder-output-format-${field.id}`}
+                          />
+                        </div>
+                      ))
+                    )}
+                  </section>
+                </Flex>
+              )}
+            </TabPanel>
+
+            <TabPanel id="advanced">
+              <Flex
+                direction="column"
+                gap="0"
+                p="4"
+                className={styles.outlinedFields}
+                data-testid="builder-advanced-settings"
+              >
+                <section className={styles.advancedSection}>
+                  <div className={styles.advancedSectionHeader}>
+                    <Text variant="body-medium" weight="bold" as="h3">
+                      {t('builder.advanced.errors')}
+                    </Text>
+                    <Button
+                      variant="tertiary"
+                      size="small"
+                      iconStart={<AddIcon fontSize="small" />}
+                      onClick={addWorkflowError}
+                      data-testid="builder-add-workflow-error"
+                    >
+                      {t('builder.advanced.addError')}
+                    </Button>
+                  </div>
+                  <Text
+                    variant="body-medium"
+                    color="secondary"
+                    className={styles.advancedHelper}
+                  >
+                    {t('builder.advanced.errorsHelper')}
+                  </Text>
+                  {advancedSettings.errors.length === 0 ? (
+                    <Text
+                      variant="body-medium"
+                      color="secondary"
+                      className={styles.advancedEmpty}
+                    >
+                      {t('builder.advanced.errorsEmpty')}
+                    </Text>
+                  ) : (
+                    advancedSettings.errors.map((error, index) => (
+                      <div key={error.id} className={styles.advancedCard}>
+                        <div className={styles.advancedCardHeader}>
+                          <Text variant="body-medium" weight="bold">
+                            {t('builder.advanced.errorCardTitle').replace(
+                              '{{index}}',
+                              String(index + 1),
+                            )}
+                          </Text>
+                          <Button
+                            variant="tertiary"
+                            size="small"
+                            iconStart={<DeleteOutlineIcon fontSize="small" />}
+                            onClick={() =>
+                              updateAdvanced({
+                                errors: advancedSettings.errors.filter(
+                                  item => item.id !== error.id,
+                                ),
+                              })
+                            }
+                          >
+                            {t('builder.advanced.remove')}
+                          </Button>
+                        </div>
+                        <Select
+                          label={t('builder.advanced.errorLabel')}
+                          description={t('builder.advanced.errorHelper')}
+                          size="small"
+                          selectedKey={error.code}
+                          onSelectionChange={key => {
+                            if (!key) {
+                              return;
+                            }
+                            const code = String(
+                              key,
+                            ) as WorkflowBuilderHttpErrorCode;
+                            updateAdvanced({
+                              errors: advancedSettings.errors.map(item =>
+                                item.id === error.id ? { ...item, code } : item,
+                              ),
+                            });
+                          }}
+                          options={httpErrorOptions}
+                        />
+                        <Select
+                          label={t('builder.advanced.errorWhenOccurs')}
+                          description={t(
+                            'builder.advanced.errorWhenOccursHelper',
+                          )}
+                          size="small"
+                          selectedKey={error.action}
+                          onSelectionChange={key => {
+                            if (!key) {
+                              return;
+                            }
+                            const action = String(
+                              key,
+                            ) as WorkflowBuilderWorkflowErrorAction;
+                            updateAdvanced({
+                              errors: advancedSettings.errors.map(item =>
+                                item.id === error.id
+                                  ? {
+                                      ...item,
+                                      action,
+                                      transitionStepId:
+                                        action === 'transition'
+                                          ? item.transitionStepId
+                                          : undefined,
+                                    }
+                                  : item,
+                              ),
+                            });
+                          }}
+                          options={workflowErrorActionOptions}
+                        />
+                        {error.action === 'transition' ? (
+                          <Select
+                            label={t('builder.advanced.errorGoTo')}
+                            size="small"
+                            selectedKey={error.transitionStepId ?? ''}
+                            onSelectionChange={key =>
+                              updateAdvanced({
+                                errors: advancedSettings.errors.map(item =>
+                                  item.id === error.id
+                                    ? {
+                                        ...item,
+                                        transitionStepId: key
+                                          ? String(key)
+                                          : undefined,
+                                      }
+                                    : item,
+                                ),
+                              })
+                            }
+                            options={stepPickOptions}
+                          />
+                        ) : null}
+                      </div>
+                    ))
+                  )}
+                </section>
+
+                <section className={styles.advancedSection}>
+                  <div className={styles.advancedSectionHeader}>
+                    <Text variant="body-medium" weight="bold" as="h3">
+                      {t('builder.advanced.constants')}
+                    </Text>
+                    <Button
+                      variant="tertiary"
+                      size="small"
+                      iconStart={<AddIcon fontSize="small" />}
+                      onClick={addConstant}
+                      data-testid="builder-add-constant"
+                    >
+                      {t('builder.advanced.addConstant')}
+                    </Button>
+                  </div>
+                  <Text
+                    variant="body-medium"
+                    color="secondary"
+                    className={styles.advancedHelper}
+                  >
+                    {t('builder.advanced.constantsHelper')}
+                  </Text>
+                  {advancedSettings.constants.length === 0 ? (
+                    <Text
+                      variant="body-medium"
+                      color="secondary"
+                      className={styles.advancedEmpty}
+                    >
+                      {t('builder.advanced.constantsEmpty')}
+                    </Text>
+                  ) : (
+                    advancedSettings.constants.map((constant, index) => {
+                      const nameMissing = constant.name.trim() === '';
+                      const showNameError =
+                        touchedConstantIds.has(constant.id) && nameMissing;
+                      return (
+                        <div key={constant.id} className={styles.advancedCard}>
+                          <div className={styles.advancedCardHeader}>
+                            <Text variant="body-medium" weight="bold">
+                              {t('builder.advanced.constantCardTitle').replace(
+                                '{{index}}',
+                                String(index + 1),
+                              )}
+                            </Text>
+                            <Button
+                              variant="tertiary"
+                              size="small"
+                              iconStart={<DeleteOutlineIcon fontSize="small" />}
+                              onClick={() => {
+                                setTouchedConstantIds(prev => {
+                                  const next = new Set(prev);
+                                  next.delete(constant.id);
+                                  return next;
+                                });
+                                updateAdvanced({
+                                  constants: advancedSettings.constants.filter(
+                                    item => item.id !== constant.id,
+                                  ),
+                                });
+                              }}
+                            >
+                              {t('builder.advanced.remove')}
+                            </Button>
+                          </div>
+                          <div className={styles.advancedField}>
+                            <TextField
+                              label={t('builder.advanced.constantName')}
+                              value={constant.name}
+                              onChange={value =>
+                                updateAdvanced({
+                                  constants: advancedSettings.constants.map(
+                                    item =>
+                                      item.id === constant.id
+                                        ? { ...item, name: value }
+                                        : item,
+                                  ),
+                                })
+                              }
+                              onBlur={() =>
+                                setTouchedConstantIds(prev =>
+                                  new Set(prev).add(constant.id),
+                                )
+                              }
+                              size="small"
+                              isInvalid={showNameError}
+                            />
+                            {showNameError ? (
+                              <span className={styles.fieldError} role="alert">
+                                {t('builder.advanced.constantNameRequired')}
+                              </span>
+                            ) : null}
+                          </div>
+                          <TextField
+                            label={t('builder.advanced.constantValue')}
+                            description={t(
+                              'builder.advanced.constantValueHelper',
+                            )}
+                            value={constant.value}
+                            onChange={value =>
+                              updateAdvanced({
+                                constants: advancedSettings.constants.map(
+                                  item =>
+                                    item.id === constant.id
+                                      ? { ...item, value }
+                                      : item,
+                                ),
+                              })
+                            }
+                            size="small"
+                          />
+                        </div>
+                      );
+                    })
+                  )}
+                </section>
+
+                <section className={styles.advancedSection}>
+                  <div className={styles.advancedSectionHeader}>
+                    <Text variant="body-medium" weight="bold" as="h3">
+                      {t('builder.advanced.secrets')}
+                    </Text>
+                    <Button
+                      variant="tertiary"
+                      size="small"
+                      iconStart={<AddIcon fontSize="small" />}
+                      onClick={addSecret}
+                      data-testid="builder-add-secret"
+                    >
+                      {t('builder.advanced.addSecret')}
+                    </Button>
+                  </div>
+                  <Text
+                    variant="body-medium"
+                    color="secondary"
+                    className={styles.advancedHelper}
+                  >
+                    {t('builder.advanced.secretsHelper')}
+                  </Text>
+                  {advancedSettings.secrets.length === 0 ? (
+                    <Text
+                      variant="body-medium"
+                      color="secondary"
+                      className={styles.advancedEmpty}
+                    >
+                      {t('builder.advanced.secretsEmpty')}
+                    </Text>
+                  ) : (
+                    advancedSettings.secrets.map((secret, index) => {
+                      const nameMissing = secret.name.trim() === '';
+                      const showNameError =
+                        touchedSecretIds.has(secret.id) && nameMissing;
+                      return (
+                        <div key={secret.id} className={styles.advancedCard}>
+                          <div className={styles.advancedCardHeader}>
+                            <Text variant="body-medium" weight="bold">
+                              {t('builder.advanced.secretCardTitle').replace(
+                                '{{index}}',
+                                String(index + 1),
+                              )}
+                            </Text>
+                            <Button
+                              variant="tertiary"
+                              size="small"
+                              iconStart={<DeleteOutlineIcon fontSize="small" />}
+                              onClick={() => {
+                                setTouchedSecretIds(prev => {
+                                  const next = new Set(prev);
+                                  next.delete(secret.id);
+                                  return next;
+                                });
+                                updateAdvanced({
+                                  secrets: advancedSettings.secrets.filter(
+                                    item => item.id !== secret.id,
+                                  ),
+                                });
+                              }}
+                            >
+                              {t('builder.advanced.remove')}
+                            </Button>
+                          </div>
+                          <div className={styles.advancedField}>
+                            <TextField
+                              label={t('builder.advanced.secretName')}
+                              description={t(
+                                'builder.advanced.secretNameHelper',
+                              )}
+                              value={secret.name}
+                              onChange={value =>
+                                updateAdvanced({
+                                  secrets: advancedSettings.secrets.map(item =>
+                                    item.id === secret.id
+                                      ? { ...item, name: value }
+                                      : item,
+                                  ),
+                                })
+                              }
+                              onBlur={() =>
+                                setTouchedSecretIds(prev =>
+                                  new Set(prev).add(secret.id),
+                                )
+                              }
+                              size="small"
+                              isInvalid={showNameError}
+                            />
+                            {showNameError ? (
+                              <span className={styles.fieldError} role="alert">
+                                {t('builder.advanced.secretNameRequired')}
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </section>
+
+                <section className={styles.advancedSectionLast}>
+                  <Text
+                    variant="body-medium"
+                    weight="bold"
+                    as="h3"
+                    className={styles.runtimeTitle}
+                  >
+                    {t('builder.advanced.runtime')}
+                  </Text>
+                  <div className={styles.runtimeFields}>
+                    <Select
+                      label={t('builder.advanced.expressionLang')}
+                      description={t('builder.advanced.expressionLangHelper')}
+                      size="small"
+                      className={styles.runtimeExpressionLang}
+                      selectedKey={advancedSettings.runtime.expressionLang}
+                      onSelectionChange={key => {
+                        if (!key) {
+                          return;
+                        }
+                        updateAdvanced({
+                          runtime: {
+                            ...advancedSettings.runtime,
+                            expressionLang: String(
+                              key,
+                            ) as WorkflowBuilderExpressionLang,
+                          },
+                        });
+                      }}
+                      options={expressionLangOptions}
+                      data-testid="builder-expression-lang"
+                    />
+                    <TextField
+                      label={t('builder.advanced.executionTimeout')}
+                      description={t('builder.advanced.executionTimeoutHelper')}
+                      value={advancedSettings.runtime.executionTimeout}
+                      onChange={value =>
+                        updateAdvanced({
+                          runtime: {
+                            ...advancedSettings.runtime,
+                            executionTimeout: value,
+                          },
+                        })
+                      }
+                      size="small"
+                      className={styles.runtimeTimeout}
+                      placeholder={t(
+                        'builder.advanced.executionTimeoutPlaceholder',
+                      )}
+                      data-testid="builder-execution-timeout"
+                    />
+                    <div className={styles.runtimeInterrupt}>
+                      <Checkbox
+                        isSelected={advancedSettings.runtime.interruptOnTimeout}
+                        onChange={checked =>
+                          updateAdvanced({
+                            runtime: {
+                              ...advancedSettings.runtime,
+                              interruptOnTimeout: checked,
+                            },
+                          })
+                        }
+                      >
+                        {t('builder.advanced.interruptOnTimeout')}
+                      </Checkbox>
+                    </div>
+                    <Select
+                      label={t('builder.advanced.runBefore')}
+                      description={t('builder.advanced.runBeforeHelper')}
+                      size="small"
+                      className={styles.runtimeRunBefore}
+                      selectedKey={
+                        advancedSettings.runtime.runBeforeStepId ?? ''
+                      }
+                      onSelectionChange={key =>
+                        updateAdvanced({
+                          runtime: {
+                            ...advancedSettings.runtime,
+                            runBeforeStepId: key ? String(key) : undefined,
+                          },
+                        })
+                      }
+                      options={runBeforeOptions}
+                    />
+                  </div>
+                </section>
+              </Flex>
+            </TabPanel>
+          </Tabs>
+        </Flex>
+      )}
+
+      <EditQuestionsDialog
+        open={questionsDialogOpen}
+        initialQuestionId={focusQuestionId}
+        workflowName={identity.name}
+        workflowId={identity.workflowId}
+        ownerRef={catalog.ownerRef}
+        componentRef={catalog.componentRef}
+        canvasSteps={steps}
+        questions={questions}
+        questionSteps={questionSteps}
+        onQuestionStepsChange={onQuestionStepsChange}
+        onSave={onQuestionsChange}
+        onClose={closeQuestionsEditor}
+      />
+      <AddFunctionDialog
+        open={functionDialogOpen}
+        initialFunction={editingFunction}
+        nextName={`function${functions.length + 1}`}
+        onSave={saveFunction}
+        onClose={() => {
+          setFunctionDialogOpen(false);
+          setEditingFunction(null);
+        }}
+      />
     </Box>
   );
 };

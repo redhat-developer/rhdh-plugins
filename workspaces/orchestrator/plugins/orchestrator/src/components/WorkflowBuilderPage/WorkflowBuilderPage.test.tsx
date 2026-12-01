@@ -56,6 +56,19 @@ jest.mock('../../hooks/useTranslation', () => ({
   }),
 }));
 
+jest.mock('../../hooks/useEntityFilterItems', () => ({
+  useEntityFilterItems: () => ({ items: [], loading: false }),
+}));
+
+jest.mock('../../hooks/useWorkflowsCount', () => ({
+  useAllWorkflowOverviews: () => ({
+    overviews: [],
+    loading: false,
+    tableLoading: false,
+    isReady: true,
+  }),
+}));
+
 jest.mock('./WorkflowBuilderCanvas', () => ({
   WorkflowBuilderCanvas: () => (
     <div data-testid="workflow-builder-canvas">canvas</div>

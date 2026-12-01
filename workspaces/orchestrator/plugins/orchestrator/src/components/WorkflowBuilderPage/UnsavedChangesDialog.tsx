@@ -36,7 +36,7 @@ export type UnsavedChangesDialogProps = {
 
 /**
  * Close confirmation when the builder session is dirty.
- * Export ZIP is shown to match the prototype; wiring is out of scope for now.
+ * Export ZIP is shown; wiring is out of scope for now.
  */
 export const UnsavedChangesDialog = ({
   open,
@@ -57,7 +57,8 @@ export const UnsavedChangesDialog = ({
           onCancel();
         }
       }}
-      width="min(520px, calc(100vw - 32px))"
+      width="min(640px, calc(100vw - 32px))"
+      height="auto"
       data-testid="unsaved-changes-dialog"
     >
       <DialogHeader>{t('builder.unsavedChanges.title')}</DialogHeader>
@@ -81,7 +82,7 @@ export const UnsavedChangesDialog = ({
         >
           <Button
             variant="secondary"
-            // Export ZIP is out of scope for this story; button kept for UI parity.
+            // Export ZIP wiring is out of scope; button kept for layout.
             isDisabled
             data-testid="unsaved-changes-export-zip"
           >

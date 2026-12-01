@@ -10,72 +10,73 @@
 .fileList {
   width: 220px;
   flex-shrink: 0;
-  border-right: 1px solid var(--bui-border-1, #d2d2d2);
-  padding-right: var(--bui-space-3, 12px);
+  border-right: 1px solid var(--bui-border-1);
+  padding-right: var(--bui-space-3);
   overflow: auto;
 }
 
 /*
  * BUI List collapses gap to 0 when selectionMode is set; restore spacing to
- * match the prototype file picker.
+ * file picker.
  */
 .fileList [class*='bui-List'],
 .fileList [role='grid'] {
-  gap: var(--bui-space-4, 16px);
+  gap: var(--bui-space-4);
 }
 
 .fileList [class*='ListRow'][data-selection-mode] {
-  padding-block: var(--bui-space-3, 12px);
+  padding-block: var(--bui-space-3);
 }
 
-/* Prototype file picker uses selection highlight only — no checkmark. */
+/* File picker: selection highlight only — no checkmark. */
 .fileList [class*='ListRowCheck'] {
   display: none;
 }
 
 /* Expected: 16px name, 12px filename, 4px between (RedHatText via BUI font). */
 .fileList [class*='ListRowLabel'] {
-  gap: var(--bui-space-1, 4px);
-  font-family: var(--bui-font-regular, 'RedHatText', sans-serif);
-  font-size: var(--bui-font-size-4, 1rem); /* 16px */
+  gap: var(--bui-space-1);
+  font-family: var(--bui-font-regular);
+  font-size: var(--bui-font-size-3); /* 16px */
   line-height: 1.25;
 }
 
 .fileList [class*='ListRowDescription'] {
-  font-family: var(--bui-font-regular, 'RedHatText', sans-serif);
-  font-size: var(--bui-font-size-2, 0.75rem); /* 12px */
+  font-family: var(--bui-font-regular);
+  font-size: var(--bui-font-size-1); /* 12px */
   line-height: 1.25;
 }
 
 .previewColumn {
   display: flex;
   flex-direction: column;
-  gap: var(--bui-space-3, 12px);
+  gap: var(--bui-space-3);
   flex: 1;
   min-width: 0;
-  padding-left: var(--bui-space-4, 16px);
+  padding-left: var(--bui-space-4);
 }
 
 .previewBox {
   position: relative;
   flex: 1;
   min-height: 0;
-  border: 1px solid var(--bui-border-1, #d2d2d2);
-  border-radius: var(--bui-radius-2, 4px);
-  background: var(--bui-bg-neutral-1, #fff);
+  border: 1px solid var(--bui-border-1);
+  border-radius: var(--bui-radius-2);
+  background: var(--bui-bg-neutral-1);
+  color: var(--bui-fg-primary);
   overflow: auto;
 }
 
 .previewActions {
   position: absolute;
-  top: var(--bui-space-2, 8px);
-  right: var(--bui-space-2, 8px);
+  top: var(--bui-space-2);
+  right: var(--bui-space-2);
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--bui-space-1, 4px);
+  gap: var(--bui-space-1);
   z-index: 1;
 }
 
@@ -85,11 +86,11 @@
 
 .previewContent {
   margin: 0;
-  padding: var(--bui-space-4, 16px);
-  font-family: var(--bui-font-regular-mono, ui-monospace, monospace);
-  font-size: var(--bui-font-size-2, 0.75rem);
+  padding: var(--bui-space-4);
+  font-family: var(--bui-font-monospace);
+  font-size: var(--bui-font-size-1);
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--bui-fg-primary, inherit);
+  color: var(--bui-fg-primary);
 }

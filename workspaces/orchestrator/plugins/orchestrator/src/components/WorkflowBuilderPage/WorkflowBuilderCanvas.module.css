@@ -3,7 +3,29 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
-  background: var(--bui-white, #fff);
+  background: var(--bui-white);
+}
+
+.addStepWrap {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+}
+
+.addStepMenuItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Add-step menu: leaf items only — hide BUI’s always-on submenu arrow. */
+.addStepMenu :global(.bui-MenuItemArrow) {
+  display: none;
+}
+
+.addStepMenu :global(.bui-MenuItemContent) {
+  gap: 10px;
 }
 
 /* Beat React Flow defaults without !important (unlayered module CSS). */
@@ -16,32 +38,41 @@
 }
 
 :global([data-theme-mode='dark']) .canvas {
-  background: var(--bui-bg-app, #151515);
+  background: var(--bui-bg-app);
+}
+
+/*
+ * neutral-1 is a translucent overlay in the RHDH theme, so it lifts the
+ * controls off the canvas in both themes. A darker fill would match the
+ * canvas exactly in dark, where --bui-bg-app is also #151515.
+ */
+.canvas :global(.react-flow__controls),
+.canvas :global(.react-flow__controls-button) {
+  background: var(--bui-bg-neutral-1);
 }
 
 :global([data-theme-mode='dark']) .canvas :global(.react-flow__controls) {
-  background: var(--bui-bg-neutral-1, #2a2a2a);
-  border-color: var(--bui-border-1, #5c5c5c);
+  border-color: var(--bui-border-1);
   box-shadow: none;
 }
 
 :global([data-theme-mode='dark'])
   .canvas
   :global(.react-flow__controls-button) {
-  background: var(--bui-bg-neutral-1, #2a2a2a);
-  border-color: var(--bui-border-1, #5c5c5c);
-  fill: var(--bui-fg-primary, #f5f5f5);
+  border-color: var(--bui-border-1);
+  fill: var(--bui-fg-primary);
 }
 
 .stepNode {
   width: 176px;
   min-height: 72px;
-  padding: 8px 10px;
-  border: 1.5px solid #7c3aed;
+  padding: var(--bui-space-2) 10px;
+  /* Keep border width stable so selection doesn't resize the node (RF measure thrash). */
+  border: 2px solid #7c3aed;
   border-radius: 6px;
-  background: var(--bui-white, #fff);
+  background: var(--bui-white);
   box-sizing: border-box;
-  color: var(--bui-fg-primary, inherit);
+  color: var(--bui-fg-primary);
   box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
   transition:
     border-color 120ms ease,
@@ -49,9 +80,8 @@
 }
 
 .stepNodeSelected {
-  /* Prototype: selected step uses a stronger blue outline. */
+  /* selected step uses a stronger blue outline. */
   border-color: #0066cc;
-  border-width: 2.5px;
   box-shadow:
     0 0 0 1px #0066cc,
     0 2px 6px rgb(0 102 204 / 20%);
@@ -59,7 +89,7 @@
 
 :global([data-theme-mode='dark']) .stepNode {
   border-color: #a78bfa;
-  background: var(--bui-bg-neutral-1, #2a2a2a);
+  background: var(--bui-bg-neutral-1);
   box-shadow: none;
 }
 
@@ -77,14 +107,14 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 4px;
+  gap: var(--bui-space-1);
+  margin-bottom: var(--bui-space-1);
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--bui-space-1);
   height: 18px;
   padding: 0 6px;
   border-radius: 999px;
@@ -100,21 +130,25 @@
   line-height: 1;
 }
 
+/*
+ * Tint the badge from its own foreground rather than --bui-bg-*: those stay
+ * light in RHDH's dark theme, which washes the label out.
+ */
 .needsSetupBadge {
-  background: var(--bui-bg-warning, #ffedd5);
-  color: var(--bui-fg-warning-on-bg, #9a3412);
+  color: var(--bui-fg-danger);
+  background: color-mix(in srgb, var(--bui-fg-danger) 12%, transparent);
 }
 
 .startBadge {
-  background: var(--bui-bg-success, #dcfce7);
-  color: var(--bui-fg-success-on-bg, #166534);
+  color: var(--bui-fg-success);
+  background: color-mix(in srgb, var(--bui-fg-success) 12%, transparent);
 }
 
 .stepLabel {
   font-size: 13px;
   font-weight: 700;
   line-height: 1.2;
-  color: var(--bui-fg-primary, inherit);
+  color: var(--bui-fg-primary);
 }
 
 .stepType {

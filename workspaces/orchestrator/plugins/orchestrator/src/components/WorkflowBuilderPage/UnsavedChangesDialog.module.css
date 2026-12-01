@@ -1,12 +1,12 @@
 /*
  * Alert warning surface:
- * - light: dimmer cream than default --bui-bg-warning (prototype)
+ * light: dimmer cream than default --bui-bg-warning
  * - dark: lighter olive-brown than default dark --bui-bg-warning (#302008),
  *   which reads nearly black against the dialog
  */
 
 .warningAlert {
-  margin-bottom: 16px;
+  margin-bottom: var(--bui-space-4);
   --alert-bg: #fffae7;
 }
 
