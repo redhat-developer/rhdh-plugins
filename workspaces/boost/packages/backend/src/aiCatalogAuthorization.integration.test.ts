@@ -33,8 +33,6 @@ import {
 import type { Entity } from '@backstage/catalog-model';
 import {
   AuthorizeResult,
-  type AuthorizePermissionRequest,
-  type DefinitivePolicyDecision,
   type PolicyDecision,
   type QueryPermissionRequest,
 } from '@backstage/plugin-permission-common';
@@ -114,15 +112,6 @@ function userEntityRefFromCredentials(
   return undefined;
 }
 
-function definitiveDecisionForUser(
-  userEntityRef: string | undefined,
-): DefinitivePolicyDecision {
-  if (userEntityRef === BROAD_READER) {
-    return { result: AuthorizeResult.ALLOW };
-  }
-  return { result: AuthorizeResult.DENY };
-}
-
 function conditionalDecisionForUser(
   userEntityRef: string | undefined,
 ): PolicyDecision {
@@ -169,7 +158,7 @@ async function waitForEntities(
   filter: string,
   minCount: number,
   authHeader: string,
-  timeoutMs = 90_000,
+  timeoutMs = 15_000,
 ): Promise<Entity[]> {
   const start = Date.now();
   let lastStatus = 0;
@@ -189,7 +178,7 @@ async function waitForEntities(
       }
     }
 
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise(resolve => setTimeout(resolve, 200));
   }
 
   throw new Error(
@@ -200,7 +189,7 @@ async function waitForEntities(
 }
 
 describe('AI Catalog authorization via Catalog (RHIDP-17451)', () => {
-  jest.setTimeout(120_000);
+  jest.setTimeout(30_000);
 
   let server: ExtendedHttpServer;
   const permissionProbes: PermissionProbe[] = [];
@@ -220,21 +209,6 @@ describe('AI Catalog authorization via Catalog (RHIDP-17451)', () => {
           defaultCredentials: mockCredentials.user(BROAD_READER),
         }),
         mockServices.permissions.mock({
-          authorize: async (
-            requests: AuthorizePermissionRequest[],
-            options,
-          ) => {
-            const userEntityRef = userEntityRefFromCredentials(
-              options?.credentials,
-            );
-            return requests.map(req => {
-              permissionProbes.push({
-                name: req.permission.name,
-                userEntityRef,
-              });
-              return definitiveDecisionForUser(userEntityRef);
-            });
-          },
           authorizeConditional: async (
             requests: QueryPermissionRequest[],
             options,
@@ -261,7 +235,7 @@ describe('AI Catalog authorization via Catalog (RHIDP-17451)', () => {
       AI_ENTITY_NAMES.length,
       mockCredentials.user.header(BROAD_READER),
     );
-  }, 120_000);
+  }, 30_000);
 
   beforeEach(() => {
     permissionProbes.length = 0;
@@ -298,12 +272,7 @@ describe('AI Catalog authorization via Catalog (RHIDP-17451)', () => {
       permissionProbes.some(probe => probe.name === 'catalog.entity.read'),
     ).toBe(true);
     expect(
-      permissionProbes.every(
-        probe =>
-          probe.name === 'catalog.entity.read' ||
-          // Catalog may also evaluate related resource permissions during the request
-          probe.name.startsWith('catalog.'),
-      ),
+      permissionProbes.every(probe => probe.name.startsWith('catalog.')),
     ).toBe(true);
     expect(
       permissionProbes.every(
@@ -386,7 +355,6 @@ describe('AI Catalog authorization via Catalog (RHIDP-17451)', () => {
 
     expect(skillNames).toEqual(['qe-rbac-skill-github', 'qe-rbac-skill-ogx']);
     expect(ogxNames).toEqual(['qe-rbac-agent-ogx', 'qe-rbac-skill-ogx']);
-    expect(skillNames).not.toEqual(ogxNames);
   });
 
   it('evaluates direct entity access with the entity catalog.entity.read decision', async () => {
