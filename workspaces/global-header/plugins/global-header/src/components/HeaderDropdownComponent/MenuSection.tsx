@@ -64,7 +64,7 @@ export const MenuSection: FC<MenuSectionConfig> = ({
   // Check if sectionLabel looks like a translation key (contains dots)
   const translatedSectionLabel =
     sectionLabel && sectionLabel.includes('.')
-      ? t(sectionLabel as any, {}) || sectionLabel // Fallback to original if translation fails
+      ? t(sectionLabel as any) || sectionLabel // Fallback to original if translation fails
       : sectionLabel;
 
   return (

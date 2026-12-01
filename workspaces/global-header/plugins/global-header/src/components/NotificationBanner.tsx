@@ -88,9 +88,12 @@ export const NotificationBanner = (props: NotificationBannerProps) => {
     }
     // eslint-disable-next-line no-console
     console.warn(
-      t('notifications.unsupportedDismissOption' as any, {
-        option: props.dismiss,
-      }),
+      t(
+        'notifications.unsupportedDismissOption' as any,
+        {
+          option: props.dismiss,
+        } as any,
+      ),
     );
     return undefined;
   }, [props.id, props.title, props.dismiss, t]);
