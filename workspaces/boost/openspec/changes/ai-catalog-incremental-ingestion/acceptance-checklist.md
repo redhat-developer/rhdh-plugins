@@ -1,0 +1,139 @@
+# RHIDP-18846 acceptance checklist
+
+This checklist records planning evidence for the [proposal](proposal.md),
+[design](design.md), and
+[specification](specs/ai-catalog-incremental-ingestion/spec.md). Checked items
+establish completed documentation/verification work only. Final maintainer
+acceptance and merge remain separate. Runtime qualification is not implied.
+
+The separate [tasks.md](tasks.md) contains only unchecked, provisional future
+code, test, and code-documentation tasks for later 1:1 coding-story mapping
+under [RHIDP-18842](https://redhat.atlassian.net/browse/RHIDP-18842). No
+implementation task is completed by merging this planning change. No
+production code, provider migration, publication, or coding stories are
+included.
+
+## Canonical Touchpoints
+
+Change type: **docs-only** planning. No canonical document updates.
+
+- Product PRDs under `specifications/prd/`: **None** modified.
+- ADRs under `specifications/adr/`: **None** modified.
+- Long-lived specifications under `openspec/specs/`: **None** modified. The
+  [implemented OGX specification](../../specs/ogx-entity-provider/spec.md)
+  remains the release behavior reference.
+
+## Acceptance-criteria evidence
+
+| RHIDP-18846 criterion                                                             | Planning evidence                                                                                                                                                 |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cursor/state taxonomy distinguishing five concepts                                | Design Decision 1 and spec cursor-taxonomy requirement with five scenarios distinguishing pagination, change tokens, digests, observation revisions, mark/sweep. |
+| First ingest, page enumeration, burst pauses, completed scans/reconciliation      | Design Decision 2 (Phases 1–4) and spec requirements for each lifecycle phase with scenarios.                                                                     |
+| Restart recovery and multiple replicas                                            | Design Decision 2 (Phase 5) and spec restart-recovery and multi-replica coordination requirements.                                                                |
+| Persistence, scheduling, mutation submission, retry ownership assignment          | Design Decision 3 ownership table assigning each responsibility to Backstage, SDK, or source adapter.                                                             |
+| Provider naming, serializable cursors, stateless burst context                    | Design Decision 6 and spec serializable-cursor-state and stateless-burst-context requirements.                                                                    |
+| Database/migrations, registration, dynamic-plugin wiring, startup migration       | Design Decisions 6 and 7 covering registration, migration patterns, and startup sequencing.                                                                       |
+| Paging ≠ changed-only synchronization                                             | Design Decision 1 (taxonomy), Decision 2 (Phase 2), Decision 4; spec incremental-polling requirement explicitly distinguishes the two.                           |
+| Sources with/without change feeds                                                 | Design Decision 4 with per-source-type classification and spec requirements for both source categories.                                                           |
+| DeltaSyncManager API disposition and consumer migration                           | Design Decision 5 retains APIs with five adaptation requirements; spec DeltaSyncManager-retention requirement; no current consumers to migrate.                   |
+| Target Backstage/RHDH version and compatibility verification                      | Design Context section cites `backstage.json` 1.54.6, `plugin-catalog-node` ^2.2.4, incremental module ^3.0.0 gap, with npm evidence.                           |
+| Defers SDK API details to RHIDP-18847                                             | Proposal non-goals, design non-goals, tasks file header, and design Decisions 5/8 all defer SDK API surface.                                                      |
+| Defers safety policy to RHIDP-18848                                               | Proposal non-goals, design non-goals, and tasks file header defer recovery/safe-removal.                                                                          |
+| Defers provider profiles to RHIDP-18849/RHIDP-18850                               | Proposal non-goals, design non-goals, and tasks file header defer provider adoption profiles.                                                                     |
+| tasks.md contains only unchecked provisional tasks                                | All task items are unchecked `- [ ]` with x.y numbering; no planning checkboxes or completion claims.                                                             |
+
+## 1. Confirm cursor/state taxonomy against implementation evidence
+
+- [x] 1.1 Verify five concepts are defined: pagination cursor, source change
+      token, artifact digest, observation revision, and mark/sweep state.
+      **Evidence:** Design Decision 1 table with per-concept purpose, scope,
+      and example.
+- [x] 1.2 Confirm pagination cursor is not conflated with source change token;
+      spec scenario explicitly tests this. **Evidence:** Spec scenario
+      "Pagination cursor is not a source change token."
+- [x] 1.3 Confirm artifact digests are cited per RHIDP-18845 Decision 5 and
+      kept separate from cursor semantics. **Evidence:** Design Decision 1
+      references RHIDP-18845 Decision 5; spec scenario "Artifact digest is not
+      a cursor or version."
+- [x] 1.4 Confirm observation revisions map to skills provider's `observedAt`
+      usage. **Evidence:** Design Decision 1 names `observedAt` timestamp from
+      `SkillsCatalogProvider`; spec scenario tests stale-snapshot skipping.
+- [x] 1.5 Confirm current `CursorStore.cursor` ambiguity is documented as an
+      RHIDP-18847 adaptation requirement. **Evidence:** Design Decision 1 and
+      Decision 5 adaptation item 1.
+
+## 2. Confirm lifecycle phases against provider inventory
+
+- [x] 2.1 Verify first ingest (Phase 1) is defined for providers with no prior
+      state. **Evidence:** Design Decision 2 Phase 1; spec first-ingest
+      requirement with two scenarios.
+- [x] 2.2 Verify incremental polling (Phase 2) distinguishes sources with and
+      without change feeds. **Evidence:** Design Decision 2 Phase 2 and
+      Decision 4; spec requirements for both source categories.
+- [x] 2.3 Verify burst pauses (Phase 3) are required for multi-page scans.
+      **Evidence:** Design Decision 2 Phase 3; spec burst-pacing requirement.
+- [x] 2.4 Verify completed scan reconciliation (Phase 4) requires explicit
+      scan completion signal; partial scans do not trigger sweep. **Evidence:**
+      Design Decision 2 Phase 4 and Risk 3; spec completed-scan requirement
+      with partial-scan preservation scenario.
+- [x] 2.5 Verify restart recovery and multi-replica coordination (Phase 5).
+      **Evidence:** Design Decision 2 Phase 5; spec restart-recovery and
+      multi-replica requirements.
+
+## 3. Confirm ownership boundaries
+
+- [x] 3.1 Verify every row in the ownership table (design Decision 3) assigns
+      responsibility to one of: Backstage, SDK, or source adapter.
+- [x] 3.2 Confirm scheduling and distributed locking are assigned to Backstage
+      `SchedulerService`; source adapters do not implement custom locking.
+      **Evidence:** Design Decision 3; spec multi-replica coordination
+      requirement.
+- [x] 3.3 Confirm mutation submission is Backstage's responsibility via
+      `EntityProviderConnection`. **Evidence:** Design Decision 3 table row.
+- [x] 3.4 Confirm source enumeration, entity construction, and change-feed
+      interpretation are source adapter responsibilities. **Evidence:** Design
+      Decision 3 table rows.
+
+## 4. Confirm DeltaSyncManager disposition
+
+- [x] 4.1 Verify DeltaSyncManager is retained, not retired. **Evidence:**
+      Design Decision 5 "retained with adaptation requirements."
+- [x] 4.2 Verify five adaptation requirements are documented for RHIDP-18847.
+      **Evidence:** Design Decision 5 lists: cursor disambiguation, scan
+      lifecycle, mark/sweep, burst pacing, durable CursorStore.
+- [x] 4.3 Confirm no current DeltaSyncManager consumers exist; migration
+      affects future adopters only. **Evidence:** Design Decision 5 consumer
+      migration path section.
+- [x] 4.4 Confirm `AIAssetEntityProvider.delta()` cursor-parameter ambiguity
+      is documented. **Evidence:** Design Decision 5 consumer migration
+      paragraph.
+
+## 5. Confirm Backstage version and compatibility evidence
+
+- [x] 5.1 Verify `backstage.json` declares 1.54.6. **Evidence:** Design
+      Context section cites `backstage.json`.
+- [x] 5.2 Verify `@backstage/plugin-catalog-node` ^2.2.4 in SDK and OGX
+      package.json. **Evidence:** Design Context section cites package
+      manifests.
+- [x] 5.3 Verify incremental ingestion module requires `plugin-catalog-node`
+      ^3.0.0 (incompatible). **Evidence:** Design Context section cites npm
+      view output.
+- [x] 5.4 Verify integration path documented (Decision 8) with near-term,
+      medium-term, and coexistence phases. **Evidence:** Design Decision 8
+      three-phase integration path.
+
+## 6. Confirm deferral boundaries
+
+- [x] 6.1 SDK API details deferred to RHIDP-18847 in proposal non-goals,
+      design non-goals, and tasks header.
+- [x] 6.2 Safety policy deferred to RHIDP-18848.
+- [x] 6.3 Provider profiles deferred to RHIDP-18849/RHIDP-18850.
+- [x] 6.4 No TypeScript, runtime migration, publication, coding-story
+      creation, apply/archive, or graph/bundle scope in any artifact.
+
+## 7. Confirm tasks.md contract
+
+- [x] 7.1 All task items are unchecked (`- [ ]`); no checked boxes exist.
+- [x] 7.2 Tasks use x.y numbering for later 1:1 coding-story mapping.
+- [x] 7.3 No planning checkboxes or completion claims in tasks.md.
+- [x] 7.4 Tasks header references RHIDP-18842 for coding-story mapping.
