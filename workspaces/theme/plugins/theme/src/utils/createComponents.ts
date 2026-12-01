@@ -1073,11 +1073,18 @@ export const createComponents = (themeConfig: ThemeConfig): Components => {
             '& > article, & > [class*="BackstageContent-root"]': {
               backgroundColor: general.mainSectionBackgroundColor,
             },
+            // TechDocs pins its ToC scrollbar 24px from the viewport edge, the
+            // same offset as pageInset, so the two scrollbars stack. Let the
+            // scrollport reach the edge on TechDocs pages instead.
+            "&:has(> main [data-testid='techdocs-native-shadowroot'])": {
+              width: '100% !important',
+              marginRight: 0,
+            },
             // TechDocs ToC has its own scrollbar — avoid forcing a nested main well.
             "& > main:has([data-testid='techdocs-native-shadowroot'])": {
               height: 'auto !important',
               maxHeight: 'none !important',
-              marginRight: '0.5rem',
+              marginRight: pageInset,
             },
             "& > [class*='MuiLinearProgress-root']": {
               "& > [class*='MuiLinearProgress-']": {
