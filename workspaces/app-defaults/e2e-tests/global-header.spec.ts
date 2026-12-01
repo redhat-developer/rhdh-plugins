@@ -33,7 +33,7 @@ import {
 import { runAccessibilityTests } from './utils/global-header/accessibility';
 import { getE2eTranslations, type E2eTranslations } from './utils/translations';
 
-test.describe.configure({ mode: 'serial', timeout: 2 * 60 * 1000 });
+test.describe.configure({ mode: 'serial' });
 
 let page: Page;
 let context: BrowserContext;
