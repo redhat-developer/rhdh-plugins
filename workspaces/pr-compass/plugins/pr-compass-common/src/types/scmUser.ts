@@ -15,13 +15,32 @@
  */
 
 /**
+ * Account types of an SCM user.
+ *
+ * @public
+ */
+export const ScmUserAccountTypes = {
+  User: 'User',
+  Bot: 'Bot',
+} as const;
+
+/**
+ * An account type of an SCM user.
+ *
+ * @public
+ */
+export type ScmUserAccountType =
+  (typeof ScmUserAccountTypes)[keyof typeof ScmUserAccountTypes];
+
+/**
  * An SCM user, e.g. a pull request author.
  *
  * @public
  */
 export type ScmUser = {
   id: string;
-  username?: string;
+  username: string;
+  accountType?: ScmUserAccountType;
   displayName?: string;
   avatarUrl?: string;
 };

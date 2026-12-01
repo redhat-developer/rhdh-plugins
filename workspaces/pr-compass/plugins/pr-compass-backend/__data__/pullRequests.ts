@@ -17,6 +17,7 @@
 import {
   type PullRequest,
   PullRequestBadges,
+  ScmUserAccountTypes,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 
 import { pr } from '../__fixtures__/mockPullRequest';
@@ -28,7 +29,7 @@ export const githubPullRequests: PullRequest[] = [
       number: 841,
       title: 'Add retry to the API client',
     },
-    { username: 'alice', ageDays: 4 },
+    { username: 'alice', ageDays: 4, accountType: ScmUserAccountTypes.User },
   ),
   pr(
     {
@@ -36,7 +37,7 @@ export const githubPullRequests: PullRequest[] = [
       number: 839,
       title: 'Fix flaky scheduler test',
     },
-    { username: 'bob', ageDays: 9 },
+    { username: 'bob', ageDays: 9, accountType: ScmUserAccountTypes.User },
   ),
   pr(
     {
@@ -45,7 +46,7 @@ export const githubPullRequests: PullRequest[] = [
       badge: PullRequestBadges.InProgress,
       title: 'Split adapter',
     },
-    { username: 'john', ageDays: 2 },
+    { username: 'john', ageDays: 2, accountType: ScmUserAccountTypes.User },
   ),
   pr(
     {
@@ -54,7 +55,11 @@ export const githubPullRequests: PullRequest[] = [
       badge: PullRequestBadges.MergeReady,
       title: 'Bump lodash to 4.17.21',
     },
-    { username: 'dependabot[bot]', ageDays: 1 },
+    {
+      username: 'dependabot[bot]',
+      ageDays: 1,
+      accountType: ScmUserAccountTypes.Bot,
+    },
   ),
 ];
 

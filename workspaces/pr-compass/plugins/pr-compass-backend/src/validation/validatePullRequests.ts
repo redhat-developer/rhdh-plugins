@@ -17,6 +17,7 @@
 import { z } from 'zod';
 import {
   PullRequestBadges,
+  ScmUserAccountTypes,
   type PullRequest,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 
@@ -40,7 +41,8 @@ export function validatePullRequests(items: unknown[]): {
       badge: z.nativeEnum(PullRequestBadges),
       author: z.object({
         id: z.string().min(1),
-        username: z.string().optional(),
+        username: z.string().min(1),
+        accountType: z.nativeEnum(ScmUserAccountTypes).optional(),
         displayName: z.string().optional(),
         avatarUrl: z.string().optional(),
       }),

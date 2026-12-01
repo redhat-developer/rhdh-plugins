@@ -51,9 +51,20 @@ export const pullRequestReadPermission: BasicPermission;
 // @public
 export type ScmUser = {
   id: string;
-  username?: string;
+  username: string;
+  accountType?: ScmUserAccountType;
   displayName?: string;
   avatarUrl?: string;
+};
+
+// @public
+export type ScmUserAccountType =
+  (typeof ScmUserAccountTypes)[keyof typeof ScmUserAccountTypes];
+
+// @public
+export const ScmUserAccountTypes: {
+  readonly User: 'User';
+  readonly Bot: 'Bot';
 };
 
 // @public

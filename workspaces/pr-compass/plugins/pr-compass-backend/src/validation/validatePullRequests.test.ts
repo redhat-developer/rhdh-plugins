@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { ScmUserAccountTypes } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import { pr } from '../../__fixtures__';
 import { validatePullRequests } from './validatePullRequests';
 
@@ -27,6 +28,27 @@ describe('validatePullRequests', () => {
     });
   });
 
+  it('accepts an author account type', () => {
+    const human = pr({ number: 1 });
+    const bot = pr({ number: 2 }, { username: 'fullsend-ai-coder[bot]' });
+
+    const { valid } = validatePullRequests([
+      {
+        ...human,
+        author: { ...human.author, accountType: ScmUserAccountTypes.User },
+      },
+      {
+        ...bot,
+        author: { ...bot.author, accountType: ScmUserAccountTypes.Bot },
+      },
+    ]);
+
+    expect(valid.map(pullRequest => pullRequest.author.accountType)).toEqual([
+      ScmUserAccountTypes.User,
+      ScmUserAccountTypes.Bot,
+    ]);
+  });
+
   it.each([
     ['a timestamp with an offset', { updatedAt: '2026-01-02T00:00:00+02:00' }],
     ['an unknown badge', { badge: 'unknown' }],
@@ -35,6 +57,24 @@ describe('validatePullRequests', () => {
       { id: 'github.com/other/repo#1' },
     ],
     ['a missing author', { author: undefined }],
+    [
+      'an author without a username',
+      { author: { id: 'github.com/123', avatarUrl: 'https://a.example/x' } },
+    ],
+    [
+      'a blank author username',
+      { author: { id: 'github.com/123', username: '' } },
+    ],
+    [
+      'an unknown author account type',
+      {
+        author: {
+          id: 'github.com/123',
+          username: 'jdoe',
+          accountType: 'Organization',
+        },
+      },
+    ],
   ])('drops %s', (_name, overrides: Record<string, unknown>) => {
     const pullRequest = pr({ updatedAt: '2026-01-01T00:00:00Z' });
 

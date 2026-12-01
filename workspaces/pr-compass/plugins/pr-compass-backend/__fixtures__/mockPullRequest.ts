@@ -17,11 +17,16 @@
 import {
   PullRequestBadges,
   type PullRequest,
+  type ScmUserAccountType,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 
 export function pr(
   overrides: Partial<PullRequest> = {},
-  options?: { username?: string; ageDays?: number },
+  options?: {
+    username?: string;
+    ageDays?: number;
+    accountType?: ScmUserAccountType;
+  },
 ): PullRequest {
   let host = overrides.host || 'github.com';
   if (overrides.provider === 'gitlab') {
@@ -45,8 +50,9 @@ export function pr(
     updatedAt,
     badge: PullRequestBadges.NeedsReview,
     author: {
-      id: `${host}/${username}`,
+      id: `${host}/${username}`, // mocked from username for easier test setup
       username,
+      accountType: options?.accountType,
       avatarUrl: `https://avatars.example/${username}`,
     },
     ...overrides,
