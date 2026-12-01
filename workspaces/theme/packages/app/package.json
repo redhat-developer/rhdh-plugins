@@ -50,7 +50,7 @@
     "@red-hat-developer-hub/backstage-plugin-theme": "workspace:^",
     "react": "^18.0.2",
     "react-dom": "^18.0.2",
-    "react-router": "^6.30.2",
+    "react-router": "^7.18.5",
     "react-router-dom": "^6.30.6"
   },
   "devDependencies": {
