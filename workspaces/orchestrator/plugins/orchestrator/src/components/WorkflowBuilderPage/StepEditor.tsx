@@ -56,6 +56,7 @@ import {
 import { STEP_TYPE_CATALOG } from './stepTypeCatalog';
 import { StepTypeIcon } from './StepTypeIcon';
 import type {
+  WorkflowBuilderActionArgument,
   WorkflowBuilderErrorAction,
   WorkflowBuilderErrorHandler,
   WorkflowBuilderForeachMode,
@@ -63,6 +64,7 @@ import type {
   WorkflowBuilderHttpErrorCode,
   WorkflowBuilderParallelCompletion,
   WorkflowBuilderStep,
+  WorkflowBuilderStepAction,
   WorkflowBuilderSwitchConditionSource,
   WorkflowBuilderValueSource,
 } from './types';
@@ -85,6 +87,37 @@ const createErrorHandler = (): WorkflowBuilderErrorHandler => ({
   errorType: '400',
   action: 'end',
 });
+
+const mapActionArgument = (
+  actions: WorkflowBuilderStepAction[],
+  actionId: string,
+  argId: string,
+  patch: (arg: WorkflowBuilderActionArgument) => WorkflowBuilderActionArgument,
+): WorkflowBuilderStepAction[] =>
+  actions.map(action =>
+    action.id === actionId
+      ? {
+          ...action,
+          arguments: (action.arguments ?? []).map(arg =>
+            arg.id === argId ? patch(arg) : arg,
+          ),
+        }
+      : action,
+  );
+
+const removeActionArgument = (
+  actions: WorkflowBuilderStepAction[],
+  actionId: string,
+  argId: string,
+): WorkflowBuilderStepAction[] =>
+  actions.map(action =>
+    action.id === actionId
+      ? {
+          ...action,
+          arguments: (action.arguments ?? []).filter(arg => arg.id !== argId),
+        }
+      : action,
+  );
 
 /**
  * Step editor: Details + type-specific tab + Error Handling + Next.
@@ -731,17 +764,10 @@ export const StepEditor = ({
                                 aria-label={t('builder.step.remove')}
                                 onClick={() =>
                                   update({
-                                    actions: (
-                                      stepRef.current.actions ?? []
-                                    ).map(a =>
-                                      a.id === action.id
-                                        ? {
-                                            ...a,
-                                            arguments: (
-                                              a.arguments ?? []
-                                            ).filter(x => x.id !== arg.id),
-                                          }
-                                        : a,
+                                    actions: removeActionArgument(
+                                      stepRef.current.actions ?? [],
+                                      action.id,
+                                      arg.id,
                                     ),
                                   })
                                 }
@@ -753,20 +779,11 @@ export const StepEditor = ({
                                 value={arg.name}
                                 onChange={value =>
                                   update({
-                                    actions: (
-                                      stepRef.current.actions ?? []
-                                    ).map(a =>
-                                      a.id === action.id
-                                        ? {
-                                            ...a,
-                                            arguments: (a.arguments ?? []).map(
-                                              x =>
-                                                x.id === arg.id
-                                                  ? { ...x, name: value }
-                                                  : x,
-                                            ),
-                                          }
-                                        : a,
+                                    actions: mapActionArgument(
+                                      stepRef.current.actions ?? [],
+                                      action.id,
+                                      arg.id,
+                                      x => ({ ...x, name: value }),
                                     ),
                                   })
                                 }
@@ -781,32 +798,22 @@ export const StepEditor = ({
                                     (key as WorkflowBuilderValueSource) ||
                                     'text';
                                   update({
-                                    actions: (
-                                      stepRef.current.actions ?? []
-                                    ).map(a =>
-                                      a.id === action.id
-                                        ? {
-                                            ...a,
-                                            arguments: (a.arguments ?? []).map(
-                                              x =>
-                                                x.id === arg.id
-                                                  ? {
-                                                      ...x,
-                                                      source: nextSource,
-                                                      entityKind:
-                                                        nextSource === 'entity'
-                                                          ? x.entityKind ||
-                                                            'Component'
-                                                          : undefined,
-                                                      literalValue:
-                                                        nextSource === 'literal'
-                                                          ? x.literalValue
-                                                          : undefined,
-                                                    }
-                                                  : x,
-                                            ),
-                                          }
-                                        : a,
+                                    actions: mapActionArgument(
+                                      stepRef.current.actions ?? [],
+                                      action.id,
+                                      arg.id,
+                                      x => ({
+                                        ...x,
+                                        source: nextSource,
+                                        entityKind:
+                                          nextSource === 'entity'
+                                            ? x.entityKind || 'Component'
+                                            : undefined,
+                                        literalValue:
+                                          nextSource === 'literal'
+                                            ? x.literalValue
+                                            : undefined,
+                                      }),
                                     ),
                                   });
                                 }}
@@ -825,21 +832,11 @@ export const StepEditor = ({
                                       return;
                                     }
                                     update({
-                                      actions: (
-                                        stepRef.current.actions ?? []
-                                      ).map(a =>
-                                        a.id === action.id
-                                          ? {
-                                              ...a,
-                                              arguments: (
-                                                a.arguments ?? []
-                                              ).map(x =>
-                                                x.id === arg.id
-                                                  ? { ...x, entityKind: key }
-                                                  : x,
-                                              ),
-                                            }
-                                          : a,
+                                      actions: mapActionArgument(
+                                        stepRef.current.actions ?? [],
+                                        action.id,
+                                        arg.id,
+                                        x => ({ ...x, entityKind: key }),
                                       ),
                                     });
                                   }}
@@ -856,24 +853,11 @@ export const StepEditor = ({
                                   value={arg.literalValue ?? ''}
                                   onChange={value =>
                                     update({
-                                      actions: (
-                                        stepRef.current.actions ?? []
-                                      ).map(a =>
-                                        a.id === action.id
-                                          ? {
-                                              ...a,
-                                              arguments: (
-                                                a.arguments ?? []
-                                              ).map(x =>
-                                                x.id === arg.id
-                                                  ? {
-                                                      ...x,
-                                                      literalValue: value,
-                                                    }
-                                                  : x,
-                                              ),
-                                            }
-                                          : a,
+                                      actions: mapActionArgument(
+                                        stepRef.current.actions ?? [],
+                                        action.id,
+                                        arg.id,
+                                        x => ({ ...x, literalValue: value }),
                                       ),
                                     })
                                   }

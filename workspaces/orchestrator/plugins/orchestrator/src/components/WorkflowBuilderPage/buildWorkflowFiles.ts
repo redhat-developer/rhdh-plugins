@@ -107,8 +107,7 @@ const emitTransitionOrEnd = (
     return;
   }
   // SW states need end or transition — fall back to terminate when neither is set.
-  lines.push(indent(level, 'end:'));
-  lines.push(indent(level + 1, 'terminate: true'));
+  lines.push(indent(level, 'end:'), indent(level + 1, 'terminate: true'));
 };
 
 const parseInjectData = (injectDataJson: string | undefined): unknown => {
@@ -191,9 +190,11 @@ const emitFunctionRef = (
     return;
   }
 
-  lines.push(indent(level, 'functionRef:'));
-  lines.push(indent(level + 1, `refName: ${yamlDoubleQuoted(refName)}`));
-  lines.push(indent(level + 1, 'arguments:'));
+  lines.push(
+    indent(level, 'functionRef:'),
+    indent(level + 1, `refName: ${yamlDoubleQuoted(refName)}`),
+    indent(level + 1, 'arguments:'),
+  );
   for (const arg of usable) {
     const key = 'key' in arg ? arg.key.trim() : arg.name.trim();
     const value = valueFromSource(
@@ -232,8 +233,8 @@ const emitAction = (
     );
   }
   if (action.saveResponseAs?.trim()) {
-    lines.push(indent(level + 1, 'actionDataFilter:'));
     lines.push(
+      indent(level + 1, 'actionDataFilter:'),
       indent(level + 2, `toStateData: .${action.saveResponseAs.trim()}`),
     );
   }
@@ -357,8 +358,7 @@ const serializeConstants = (
     if ('inline' in serialized) {
       lines.push(indent(1, `${key}: ${serialized.inline}`));
     } else {
-      lines.push(indent(1, `${key}:`));
-      lines.push(...serialized.block);
+      lines.push(indent(1, `${key}:`), ...serialized.block);
     }
   }
   lines.push('');
@@ -516,9 +516,11 @@ const serializeEvents = (
   }
   const lines = ['events:'];
   for (const name of names) {
-    lines.push(indent(1, `- name: ${yamlDoubleQuoted(name)}`));
-    lines.push(indent(2, `type: ${yamlDoubleQuoted(name)}`));
-    lines.push(indent(2, 'kind: consumed'));
+    lines.push(
+      indent(1, `- name: ${yamlDoubleQuoted(name)}`),
+      indent(2, `type: ${yamlDoubleQuoted(name)}`),
+      indent(2, 'kind: consumed'),
+    );
   }
   lines.push('');
   return lines;
@@ -543,8 +545,8 @@ const serializeState = (
     indent(2, `type: ${step.type}`),
   ];
   if (step.description?.trim()) {
-    lines.push(indent(2, `metadata:`));
     lines.push(
+      indent(2, `metadata:`),
       indent(3, `description: ${yamlDoubleQuoted(step.description.trim())}`),
     );
   }
@@ -631,9 +633,11 @@ const serializeState = (
     }
     case 'event': {
       const eventName = step.eventRefName?.trim() || 'Event';
-      lines.push(indent(2, 'onEvents:'));
-      lines.push(indent(3, '- eventRefs:'));
-      lines.push(indent(5, `- ${yamlDoubleQuoted(eventName)}`));
+      lines.push(
+        indent(2, 'onEvents:'),
+        indent(3, '- eventRefs:'),
+        indent(5, `- ${yamlDoubleQuoted(eventName)}`),
+      );
       if (step.eventFunctionRefName?.trim()) {
         lines.push(indent(4, 'actions:'));
         emitAction(lines, 5, {
@@ -655,8 +659,10 @@ const serializeState = (
       }
       lines.push(indent(2, 'branches:'));
       if (branches.length === 0) {
-        lines.push(indent(3, `- name: ${yamlDoubleQuoted('branch1')}`));
-        lines.push(indent(4, 'actions: []'));
+        lines.push(
+          indent(3, `- name: ${yamlDoubleQuoted('branch1')}`),
+          indent(4, 'actions: []'),
+        );
       } else {
         for (const branch of branches) {
           lines.push(
@@ -701,8 +707,8 @@ const serializeState = (
     }
     case 'callback': {
       const fnName = step.callbackFunctionRefName?.trim();
-      lines.push(indent(2, 'action:'));
       lines.push(
+        indent(2, 'action:'),
         indent(3, `name: ${yamlDoubleQuoted(fnName || 'callbackAction')}`),
       );
       if (fnName) {
@@ -712,8 +718,8 @@ const serializeState = (
       lines.push(indent(2, `eventRef: ${yamlDoubleQuoted(eventRef)}`));
       const eventTimeout = (step.callbackEventTimeout ?? '').trim();
       if (eventTimeout) {
-        lines.push(indent(2, 'timeouts:'));
         lines.push(
+          indent(2, 'timeouts:'),
           indent(3, `eventTimeout: ${yamlDoubleQuoted(eventTimeout)}`),
         );
       }
@@ -725,9 +731,11 @@ const serializeState = (
       const collection = (step.foreachCollection ?? '').trim() || '${ .items }';
       const mode = step.foreachMode === 'parallel' ? 'parallel' : 'sequential';
       const actions = step.actions ?? [];
-      lines.push(indent(2, `inputCollection: ${yamlDoubleQuoted(collection)}`));
-      lines.push(indent(2, `mode: ${mode}`));
-      lines.push(indent(2, 'actions:'));
+      lines.push(
+        indent(2, `inputCollection: ${yamlDoubleQuoted(collection)}`),
+        indent(2, `mode: ${mode}`),
+        indent(2, 'actions:'),
+      );
       if (actions.length === 0) {
         emitAction(lines, 3, { name: 'action', functionRefName: undefined });
       } else {
@@ -752,15 +760,17 @@ const serializeFunctions = (fns: WorkflowBuilderFunction[]): string[] => {
   }
   const lines = ['functions:'];
   for (const fn of fns) {
-    lines.push(indent(1, `- name: ${yamlDoubleQuoted(fn.name)}`));
-    lines.push(indent(2, `type: ${yamlDoubleQuoted(fn.type || 'custom')}`));
     // SW 0.8: operation is required on every function.
     lines.push(
+      indent(1, `- name: ${yamlDoubleQuoted(fn.name)}`),
+      indent(2, `type: ${yamlDoubleQuoted(fn.type || 'custom')}`),
       indent(2, `operation: ${yamlDoubleQuoted(fn.operation.trim())}`),
     );
     if (fn.description.trim()) {
-      lines.push(indent(2, `metadata:`));
-      lines.push(indent(3, `description: ${yamlDoubleQuoted(fn.description)}`));
+      lines.push(
+        indent(2, `metadata:`),
+        indent(3, `description: ${yamlDoubleQuoted(fn.description)}`),
+      );
     }
   }
   lines.push('');

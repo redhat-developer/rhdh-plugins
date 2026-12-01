@@ -128,6 +128,80 @@ type FunctionTableRow = {
   operation: string;
 };
 
+const questionStepCell = (item: QuestionTableRow) => (
+  <CellText title={item.step} />
+);
+const questionTitleCell = (item: QuestionTableRow) => (
+  <CellText title={item.question} />
+);
+const questionTypeCell = (item: QuestionTableRow) => (
+  <CellText title={item.type} />
+);
+const questionRequiredCell = (item: QuestionTableRow) => (
+  <CellText title={item.required} />
+);
+
+const functionNameCell = (item: FunctionTableRow) => (
+  <CellText title={item.name} />
+);
+const functionTypeCell = (item: FunctionTableRow) => (
+  <CellText title={item.type} />
+);
+const functionOperationCell = (item: FunctionTableRow) => (
+  <CellText title={item.operation} />
+);
+
+type FunctionActionsCellProps = {
+  item: FunctionTableRow;
+  editLabel: string;
+  deleteLabel: string;
+  onEdit: (id: string) => void;
+  onDelete: (id: string) => void;
+};
+
+const FunctionActionsCell = ({
+  item,
+  editLabel,
+  deleteLabel,
+  onEdit,
+  onDelete,
+}: FunctionActionsCellProps) => (
+  <Cell>
+    <Flex
+      gap="1"
+      onClick={event => {
+        // Keep Actions buttons from also firing rowConfig.onClick.
+        event.stopPropagation();
+      }}
+    >
+      <TooltipTrigger>
+        <ButtonIcon
+          variant="tertiary"
+          size="small"
+          icon={<EditOutlinedIcon fontSize="small" />}
+          aria-label={editLabel}
+          onClick={() => onEdit(item.id)}
+        />
+        <Tooltip>{editLabel}</Tooltip>
+      </TooltipTrigger>
+      <TooltipTrigger>
+        <ButtonIcon
+          variant="tertiary"
+          size="small"
+          icon={<DeleteOutlineIcon fontSize="small" />}
+          aria-label={deleteLabel}
+          onClick={() => onDelete(item.id)}
+        />
+        <Tooltip>{deleteLabel}</Tooltip>
+      </TooltipTrigger>
+    </Flex>
+  </Cell>
+);
+
+const createFunctionActionsCell =
+  (props: Omit<FunctionActionsCellProps, 'item'>) =>
+  (item: FunctionTableRow) => <FunctionActionsCell item={item} {...props} />;
+
 const answerTypeLabelKey = (
   answerType: WorkflowBuilderAnswerType,
 ):
@@ -544,23 +618,23 @@ export const WorkflowBuilderSidePanel = ({
       {
         id: 'step',
         label: t('builder.questions.columnStep'),
-        cell: (item: QuestionTableRow) => <CellText title={item.step} />,
+        cell: questionStepCell,
       },
       {
         id: 'question',
         label: t('builder.questions.columnQuestion'),
         isRowHeader: true,
-        cell: (item: QuestionTableRow) => <CellText title={item.question} />,
+        cell: questionTitleCell,
       },
       {
         id: 'type',
         label: t('builder.questions.columnType'),
-        cell: (item: QuestionTableRow) => <CellText title={item.type} />,
+        cell: questionTypeCell,
       },
       {
         id: 'required',
         label: t('builder.questions.columnRequired'),
-        cell: (item: QuestionTableRow) => <CellText title={item.required} />,
+        cell: questionRequiredCell,
       },
     ],
     [t],
@@ -667,53 +741,27 @@ export const WorkflowBuilderSidePanel = ({
         id: 'name',
         label: t('builder.functions.columnName'),
         isRowHeader: true,
-        cell: (item: FunctionTableRow) => <CellText title={item.name} />,
+        cell: functionNameCell,
       },
       {
         id: 'type',
         label: t('builder.functions.columnType'),
-        cell: (item: FunctionTableRow) => <CellText title={item.type} />,
+        cell: functionTypeCell,
       },
       {
         id: 'operation',
         label: t('builder.functions.columnOperation'),
-        cell: (item: FunctionTableRow) => <CellText title={item.operation} />,
+        cell: functionOperationCell,
       },
       {
         id: 'actions',
         label: t('builder.functions.columnActions'),
-        cell: (item: FunctionTableRow) => (
-          <Cell>
-            <Flex
-              gap="1"
-              onClick={event => {
-                // Keep Actions buttons from also firing rowConfig.onClick.
-                event.stopPropagation();
-              }}
-            >
-              <TooltipTrigger>
-                <ButtonIcon
-                  variant="tertiary"
-                  size="small"
-                  icon={<EditOutlinedIcon fontSize="small" />}
-                  aria-label={t('builder.functions.edit')}
-                  onClick={() => openEditFunction(item.id)}
-                />
-                <Tooltip>{t('builder.functions.edit')}</Tooltip>
-              </TooltipTrigger>
-              <TooltipTrigger>
-                <ButtonIcon
-                  variant="tertiary"
-                  size="small"
-                  icon={<DeleteOutlineIcon fontSize="small" />}
-                  aria-label={t('builder.functions.delete')}
-                  onClick={() => deleteFunction(item.id)}
-                />
-                <Tooltip>{t('builder.functions.delete')}</Tooltip>
-              </TooltipTrigger>
-            </Flex>
-          </Cell>
-        ),
+        cell: createFunctionActionsCell({
+          editLabel: t('builder.functions.edit'),
+          deleteLabel: t('builder.functions.delete'),
+          onEdit: openEditFunction,
+          onDelete: deleteFunction,
+        }),
       },
     ],
     [deleteFunction, openEditFunction, t],
