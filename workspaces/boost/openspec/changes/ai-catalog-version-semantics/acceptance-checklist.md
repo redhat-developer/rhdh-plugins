@@ -3,43 +3,42 @@
 Planning verification for RHIDP-18845. These checks confirm spec completeness
 and planning quality. Implementation tasks are in [tasks.md](tasks.md).
 
-Unchecked PC, BV, and XR items await the planned acceptance review; they do
-not assert that the corresponding content is missing. The initial independent
-OpenSpec audit ran; its findings and pending rerun are recorded below (V-4).
-These corrections do not complete the remaining acceptance checks or replace
-the audit rerun. Check items only after recording the applicable verification
-evidence.
+The December 1 acceptance review and grill-me checked the planning content and
+scope boundaries below. These checks concern specifications, not delivered
+runtime behavior. All future implementation tasks remain unchecked. The prior
+Fullsend audit was clean at its recorded snapshot; the revised artifacts need
+a fresh independent audit before V-4 can be completed.
 
 ## Planning completeness
 
 - [x] PC-1: All Jira AC input classes are covered in the version example matrix: SemVer, non-SemVer dotted numbers, full commits, algorithm-qualified OCI digests, dates, opaque/missing/ambiguous values, and mutable tags
-- [x] PC-2: Each matrix row has original value, proposed scheme, and current normalized output (or notes explaining gaps for unhandled classes)
-- [ ] PC-3: Original-value preservation rules are defined: conditional presence, absent-when-source-absent, no invented data
-- [ ] PC-4: Upstream artifact digest versus skill-record digest distinction is documented with concrete examples
+- [x] PC-2: Each matrix row has original value, target scheme, and current normalized output (or notes explaining gaps for unhandled classes)
+- [x] PC-3: Original-value preservation rules are defined: conditional presence, absent-when-source-absent, no invented data
+- [x] PC-4: Declared version, verified artifact digest, derived fallback, and observation revision are distinguished with concrete examples
 - [x] PC-5: Normalization collision classes are enumerated with example pairs
-- [ ] PC-6: Comparison constraints define within-scheme ordering and explicitly mark cross-scheme comparison as undefined
-- [ ] PC-7: Chronological ordering from hashes/digests is explicitly prohibited
-- [ ] PC-8: Normalized equality is explicitly not revision identity
-- [ ] PC-9: Asset identity versus revision identity distinction is documented
-- [ ] PC-10: RHDHPLAN-1508 version-policy coordination is documented without redesigning RBAC
-- [ ] PC-11: `0.0.0-unknown` versus `0.0.0+<digest-hex>` fallback divergence is documented with SemVer precedence implications
-- [ ] PC-12: Proposed metadata keys have explicit placement, required/optional rules, and pending-review status
-- [ ] PC-13: Frontend decisions are marked as pending
+- [x] PC-6: Comparison constraints define within-scheme ordering and explicitly mark cross-scheme comparison as undefined
+- [x] PC-7: Chronological ordering from hashes/digests is explicitly prohibited
+- [x] PC-8: Normalized equality is explicitly not revision identity
+- [x] PC-9: Asset identity versus revision identity distinction is documented
+- [x] PC-10: RHDHPLAN-1508 version-policy coordination is documented without redesigning RBAC
+- [x] PC-11: `0.0.0-unknown` versus `0.0.0+<digest-hex>` fallback divergence is documented with SemVer precedence implications
+- [x] PC-12: Maintainer-agreed metadata keys have explicit placement and conditional rules; implementation remains deferred
+- [x] PC-13: Frontend decisions are marked as pending
 
 ## Boundary verification
 
-- [ ] BV-1: No TypeScript, runtime migration, or package publication
-- [ ] BV-2: No coding Jira stories created
-- [ ] BV-3: SDK APIs deferred to RHIDP-18847
-- [ ] BV-4: Ingestion/safety deferred to RHIDP-18846/RHIDP-18848
-- [ ] BV-5: Adoption profiles deferred to RHIDP-18849/RHIDP-18850
-- [ ] BV-6: Observed behavior separated from proposed behavior in design and spec
-- [ ] BV-7: Accepted source/Location contracts from RHIDP-18843/RHIDP-18844 preserved, not overridden
+- [x] BV-1: No TypeScript, runtime migration, or package publication
+- [x] BV-2: No coding Jira stories created
+- [x] BV-3: SDK APIs deferred to RHIDP-18847
+- [x] BV-4: Ingestion/safety deferred to RHIDP-18846/RHIDP-18848
+- [x] BV-5: Adoption profiles deferred to RHIDP-18849/RHIDP-18850
+- [x] BV-6: Observed behavior separated from target behavior in design and spec
+- [x] BV-7: Accepted source/Location contracts from RHIDP-18843/RHIDP-18844 preserved, not overridden
 
 ## Cross-reference verification
 
 - [x] XR-1: Proposal capabilities match spec file names
-- [ ] XR-2: Design decisions referenced in spec are present in design.md
+- [x] XR-2: Design decisions referenced in spec are present in design.md
 - [x] XR-3: tasks.md contains only unchecked provisional future code/conformance-test/code-documentation tasks
 - [x] XR-4: Planning checks are in this file, not tasks.md
 
@@ -48,42 +47,45 @@ evidence.
 - [x] V-1: OpenSpec CLI validation passes
 - [x] V-2: Markdown formatting valid
 - [x] V-3: Relative links resolve to existing files
-- [ ] V-4: Independent audit rerun pending after initial findings were addressed
+- [ ] V-4: Independent audit pending for the December 1 grill-me revisions
 
-## Fullsend review reconciliation
+## Acceptance evidence — December 1
 
-This follow-up adds the missing observed-output matrix, proposes a single
-leading-v classification rule, attributes collisions to the actual helper,
-and exposes future-task prerequisites visibly. Proposed keys/rules still await
-maintainer review; source Location contracts are unchanged. The initial
-independent audit is recorded below; the broader local explore/grill-me pass
-remains pending.
+- Proposal and design separate historical restoration/reconciliation from later
+  SDK, incremental lifecycle/safety, and provider-adoption work. Jira reads
+  confirmed RHIDP-15258/RHIDP-18759 as historical/baseline input and
+  RHIDP-18839/RHIDP-18840/RHIDP-18842 as subsequent planning/implementation
+  boundaries. No coding stories were created by this work.
+- Design Decisions 1–2 and the corresponding spec requirements capture the
+  agreed keys, documented whitespace cleanup, blank-version handling, source
+  date formats without locale guessing, and valid supported digest formats.
+- Design Decision 5 and the artifact-digest scenarios correct the previous
+  normalized-record-hash claim against the actual OCI/NPX pipeline.
+- Design Decisions 3–4 and 6 document collisions, comparison limits, and
+  catalog versus revision identity. Existing version-derived MCP names and
+  native recovery inputs remain unchanged; the later logical cross-version
+  model belongs to 1507 and is consumed by 1508.
+- Frontend decisions and SDK APIs remain deferred. Passive source Locations
+  remain outside AI asset version annotation requirements.
+- The observed-output matrix keeps separate current SDK and skills outputs;
+  the additional classification boundary examples describe future semantics.
+  Targeted checks passed: **17 observed-helper rows**, **28 local links**, and
+  the date examples agree with their declared formats. OpenSpec validation
+  passed **18/18**, full Boost Prettier and whitespace checks passed. These
+  checks are not an independent audit verdict.
+- All **22 future code/test/documentation tasks remain unchecked**. No runtime,
+  package-publication, dependency, or custom schema/config changes are included.
 
-The matrix uses complete commit/digest fixtures and separate SDK/skills outputs.
-The current SDK's narrow SemVer regex remains documented behavior, not a runtime
-fix. Missing originals and record-digest-prefix collisions are not claimed to be
-resolved by scheme/original metadata alone.
-
-Verification of this follow-up:
-
-- OpenSpec validation: **18/18 items passed**.
-- Full Boost `yarn prettier:check` and `git diff --check`: **passed**.
-- **14 local file/heading links** resolve.
-- **17 matrix rows** match executed calls to the current helpers under the
-  documented fixture conditions; full commit/digest lengths were checked.
-- The local interaction journal validates without errors or warnings and records
-  only this follow-up, not reconstructed Fullsend generation history.
-- All **22 provisional future implementation tasks remain unchecked**. The
-  custom schema/config scaffolding remains removed.
-- Independent OpenSpec audit rerun remains pending; these focused checks do not
-  replace it or complete the broader acceptance checklist.
-
-## Initial independent audit and remediation
+## Independent audit history and freshness
 
 The [Fullsend audit](https://github.com/redhat-developer/rhdh-plugins/pull/5750#issuecomment-7292926801)
-reviewed snapshot `4f67f00b457f07032350d9f9a0879011178b1614` and reported
-**0 critical findings, 2 warnings, and 1 suggestion**. This follow-up records
-the annotation-guide edits in proposal/design touchpoints and impact,
-acknowledges the sibling change's broader ownership, and moves the RBAC scope
-note out of the scenario steps. The maintainer will sign/push and rerun the
-audit; these edits have not yet received an independent audit verdict.
+initially reviewed `4f67f00b457f07032350d9f9a0879011178b1614` and reported
+**0 critical findings, 2 warnings, and 1 suggestion**. After scope-touchpoint
+and scenario-prose corrections, its rerun reviewed
+`862f5cabf521de4975fc839d9089de7668adfe97` and reported **0 critical findings,
+0 warnings, and 0 suggestions**.
+
+That clean result applies to the recorded snapshot, before the December 1
+grill-me revisions. The maintainer will review/sign/push these revisions and
+request a fresh audit. V-4 remains unchecked until that current-artifact audit
+is reviewed; the earlier clean result is not carried forward as a fresh pass.

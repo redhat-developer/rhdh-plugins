@@ -7,9 +7,10 @@
 version semantics contract covering scheme classification, original-value
 preservation, normalization rules, collision/loss properties, and comparison
 constraints. Current providers use two incompatible normalizers with different
-fallback formats and no original-value retention, making it impossible for
-consumers to distinguish version schemes, recover supplied originals, or safely
-compare normalized values.
+fallback formats and no shared original-value annotation. Skills snapshots
+retain a cleaned source token, and MCP keeps a native version annotation, but
+common consumers cannot consistently recover those values or interpret lossy
+normalized versions.
 
 ## What Changes
 
@@ -19,13 +20,18 @@ compare normalized values.
 - Define a version scheme taxonomy covering SemVer, non-SemVer dotted numbers,
   full commit hashes, algorithm-qualified OCI digests, dates, opaque/missing
   values, and mutable tags, with an original/scheme/normalized example matrix.
-- Propose exact metadata keys for original-value preservation and scheme
-  classification, with placement, required/optional rules, and scheme enum
-  values, clearly pending maintainer review.
+- Specify the maintainer-agreed `rhdh.io/ai-asset-version-scheme` and
+  `rhdh.io/ai-asset-version-original` keys, with placement, conditional presence,
+  and scheme values. Their runtime implementation remains deferred.
+- Allow documented whitespace cleanup before preserving the selected version
+  token; treat missing, empty, and whitespace-only values as unknown.
+- Require documented source formats for unambiguous calendar dates and valid
+  supported algorithm formats for digests, without locale guessing.
 - Define normalization collision, information loss, and comparison constraints.
   Establish that normalized equality is not revision identity and that
   chronological ordering cannot be inferred from hashes or digests.
-- Distinguish upstream artifact digests from derived skill-record digests.
+- Distinguish declared versions, verified artifact digests, derived fallback
+  strings, and source observation revisions.
 - Distinguish asset identity from revision identity and coordinate
   RHDHPLAN-1508 version-policy consumers without redesigning RBAC.
 - Document the `0.0.0-unknown` versus `0.0.0+<digest-hex>` fallback
@@ -37,7 +43,7 @@ compare normalized values.
 
 - `ai-catalog-version-semantics`: Version scheme classification,
   original-value preservation, normalization contract, comparison constraints,
-  and metadata key proposals for AI catalog asset versions.
+  and agreed metadata keys for AI catalog asset versions.
 
 ### Modified Capabilities
 
@@ -75,7 +81,8 @@ Change type: **docs-only** planning with current-behavior documentation correcti
   limits, and link to this change's version example matrix. The document's
   broader annotation/schema-alignment scope remains with
   [upstream-schema-alignment](../upstream-schema-alignment/proposal.md#annotation-specification-document);
-  these corrections do not transfer ownership or adopt proposed metadata keys.
+  these corrections do not transfer ownership or present the new keys as
+  implemented annotation requirements.
 
 ## Dependencies
 

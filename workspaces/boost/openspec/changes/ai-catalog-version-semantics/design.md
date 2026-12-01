@@ -1,8 +1,9 @@
 # Design: AI Catalog Version Semantics
 
-> **Proposed target contract — pending maintainer review.** Candidate keys and
-> version rules below are not accepted or implemented merely because the draft
-> uses normative language. Current-helper observations are identified separately.
+> **Maintainer-agreed planning contract — not implemented.** The December 1
+> grill-me settled the annotation names and semantic rules below. SDK APIs,
+> normalization alignment, and provider adoption remain later work. Current
+> behavior is identified separately; this PR does not change runtime behavior.
 
 ## Canonical Touchpoints
 
@@ -19,8 +20,8 @@ Change type: **docs-only** planning with current-behavior documentation correcti
   the document covered by
   [upstream-schema-alignment](../upstream-schema-alignment/proposal.md#annotation-specification-document)
   without transferring its broader annotation/schema-alignment ownership or
-  changing entity mappings. The proposed metadata keys remain pending review;
-  this correction does not add them to the current annotation contract.
+  changing entity mappings. The agreed metadata keys are future requirements;
+  this correction does not add them to the implemented annotation contract.
 
 ## Context
 
@@ -28,8 +29,9 @@ Change type: **docs-only** planning with current-behavior documentation correcti
 version semantics for AI Catalog entities under RHDHPLAN-1507. The
 [provider inventory](../ai-catalog-provider-adoption/provider-inventory.md)
 (RHIDP-18843) documents the current state: five entity providers across two
-workspaces with two incompatible version normalizers and no original-value
-preservation.
+workspaces with two incompatible version normalizers and no common original-value
+annotation. MCP retains a native version, and skills snapshots retain a selected,
+trimmed source token before catalog normalization.
 
 The [metadata provenance contract](../ai-catalog-metadata-provenance/design.md)
 (RHIDP-18844) established `rhdh.io/ai-asset-version` as a required annotation
@@ -50,7 +52,7 @@ revision `719a89f8061b0ee7f232451e47629d5ef60eea6e`, revalidated at
 **Two normalizer implementations exist:**
 
 1. **`normalizeAIAssetVersion`** (`ai-catalog-entity-provider-sdk`):
-   SemVer pass-through, date → `0.0.0-YYYYMMDD`, short commit hash (7–12
+   SDK regex pass-through (not full SemVer validation), date → `0.0.0-YYYYMMDD`, short commit hash (7–12
    hex) → `0.0.0-<hash>`, fallback → `0.0.0-unknown` with warning.
    Source: [`normalizeAIAssetVersion.ts`](../../../plugins/ai-catalog-entity-provider-sdk/src/normalizeAIAssetVersion.ts).
 
@@ -62,7 +64,7 @@ revision `719a89f8061b0ee7f232451e47629d5ef60eea6e`, revalidated at
 
 The two normalizers diverge in fallback format: pre-release (`-unknown`)
 versus build metadata (`+<hex>`). Under SemVer precedence, these are not
-equal. Neither preserves the original value or records the scheme.
+equal. Neither helper returns a separate original-value field or scheme.
 
 ## Goals
 
@@ -71,11 +73,12 @@ equal. Neither preserves the original value or records the scheme.
   missing/unknown values) with an original/scheme/normalized example matrix.
 - Classify each version input into a scheme taxonomy that enables consumers
   to interpret and compare versions appropriately.
-- Propose metadata keys for original-value preservation and scheme
+- Specify the agreed metadata keys for original-value preservation and scheme
   classification, with explicit required/optional rules.
 - Define normalization collision, information loss, and comparison
   constraints.
-- Distinguish upstream artifact digests from derived skill-record digests.
+- Distinguish declared versions, verified artifact digests, derived fallback
+  strings, and source observation revisions.
 - Distinguish asset identity from revision identity and document
   RHDHPLAN-1508 version-policy coordination.
 - Document the `0.0.0-unknown` versus `0.0.0+<digest-hex>` divergence.
@@ -102,19 +105,21 @@ equal. Neither preserves the original value or records the scheme.
 
 ### Decision 1: Seven-value scheme taxonomy
 
-A version's scheme is a syntactic classification of the original
-supplied value. Seven scheme values cover the observed input space plus
+A version's scheme classifies the selected source version token after
+documented whitespace cleanup and before lossy version normalization. Date
+interpretation also requires a documented source format; digest classification
+requires a valid supported algorithm format. Seven scheme values cover the observed input space plus
 the classes identified in the Jira AC:
 
-| Scheme value  | Pattern                                                   | Examples                          |
-| ------------- | --------------------------------------------------------- | --------------------------------- |
-| `semver`      | Valid SemVer, optionally decorated with one lowercase `v` | `1.2.3`, `2.0.0-beta.1`, `v1.2.3` |
-| `semver-like` | Dotted numeric, not full SemVer                           | `2.1`, `10.3.4.2`                 |
-| `commit`      | Full 40-character lowercase hexadecimal                   | `a1b2c3d4...` (40 chars)          |
-| `digest`      | Algorithm-qualified `<alg>:<hex>`                         | `sha256:abcdef...` (64 hex)       |
-| `date`        | `YYYYMMDD` or `YYYY-MM-DD`                                | `20260708`, `2026-07-08`          |
-| `opaque`      | Non-empty, none of the above                              | `latest`, `stable`, `custom-v2`   |
-| `unknown`     | Empty, missing, absent                                    | `""`, `undefined`                 |
+| Scheme value  | Pattern                                                     | Examples                          |
+| ------------- | ----------------------------------------------------------- | --------------------------------- |
+| `semver`      | Valid SemVer, optionally decorated with one lowercase `v`   | `1.2.3`, `2.0.0-beta.1`, `v1.2.3` |
+| `semver-like` | Dotted numeric, not full SemVer                             | `2.1`, `10.3.4.2`                 |
+| `commit`      | Full 40-character lowercase hexadecimal                     | `a1b2c3d4...` (40 chars)          |
+| `digest`      | Valid digest in a supported algorithm-qualified format      | `sha256:abcdef...` (64 hex)       |
+| `date`        | Valid calendar date in a documented supported source format | `20260708`, `2026-07-08`          |
+| `opaque`      | Non-empty, none of the above                                | `latest`, `stable`, `custom-v2`   |
+| `unknown`     | Empty, whitespace-only, missing, absent                     | `""`, `undefined`                 |
 
 **Rationale:** The taxonomy reflects the actual variety seen across the five
 providers and the Jira AC's explicit input classes. Each value defines a
@@ -123,18 +128,33 @@ versions that are common in upstream registries but do not satisfy full SemVer.
 `opaque` captures mutable tags and free-form strings that are not version
 identifiers.
 
-**Proposed leading-v rule:** If removing exactly one leading lowercase `v`
-yields valid SemVer, classify the supplied value as `semver`, keeping the exact
-supplied original available. This is a classification rule, not a requirement
+**Leading-v rule:** If removing exactly one leading lowercase `v`
+yields valid SemVer, classify the supplied value as `semver`, keeping the
+selected source token available after the permitted whitespace cleanup. This is a classification rule, not a requirement
 to change either existing normalizer. `vv1.2.3` does not satisfy it. Prefix
 handling for comparison/normalization must not discard the supplied original.
 
 **Short hex strings (7–12 characters):** The existing SDK normalizer treats
-these as commit hashes after its date checks. The proposed full-length `commit`
+these as commit hashes after its date checks. The target full-length `commit`
 rule does not match short `deadbeef`, which falls to `opaque` by exclusion;
 that syntactic label does not establish the source's semantic intent. This
 neither changes today's SDK heuristic nor expands a short token into an
 invented full commit. Final SDK/profile handling remains future work.
+
+**Date interpretation:** Use the source's documented format, not a locale guess.
+`20260708` and `2026-07-08` are July 8 under declared `YYYYMMDD` and
+`YYYY-MM-DD` formats. `2026-13-01` is invalid under `YYYY-MM-DD` but can be
+January 13 under a documented, supported `YYYY-DD-MM` format. Validate real
+calendar dates; unknown, unsupported, ambiguous, or invalid date forms are
+`opaque`. Chronological comparison uses interpreted dates, never a guess from
+the raw string. RHIDP-18847 and provider profiles define supported parsers.
+
+**Digest validation:** A recognized prefix alone is insufficient. For example,
+supported `sha256` values require 64 hexadecimal characters; `sha256:a` is
+`opaque`, as is an unsupported algorithm format. Preserve such tokens without
+repairing them. Algorithm support, canonicalization, and validation APIs remain
+RHIDP-18847 work. A source token outside supported date/digest formats must not
+be reinterpreted using a locale or short-hash heuristic to bypass these rules.
 
 **Alternative considered:** A three-value taxonomy (`semver`, `hash`,
 `other`). Too coarse to distinguish dates, digests, and mutable tags, all of
@@ -142,34 +162,56 @@ which have different comparison and ordering properties.
 
 ### Version example matrix
 
-The scheme column is a **proposed classification**, not current provider output.
+The scheme column is the **target classification**, not current provider output.
 The two output columns are observed calls to the current helpers, not a selected
-future normalized representation. All skills calls use the same valid derived
-record digest:
+future normalized representation. All skills calls use the same valid synthetic
+artifact-digest fixture as `record.digest`:
 `sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef`.
-That fixture is distinct from the upstream OCI artifact digest in the table.
+For non-digest declared versions, that fixture supplies independent artifact
+evidence. For the OCI artifact-digest row only, it is also the upstream manifest
+digest selected as the version; the URI and record digest would agree for that
+OCI record. The fallback derives a short string, not a different full digest.
 Provider profiles may supply other inputs; these calls are not a claim that
-all providers currently invoke either helper or publish the proposed keys.
+all providers currently invoke either helper or publish the new keys. Date
+rows assume the stated `YYYYMMDD`/`YYYY-MM-DD` source formats are documented
+and supported; the digest row assumes supported `sha256`.
 
-| Input class                  | Original supplied value                                                   | Proposed scheme | Current SDK output                   | Current skills output |
-| ---------------------------- | ------------------------------------------------------------------------- | --------------- | ------------------------------------ | --------------------- |
-| SemVer                       | `1.2.3`                                                                   | `semver`        | `1.2.3`                              | `1.2.3`               |
-| SemVer prerelease            | `2.1.0-rc.1`                                                              | `semver`        | `2.1.0-rc.1`                         | `2.1.0-rc.1`          |
-| SemVer build metadata        | `1.2.3+build.1`                                                           | `semver`        | `0.0.0-unknown`                      | `1.2.3+build.1`       |
-| SemVer hyphenated prerelease | `1.2.3-alpha-1`                                                           | `semver`        | `0.0.0-unknown`                      | `1.2.3-alpha-1`       |
-| Decorated SemVer             | `v1.2.3`                                                                  | `semver`        | `0.0.0-unknown`                      | `1.2.3`               |
-| Two-part dotted              | `2.1`                                                                     | `semver-like`   | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
-| Four-part dotted             | `10.3.4.2`                                                                | `semver-like`   | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
-| Full commit                  | `a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2`                                | `commit`        | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
-| OCI artifact digest          | `sha256:abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890` | `digest`        | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
-| Compact date                 | `20260708`                                                                | `date`          | `0.0.0-20260708`                     | `0.0.0+0123456789ab`  |
-| Dashed date                  | `2026-07-08`                                                              | `date`          | `0.0.0-20260708`                     | `0.0.0+0123456789ab`  |
-| Opaque identifier            | `custom-v2`                                                               | `opaque`        | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
-| Mutable tag                  | `latest`                                                                  | `opaque`        | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
-| Mutable tag                  | `stable`                                                                  | `opaque`        | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
-| Ambiguous short hex          | `deadbeef`                                                                | `opaque`        | `0.0.0-deadbeef`                     | `0.0.0+0123456789ab`  |
-| Empty supplied string        | `""`                                                                      | `unknown`       | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
-| Absent source value          | _(absent)_                                                                | `unknown`       | Not called: helper requires a string | `0.0.0+0123456789ab`  |
+| Input class                  | Original supplied value                                                   | Target scheme | Current SDK output                   | Current skills output |
+| ---------------------------- | ------------------------------------------------------------------------- | ------------- | ------------------------------------ | --------------------- |
+| SemVer                       | `1.2.3`                                                                   | `semver`      | `1.2.3`                              | `1.2.3`               |
+| SemVer prerelease            | `2.1.0-rc.1`                                                              | `semver`      | `2.1.0-rc.1`                         | `2.1.0-rc.1`          |
+| SemVer build metadata        | `1.2.3+build.1`                                                           | `semver`      | `0.0.0-unknown`                      | `1.2.3+build.1`       |
+| SemVer hyphenated prerelease | `1.2.3-alpha-1`                                                           | `semver`      | `0.0.0-unknown`                      | `1.2.3-alpha-1`       |
+| Decorated SemVer             | `v1.2.3`                                                                  | `semver`      | `0.0.0-unknown`                      | `1.2.3`               |
+| Two-part dotted              | `2.1`                                                                     | `semver-like` | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
+| Four-part dotted             | `10.3.4.2`                                                                | `semver-like` | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
+| Full commit                  | `a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2`                                | `commit`      | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
+| OCI artifact digest          | `sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef` | `digest`      | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
+| Compact date                 | `20260708`                                                                | `date`        | `0.0.0-20260708`                     | `0.0.0+0123456789ab`  |
+| Dashed date                  | `2026-07-08`                                                              | `date`        | `0.0.0-20260708`                     | `0.0.0+0123456789ab`  |
+| Opaque identifier            | `custom-v2`                                                               | `opaque`      | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
+| Mutable tag                  | `latest`                                                                  | `opaque`      | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
+| Mutable tag                  | `stable`                                                                  | `opaque`      | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
+| Ambiguous short hex          | `deadbeef`                                                                | `opaque`      | `0.0.0-deadbeef`                     | `0.0.0+0123456789ab`  |
+| Empty supplied string        | `""`                                                                      | `unknown`     | `0.0.0-unknown`                      | `0.0.0+0123456789ab`  |
+| Absent source value          | _(absent)_                                                                | `unknown`     | Not called: helper requires a string | `0.0.0+0123456789ab`  |
+
+### Classification boundary examples
+
+These target cases supplement the observed-helper matrix; they do not claim
+that today's helpers perform the agreed source-format validation or cleanup.
+
+| Source input       | Documented context                                            | Target scheme       | Original annotation                    |
+| ------------------ | ------------------------------------------------------------- | ------------------- | -------------------------------------- |
+| `" v1.2.3 "`       | Documented surrounding-whitespace cleanup; normalized `1.2.3` | `semver`            | `v1.2.3`                               |
+| `"   "`            | Whitespace cleanup yields no version                          | `unknown`           | Omitted                                |
+| `""` or absent     | No meaningful version supplied                                | `unknown`           | Omitted                                |
+| `20260230`         | `YYYYMMDD`                                                    | `opaque`            | Preserved if different from normalized |
+| `2026-13-01`       | `YYYY-MM-DD`                                                  | `opaque`            | Preserved if different from normalized |
+| `2026-13-01`       | Documented, supported `YYYY-DD-MM`                            | `date` (January 13) | Preserved if different from normalized |
+| `01/02/2026`       | Unknown or unsupported day/month ordering                     | `opaque`            | Preserved if different from normalized |
+| `sha256:a`         | Malformed SHA-256 value                                       | `opaque`            | Preserved if different from normalized |
+| `examplehash:abcd` | Unsupported algorithm format                                  | `opaque`            | Preserved if different from normalized |
 
 Original values above are literal, complete inputs; full commits and digests are
 not abbreviated. The absent row supplies `undefined` only to `resolveVersion`;
@@ -187,36 +229,43 @@ RHIDP-18849/RHIDP-18850 responsibilities.
 
 ### Decision 2: Two new annotation keys for original value and scheme
 
-| Key                           | Type   | Placement  | Condition                                             |
-| ----------------------------- | ------ | ---------- | ----------------------------------------------------- |
-| `rhdh.io/ai-version-scheme`   | string | annotation | Required for adopting providers                       |
-| `rhdh.io/ai-version-original` | string | annotation | Required when original ≠ normalized; absent otherwise |
+| Key                                 | Type   | Placement  | Condition                                                                              |
+| ----------------------------------- | ------ | ---------- | -------------------------------------------------------------------------------------- |
+| `rhdh.io/ai-asset-version-scheme`   | string | annotation | Required for adopting AI asset providers                                               |
+| `rhdh.io/ai-asset-version-original` | string | annotation | Required for a meaningful source token that differs from normalized; omitted otherwise |
 
-**Rationale:** Annotations are the established metadata surface for AI asset
-attributes. Two keys keep the contract narrow. The conditional rule for
-`rhdh.io/ai-version-original` avoids redundancy when the SemVer value passes
-through unchanged, while ensuring every lossy transformation is recoverable.
+**Status: Names and semantic rules agreed with the maintainer on December 1.**
+Their implementation remains deferred. The existing category/version/source
+trio is unchanged; passive source Locations do not receive these asset keys.
 
-The scheme annotation is populated from the original value, not the normalized
-form. When the original is absent (source provides no version), scheme is
-`unknown` and the original annotation is absent (not empty string).
+The original is the selected source version token after documented whitespace
+cleanup, before prefix removal, date conversion, truncation, or fallback
+substitution. Preserve meaningful distinctions such as `v1.2.3`, `2.1`, full
+digests, and mutable tags. Byte-exact raw-payload or whitespace archival is not
+required. Missing, empty, and whitespace-only values use scheme `unknown` and
+omit the original annotation. Do not substitute an artifact digest or fallback
+as an originally declared version. If the cleaned token equals the normalized
+value, omit the redundant original annotation; the value remains recoverable.
 
-**Key naming:** The proposed keys deliberately use `rhdh.io/ai-version-*`
-rather than the baseline `rhdh.io/ai-asset-*` prefix. They share the existing
-annotation metadata surface, while grouping scheme and original-value details
-separately from the required asset category, version, and source annotations.
-This naming proposal does not rename or extend the baseline annotation trio.
+Existing skills preprocessing already selects and trims source fields before
+emitting `record.version`; its catalog mapper currently publishes only the
+normalized value. MCP retains a native version used in names and recovery.
+This cleanup allowance does not authorize trimming or otherwise changing those
+existing MCP identity inputs. Source-field selection belongs to provider profiles.
 
-**Alternative considered:** Store original and scheme in `spec` fields or
-`metadata.labels`. Labels are constrained to 63 characters and cannot hold
-long digests. `spec` fields are kind-specific; annotations apply to all entity
-kinds.
+**Key naming:** Both keys qualify `rhdh.io/ai-asset-version` within the existing
+`rhdh.io/ai-asset-*` family. The current processor's prefix guard consequently
+recognizes an entity carrying either key as an AI asset and checks the required
+trio; it does not yet validate these new scheme/original values. RHIDP-18847
+defines that integration. It must preserve the separation from source Locations.
 
-**Status: Pending maintainer review.** These keys are not implemented by this
-planning change. SDK integration belongs to RHIDP-18847. Once accepted, the
-future code-documentation work must reconcile the annotation specification
-with the final contract without presenting proposed keys as implemented now;
-see [future code documentation tasks](tasks.md#6-code-documentation).
+**Alternative considered:** A separate `rhdh.io/ai-version-*` prefix was rejected
+in favor of grouping version details under the existing asset-version key.
+`spec` fields are kind-specific; annotations apply across AI asset kinds.
+
+Future implementation documentation must reconcile the annotation guide with
+the implemented contract after SDK design and provider adoption; see
+[future code documentation tasks](tasks.md#6-code-documentation).
 
 ### Decision 3: Normalization is lossy — collision documentation
 
@@ -234,8 +283,9 @@ specific to the named helper and the matrix fixtures:
    for either date-shaped string.
 3. **Skills digest-prefix collision — `resolveVersion`:** With no valid
    declared version, different full record digests sharing the first 12 hex
-   digits yield the same `0.0.0+<hex>`. The full locally derived digest remains
-   distinct from an upstream version or OCI artifact digest.
+   digits yield the same `0.0.0+<hex>`. The full verified artifact digest
+   remains available separately; the short fallback is not a full digest or
+   proof of an equal artifact.
 4. **Skills leading-v collapse — `resolveVersion`:** `v1.2.3` and `1.2.3`
    both produce `1.2.3`. The current SDK does not exhibit this pairwise
    collision: it produces unknown for the former and `1.2.3` for the latter.
@@ -257,15 +307,15 @@ consumers of `rhdh.io/ai-asset-version` and is deferred to RHIDP-18847.
 
 Version comparison is defined within a scheme, not across schemes.
 
-| Scheme        | Ordering                                           |
-| ------------- | -------------------------------------------------- |
-| `semver`      | SemVer precedence rules (semver.org §11)           |
-| `semver-like` | No ordering defined (too varied for a single rule) |
-| `commit`      | No ordering (hashes have no inherent chronology)   |
-| `digest`      | No ordering (content-addressable, no chronology)   |
-| `date`        | Chronological ordering by date value               |
-| `opaque`      | No ordering                                        |
-| `unknown`     | No ordering                                        |
+| Scheme        | Ordering                                                         |
+| ------------- | ---------------------------------------------------------------- |
+| `semver`      | SemVer precedence rules (semver.org §11)                         |
+| `semver-like` | No ordering defined (too varied for a single rule)               |
+| `commit`      | No ordering (hashes have no inherent chronology)                 |
+| `digest`      | No ordering (content-addressable, no chronology)                 |
+| `date`        | Chronological ordering of valid, unambiguously interpreted dates |
+| `opaque`      | No ordering                                                      |
+| `unknown`     | No ordering                                                      |
 
 **Cross-scheme:** No ordering is defined between different schemes. A consumer
 MUST NOT infer one by comparing their normalized fallback strings. Within a
@@ -282,33 +332,52 @@ are not ordered by definition.
 scheme as a primary sort key. This would be arbitrary (is a `date` newer than
 a `semver`?) and misleading.
 
-### Decision 5: Upstream artifact digest versus skill-record digest
+### Decision 5: Declared versions, artifact digests, fallbacks, and observations
 
-Two distinct uses of "digest" exist in the codebase:
+The current skills pipeline carries four different concepts:
 
-1. **Upstream artifact digest** (`sha256:...`) — an immutable
-   content-addressable identifier from the upstream source (e.g., OCI image
-   manifest). When used as a version, scheme is `digest`.
-2. **Skill-record digest** (`record.digest`) — a locally computed SHA-256 over
-   the normalized record content. Used by `resolveVersion` as a fallback
-   version source. This is a local computation, not an upstream identifier.
+1. **Declared version** (`record.version`): the selected, cleaned source token.
+   It may be absent even when an artifact digest is known.
+2. **Verified artifact digest** (`record.digest`): OCI uses the SHA-256 of raw
+   manifest bytes, copied through acquisition and normalization into the
+   record. The catalog consumer requires it to match the digest in the OCI URI.
+   NPX uses the SHA-256 of downloaded artifact bytes verified against its index.
+   Neither path hashes normalized record metadata to produce this field.
+3. **Derived fallback string**: `resolveVersion` uses the first 12 hex digits
+   of `record.digest` in `0.0.0+<hex>` when the declared value is unsupported or
+   absent. Computing/verifying the full digest locally does not make it a
+   digest of normalized record content.
+4. **Observation revision**: source-service bookkeeping for snapshots and
+   reconciliation, distinct from the version and artifact digest. It must not
+   be promoted to an asset version by this change.
 
-The two digests may differ for the same artifact when the normalization
-pipeline changes. The skills `resolveVersion` fallback `0.0.0+<hex>` uses the
-skill-record digest; this is documented as a locally derived value, not an
-upstream version.
+When an artifact digest is explicitly selected as the source's version
+identifier, a valid supported value has scheme `digest` and preserves the full
+algorithm-qualified token when normalization changes it. Its dual use does not
+create a second digest. When the declared version is absent, a digest-derived
+fallback does not invent an original declared version: use scheme `unknown`
+and omit the original annotation.
 
-**Rationale:** Conflating these two digest concepts would lead consumers to
-treat a local computation artifact as an upstream version identifier, which
-could produce incorrect identity and comparison decisions.
+Evidence: [OCI manifest hashing](../../../../ai-integrations/plugins/skill-image-connector-backend/src/services/OciClient.ts),
+[OCI normalization handoff](../../../../ai-integrations/plugins/skill-image-connector-backend/src/services/normalizeExtraction.ts),
+[record normalization](../../../../ai-integrations/plugins/ai-skills-common/src/normalizer.ts),
+[NPX artifact verification](../../../../ai-integrations/plugins/npx-skill-connector-backend/src/services/processArtifacts.ts),
+[catalog consumption](../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/snapshot-consumer.ts),
+and [observation revisions](../../../../ai-integrations/plugins/skill-image-connector-backend/src/services/ContentStore.ts).
 
-**Alternative considered:** Treat both as equivalent "content digests." This
-would mask the semantic difference and create false equivalences.
+**Rationale:** Keep the meaning of each value explicit without inventing a
+normalized-record fingerprint, changing existing source contracts, or assuming
+that every provider has a separate content digest. Source services may compute
+different digests only when they actually identify different bytes/objects.
 
 ### Decision 6: Asset identity versus revision identity
 
-Asset identity is the catalog tuple `(kind, namespace, name)`. Version is not
-part of asset identity. This is consistent with Backstage's entity model.
+Catalog entity identity is `(kind, namespace, name)`; version annotations are
+not additional tuple members. Updating an annotation alone does not rename an
+entity. A provider may use a source version when constructing `metadata.name`,
+as MCP does today. This contract neither prohibits those version-derived names
+nor requires renaming existing entities. A logical asset can therefore have
+multiple catalog entities under a provider's existing versioned naming model.
 
 Revision identity — whether two entities represent the same or different
 revisions of the same logical asset — requires evaluating source, original
@@ -327,7 +396,8 @@ creating a circular dependency. The RBAC contract does not need to be
 redesigned for version semantics to be useful.
 
 **Alternative considered:** Define cross-version relationships and policy
-inheritance now. This is premature without the RHDHPLAN-1508 entity model.
+inheritance now. The logical cross-version model remains later RHDHPLAN-1507 work consumed by
+RHDHPLAN-1508; this story does not select it or implement policy inheritance.
 
 ### Decision 7: Fallback divergence is documented, not reconciled
 
@@ -361,10 +431,10 @@ Prescribing behavior would create obligations without agreement.
 **Likelihood:** Low
 **Impact:** Low
 
-Adding two new annotations (`rhdh.io/ai-version-scheme` and
-`rhdh.io/ai-version-original`) increases the per-entity metadata surface.
+Adding two new annotations (`rhdh.io/ai-asset-version-scheme` and
+`rhdh.io/ai-asset-version-original`) increases the per-entity metadata surface.
 
-**Mitigation:** `rhdh.io/ai-version-original` is conditional (omitted when
+**Mitigation:** `rhdh.io/ai-asset-version-original` is conditional (omitted when
 original equals normalized). The annotations are lightweight strings with no
 structural overhead.
 
@@ -373,12 +443,13 @@ structural overhead.
 **Likelihood:** Medium
 **Impact:** Low
 
-Future providers may supply version formats not covered by the seven-value
-taxonomy. For example, a compound version like `2026.11.1-nightly.3`.
+Future providers may supply formats outside the specifically interpreted
+schemes, such as `release_2026/autumn`. `2026.11.1-nightly.3` already matches
+SemVer and is not an example of an uncovered syntax.
 
 **Mitigation:** `opaque` is the catch-all. The taxonomy can be extended with
-new scheme values in future changes. The scheme annotation is a string, not a
-compile-time enum, allowing forward-compatible additions.
+new scheme values in future changes. SDK type/API representation and forward-compatibility policy remain
+RHIDP-18847 decisions; this draft does not preselect a compile-time type.
 
 ### Risk 3: Existing consumer assumptions about normalized format
 

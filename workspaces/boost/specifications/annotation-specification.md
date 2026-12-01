@@ -89,12 +89,12 @@ rules in order:
 
 These rules describe the SDK helper, not every provider's version handling.
 The skills `resolveVersion()` helper preserves supported SemVer values after
-removing one leading lowercase `v`, and otherwise uses a skill-record-digest
+removing one leading lowercase `v`, and otherwise uses a verified-artifact-digest
 fallback of `0.0.0+<12 hex>`. See the
 [observed-output matrix](../openspec/changes/ai-catalog-version-semantics/design.md#version-example-matrix)
-for helper-specific examples; the skills helper requires a valid record digest
-for every call. Proposed scheme/original-value metadata and
-future alignment remain planning work, not current annotation requirements.
+for helper-specific examples; the skills helper requires a valid artifact digest in `record.digest`
+for every call. The agreed scheme/original-value design and
+future alignment remain planning work, not implemented annotation requirements.
 
 **Example:**
 
@@ -332,7 +332,9 @@ entities need no casing migration.
   `normalizeAIAssetVersion()` (SDK) returns `0.0.0-unknown` for unrecognized
   string inputs; it does not accept a missing value directly. The skills
   `resolveVersion()` helper instead uses `0.0.0+<12 hex>` derived from the
-  skill-record digest when the declared version is missing or unsupported.
+  verified artifact digest in `record.digest` when the declared version is
+  missing or unsupported. OCI uses the manifest digest; NPX uses its verified
+  artifact-byte digest. This field is not a hash of normalized record metadata.
   These fallback forms differ in SemVer precedence and are not a single
   shared fallback. See
   [Decision 7](../openspec/changes/ai-catalog-version-semantics/design.md#decision-7-fallback-divergence-is-documented-not-reconciled);
