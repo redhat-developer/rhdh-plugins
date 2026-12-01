@@ -283,8 +283,8 @@ revision-identity APIs and representation remain deferred.
 
 Consumers MUST respect scheme-specific ordering rules. SemVer versions SHALL
 be compared by SemVer precedence. Commit hashes and digests MUST NOT be used
-to infer chronological ordering. Cross-scheme comparison is undefined. Opaque
-and unknown versions have no defined ordering. A lossy unknown sentinel MUST
+to infer chronological ordering. Cross-scheme comparison is undefined. Semver-like,
+opaque, and unknown versions have no defined ordering. A lossy unknown sentinel MUST
 NOT be used as the SemVer precedence value of a recoverable original string;
 classification alone does not make a current SDK fallback lossless. Valid dates
 SHALL be ordered chronologically only after unambiguous interpretation under
@@ -321,9 +321,9 @@ compared by assuming a locale.
 - **WHEN** a consumer attempts version comparison
 - **THEN** no ordering relationship is defined between different schemes
 
-#### Scenario: Opaque and unknown versions have no ordering
+#### Scenario: Semver-like, opaque, and unknown versions have no ordering
 
-- **GIVEN** entities with scheme `opaque` or `unknown`
+- **GIVEN** entities with scheme `semver-like`, `opaque`, or `unknown`
 - **WHEN** a consumer evaluates ordering
 - **THEN** no version ordering or precedence is established
 
