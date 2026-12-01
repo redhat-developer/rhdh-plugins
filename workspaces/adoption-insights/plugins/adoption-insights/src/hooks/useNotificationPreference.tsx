@@ -34,7 +34,7 @@ export const useNotificationPreference = (): {
   frequency: NotificationFrequency;
   loading: boolean;
   error: Error | undefined;
-  updateFrequency: (frequency: NotificationFrequency) => Promise<void>;
+  updateFrequency: (frequency: NotificationFrequency) => void;
   clearError: () => void;
 } => {
   const api = useApi(adoptionInsightsApiRef);
@@ -47,27 +47,23 @@ export const useNotificationPreference = (): {
   useEffect(() => {
     let mounted = true;
 
-    const loadPreference = async () => {
-      try {
-        setLoading(true);
-        setError(undefined);
+    setLoading(true);
+    setError(undefined);
 
-        const response = await api.getNotificationPreference();
+    api
+      .getNotificationPreference()
+      .then(response => {
         if (mounted) {
           setFrequency(response.frequency);
-        }
-      } catch (err) {
-        if (mounted) {
-          setError(toError(err, 'Failed to load notification settings'));
-        }
-      } finally {
-        if (mounted) {
           setLoading(false);
         }
-      }
-    };
-
-    loadPreference();
+      })
+      .catch(err => {
+        if (mounted) {
+          setError(toError(err, 'Failed to load notification settings'));
+          setLoading(false);
+        }
+      });
 
     return () => {
       mounted = false;
@@ -75,14 +71,16 @@ export const useNotificationPreference = (): {
   }, [api]);
 
   const updateFrequency = useCallback(
-    async (newFrequency: NotificationFrequency) => {
-      try {
-        setError(undefined);
-        await api.updateNotificationPreference(newFrequency);
-        setFrequency(newFrequency);
-      } catch (err) {
-        setError(toError(err, 'Failed to save notification settings'));
-      }
+    (newFrequency: NotificationFrequency) => {
+      setError(undefined);
+      api
+        .updateNotificationPreference(newFrequency)
+        .then(() => {
+          setFrequency(newFrequency);
+        })
+        .catch(err => {
+          setError(toError(err, 'Failed to save notification settings'));
+        });
     },
     [api],
   );

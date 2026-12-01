@@ -88,12 +88,15 @@ describe('useNotificationPreference', () => {
       expect(result.current.loading).toBe(false);
     });
 
-    await act(async () => {
-      await result.current.updateFrequency('daily');
+    act(() => {
+      result.current.updateFrequency('daily');
+    });
+
+    await waitFor(() => {
+      expect(result.current.frequency).toBe('daily');
     });
 
     expect(mockApi.updateNotificationPreference).toHaveBeenCalledWith('daily');
-    expect(result.current.frequency).toBe('daily');
     expect(result.current.error).toBeUndefined();
   });
 
@@ -111,12 +114,15 @@ describe('useNotificationPreference', () => {
       expect(result.current.frequency).toBe('monthly');
     });
 
-    await act(async () => {
-      await result.current.updateFrequency('daily');
+    act(() => {
+      result.current.updateFrequency('daily');
+    });
+
+    await waitFor(() => {
+      expect(result.current.error).toEqual(new Error('Save failed'));
     });
 
     expect(result.current.frequency).toBe('monthly');
-    expect(result.current.error).toEqual(new Error('Save failed'));
   });
 
   it('should clear a displayed error', async () => {
