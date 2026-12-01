@@ -117,7 +117,7 @@ async function registryHistory(name, request) {
       headers: { accept: 'application/json', 'cache-control': 'no-cache' },
     },
   );
-  if (response.status === 404) return {};
+  if (response.status === 404) return null;
   if (!response.ok)
     throw new Error(`npm registry returned ${response.status} for ${name}`);
   const metadata = await response.json();
@@ -134,6 +134,7 @@ export async function unvalidatedPackages({
   packages,
   cutoff,
   request = fetch,
+  onUnpublished = () => {},
 }) {
   const since = Date.parse(cutoff);
   if (!Number.isFinite(since)) throw new Error(`Invalid cutover: ${cutoff}`);
@@ -142,6 +143,11 @@ export async function unvalidatedPackages({
   const candidates = new Set();
   for (const pkg of packages) {
     const times = await registryHistory(pkg.name, request);
+    if (times === null) {
+      onUnpublished(pkg.name);
+      history.set(pkg.name, {});
+      continue;
+    }
     history.set(pkg.name, times);
     if (
       Object.entries(times).some(
@@ -240,7 +246,7 @@ export async function unvalidatedPackages({
 
 export async function remind({ github, owner, repo, pr, cutoff, request }) {
   const target = versionPackagesWorkspace(pr);
-  if (!target || !cutoff) return [];
+  if (!target || !cutoff) return { missing: [], unpublished: [] };
   const packages = await versionedPackages(
     github,
     owner,
@@ -248,7 +254,8 @@ export async function remind({ github, owner, repo, pr, cutoff, request }) {
     pr,
     target.workspace,
   );
-  if (!packages.length) return [];
+  if (!packages.length) return { missing: [], unpublished: [] };
+  const unpublished = new Set();
   const missing = await unvalidatedPackages({
     github,
     owner,
@@ -257,21 +264,50 @@ export async function remind({ github, owner, repo, pr, cutoff, request }) {
     packages,
     cutoff,
     request,
+    onUnpublished: name => unpublished.add(name),
   });
-  if (!missing.length) return [];
   const comments = await github.paginate(github.rest.issues.listComments, {
     owner,
     repo,
     issue_number: pr.number,
     per_page: 100,
   });
-  if (!comments.some(comment => comment.body?.includes(MARKER))) {
+  const previous = comments.find(
+    comment =>
+      comment.user?.login === 'github-actions[bot]' &&
+      comment.body?.includes(MARKER),
+  );
+  const newPackages = missing.filter(name => unpublished.has(name));
+  const existing = missing.filter(name => !unpublished.has(name));
+  const sections = [];
+  const newNames = newPackages.map(name => `- \`${name}\``).join('\n');
+  const existingNames = existing.map(name => `- \`${name}\``).join('\n');
+  if (newPackages.length)
+    sections.push(
+      `**First bootstrap publish required:** These packages do not exist on npm, so trusted publishing cannot be configured yet:\n\n${newNames}\n\nBefore merging, ping the release maintainers \`@rhdh-cope\` in \`#rhdh-plugins-ecosystem\` on Slack to prepare and perform the first \`bootstrap\`-tagged publish. See [Bootstrap new npm packages](https://github.com/redhat-developer/rhdh-plugins/blob/main/.github/workflows/README.md#bootstrap-new-npm-packages) for the workflow, verification, and maintainer hand-off. The planned stable version can then publish through \`${target.workflow}\` after its trusted-publisher connection is configured.`,
+    );
+  if (existing.length)
+    sections.push(
+      `**Trusted-publishing validation needed:** No publish through \`${target.workflow}\` on \`${target.base}\` has been confirmed since its cutover for:\n\n${existingNames}\n\nPing \`@rhdh-cope\` in \`#rhdh-plugins-ecosystem\` on Slack to verify the configured publisher and release path.`,
+    );
+  const message = sections.length
+    ? `${sections.join('\n\n')}\n\nThis check is non-required; review the first-release plan explicitly before merging.`
+    : 'All packages versioned by this PR have a confirmed publish through this workflow since the trusted-publishing cutover.';
+  const body = `${MARKER}\n${message}`;
+  if (previous && previous.body !== body) {
+    await github.rest.issues.updateComment({
+      owner,
+      repo,
+      comment_id: previous.id,
+      body,
+    });
+  } else if (!previous && missing.length) {
     await github.rest.issues.createComment({
       owner,
       repo,
       issue_number: pr.number,
-      body: `${MARKER}\nThese packages versioned by this PR have no confirmed publish through the \`${target.workflow}\` release path on \`${target.base}\` since the trusted-publishing cutover:\n\n${missing.map(name => `- \`${name}\``).join('\n')}\n\nPlease ping \`@rhdh-cope\` in \`#rhdh-plugins-ecosystem\` on Slack to verify the first token-free publish before merging, or explicitly agree to merge the first release despite this non-required check.`,
+      body,
     });
   }
-  return missing;
+  return { missing, unpublished: newPackages };
 }

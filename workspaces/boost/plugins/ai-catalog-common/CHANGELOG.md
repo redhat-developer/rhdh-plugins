@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-boost-common
 
+## 1.2.2
+
+### Patch Changes
+
+- b997608: Update the Boost workspace to Backstage 1.57.4.
+
 ## 1.2.1
 
 ## 1.2.0
