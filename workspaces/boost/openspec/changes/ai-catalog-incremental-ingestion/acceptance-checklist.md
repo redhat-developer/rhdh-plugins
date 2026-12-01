@@ -100,8 +100,9 @@ Change type: **docs-only** planning. No canonical document updates.
       adaptation baseline. **Evidence:** Design Decision 5; exact future
       cursor/first-ingest APIs and compatibility policy remain RHIDP-18847.
 - [x] 4.2 Verify five adaptation requirements are documented for RHIDP-18847.
-      **Evidence:** Design Decision 5 covers cursor disambiguation, native scan/reconciliation
-      integration, platform pacing reuse, and additional durable storage only
+      **Evidence:** Design Decision 5 covers (1) cursor semantics
+      disambiguation, (2) scan lifecycle integration, (3) mark/sweep support,
+      (4) platform burst-pacing reuse, and (5) additional durable storage only
       where the accepted integration requires it.
 - [x] 4.3 Confirm no current DeltaSyncManager consumers exist; migration
       affects future adopters only. **Evidence:** Design Decision 5 consumer

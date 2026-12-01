@@ -438,9 +438,10 @@ submission.
 ### Decision 5: DeltaSyncManager disposition — retained as baseline input pending RHIDP-18847
 
 The existing [delta-sync-framework specification](../ai-catalog-entity-model/specs/delta-sync-framework/spec.md)
-documents the restored helper baseline, including consumer-owned fetching,
-scheduling and refresh. This lifecycle design extends that planning input
-with native ingestion integration; it does not redefine the restored helper's
+is owned by the `ai-catalog-entity-model` change and documents the restored
+helper baseline, including consumer-owned fetching, scheduling and refresh.
+This lifecycle design consumes that baseline as an input and assesses its
+fitness for native ingestion integration; it does not redefine the helper's
 implemented behavior. RHIDP-18847 must reconcile the baseline and this
 lifecycle contract when selecting API adaptation and compatibility guidance.
 

@@ -32,7 +32,7 @@ SDK API design (RHIDP-18847) and provider adoption profiles
 
 - Document the five cursor/state concepts that the ingestion lifecycle
   distinguishes: pagination cursors, source change tokens, artifact
-  digests, observation revisions, and mark-and-sweep state. Establish that
+  digests, observation revisions, and mark/sweep state. Establish that
   page enumeration alone is not changed-only synchronization.
 - Specify the ingestion lifecycle phases: first ingest (full scan),
   incremental polling (changed-only or page-enumeration bursts), completed
