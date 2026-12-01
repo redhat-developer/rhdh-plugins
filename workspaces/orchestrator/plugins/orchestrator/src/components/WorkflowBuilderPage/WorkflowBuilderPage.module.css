@@ -3,7 +3,12 @@
  * Avoid nesting BUI bg="neutral" (steps TextField fills to gray).
  */
 
+/*
+ * Recessed surface for non-BUI chrome (React Flow controls). Newer BUI ships
+ * --bui-bg-neutral-on-surface-0; until RHDH has it, fall back per theme.
+ */
 .page {
+  --builder-recessed: var(--bui-bg-neutral-on-surface-0, #f2f2f2);
   display: flex;
   flex-direction: column;
   height: calc(100vh - 64px);
@@ -15,20 +20,8 @@
 }
 
 :global([data-theme-mode='dark']) .page {
-  background: var(--bui-bg-app);
-}
-
-/*
- * Recessed surface for non-BUI chrome (React Flow controls). BUI's own
- * buttons are left to the host theme. Newer BUI ships
- * --bui-bg-neutral-on-surface-0; until RHDH has it, fall back per theme.
- */
-.page {
-  --builder-recessed: var(--bui-bg-neutral-on-surface-0, #f2f2f2);
-}
-
-:global([data-theme-mode='dark']) .page {
   --builder-recessed: var(--bui-bg-neutral-on-surface-0, #151515);
+  background: var(--bui-bg-app);
 }
 
 .headerRegion {

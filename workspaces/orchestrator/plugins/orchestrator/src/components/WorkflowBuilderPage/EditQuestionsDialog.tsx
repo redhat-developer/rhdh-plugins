@@ -311,8 +311,12 @@ const previewParamKey = (title: string, id: string): string => {
   const slug = title
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
+    .split('')
+    .map(ch => (/[a-z0-9]/.test(ch) ? ch : '_'))
+    .join('')
+    .replace(/^_+/, '')
+    .replace(/_+$/, '')
+    .replace(/_+/g, '_');
   return slug || `question_${id.slice(0, 8)}`;
 };
 
@@ -345,11 +349,12 @@ const previewYamlScalar = (value: string): string => {
   if (/^[\w.@/+-]+$/.test(value)) {
     return value;
   }
-  return `"${value
+  const escaped = value
     .replaceAll('\\', String.raw`\\`)
     .replaceAll('"', String.raw`\"`)
     .replaceAll('\n', String.raw`\n`)
-    .replaceAll('\r', String.raw`\r`)}"`;
+    .replaceAll('\r', String.raw`\r`);
+  return `"${escaped}"`;
 };
 
 const createQuestion = (

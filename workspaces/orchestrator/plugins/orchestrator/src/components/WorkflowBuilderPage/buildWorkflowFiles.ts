@@ -771,8 +771,12 @@ const propertyKeyForQuestion = (title: string, id: string): string => {
   const slug = title
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
+    .split('')
+    .map(ch => (/[a-z0-9]/.test(ch) ? ch : '_'))
+    .join('')
+    .replace(/^_+/, '')
+    .replace(/_+$/, '')
+    .replace(/_+/g, '_');
   return slug || `question_${id.slice(0, 8)}`;
 };
 

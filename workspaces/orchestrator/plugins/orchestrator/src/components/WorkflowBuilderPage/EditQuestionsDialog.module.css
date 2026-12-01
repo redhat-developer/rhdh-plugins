@@ -1,23 +1,14 @@
 /* Questions modal: lg 1000px (xl 1280px w/ preview), 240px rail. */
 
 /*
- * Recessed fill for the filled tags and the selected step. BUI's own buttons
- * are left to the host theme. Newer BUI ships
+ * Fill the Dialog height (min(820px, 100vh - 48px)).
+ * Only .main / preview scroll — DialogBody stays overflow:hidden.
+ *
+ * Recessed fill for filled tags / selected step. Newer BUI ships
  * --bui-bg-neutral-on-surface-0; until RHDH has it, fall back per theme.
  */
 .layout {
   --builder-recessed: var(--bui-bg-neutral-on-surface-0, #f2f2f2);
-}
-
-:global([data-theme-mode='dark']) .layout {
-  --builder-recessed: var(--bui-bg-neutral-on-surface-0, #151515);
-}
-
-/*
- * Fill the Dialog height (min(820px, 100vh - 48px)).
- * Only .main / preview scroll — DialogBody stays overflow:hidden.
- */
-.layout {
   display: flex;
   align-items: stretch;
   gap: 0;
@@ -27,6 +18,10 @@
   height: 100%;
   overflow: hidden;
   background: var(--bui-bg-neutral-1);
+}
+
+:global([data-theme-mode='dark']) .layout {
+  --builder-recessed: var(--bui-bg-neutral-on-surface-0, #151515);
 }
 
 .stepsRail {

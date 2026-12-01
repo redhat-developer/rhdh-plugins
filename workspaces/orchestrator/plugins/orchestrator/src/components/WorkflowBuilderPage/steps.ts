@@ -341,7 +341,7 @@ export const appendStep = (
     return [{ ...next, isStart: true }];
   }
 
-  const previous = steps[steps.length - 1];
+  const previous = steps.at(-1)!;
   const updatedPrevious: WorkflowBuilderStep = {
     ...previous,
     end: false,
