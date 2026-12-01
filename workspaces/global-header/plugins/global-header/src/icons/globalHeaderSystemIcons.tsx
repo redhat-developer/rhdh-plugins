@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import type { IconElement } from '@backstage/frontend-plugin-api';
 import AccountCircleOutlined from '@mui/icons-material/AccountCircleOutlined';
 import AddCircleOutline from '@mui/icons-material/AddCircleOutline';
 import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
@@ -31,18 +32,18 @@ import SupportAgentOutlined from '@mui/icons-material/SupportAgentOutlined';
  * Host registrations override via `app.getSystemIcon`.
  *
  * Includes default extension ids and common `globalHeader` config icon ids,
- * using outlined `@mui/icons-material` components.
+ * using outlined `@mui/icons-material` elements (`fontSize="inherit"`).
  */
-export const globalHeaderSystemIcons = {
-  account: AccountCircleOutlined,
-  add: AddCircleOutline,
-  article: ArticleOutlined,
-  bugReport: BugReportOutlined,
-  dashboard: DashboardOutlined,
-  developerHub: HubOutlined,
-  forum: ForumOutlined,
-  logout: LogoutOutlined,
-  manageAccounts: ManageAccountsOutlined,
-  quiz: QuizOutlined,
-  support: SupportAgentOutlined,
-} as const;
+export const globalHeaderSystemIcons: Record<string, IconElement> = {
+  account: <AccountCircleOutlined fontSize="inherit" />,
+  add: <AddCircleOutline fontSize="inherit" />,
+  article: <ArticleOutlined fontSize="inherit" />,
+  bugReport: <BugReportOutlined fontSize="inherit" />,
+  dashboard: <DashboardOutlined fontSize="inherit" />,
+  developerHub: <HubOutlined fontSize="inherit" />,
+  forum: <ForumOutlined fontSize="inherit" />,
+  logout: <LogoutOutlined fontSize="inherit" />,
+  manageAccounts: <ManageAccountsOutlined fontSize="inherit" />,
+  quiz: <QuizOutlined fontSize="inherit" />,
+  support: <SupportAgentOutlined fontSize="inherit" />,
+};
