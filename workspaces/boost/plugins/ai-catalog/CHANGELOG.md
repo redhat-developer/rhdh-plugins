@@ -1,5 +1,13 @@
 # @red-hat-developer-hub/backstage-plugin-ai-catalog
 
+## 1.2.4
+
+### Patch Changes
+
+- b997608: Update the Boost workspace to Backstage 1.57.4.
+- Updated dependencies [b997608]
+  - @red-hat-developer-hub/backstage-plugin-ai-catalog-common@1.2.2
+
 ## 1.2.3
 
 ### Patch Changes
