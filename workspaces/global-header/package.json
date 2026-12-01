@@ -62,7 +62,8 @@
     "@backstage/frontend-plugin-api": "^1.0.0",
     "@types/react": "^18",
     "@types/react-dom": "^18",
-    "refractor@npm:3.6.0/prismjs": "^1.30.0"
+    "refractor@npm:3.6.0/prismjs": "^1.30.0",
+    "jose": "5.10.0"
   },
   "prettier": "@backstage/cli/config/prettier",
   "lint-staged": {
