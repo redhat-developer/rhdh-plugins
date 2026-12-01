@@ -285,7 +285,7 @@ export const orchestratorMessages = {
       startBadge: 'Start',
       startLabel: 'Start',
       stepLabel: 'Step {{count}}',
-      operation: 'OPERATION',
+      otherwise: 'otherwise',
       types: {
         inject: 'INJECT',
         operation: 'OPERATION',
@@ -318,24 +318,25 @@ export const orchestratorMessages = {
       description:
         'Describe how the Orchestrator run page displays workflow results and suggests follow-up workflows.',
       includeSummary: 'Include a summary message',
-      includeSummaryHelp:
+      includeSummaryHelper:
         'Adds a short message shown at the top of the run result.',
       summaryMessage: 'Summary message',
       summaryMessageHelper:
         'Shown at the top of the results page when the workflow finishes.',
       summaryMessagePlaceholder: 'Workflow run completed',
       includeNextWorkflows: 'Suggest next workflows',
-      includeNextWorkflowsHelp:
+      includeNextWorkflowsHelper:
         'Lets the workflow return a list of workflows to run next. The run page shows them as follow-up actions.',
       nextWorkflowsTitle: 'Workflows that can be suggested',
       nextWorkflowsEmpty: 'No other workflows are available to suggest yet.',
       outputs: 'Outputs',
-      outputsHelp:
+      outputsHelper:
         'Values displayed on the run result page (such as a project name or repository link). Add a key for each value, choose its display format, and map its source. These fields are populated automatically by the workflow at the end of the run.',
       addOutput: 'Add output',
       outputsEmpty: 'No output fields yet.',
       outputCardTitle: 'Output {{index}}',
       remove: 'Remove',
+      removeOutput: 'Remove output {{index}}',
       key: 'Key',
       keyHelper:
         'Name of a value the workflow returns, for example projectName. It is shown as the row label on the results page.',
@@ -449,10 +450,10 @@ export const orchestratorMessages = {
       foreachActionsHeadingCount: 'Actions for each item ({{count}})',
       foreachActionsEmpty: 'Add at least one action to run for each item.',
       isFirst: 'This is the first step',
-      isFirstHelp:
+      isFirstHelper:
         'Only one step can start the workflow. The Start chip on the canvas stays in sync.',
       isLast: 'This is the last step',
-      isLastHelp:
+      isLastHelper:
         'A workflow can finish at more than one step. The End chip on the canvas stays in sync.',
       actionsHeading: 'ACTIONS ({{count}})',
       actionsIntro:
@@ -557,6 +558,12 @@ export const orchestratorMessages = {
       nextNone: 'None. This is the last step',
       connectedNone: 'None',
       remove: 'Remove',
+      removeAction: 'Remove action {{count}}',
+      removeArgument: 'Remove argument {{count}}',
+      removeCondition: 'Remove condition {{count}}',
+      removeDataField: 'Remove field {{count}}',
+      removeBranch: 'Remove branch {{count}}',
+      removeErrorHandler: 'Remove handler {{count}}',
     },
     identity: {
       name: 'Name',
@@ -805,6 +812,9 @@ export const orchestratorMessages = {
       columnActions: 'Actions',
       edit: 'Edit',
       delete: 'Delete',
+      deleteConfirmTitle: 'Delete this function?',
+      deleteConfirmBody:
+        'This removes "{{name}}" from the workflow. Steps that reference this function will need a new function chosen.',
       name: 'Function name',
       nameHelper: 'Referenced by steps as functionRef',
       type: 'Type',
@@ -884,6 +894,9 @@ export const orchestratorMessages = {
         'Optional. Runs this step before the workflow is terminated by the timeout. Choose from the steps on the canvas.',
       runBeforeNone: 'None',
       remove: 'Remove',
+      removeError: 'Remove error {{index}}',
+      removeConstant: 'Remove constant {{index}}',
+      removeSecret: 'Remove secret {{index}}',
     },
     files: {
       dialogTitle: 'Edit workflow files',

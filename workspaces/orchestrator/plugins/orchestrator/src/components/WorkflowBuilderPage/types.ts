@@ -330,6 +330,13 @@ export const isBackstagePickerWidget = (widget?: string): boolean =>
 export const isActiveFetchWidget = (widget?: string): boolean =>
   !!widget && (ACTIVE_FETCH_WIDGETS as readonly string[]).includes(widget);
 
+/** Split a comma-separated authoring string into trimmed non-empty tokens. */
+export const splitCommaList = (raw: string | undefined): string[] =>
+  (raw ?? '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+
 export type WorkflowBuilderQuestion = {
   id: string;
   title: string;

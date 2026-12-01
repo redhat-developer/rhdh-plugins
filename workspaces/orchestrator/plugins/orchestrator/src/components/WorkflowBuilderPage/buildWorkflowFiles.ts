@@ -33,12 +33,15 @@ import type {
   WorkflowBuilderWorkflowError,
 } from './types';
 import {
+  ACTIVE_FETCH_WIDGETS,
   DEFAULT_BUILDER_ADVANCED_SETTINGS,
   DEFAULT_BUILDER_CATALOG,
   DEFAULT_BUILDER_OUTPUT_SCHEMA,
+  DEFAULT_CUSTOM_WIDGET,
   DEFAULT_OUTPUT_SUMMARY_MESSAGE,
   isBackstagePickerWidget,
   isCatchAllWorkflowErrorCode,
+  splitCommaList,
   WORKFLOW_TYPE_INFRASTRUCTURE_ANNOTATION,
   workflowErrorNameForCode,
 } from './types';
@@ -132,16 +135,26 @@ const emitInjectData = (
   }
   for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
     if (typeof value === 'string') {
-      lines.push(indent(level + 1, `${key}: ${yamlDoubleQuoted(value)}`));
+      lines.push(
+        indent(
+          level + 1,
+          `${yamlDoubleQuoted(key)}: ${yamlDoubleQuoted(value)}`,
+        ),
+      );
     } else if (
       typeof value === 'number' ||
       typeof value === 'boolean' ||
       value === null
     ) {
-      lines.push(indent(level + 1, `${key}: ${String(value)}`));
+      lines.push(
+        indent(level + 1, `${yamlDoubleQuoted(key)}: ${String(value)}`),
+      );
     } else {
       lines.push(
-        indent(level + 1, `${key}: ${yamlDoubleQuoted(JSON.stringify(value))}`),
+        indent(
+          level + 1,
+          `${yamlDoubleQuoted(key)}: ${yamlDoubleQuoted(JSON.stringify(value))}`,
+        ),
       );
     }
   }
@@ -202,7 +215,9 @@ const emitFunctionRef = (
       key,
       'literalValue' in arg ? arg.literalValue : undefined,
     );
-    lines.push(indent(level + 2, `${key}: ${yamlDoubleQuoted(value)}`));
+    lines.push(
+      indent(level + 2, `${yamlDoubleQuoted(key)}: ${yamlDoubleQuoted(value)}`),
+    );
   }
 };
 
@@ -235,7 +250,10 @@ const emitAction = (
   if (action.saveResponseAs?.trim()) {
     lines.push(
       indent(level + 1, 'actionDataFilter:'),
-      indent(level + 2, `toStateData: .${action.saveResponseAs.trim()}`),
+      indent(
+        level + 2,
+        `toStateData: ${yamlDoubleQuoted(`.${action.saveResponseAs.trim()}`)}`,
+      ),
     );
   }
 };
@@ -353,7 +371,7 @@ const serializeConstants = (
   }
   const lines = ['constants:'];
   for (const entry of entries) {
-    const key = entry.name.trim();
+    const key = yamlDoubleQuoted(entry.name.trim());
     const serialized = serializeConstantValue(entry.value);
     if ('inline' in serialized) {
       lines.push(indent(1, `${key}: ${serialized.inline}`));
@@ -777,7 +795,7 @@ const serializeFunctions = (fns: WorkflowBuilderFunction[]): string[] => {
   return lines;
 };
 
-const propertyKeyForQuestion = (title: string, id: string): string => {
+export const propertyKeyForQuestion = (title: string, id: string): string => {
   const slug = title
     .trim()
     .toLowerCase()
@@ -791,7 +809,7 @@ const propertyKeyForQuestion = (title: string, id: string): string => {
 };
 
 /** Ensure schema/template property keys stay unique when titles collide. */
-const uniquePropertyKeyForQuestion = (
+export const uniquePropertyKeyForQuestion = (
   title: string,
   id: string,
   used: Set<string>,
@@ -812,22 +830,7 @@ const uniquePropertyKeyForQuestion = (
   return key;
 };
 
-const ACTIVE_FETCH_WIDGETS_FOR_SCHEMA = new Set([
-  'ActiveTextInput',
-  'ActiveText',
-  'ActiveDropdown',
-  'ActiveMultiSelect',
-  'ActiveBoolean',
-  'SchemaUpdater',
-]);
-
-const DEFAULT_CUSTOM_WIDGET_NAME = 'ActiveMultiSelect';
-
-const splitCsv = (raw: string | undefined): string[] =>
-  (raw ?? '')
-    .split(',')
-    .map(item => item.trim())
-    .filter(Boolean);
+const ACTIVE_FETCH_WIDGETS_FOR_SCHEMA = new Set<string>(ACTIVE_FETCH_WIDGETS);
 
 /** Parse authoring JSON object strings for fetch:headers / fetch:body. */
 const parseJsonObject = (
@@ -891,7 +894,7 @@ const buildUiPropsForWidget = (
       const lower = fetch.responseDefault.trim().toLowerCase();
       uiProps['fetch:response:default'] = lower === 'true' || lower === '1';
     } else if (widget === 'ActiveMultiSelect') {
-      uiProps['fetch:response:default'] = splitCsv(fetch.responseDefault);
+      uiProps['fetch:response:default'] = splitCommaList(fetch.responseDefault);
     } else {
       uiProps['fetch:response:default'] = fetch.responseDefault.trim();
     }
@@ -908,7 +911,7 @@ const buildUiPropsForWidget = (
   if (widget === 'ActiveMultiSelect' && fetch.responseMandatory?.trim()) {
     uiProps['fetch:response:mandatory'] = fetch.responseMandatory.trim();
   }
-  const retrigger = splitCsv(fetch.retrigger);
+  const retrigger = splitCommaList(fetch.retrigger);
   if (retrigger.length > 0) {
     uiProps['fetch:retrigger'] = retrigger;
   }
@@ -962,7 +965,7 @@ const buildUiPropsForWidget = (
         uiProps['validate:body'] = validateBody;
       }
     }
-    const validateRetrigger = splitCsv(validate.retrigger);
+    const validateRetrigger = splitCommaList(validate.retrigger);
     if (validateRetrigger.length > 0) {
       uiProps['validate:retrigger'] = validateRetrigger;
     }
@@ -1004,7 +1007,7 @@ const buildQuestionSchemaParts = (
     );
     const customWidget =
       question.answerType === 'custom'
-        ? question.widget?.trim() || DEFAULT_CUSTOM_WIDGET_NAME
+        ? question.widget?.trim() || DEFAULT_CUSTOM_WIDGET
         : undefined;
 
     let schemaType: 'integer' | 'boolean' | 'array' | 'string' = 'string';
@@ -1065,7 +1068,7 @@ const buildQuestionSchemaParts = (
 
       // Only Backstage Select uses static items / allowMultiple in ui:options.
       if (customWidget === 'Select') {
-        const items = splitCsv(question.selectableValues);
+        const items = splitCommaList(question.selectableValues);
         if (items.length > 0) {
           uiOptions.items = items;
           property.enum = items;
@@ -1123,9 +1126,9 @@ const buildQuestionSchemaParts = (
         customWidget === 'ActiveMultiSelect' ||
         (customWidget === 'Select' && question.allowMultiple)
       ) {
-        property.default = splitCsv(question.defaultAnswer);
+        property.default = splitCommaList(question.defaultAnswer);
       } else if (customWidget === 'Select') {
-        const [first] = splitCsv(question.defaultAnswer);
+        const [first] = splitCommaList(question.defaultAnswer);
         if (first) {
           property.default = first;
         }

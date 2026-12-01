@@ -148,4 +148,6 @@ export const STEP_TYPE_CATALOG: StepTypeCatalogEntry[] = [
 export const getStepTypeCatalogEntry = (
   type: WorkflowBuilderStepType,
 ): StepTypeCatalogEntry =>
-  STEP_TYPE_CATALOG.find(entry => entry.id === type) ?? STEP_TYPE_CATALOG[4];
+  STEP_TYPE_CATALOG.find(entry => entry.id === type) ??
+  STEP_TYPE_CATALOG.find(entry => entry.id === 'operation') ??
+  STEP_TYPE_CATALOG[0];

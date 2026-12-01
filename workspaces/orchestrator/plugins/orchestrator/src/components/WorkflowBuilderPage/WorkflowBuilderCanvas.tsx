@@ -130,7 +130,10 @@ const stepsToNodes = (
   }));
 };
 
-const stepsToEdges = (steps: WorkflowBuilderStep[]): Edge[] => {
+const stepsToEdges = (
+  steps: WorkflowBuilderStep[],
+  otherwiseLabel: string,
+): Edge[] => {
   const edges: Edge[] = [];
   for (const step of steps) {
     if (step.type === 'switch') {
@@ -149,7 +152,7 @@ const stepsToEdges = (steps: WorkflowBuilderStep[]): Edge[] => {
           id: `${step.id}-default-${step.switchDefaultTransitionStepId}`,
           source: step.id,
           target: step.switchDefaultTransitionStepId,
-          label: 'otherwise',
+          label: otherwiseLabel,
         });
       }
     } else if (!step.end && step.transitionStepId) {
@@ -180,12 +183,15 @@ export const WorkflowBuilderCanvas = ({
   onSelectedStepIdChange,
 }: WorkflowBuilderCanvasProps) => {
   const { t } = useTranslation();
+  const otherwiseLabel = t('builder.canvas.otherwise');
   const stepsRef = useRef(steps);
   stepsRef.current = steps;
   const [nodes, setNodes, onNodesChange] = useNodesState(
     stepsToNodes(steps, selectedStepId),
   );
-  const [edges, setEdges, onEdgesChange] = useEdgesState(stepsToEdges(steps));
+  const [edges, setEdges, onEdgesChange] = useEdgesState(
+    stepsToEdges(steps, otherwiseLabel),
+  );
 
   // Rebuild graph + selection, but keep drag positions across edits/selection.
   useEffect(() => {
@@ -196,8 +202,8 @@ export const WorkflowBuilderCanvas = ({
         return prev ? { ...node, position: prev.position } : node;
       });
     });
-    setEdges(stepsToEdges(steps));
-  }, [selectedStepId, setEdges, setNodes, steps]);
+    setEdges(stepsToEdges(steps, otherwiseLabel));
+  }, [otherwiseLabel, selectedStepId, setEdges, setNodes, steps]);
 
   // Add step only places a new node — no auto edge. Connect via
   // drag handles or Next Step Link.

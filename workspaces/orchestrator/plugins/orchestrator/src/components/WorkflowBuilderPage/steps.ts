@@ -23,7 +23,8 @@ import type {
   WorkflowBuilderSwitchCondition,
 } from './types';
 
-const newId = (prefix: string): string =>
+/** Shared id generator for builder steps, actions, conditions, etc. */
+export const newId = (prefix: string): string =>
   `${prefix}-${window.crypto.randomUUID()}`;
 
 export const createDefaultAction = (
@@ -400,6 +401,7 @@ export const rewriteFunctionRefsInSteps = (
         functionRefName: rewrite(action.functionRefName),
       })),
       eventFunctionRefName: rewrite(step.eventFunctionRefName),
+      callbackFunctionRefName: rewrite(step.callbackFunctionRefName),
       parallelBranches: step.parallelBranches?.map(branch => ({
         ...branch,
         functionRefName: rewrite(branch.functionRefName),

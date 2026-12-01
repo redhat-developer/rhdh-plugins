@@ -47,6 +47,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 
 import { useTranslation } from '../../hooks/useTranslation';
+import { uniquePropertyKeyForQuestion } from './buildWorkflowFiles';
 import styles from './EditQuestionsDialog.module.css';
 import type {
   WorkflowBuilderAnswerType,
@@ -63,6 +64,7 @@ import {
   CUSTOM_SCAFFOLDER_WIDGETS,
   DEFAULT_CUSTOM_WIDGET,
   isBackstagePickerWidget,
+  splitCommaList,
 } from './types';
 
 const ANSWER_TYPES: WorkflowBuilderAnswerType[] = [
@@ -131,12 +133,6 @@ const patchValidate = (
   }
   return next;
 };
-
-const splitCommaList = (raw: string): string[] =>
-  raw
-    .split(',')
-    .map(item => item.trim())
-    .filter(Boolean);
 
 /** Preview options: Select items, else default tokens for multi preview. */
 const resolveSelectOptions = (question: WorkflowBuilderQuestion): string[] => {
@@ -305,40 +301,6 @@ export type EditQuestionsDialogProps = {
   onQuestionStepsChange: (next: WorkflowBuilderQuestionStep[]) => void;
   onSave: (next: WorkflowBuilderQuestion[]) => void;
   onClose: () => void;
-};
-
-const previewParamKey = (title: string, id: string): string => {
-  const slug = title
-    .trim()
-    .toLowerCase()
-    .split('')
-    .map(ch => (/[a-z0-9]/.test(ch) ? ch : '_'))
-    .join('')
-    .replace(/^_+/, '')
-    .replace(/_+$/, '')
-    .replace(/_+/g, '_');
-  return slug || `question_${id.slice(0, 8)}`;
-};
-
-const uniquePreviewParamKey = (
-  title: string,
-  id: string,
-  used: Set<string>,
-): string => {
-  const base = previewParamKey(title, id);
-  if (!used.has(base)) {
-    used.add(base);
-    return base;
-  }
-  const suffix = id.replace(/[^a-z0-9]/gi, '').slice(0, 8) || 'dup';
-  let key = `${base}_${suffix}`;
-  let n = 2;
-  while (used.has(key)) {
-    key = `${base}_${suffix}_${n}`;
-    n += 1;
-  }
-  used.add(key);
-  return key;
 };
 
 /** Quote a preview YAML scalar so `:` / newlines don't break the display. */
@@ -544,9 +506,7 @@ export const EditQuestionsDialog = ({
   };
 
   const removeQuestion = (id: string) => {
-    setDraftQuestions(current =>
-      current.filter(question => question.id !== id),
-    );
+    setDraftQuestions(current => current.filter(item => item.id !== id));
     setExpandedIds(current => {
       const next = new Set(current);
       next.delete(id);
@@ -806,7 +766,7 @@ export const EditQuestionsDialog = ({
       componentRef.trim() ? ['componentref'] : [],
     );
     const paramLines = visible.map(question => {
-      const key = uniquePreviewParamKey(
+      const key = uniquePropertyKeyForQuestion(
         question.title,
         question.id,
         usedPreviewKeys,
@@ -2111,6 +2071,8 @@ export const EditQuestionsDialog = ({
                                 <Checkbox
                                   isSelected={booleanPreviewValue === 'true'}
                                   isDisabled={question.readOnly}
+                                  isRequired={question.required}
+                                  isInvalid={Boolean(error)}
                                   onChange={isSelected =>
                                     setPreviewValue(
                                       isSelected ? 'true' : 'false',
@@ -2150,6 +2112,8 @@ export const EditQuestionsDialog = ({
                                 name={`preview-${question.id}`}
                                 aria-label={question.title}
                                 isDisabled={question.readOnly}
+                                isRequired={question.required}
+                                isInvalid={Boolean(error)}
                               />
                             ) : (
                               <Select
@@ -2170,6 +2134,8 @@ export const EditQuestionsDialog = ({
                                 name={`preview-${question.id}`}
                                 aria-label={question.title}
                                 isDisabled={question.readOnly}
+                                isRequired={question.required}
+                                isInvalid={Boolean(error)}
                               />
                             );
                           } else {
@@ -2188,6 +2154,8 @@ export const EditQuestionsDialog = ({
                                 name={`preview-${question.id}`}
                                 aria-label={question.title}
                                 isDisabled={question.readOnly}
+                                isRequired={question.required}
+                                isInvalid={Boolean(error)}
                                 placeholder={
                                   question.placeholder?.trim() || undefined
                                 }
@@ -2321,6 +2289,7 @@ export const EditQuestionsDialog = ({
                       <div
                         className={styles.previewCreateSuccess}
                         data-testid="questions-preview-create-success"
+                        role="status"
                       >
                         <CheckCircleIcon
                           className={styles.previewCreateSuccessIcon}

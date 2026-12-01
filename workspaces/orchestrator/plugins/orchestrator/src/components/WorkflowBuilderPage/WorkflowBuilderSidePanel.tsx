@@ -30,6 +30,10 @@ import {
   Cell,
   CellText,
   Checkbox,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
   Flex,
   SearchField,
   Select,
@@ -59,6 +63,7 @@ import { AddFunctionDialog } from './AddFunctionDialog';
 import { EditQuestionsDialog } from './EditQuestionsDialog';
 import { StepEditor } from './StepEditor';
 import {
+  newId,
   rewriteFunctionRefsInSteps,
   setStartStep,
   withConfiguredFlag,
@@ -87,8 +92,6 @@ import {
   type WorkflowBuilderWorkflowErrorAction,
 } from './types';
 import styles from './WorkflowBuilderSidePanel.module.css';
-
-const newId = (prefix: string) => `${prefix}-${window.crypto.randomUUID()}`;
 
 const CATALOG_COMPONENT_KINDS = ['Component'];
 const CATALOG_OWNER_KINDS = ['Group', 'User'];
@@ -294,6 +297,9 @@ export const WorkflowBuilderSidePanel = ({
   const [functionDialogOpen, setFunctionDialogOpen] = useState(false);
   const [editingFunction, setEditingFunction] =
     useState<WorkflowBuilderFunction | null>(null);
+  const [functionPendingDeleteId, setFunctionPendingDeleteId] = useState<
+    string | null
+  >(null);
   /** Show required errors only after the name field was blurred (not on Add). */
   const [touchedConstantIds, setTouchedConstantIds] = useState(
     () => new Set<string>(),
@@ -693,24 +699,45 @@ export const WorkflowBuilderSidePanel = ({
     [functions],
   );
 
-  const deleteFunction = useCallback(
-    (id: string) => {
-      const current = functionsRef.current;
-      const removed = current.find(fn => fn.id === id);
-      const nextFunctions = current.filter(fn => fn.id !== id);
-      functionsRef.current = nextFunctions;
-      onFunctionsChange(nextFunctions);
-      if (removed?.name) {
-        const nextSteps = rewriteFunctionRefsInSteps(
-          stepsRef.current,
-          removed.name,
-          undefined,
-        );
-        stepsRef.current = nextSteps;
-        onStepsChange(nextSteps);
-      }
-    },
-    [onFunctionsChange, onStepsChange],
+  const requestDeleteFunction = useCallback((id: string) => {
+    setFunctionPendingDeleteId(id);
+  }, []);
+
+  const cancelDeleteFunction = useCallback(() => {
+    setFunctionPendingDeleteId(null);
+  }, []);
+
+  const confirmDeleteFunction = useCallback(() => {
+    const id = functionPendingDeleteId;
+    setFunctionPendingDeleteId(null);
+    if (!id) {
+      return;
+    }
+    const current = functionsRef.current;
+    const removed = current.find(fn => fn.id === id);
+    if (!removed) {
+      return;
+    }
+    const nextFunctions = current.filter(fn => fn.id !== id);
+    functionsRef.current = nextFunctions;
+    onFunctionsChange(nextFunctions);
+    if (removed.name) {
+      const nextSteps = rewriteFunctionRefsInSteps(
+        stepsRef.current,
+        removed.name,
+        undefined,
+      );
+      stepsRef.current = nextSteps;
+      onStepsChange(nextSteps);
+    }
+  }, [functionPendingDeleteId, onFunctionsChange, onStepsChange]);
+
+  const functionPendingDelete = useMemo(
+    () =>
+      functionPendingDeleteId
+        ? (functions.find(fn => fn.id === functionPendingDeleteId) ?? null)
+        : null,
+    [functionPendingDeleteId, functions],
   );
 
   const saveFunction = useCallback(
@@ -760,11 +787,11 @@ export const WorkflowBuilderSidePanel = ({
           editLabel: t('builder.functions.edit'),
           deleteLabel: t('builder.functions.delete'),
           onEdit: openEditFunction,
-          onDelete: deleteFunction,
+          onDelete: requestDeleteFunction,
         }),
       },
     ],
-    [deleteFunction, openEditFunction, t],
+    [openEditFunction, requestDeleteFunction, t],
   );
 
   const selectedStep = steps.find(step => step.id === selectedStepId) ?? null;
@@ -1227,11 +1254,11 @@ export const WorkflowBuilderSidePanel = ({
                             />
                           }
                           aria-label={t(
-                            'builder.outputSchema.includeSummaryHelp',
+                            'builder.outputSchema.includeSummaryHelper',
                           )}
                         />
                         <Tooltip>
-                          {t('builder.outputSchema.includeSummaryHelp')}
+                          {t('builder.outputSchema.includeSummaryHelper')}
                         </Tooltip>
                       </TooltipTrigger>
                     </div>
@@ -1276,11 +1303,11 @@ export const WorkflowBuilderSidePanel = ({
                             />
                           }
                           aria-label={t(
-                            'builder.outputSchema.includeNextWorkflowsHelp',
+                            'builder.outputSchema.includeNextWorkflowsHelper',
                           )}
                         />
                         <Tooltip>
-                          {t('builder.outputSchema.includeNextWorkflowsHelp')}
+                          {t('builder.outputSchema.includeNextWorkflowsHelper')}
                         </Tooltip>
                       </TooltipTrigger>
                     </div>
@@ -1348,10 +1375,10 @@ export const WorkflowBuilderSidePanel = ({
                                 fontSize="inherit"
                               />
                             }
-                            aria-label={t('builder.outputSchema.outputsHelp')}
+                            aria-label={t('builder.outputSchema.outputsHelper')}
                           />
                           <Tooltip>
-                            {t('builder.outputSchema.outputsHelp')}
+                            {t('builder.outputSchema.outputsHelper')}
                           </Tooltip>
                         </TooltipTrigger>
                       </div>
@@ -1395,6 +1422,9 @@ export const WorkflowBuilderSidePanel = ({
                               size="small"
                               onClick={() => removeOutputField(field.id)}
                               data-testid={`builder-remove-output-${field.id}`}
+                              aria-label={t(
+                                'builder.outputSchema.removeOutput',
+                              ).replace('{{index}}', String(index + 1))}
                             >
                               {t('builder.outputSchema.remove')}
                             </Button>
@@ -1531,6 +1561,9 @@ export const WorkflowBuilderSidePanel = ({
                             variant="tertiary"
                             size="small"
                             iconStart={<DeleteOutlineIcon fontSize="small" />}
+                            aria-label={t(
+                              'builder.advanced.removeError',
+                            ).replace('{{index}}', String(index + 1))}
                             onClick={() =>
                               updateAdvanced({
                                 errors: advancedSettings.errors.filter(
@@ -1668,6 +1701,9 @@ export const WorkflowBuilderSidePanel = ({
                               variant="tertiary"
                               size="small"
                               iconStart={<DeleteOutlineIcon fontSize="small" />}
+                              aria-label={t(
+                                'builder.advanced.removeConstant',
+                              ).replace('{{index}}', String(index + 1))}
                               onClick={() => {
                                 setTouchedConstantIds(prev => {
                                   const next = new Set(prev);
@@ -1784,6 +1820,9 @@ export const WorkflowBuilderSidePanel = ({
                               variant="tertiary"
                               size="small"
                               iconStart={<DeleteOutlineIcon fontSize="small" />}
+                              aria-label={t(
+                                'builder.advanced.removeSecret',
+                              ).replace('{{index}}', String(index + 1))}
                               onClick={() => {
                                 setTouchedSecretIds(prev => {
                                   const next = new Set(prev);
@@ -1952,6 +1991,51 @@ export const WorkflowBuilderSidePanel = ({
           setEditingFunction(null);
         }}
       />
+      {functionPendingDelete ? (
+        <Dialog
+          isOpen
+          onOpenChange={isOpen => {
+            if (!isOpen) {
+              cancelDeleteFunction();
+            }
+          }}
+          width="min(480px, calc(100vw - 32px))"
+          height="auto"
+          data-testid="function-delete-confirm-dialog"
+        >
+          <DialogHeader>
+            {t('builder.functions.deleteConfirmTitle')}
+          </DialogHeader>
+          <DialogBody>
+            <Text variant="body-medium" color="secondary">
+              {t('builder.functions.deleteConfirmBody').replace(
+                '{{name}}',
+                functionPendingDelete.name,
+              )}
+            </Text>
+          </DialogBody>
+          <DialogFooter>
+            <Flex gap="2" justify="end">
+              <Button
+                variant="secondary"
+                size="small"
+                onClick={cancelDeleteFunction}
+                data-testid="function-delete-confirm-cancel"
+              >
+                {t('builder.functions.cancel')}
+              </Button>
+              <Button
+                variant="primary"
+                size="small"
+                onClick={confirmDeleteFunction}
+                data-testid="function-delete-confirm-delete"
+              >
+                {t('builder.functions.delete')}
+              </Button>
+            </Flex>
+          </DialogFooter>
+        </Dialog>
+      ) : null}
     </Box>
   );
 };

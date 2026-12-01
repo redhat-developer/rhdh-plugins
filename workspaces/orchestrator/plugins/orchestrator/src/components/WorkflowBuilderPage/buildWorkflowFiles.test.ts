@@ -117,9 +117,9 @@ describe('buildWorkflowFiles', () => {
     expect(files.workflowYaml).toContain('name: "ApprovalReceived"');
     expect(files.workflowYaml).toContain('kind: consumed');
     expect(files.workflowYaml).toContain('arguments:');
-    expect(files.workflowYaml).toContain('vmName:');
-    expect(files.workflowYaml).toContain('region: "us-east-1"');
-    expect(files.workflowYaml).toContain('toStateData: .result');
+    expect(files.workflowYaml).toContain('"vmName":');
+    expect(files.workflowYaml).toContain('"region": "us-east-1"');
+    expect(files.workflowYaml).toContain('toStateData: ".result"');
     expect(files.workflowYaml).toContain('errors:');
     expect(files.workflowYaml).toContain('name: "HTTP_400"');
     expect(files.workflowYaml).toContain('code: "400"');
@@ -808,9 +808,9 @@ describe('buildWorkflowFiles', () => {
 
     expect(files.workflowYaml).toContain('expressionLang: "jsonpath"');
     expect(files.workflowYaml).toContain('constants:');
-    expect(files.workflowYaml).toContain('region: "us-east-1"');
-    expect(files.workflowYaml).toContain('retries: 3');
-    expect(files.workflowYaml).toContain('AGE:');
+    expect(files.workflowYaml).toContain('"region": "us-east-1"');
+    expect(files.workflowYaml).toContain('"retries": 3');
+    expect(files.workflowYaml).toContain('"AGE":');
     expect(files.workflowYaml).toContain('MIN_ADULT: 18');
     expect(files.workflowYaml).toContain('secrets:');
     expect(files.workflowYaml).toContain('- "apiToken"');
@@ -915,7 +915,7 @@ describe('buildWorkflowFiles', () => {
     expect(files.workflowYaml).toContain('mode: parallel');
     expect(files.workflowYaml).toContain('name: "handleItem"');
     expect(files.workflowYaml).toContain('functionRef: "processItem"');
-    expect(files.workflowYaml).toContain('toStateData: .itemResult');
+    expect(files.workflowYaml).toContain('toStateData: ".itemResult"');
   });
 
   it('serializes all eight step types with expected SW 0.8 shapes', () => {

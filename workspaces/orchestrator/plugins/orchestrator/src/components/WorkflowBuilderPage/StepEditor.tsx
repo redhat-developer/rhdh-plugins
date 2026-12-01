@@ -51,6 +51,7 @@ import {
   createDefaultSwitchCondition,
   dataFieldsToInjectJson,
   getStepSetupMessageKeys,
+  newId,
   withConfiguredFlag,
 } from './steps';
 import { STEP_TYPE_CATALOG } from './stepTypeCatalog';
@@ -79,8 +80,6 @@ export type StepEditorProps = {
   /** Deselect step and open the workflow Functions tab (empty-functions hint). */
   onOpenFunctionsTab: () => void;
 };
-
-const newId = (prefix: string) => `${prefix}-${window.crypto.randomUUID()}`;
 
 const createErrorHandler = (): WorkflowBuilderErrorHandler => ({
   id: newId('err'),
@@ -479,9 +478,9 @@ export const StepEditor = ({
                       fontSize="inherit"
                     />
                   }
-                  aria-label={t('builder.step.isFirstHelp')}
+                  aria-label={t('builder.step.isFirstHelper')}
                 />
-                <Tooltip>{t('builder.step.isFirstHelp')}</Tooltip>
+                <Tooltip>{t('builder.step.isFirstHelper')}</Tooltip>
               </TooltipTrigger>
             </div>
             <div className={styles.checkboxRow}>
@@ -511,9 +510,9 @@ export const StepEditor = ({
                       fontSize="inherit"
                     />
                   }
-                  aria-label={t('builder.step.isLastHelp')}
+                  aria-label={t('builder.step.isLastHelper')}
                 />
-                <Tooltip>{t('builder.step.isLastHelp')}</Tooltip>
+                <Tooltip>{t('builder.step.isLastHelper')}</Tooltip>
               </TooltipTrigger>
             </div>
           </Flex>
@@ -649,7 +648,10 @@ export const StepEditor = ({
                           variant="tertiary"
                           size="small"
                           icon={<DeleteOutlineIcon fontSize="small" />}
-                          aria-label={t('builder.step.remove')}
+                          aria-label={t('builder.step.removeAction').replace(
+                            '{{count}}',
+                            String(index + 1),
+                          )}
                           onClick={() =>
                             update({
                               actions: (stepRef.current.actions ?? []).filter(
@@ -751,7 +753,7 @@ export const StepEditor = ({
                             {t('builder.step.addArgument')}
                           </Button>
                         </div>
-                        {(action.arguments ?? []).map(arg => (
+                        {(action.arguments ?? []).map((arg, argIndex) => (
                           <div key={arg.id} className={styles.card}>
                             <div className={styles.cardHeader}>
                               <span className={styles.cardTitle}>
@@ -761,7 +763,9 @@ export const StepEditor = ({
                                 variant="tertiary"
                                 size="small"
                                 icon={<DeleteOutlineIcon fontSize="small" />}
-                                aria-label={t('builder.step.remove')}
+                                aria-label={t(
+                                  'builder.step.removeArgument',
+                                ).replace('{{count}}', String(argIndex + 1))}
                                 onClick={() =>
                                   update({
                                     actions: removeActionArgument(
@@ -916,7 +920,10 @@ export const StepEditor = ({
                       variant="tertiary"
                       size="small"
                       icon={<DeleteOutlineIcon fontSize="small" />}
-                      aria-label={t('builder.step.remove')}
+                      aria-label={t('builder.step.removeCondition').replace(
+                        '{{count}}',
+                        String(index + 1),
+                      )}
                       onClick={() =>
                         update({
                           switchConditions: (
@@ -1210,7 +1217,9 @@ export const StepEditor = ({
                             variant="tertiary"
                             size="small"
                             icon={<DeleteOutlineIcon fontSize="small" />}
-                            aria-label={t('builder.step.remove')}
+                            aria-label={t(
+                              'builder.step.removeDataField',
+                            ).replace('{{count}}', String(fieldIndex + 1))}
                             onClick={() => {
                               const nextFields = (
                                 stepRef.current.dataFields ?? []
@@ -1403,7 +1412,10 @@ export const StepEditor = ({
                       variant="tertiary"
                       size="small"
                       iconStart={<DeleteOutlineIcon fontSize="small" />}
-                      aria-label={t('builder.step.remove')}
+                      aria-label={t('builder.step.removeBranch').replace(
+                        '{{count}}',
+                        String(index + 1),
+                      )}
                       onClick={() =>
                         update({
                           parallelBranches: (
@@ -1586,7 +1598,9 @@ export const StepEditor = ({
                         variant="tertiary"
                         size="small"
                         icon={<DeleteOutlineIcon fontSize="small" />}
-                        aria-label={t('builder.step.remove')}
+                        aria-label={t(
+                          'builder.step.removeErrorHandler',
+                        ).replace('{{count}}', String(index + 1))}
                         onClick={() =>
                           update({
                             errorHandlers: (
