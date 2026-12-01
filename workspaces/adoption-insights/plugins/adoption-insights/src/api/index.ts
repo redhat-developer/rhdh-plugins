@@ -24,6 +24,8 @@ import {
   TechdocsResponse,
   ActiveUsersResponse,
   SearchesResponse,
+  NotificationPreference,
+  NotificationFrequency,
 } from '../types';
 import { generateEventsUrl } from '../utils/utils';
 
@@ -201,5 +203,42 @@ export class AdoptionInsightsApiClient implements AdoptionInsightsApi {
     document.body.appendChild(link);
     link.click();
     link.parentNode?.removeChild(link);
+  }
+
+  async getNotificationPreference(): Promise<NotificationPreference> {
+    const baseUrl = await this.getBaseUrl();
+    const response = await this.fetchApi.fetch(
+      `${baseUrl}/notification-preference`,
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        `Failed to fetch notification preference, status ${response.status}: ${response.statusText}`,
+      );
+    }
+
+    return await response.json();
+  }
+
+  async updateNotificationPreference(
+    frequency: NotificationFrequency,
+  ): Promise<void> {
+    const baseUrl = await this.getBaseUrl();
+    const response = await this.fetchApi.fetch(
+      `${baseUrl}/notification-preference`,
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ frequency }),
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        `Failed to update notification preference, status ${response.status}: ${response.statusText}`,
+      );
+    }
   }
 }

@@ -141,6 +141,16 @@ export const adoptionInsightsMessages = {
     description:
       'To view "Adoption Insights" plugin, contact your administrator to give the adoption-insights.events.read permissions.',
   },
+  timeSavedNotifications: {
+    title: 'Time saved notifications',
+    description:
+      'Choose how often you receive a summary of time saved using software templates.',
+    frequencyLabel: 'Notification frequency',
+    daily: 'Daily',
+    weekly: 'Weekly',
+    monthly: 'Monthly',
+    off: 'No notifications',
+  },
 };
 
 /**

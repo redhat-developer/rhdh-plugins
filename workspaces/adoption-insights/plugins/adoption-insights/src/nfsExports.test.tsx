@@ -92,5 +92,28 @@ describe('adoption-insights NFS wiring', () => {
     // point the page renders and every request it makes fails.
     expect(plugin.getExtension('page:adoption-insights')).toBeDefined();
     expect(plugin.getExtension('api:adoption-insights')).toBeDefined();
+    expect(plugin.getExtension('sidebar-item:adoption-insights')).toBeDefined();
+  });
+
+  it('registers time-saved notification settings on the user settings page', () => {
+    const tester = createExtensionTester(
+      plugin.getExtension(
+        'sub-page:adoption-insights/time-saved-notifications',
+      ),
+    );
+
+    expect(tester.get(coreExtensionData.routePath)).toBe('notifications');
+    expect(tester.get(coreExtensionData.title)).toBe('Notifications');
+  });
+
+  it('adds a Notifications tab to user settings', () => {
+    const tester = createExtensionTester(
+      plugin.getExtension(
+        'sub-page:adoption-insights/time-saved-notifications',
+      ),
+    );
+
+    expect(tester.get(coreExtensionData.routePath)).toBe('notifications');
+    expect(tester.get(coreExtensionData.title)).toBe('Notifications');
   });
 });
