@@ -31,23 +31,23 @@ Resolve URLs through discovery. For each request obtain a plugin request token u
 
 Use the APIs that already perform validation, resource checks, source restrictions and auditing. Do not import private backend internals or read their databases. This costs an internal HTTP call but avoids reimplementing policy evaluation and report calculations. The backend remains authoritative if permissions or data change between calls.
 
-| Action | Existing API operation, relative to the discovered plugin URL |
-|---|---|
-| `list-roles` | GET `/roles` |
-| `get-role` | GET `/roles/:kind/:namespace/:name`, authorized assigned policies, and GET `/roles/conditions?roleEntityRef=...` |
-| `list-permissions` | GET `/plugins/policies` |
-| `list-condition-rules` | GET `/plugins/condition-rules` |
-| `create-role` | POST `/roles` |
-| `update-role` | PUT `/roles/:kind/:namespace/:name` |
-| `delete-role` | DELETE `/roles/:kind/:namespace/:name` using full-role deletion semantics |
-| `create-permissions` | POST `/policies` |
-| `update-permissions` | PUT `/policies/:kind/:namespace/:name` |
-| `delete-permissions` | DELETE `/policies/:kind/:namespace/:name` |
-| `create-conditional-policy` | POST `/roles/conditions` |
-| `update-conditional-policy` | PUT `/roles/conditions/:id` |
-| `delete-conditional-policy` | DELETE `/roles/conditions/:id` |
-| `list-reports` | Version-matched report descriptors; existing report-read authorization |
-| `query-report` | GET `/events` with the selected report's parameters and JSON format |
+| Action                      | Existing API operation, relative to the discovered plugin URL                                                    |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `list-roles`                | GET `/roles`                                                                                                     |
+| `get-role`                  | GET `/roles/:kind/:namespace/:name`, authorized assigned policies, and GET `/roles/conditions?roleEntityRef=...` |
+| `list-permissions`          | GET `/plugins/policies`                                                                                          |
+| `list-condition-rules`      | GET `/plugins/condition-rules`                                                                                   |
+| `create-role`               | POST `/roles`                                                                                                    |
+| `update-role`               | PUT `/roles/:kind/:namespace/:name`                                                                              |
+| `delete-role`               | DELETE `/roles/:kind/:namespace/:name` using full-role deletion semantics                                        |
+| `create-permissions`        | POST `/policies`                                                                                                 |
+| `update-permissions`        | PUT `/policies/:kind/:namespace/:name`                                                                           |
+| `delete-permissions`        | DELETE `/policies/:kind/:namespace/:name`                                                                        |
+| `create-conditional-policy` | POST `/roles/conditions`                                                                                         |
+| `update-conditional-policy` | PUT `/roles/conditions/:id`                                                                                      |
+| `delete-conditional-policy` | DELETE `/roles/conditions/:id`                                                                                   |
+| `list-reports`              | Version-matched report descriptors; existing report-read authorization                                           |
+| `query-report`              | GET `/events` with the selected report's parameters and JSON format                                              |
 
 For `get-role`, prefer the authorized GET `/policies` collection filtered to the requested role when the target API cannot distinguish an empty role from a hidden role on the role-specific policies endpoint. The inspected role-specific endpoint uses 404 for both absent rules and filtered access. Never generically convert that 404 into an empty assignment list. Test this choice against the target build and return only matching, authorized assignments. Return conditional policy identifiers alongside their definitions. Composition is a read convenience, not an atomic snapshot; a required backend read failure fails the action rather than producing a falsely complete role.
 

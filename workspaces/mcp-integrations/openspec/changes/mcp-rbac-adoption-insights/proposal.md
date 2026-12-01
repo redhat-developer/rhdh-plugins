@@ -8,14 +8,14 @@ Ben Wilcock confirmed on 17 November 2026 that missing backend features must not
 
 Register 15 Backstage actions in two independently packaged plugins, RBAC and Adoption Insights, using Backstage's existing MCP framework for registration, discovery, invocation and permissions. Names below are proposed local action names; final source namespaces require target-build verification.
 
-| Area | Actions |
-|---|---|
-| RBAC inspection | `list-roles`, `get-role` |
-| Permission discovery | `list-permissions`, `list-condition-rules` |
-| Role management | `create-role`, `update-role`, `delete-role` |
-| Permission rules | `create-permissions`, `update-permissions`, `delete-permissions` |
+| Area                 | Actions                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| RBAC inspection      | `list-roles`, `get-role`                                                              |
+| Permission discovery | `list-permissions`, `list-condition-rules`                                            |
+| Role management      | `create-role`, `update-role`, `delete-role`                                           |
+| Permission rules     | `create-permissions`, `update-permissions`, `delete-permissions`                      |
 | Conditional policies | `create-conditional-policy`, `update-conditional-policy`, `delete-conditional-policy` |
-| Adoption Insights | `list-reports`, `query-report` |
+| Adoption Insights    | `list-reports`, `query-report`                                                        |
 
 - `get-role` combines existing membership, assigned permission, and conditional-policy data, preserving authorization and failing if a required read fails.
 - RBAC writes use existing operations, take effect immediately, and retain existing identity, permission, validation, and source restrictions.

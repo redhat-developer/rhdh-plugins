@@ -18,23 +18,23 @@ Spotify's MCP actions remain a comparison baseline. Differences in the underlyin
 
 Package the RBAC and Adoption Insights actions as two independent plugins, each installed and enabled through existing RHDH plugin configuration. Both use Backstage's existing MCP framework for registration, discovery, invocation and permissions. These are local action names; final source namespaces require target-build verification.
 
-| Action | Required behavior |
-|---|---|
-| `list-roles` | List roles visible to the caller with existing role metadata, including source where available. |
-| `get-role` | Retrieve a role's membership, assigned permission rules, conditional policies and their identifiers, and existing metadata, subject to current authorization. |
-| `list-permissions` | Discover the available plugin permission definitions. This is distinct from a role's assigned permissions returned by `get-role`. |
-| `list-condition-rules` | Discover existing conditional rules and their parameter schemas. |
-| `create-role` | Create a role with membership and metadata supported by the existing role operation. |
-| `update-role` | Update a role's membership and supported metadata using the existing update contract. |
-| `delete-role` | Delete a role using existing backend semantics. |
-| `create-permissions` | Add permission rules through the existing permission operation. |
-| `update-permissions` | Update permission rules using the existing backend contract. |
-| `delete-permissions` | Remove permission rules using the existing backend contract. |
-| `create-conditional-policy` | Create a conditional policy using existing rules and supported combinations. |
-| `update-conditional-policy` | Update an existing conditional policy. |
-| `delete-conditional-policy` | Delete an existing conditional policy. |
-| `list-reports` | Describe report types and applicable parameters supported by the target backend. This is metadata about existing reports, not enumeration of recorded event types. |
-| `query-report` | Execute a selected report using its supported parameters and existing metric definitions. |
+| Action                      | Required behavior                                                                                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `list-roles`                | List roles visible to the caller with existing role metadata, including source where available.                                                                    |
+| `get-role`                  | Retrieve a role's membership, assigned permission rules, conditional policies and their identifiers, and existing metadata, subject to current authorization.      |
+| `list-permissions`          | Discover the available plugin permission definitions. This is distinct from a role's assigned permissions returned by `get-role`.                                  |
+| `list-condition-rules`      | Discover existing conditional rules and their parameter schemas.                                                                                                   |
+| `create-role`               | Create a role with membership and metadata supported by the existing role operation.                                                                               |
+| `update-role`               | Update a role's membership and supported metadata using the existing update contract.                                                                              |
+| `delete-role`               | Delete a role using existing backend semantics.                                                                                                                    |
+| `create-permissions`        | Add permission rules through the existing permission operation.                                                                                                    |
+| `update-permissions`        | Update permission rules using the existing backend contract.                                                                                                       |
+| `delete-permissions`        | Remove permission rules using the existing backend contract.                                                                                                       |
+| `create-conditional-policy` | Create a conditional policy using existing rules and supported combinations.                                                                                       |
+| `update-conditional-policy` | Update an existing conditional policy.                                                                                                                             |
+| `delete-conditional-policy` | Delete an existing conditional policy.                                                                                                                             |
+| `list-reports`              | Describe report types and applicable parameters supported by the target backend. This is metadata about existing reports, not enumeration of recorded event types. |
+| `query-report`              | Execute a selected report using its supported parameters and existing metric definitions.                                                                          |
 
 Role membership is managed through the role operations. The action set does not add a combined role-and-permissions transaction or a new policy model.
 
