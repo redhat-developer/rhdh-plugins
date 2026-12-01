@@ -230,6 +230,11 @@ Backstage `SchedulerService` with
 `scope: 'global'` for distributed locking. Source adapters MUST NOT implement
 custom distributed coordination.
 
+Global means the effective scheduler scope, whether explicitly configured or
+provided by Backstage's `global` default. Current configurable schedules can
+override it to `local`; adoption must verify conformance rather than infer a
+new coordination gap from an omitted setting.
+
 #### Scenario: Single-instance execution across replicas
 
 - **GIVEN** multiple replicas run the same provider configuration
@@ -302,33 +307,37 @@ configuration-compatible across replicas.
 
 ### Requirement: DeltaSyncManager API retention
 
-The SDK MUST retain the restored `DeltaSyncManager`, `CursorStore`, and
-`InMemoryCursorStore` interfaces from the entity-provider SDK
-(RHIDP-18761/RHIDP-18762) as the baseline for delta mutation support. The
-`AIAssetEntityProvider` interface with its optional `delta()` method MUST be
-retained. These APIs require adaptation (not retirement) to satisfy the
-lifecycle model; adaptation scope belongs to RHIDP-18847.
+The lifecycle integration MUST retain delta-mutation support, using the restored
+`DeltaSyncManager`, `CursorStore`, `InMemoryCursorStore`, and
+`AIAssetEntityProvider` surface as its baseline input (RHIDP-18761/RHIDP-18762).
+RHIDP-18847 owns API adaptation, including cursor-clear and first-ingest
+signaling, with explicit compatibility/migration guidance. This requirement
+does not freeze those existing method names or signatures.
 
-#### Scenario: DeltaSyncManager applyDelta wraps catalog delta mutation
+The scenarios below record **current restored-baseline behavior** as evidence,
+not permanent requirements on the future SDK API. Current providers do not
+consume this helper; the first-ingest/recovery integration remains later work.
 
-- **GIVEN** a provider calls `DeltaSyncManager.applyDelta()` with added, updated, and removed entities
+#### Scenario: Current DeltaSyncManager submits catalog deltas
+
+- **GIVEN** a caller invokes the current restored `DeltaSyncManager.applyDelta()` with added, updated, and removed entities
 - **WHEN** the manager processes the call
 - **THEN** it submits `applyMutation({ type: 'delta' })` to the `EntityProviderConnection`
 - **AND** it persists the next cursor through the `CursorStore` after successful mutation
 
-#### Scenario: Missing cursor signals first ingest
+#### Scenario: Current getCursor returns absent state
 
-- **GIVEN** a provider calls `DeltaSyncManager.getCursor()` after a fresh start
-- **AND** no cursor has been stored
-- **WHEN** the manager returns `undefined`
-- **THEN** the provider treats the missing cursor as a signal to perform a first ingest (full scan)
+- **GIVEN** the current restored manager has no stored cursor
+- **WHEN** its `getCursor()` method is called
+- **THEN** it returns `undefined`
+- **AND** the helper does not initiate source enumeration
 
-#### Scenario: Cleared cursor triggers full scan fallback
+#### Scenario: Current clearCursor deletes state without initiating refresh
 
-- **GIVEN** a provider calls `DeltaSyncManager.clearCursor()` after a source rejects the stored token
-- **WHEN** the cursor is deleted
+- **GIVEN** the current restored manager has a stored cursor
+- **WHEN** its `clearCursor()` method completes successfully
 - **THEN** the next `getCursor()` call returns `undefined`
-- **AND** the provider falls back to a complete enumeration
+- **AND** the helper initiates no source refresh or catalog mutation
 
 ### Requirement: Database and migration ownership
 

@@ -34,21 +34,15 @@ Change type: **docs-only** planning. No implementation tasks are executed here.
 
 - [ ] 1.1 Implement the accepted durable persistence integration for distinct pagination and source-change state, scoped by provider instance and logical source; use the API and storage ownership selected by RHIDP-18847.
 - [ ] 1.2 Represent pagination state and source change state distinctly according to the accepted RHIDP-18847 contract, without treating a new discriminator or physical storage layout as selected here.
-- [ ] 1.3 Write unit tests for the durable `CursorStore`: set/get/delete
-      round-trip, JSON serialization validation, rejection of non-serializable
-      values, and concurrent-access safety.
-- [ ] 1.4 Write integration tests for the durable `CursorStore` using a real
-      database backend (not mocks), following the workspace testing convention.
+- [ ] 1.3 Write unit tests for the durable `CursorStore`: set/get/delete round-trip, JSON serialization validation, rejection of non-serializable values, and concurrent-access safety.
+- [ ] 1.4 Write integration tests for the durable `CursorStore` using a real database backend (not mocks), following the workspace testing convention.
 
 ## 2. Scan lifecycle tracking
 
 - [ ] 2.1 Implement scan-boundary tracking (start, page submission, completion, abandonment) through the integration selected by RHIDP-18847, using RHIDP-18848 authoritative-completion rules.
 - [ ] 2.2 Integrate the accepted lifecycle tracking with the retained delta helper and/or Backstage mechanisms according to RHIDP-18847; do not assume a new mandatory SDK method.
-- [ ] 2.3 Write unit tests for scan lifecycle transitions: first ingest
-      detection (no prior state), scan start/complete/abandon, partial-scan
-      preservation, and restart-resume from persisted pagination cursor.
-- [ ] 2.4 Write integration tests for scan lifecycle persistence across
-      simulated process restart (database-backed state survives restart).
+- [ ] 2.3 Write unit tests for scan lifecycle transitions: first ingest detection (no prior state), scan start/complete/abandon, partial-scan preservation, and restart-resume from persisted pagination cursor.
+- [ ] 2.4 Write integration tests for scan lifecycle persistence across simulated process restart (database-backed state survives restart).
 
 ## 3. Complete-scan reconciliation integration
 
@@ -61,9 +55,7 @@ Change type: **docs-only** planning. No implementation tasks are executed here.
 
 - [ ] 4.1 Implement configurable burst pacing through the accepted platform/SDK integration, following RHIDP-18847 rather than prescribing an additional helper here.
 - [ ] 4.2 Implement the burst-pacing configuration selected by RHIDP-18847 with documented defaults and workspace configuration conventions; new SDK key names and schema shape are not fixed by this task.
-- [ ] 4.3 Write unit tests for burst pacing: configurable pause duration,
-      page-group sizing, interaction with source API rate limits (independent
-      backoff).
+- [ ] 4.3 Write unit tests for burst pacing: configurable pause duration, page-group sizing, interaction with source API rate limits (independent backoff).
 
 ## 5. Recovery and checkpoint integration
 
@@ -76,40 +68,24 @@ Change type: **docs-only** planning. No implementation tasks are executed here.
 
 - [ ] 6.1 Adapt or compose the retained DeltaSyncManager surface for accepted lifecycle integration from RHIDP-18847 and recovery policy from RHIDP-18848; preserve the distinction between clearing stored state and initiating source enumeration.
 - [ ] 6.2 Integrate retained delta support with the accepted full-enumeration reconciliation path, subject to RHIDP-18847/RHIDP-18848.
-- [ ] 6.3 Update `DeltaSyncManager` JSDoc and README to document the lifecycle
-      model, the cursor taxonomy, and the relationship to the Backstage
-      incremental ingestion module.
-- [ ] 6.4 Write unit tests for adapted `DeltaSyncManager`: scan lifecycle
-      integration, mark/sweep composition, first-ingest detection, rejected-token
-      fallback.
+- [ ] 6.3 Update `DeltaSyncManager` JSDoc and README to document the lifecycle model, the cursor taxonomy, and the relationship to the Backstage incremental ingestion module.
+- [ ] 6.4 Write unit tests for adapted `DeltaSyncManager`: scan lifecycle integration, mark/sweep composition, first-ingest detection, rejected-token fallback.
 
 ## 7. Database migrations
 
 - [ ] 7.1 Add database migrations only for the physical state schema and owner selected by RHIDP-18847; reuse platform-owned storage where the accepted integration provides it.
 - [ ] 7.2 Wire required migrations into the owning module initialization before polling, following the selected SDK/platform migration contract and workspace conventions.
-- [ ] 7.3 Write integration tests for migration: idempotent re-run, forward
-      migration from clean state, startup sequencing verification.
+- [ ] 7.3 Write integration tests for migration: idempotent re-run, forward migration from clean state, startup sequencing verification.
 
 ## 8. Provider registration and scheduling validation
 
-- [ ] 8.1 Verify that all provider modules use `SchedulerService` with
-      `scope: 'global'` for multi-replica coordination per the multi-replica
-      coordination requirement.
-- [ ] 8.2 Verify that provider scheduled task identifiers are stable across
-      restarts and configuration-compatible across replicas.
-- [ ] 8.3 Write integration tests for multi-replica locking: simulate
-      concurrent scheduler invocations, verify single-instance execution.
+- [ ] 8.1 Verify that all provider modules use `SchedulerService` with `scope: 'global'` for multi-replica coordination per the multi-replica coordination requirement.
+- [ ] 8.2 Verify that provider scheduled task identifiers are stable across restarts and configuration-compatible across replicas.
+- [ ] 8.3 Write integration tests for multi-replica locking: simulate concurrent scheduler invocations, verify single-instance execution.
 
 ## 9. Code documentation
 
-- [ ] 9.1 Document the five-concept cursor/state taxonomy in the SDK README
-      with examples mapping each concept to current provider implementations.
-- [ ] 9.2 Document the ingestion lifecycle phases (first ingest, incremental
-      polling, burst pauses, completed scan/reconciliation, restart recovery) in
-      the SDK README with a decision tree for source-adapter authors.
-- [ ] 9.3 Document the ownership boundary table (design Decision 3) in the
-      SDK README as the authoritative reference for what belongs to Backstage,
-      the SDK, and the source adapter.
-- [ ] 9.4 Document the Backstage incremental ingestion module compatibility
-      gap and the integration path (design Decision 8) for future Backstage
-      upgrade planning.
+- [ ] 9.1 Document the five-concept cursor/state taxonomy in the SDK README with examples mapping each concept to current provider implementations.
+- [ ] 9.2 Document the ingestion lifecycle phases (first ingest, incremental polling, burst pauses, completed scan/reconciliation, restart recovery) in the SDK README with a decision tree for source-adapter authors.
+- [ ] 9.3 Document the ownership boundary table (design Decision 3) in the SDK README as the authoritative reference for what belongs to Backstage, the SDK, and the source adapter.
+- [ ] 9.4 Document the Backstage incremental ingestion module compatibility gap and the integration path (design Decision 8) for future Backstage upgrade planning.

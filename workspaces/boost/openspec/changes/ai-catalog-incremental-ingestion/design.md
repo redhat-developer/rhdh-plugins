@@ -409,7 +409,12 @@ The restored `DeltaSyncManager` and its supporting interfaces (`CursorStore`,
 as the baseline for SDK delta mutation support. They are not retired or
 replaced. However, they require adaptation to satisfy the lifecycle model:
 
-**Retained as-is:**
+**Current restored baseline retained for adaptation:**
+
+The identifiers and behavior below describe the restored code, not an immutable
+future API surface. RHIDP-18847 may change cursor-clear and first-ingest
+signaling, with an explicit compatibility/migration contract. This lifecycle
+retains delta-mutation support without fixing those future method signatures.
 
 - `DeltaSyncManager.applyDelta()` — wraps `applyMutation({ type: 'delta' })`
   with `added`/`updated`/`removed` and cursor persistence. The at-least-once
@@ -676,15 +681,23 @@ RHIDP-18848 defines authoritative completion and deletion-safety rules.
 
 ### Risk 4: Multi-replica cursor conflicts
 
-**Likelihood:** Low (SchedulerService handles this)
+**Likelihood:** Low with effective global scheduling; configuration-dependent otherwise
 **Impact:** Medium
 
 If two replicas run the same provider simultaneously, they could advance the
 cursor concurrently, leading to skipped or duplicated entities.
 
-**Mitigation:** `SchedulerService` with `scope: 'global'` prevents concurrent
-execution. This is the existing pattern used by all current providers. The
-lifecycle model does not introduce a new coordination mechanism.
+**Mitigation:** Use Backstage's effective global scheduling with stable task
+identifiers for multi-replica coordination. Omitted scope defaults to `global`:
+the installed scheduler resolves it with `task.scope ?? "global"`, matching
+the [documented default](https://backstage.io/docs/reference/backend-plugin-api.schedulerservicetaskscheduledefinition.scope/).
+OGX and model-catalog use that default; their missing explicit scope field is
+not evidence of a coordination gap. MCP and skills accept configurable
+schedules that can explicitly select `local`, so global coordination cannot
+be claimed for every deployment. Adoption/conformance work must verify the
+effective scope. This story does not introduce a new coordination primitive
+or claim that current configuration readers reject local overrides. Detailed
+recovery and replica-handoff safety remains with RHIDP-18848.
 
 ## Open Questions
 

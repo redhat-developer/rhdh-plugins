@@ -96,8 +96,9 @@ Change type: **docs-only** planning. No canonical document updates.
 
 ## 4. Confirm DeltaSyncManager disposition
 
-- [x] 4.1 Verify DeltaSyncManager is retained, not retired. **Evidence:**
-      Design Decision 5 "retained with adaptation requirements."
+- [x] 4.1 Verify delta-mutation support uses the restored helper as the
+      adaptation baseline. **Evidence:** Design Decision 5; exact future
+      cursor/first-ingest APIs and compatibility policy remain RHIDP-18847.
 - [x] 4.2 Verify five adaptation requirements are documented for RHIDP-18847.
       **Evidence:** Design Decision 5 lists: cursor disambiguation, scan
       lifecycle, mark/sweep, burst pacing, durable CursorStore.
@@ -164,3 +165,22 @@ resolve. All **33 future task identifiers** are unchanged and unchecked. The
 store names were checked against source constants. Six requirement openings
 were rephrased to expose existing MUST wording to the installed validator;
 this changes no lifecycle behavior. The parent epic reference is RHIDP-18840.
+
+## Second Fullsend review reconciliation
+
+The scheduling note distinguishes explicit/default effective `global` scope
+from deployer-supplied `local` overrides. The default is verified in the
+installed scheduler runtime and official API documentation; an omitted scope
+setting is not an OGX/model-catalog coordination implementation gap. This
+does not qualify every deployment or complete replica-handoff safety review.
+
+The restored delta-helper scenarios record current behavior: missing cursor
+returns `undefined`, and clearing state initiates no source refresh. They do
+not freeze future SDK signaling/API shapes. RHIDP-18847 owns adaptation and
+compatibility/migration guidance; the retained requirement concerns delta
+support, not immutable method signatures.
+
+The proposal no longer labels ETags as source change tokens; draft metadata is
+explicit. Task formatting is uniform, with all 33 task IDs, descriptions and
+unchecked states preserved. This is a scoped follow-up, not a new independent
+OpenSpec audit or completion of the broader architecture review.
