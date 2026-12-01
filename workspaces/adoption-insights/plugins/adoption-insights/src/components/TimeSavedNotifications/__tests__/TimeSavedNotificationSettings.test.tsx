@@ -50,98 +50,65 @@ const renderSettings = (api: ReturnType<typeof createMockApi>) =>
     </TestApiProvider>,
   );
 
+const frequencySelect = (name: string) => screen.findByRole('button', { name });
+
 describe('TimeSavedNotificationSettings', () => {
-  it('renders radio buttons for all frequency options', async () => {
-    const api = createMockApi('off');
-    renderSettings(api);
-
-    await waitFor(() =>
-      expect(screen.getByRole('radio', { name: /Daily/i })).toBeInTheDocument(),
-    );
-
-    expect(screen.getByRole('radio', { name: /Weekly/i })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Monthly/i })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Never/i })).toBeInTheDocument();
-  });
-
-  it('loads and displays current preference', async () => {
-    const api = createMockApi('daily');
-    renderSettings(api);
-
-    await waitFor(() =>
-      expect(api.getNotificationPreference).toHaveBeenCalled(),
-    );
-
-    const dailyRadio = screen.getByRole('radio', {
-      name: /Daily/i,
-    }) as HTMLInputElement;
-    expect(dailyRadio.checked).toBe(true);
-  });
-
-  it('updates preference when user selects a different option', async () => {
+  it('should render the frequency options', async () => {
     const user = userEvent.setup();
     const api = createMockApi('off');
     renderSettings(api);
 
-    await waitFor(() =>
-      expect(screen.getByRole('radio', { name: /Daily/i })).toBeInTheDocument(),
-    );
+    await user.click(await frequencySelect('No notifications'));
 
-    await user.click(screen.getByRole('radio', { name: /Weekly/i }));
+    expect(screen.getByRole('option', { name: 'Daily' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Weekly' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Monthly' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: 'No notifications' }),
+    ).toBeInTheDocument();
+  });
+
+  it('should load and display the current preference', async () => {
+    const api = createMockApi('daily');
+    renderSettings(api);
+
+    expect(await frequencySelect('Daily')).toBeInTheDocument();
+    expect(api.getNotificationPreference).toHaveBeenCalled();
+  });
+
+  it('should save the frequency the user selects', async () => {
+    const user = userEvent.setup();
+    const api = createMockApi('off');
+    renderSettings(api);
+
+    await user.click(await frequencySelect('No notifications'));
+    await user.click(screen.getByRole('option', { name: 'Weekly' }));
 
     await waitFor(() =>
       expect(api.updateNotificationPreference).toHaveBeenCalledWith('weekly'),
     );
 
-    expect(
-      await screen.findByText(/Preference saved successfully/i),
-    ).toBeInTheDocument();
+    expect(await frequencySelect('Weekly')).toBeInTheDocument();
   });
 
-  it('displays error message when update fails', async () => {
+  it('should display the error message when saving fails', async () => {
     const user = userEvent.setup();
     const api = createMockApi('off', new Error('Network error'));
     renderSettings(api);
 
-    await waitFor(() =>
-      expect(screen.getByRole('radio', { name: /Daily/i })).toBeInTheDocument(),
-    );
+    await user.click(await frequencySelect('No notifications'));
+    await user.click(screen.getByRole('option', { name: 'Daily' }));
 
-    await user.click(screen.getByRole('radio', { name: /Daily/i }));
+    expect(await screen.findByText('Network error')).toBeInTheDocument();
+  });
+
+  it('should show a loading indicator while the preference is loading', () => {
+    const api = createMockApi('off');
+    api.getNotificationPreference.mockReturnValue(new Promise(() => {}));
+    renderSettings(api);
 
     expect(
-      await screen.findByText(/Failed to save notification settings/i),
+      screen.getByRole('progressbar', { name: 'Loading' }),
     ).toBeInTheDocument();
-  });
-
-  it('shows loading state while fetching preference', () => {
-    const api = createMockApi('off');
-    renderSettings(api);
-
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
-  });
-
-  it('disables radio buttons while saving', async () => {
-    const user = userEvent.setup();
-    const api = createMockApi('off');
-    // Make updateNotificationPreference slow to simulate saving
-    api.updateNotificationPreference = jest.fn(
-      () =>
-        new Promise(resolve => {
-          setTimeout(resolve, 100);
-        }),
-    );
-
-    renderSettings(api);
-
-    await waitFor(() =>
-      expect(screen.getByRole('radio', { name: /Daily/i })).toBeInTheDocument(),
-    );
-
-    const weeklyRadio = screen.getByRole('radio', { name: /Weekly/i });
-    await user.click(weeklyRadio);
-
-    // Radio buttons should be disabled during save
-    expect(screen.getByRole('radio', { name: /Daily/i })).toBeDisabled();
   });
 });
