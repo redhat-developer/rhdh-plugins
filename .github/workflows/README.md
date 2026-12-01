@@ -55,9 +55,60 @@ Workspaces missing from overlays or owned by a different upstream are skipped wi
 
 Local checks cover workflow syntax (`actionlint`), helper linting (ESLint), and formatting (Prettier). Live cross-repository verification requires an approved test setup. Do not dispatch production updates or publish packages for local validation.
 
+## Bootstrap new npm packages
+
+npm requires a package name to exist before it can have a trusted publisher. For an unpublished public package in any workspace, [prepare-npm-bootstrap.yml](./prepare-npm-bootstrap.yml) builds a prerelease tarball **without npm credentials or publishing**. It selects only packages absent from npm, from an open bot-authored `Version Packages (<workspace>)` PR or its merged release commit, then packs them in dependency order from the exact approved source SHA. The tarballs and a manifest with hashes are available as a seven-day Actions artifact. The workflow also accepts `workflow_call` for preparation, but the interactive maintainer helper currently verifies and accepts only successful `workflow_dispatch` runs from `main`.
+
+Once the workflow and scripts are merged to `main`, dispatch with **one** source input:
+
+```bash
+# Preferred: approved bot Version Packages PR before it merges.
+gh workflow run prepare-npm-bootstrap.yml --ref main \
+  -f workspace=<workspace> -f pr_number=<bot-pr-number>
+
+# Recovery after an already-merged release fails (boost PR #5693):
+gh workflow run prepare-npm-bootstrap.yml --ref main \
+  -f workspace=boost -f release_sha=06b93298ae715c7d936878ebc9a055a1c92b02b8
+```
+
+To test preparation **locally before dispatching CI**, make a clean linked worktree of the approved release SHA. The command rejects the primary checkout and requires artifact output outside the worktree. From this repository's root, for the already-merged boost release:
+
+```bash
+BOOT=$(mktemp -d)
+git worktree add --detach "$BOOT/source" 06b93298ae715c7d936878ebc9a055a1c92b02b8
+(cd "$BOOT/source" && YARN_ENABLE_SCRIPTS=false yarn install --immutable)
+(cd "$BOOT/source/workspaces/boost" && YARN_ENABLE_SCRIPTS=false yarn install --immutable)
+node scripts/ci/prepare-npm-bootstrap.js --local \
+  --root "$BOOT/source" --out "$BOOT/artifacts" \
+  --workspace boost --sha 06b93298ae715c7d936878ebc9a055a1c92b02b8 \
+  --pr 5693 --source-kind merged
+RHDH_GH_BIN="$(realpath "$(command -v gh)")" \
+RHDH_NPM_BIN="$(realpath "$(command -v npm)")" \
+  node scripts/ci/bootstrap-npm-packages.js --workspace boost --artifact-dir "$BOOT/artifacts"
+# --artifact-dir only previews and runs npm publish --dry-run; --apply is refused.
+```
+
+Preparation runs the same TypeScript, build, and Yarn pack steps as the release pipeline; it changes package versions only in the disposable worktree. The local artifacts remain for manual inspection. A local preview cannot authorize publication: the publishing helper requires a verified successful GitHub Actions artifact for `--apply`.
+
+Check that the CI run succeeded and review its approved source commit. From a checkout containing `scripts/ci/bootstrap-npm-packages.js`, the maintainer previews the exact packages, hashes, dependencies, and `npm publish --dry-run` contents, then logs in personally and confirms the real publish. Select the trusted installations of `gh` and `npm` by absolute path; the helper does not look them up on `PATH`:
+
+```bash
+export RHDH_GH_BIN="$(realpath "$(command -v gh)")"
+export RHDH_NPM_BIN="$(realpath "$(command -v npm)")"
+# Inspect both resolved paths before continuing; do not use tools from the artifact directory.
+node scripts/ci/bootstrap-npm-packages.js --workspace=<workspace> --run-id=<run-id>
+npm login  # authorized maintainer; browser 2FA, not a CI secret
+node scripts/ci/bootstrap-npm-packages.js --workspace=<workspace> --run-id=<run-id> --apply
+# Review the list and type the exact PUBLISH <count> requested.
+```
+
+The intended stable `X.Y.Z` becomes `X.Y.Z-bootstrap.0`, published under a separate `bootstrap` npm tag, **not** `latest`. The helper refuses changed PR heads, unexpected package identities or hashes, already-existing nonmatching versions, and unresolved `workspace:` dependencies. Reruns skip only byte-identical bootstrap versions with the same tag. Public npm versions cannot normally be overwritten: publishing is a human-reviewed, irreversible operation. If the PR changed or merged since the artifact was prepared, prepare a new run. Nothing in CI receives npm publish credentials.
+
+**Configure trust only when the stable OIDC release is ready**, not when the bootstrap is published. For each new package, an authorized maintainer configures `redhat-developer/rhdh-plugins` / `release.yml` with npm publish permission (for example, with `npm trust github <package> --file release.yml --repo redhat-developer/rhdh-plugins --allow-publish -y`, using npm CLI >= 11.15 and interactive 2FA). Review existing connections rather than replacing them blindly. Merge the Version Packages PR or retry its failed release so the stable version publishes through `release.yml` within two days of _creating that connection_. Prior-version `release_workspace_version.yml` trust is a separate connection and should be configured when a maintenance release is ready. An already-published bootstrap version does **not** validate either workflow. This preparation workflow is opt-in; the Version Packages comment below requests maintainer involvement for new package names.
+
 ## [remind-unvalidated-release.yml](./remind-unvalidated-release.yml)
 
-On bot-authored `Version Packages (<workspace>)` PRs from this repository, checks only public packages whose `package.json` version changes in the PR (including newly added packages). It compares npm registry publication times with successful publish jobs from the corresponding workflow and target branch, using the version at the merged release commit. A main release cannot validate a prior-version release. It comments once with any packages lacking a matching publish and asks the reviewer to ping `@rhdh-cope` in `#rhdh-plugins-ecosystem` on Slack. The cutoff is supplied as an RFC 3339 UTC timestamp per base branch in the repository Actions variable `TRUSTED_PUBLISHING_CUTOVERS`, for example `{"main":"2026-11-26T12:00:00Z","release-2.1":"2026-11-27T09:00:00Z"}`. Set each entry to the time the token-free workflow reached that branch; omit branches that have not migrated yet. A branch without an entry is skipped with a notice. The workflow sparsely checks out only its helper from the trusted base commit with shallow history and reads PR manifests as data via GitHub API; it never executes PR code. It skips Actions queries when npm shows no post-cutover publish and stops paging runs as soon as all affected packages have been validated. This check assumes the token-free workflows are the only publish paths after the cutover.
+On bot-authored `Version Packages (<workspace>)` PRs from this repository, checks only public packages whose `package.json` version changes in the PR (including newly added packages). It compares npm registry publication times with successful publish jobs from the corresponding workflow and target branch, using the version at the merged release commit. A main release cannot validate a prior-version release. It distinguishes packages absent from npm from existing packages with no confirmed workflow publish. For an absent package it asks the reviewer to ping `@rhdh-cope` in `#rhdh-plugins-ecosystem` on Slack to arrange a first bootstrap release using the workflow above. It updates its own existing comment when the package state changes, but never edits a human comment. The cutoff is supplied as an RFC 3339 UTC timestamp per base branch in the repository Actions variable `TRUSTED_PUBLISHING_CUTOVERS`, for example `{"main":"2026-11-26T12:00:00Z","release-2.1":"2026-11-27T09:00:00Z"}`. Set each entry to the time the token-free workflow reached that branch; omit branches that have not migrated yet. A branch without an entry is skipped with a notice. The workflow sparsely checks out only its helper from the trusted base commit with shallow history and reads PR manifests as data via GitHub API; it never executes PR code. It skips Actions queries when npm shows no post-cutover publish and stops paging runs as soon as all affected packages have been validated. This check assumes the token-free workflows are the only publish paths after the cutover.
 
 The `Trusted publishing validation` job fails while a versioned package has no post-cutover npm publish through the matching release workflow. **Do not add it as a required check**: the first Version Packages PR may need to merge despite this failure to produce the first token-free release. Reviewers should make that decision explicitly. After the initial release, rerun the check on any still-open Version Packages PRs to refresh the result. Verify the first token-free publish and its package output before closing the rollout.
 
