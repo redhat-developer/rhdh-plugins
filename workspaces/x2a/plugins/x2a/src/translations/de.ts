@@ -54,6 +54,7 @@ const x2aPluginTranslationDe = createTranslationMessages({
     'table.actions.expandRow': 'Zeile aufklappen',
     'table.actions.collapseRow': 'Zeile zuklappen',
     'table.projectsCount': 'Projekte ({{count}})',
+    'table.searchPlaceholder': 'Projekte durchsuchen',
     empty: '-',
     'initPhaseCard.title': 'Entdeckungsphase',
     'projectDetailsCard.title': 'Projektdetails',

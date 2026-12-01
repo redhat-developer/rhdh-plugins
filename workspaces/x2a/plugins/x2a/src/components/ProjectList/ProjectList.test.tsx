@@ -277,6 +277,103 @@ describe('ProjectList', () => {
     });
   });
 
+  describe('search', () => {
+    const renderList = () =>
+      renderInTestApp(
+        <TestApiProvider
+          apis={[
+            [fetchApiRef, { fetch: fetchApiMock }],
+            [discoveryApiRef, discoveryApiMock],
+            [permissionApiRef, mockPermissionApi],
+          ]}
+        >
+          <ProjectList />
+        </TestApiProvider>,
+      );
+
+    const lastUrl = () =>
+      fetchApiMock.mock.calls[fetchApiMock.mock.calls.length - 1][0] as string;
+
+    it('sends the debounced term as `search`, resets the page and restores the list when cleared', async () => {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      fetchApiMock.mockResolvedValue({
+        ok: true,
+        json: async () => createMockResponse(createMockProjects(10), 25),
+      } as Response);
+
+      await renderList();
+      await waitFor(() => {
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+      });
+      expect(lastUrl()).not.toContain('search=');
+
+      await user.click(screen.getByLabelText(/next page/i));
+      await waitFor(() => expect(lastUrl()).toContain('page=1'));
+
+      fetchApiMock.mockClear();
+      await user.type(screen.getByPlaceholderText('Search projects'), 'Needle');
+      // debounced: no request per keystroke
+      expect(fetchApiMock).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+
+      await waitFor(() => expect(fetchApiMock).toHaveBeenCalledTimes(1));
+      expect(lastUrl()).toContain('search=Needle');
+      expect(lastUrl()).toContain('page=0');
+
+      await user.clear(screen.getByPlaceholderText('Search projects'));
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      await waitFor(() => expect(lastUrl()).not.toContain('search='));
+    });
+
+    it('keeps the table and search box mounted while refetching and for zero hits', async () => {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      fetchApiMock.mockResolvedValueOnce({
+        ok: true,
+        json: async () => createMockResponse(createMockProjects(3), 3),
+      } as Response);
+
+      await renderList();
+      await waitFor(() => {
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+      });
+
+      let resolveSearch: (r: Response) => void = () => {};
+      fetchApiMock.mockReturnValueOnce(
+        new Promise<Response>(resolve => {
+          resolveSearch = resolve;
+        }),
+      );
+      await user.type(screen.getByPlaceholderText('Search projects'), 'zzz');
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+
+      // the search is in flight: the search box is still there (not replaced
+      // by the initial-load <Progress/>)
+      await waitFor(() => expect(lastUrl()).toContain('search=zzz'));
+      expect(screen.getByPlaceholderText('Search projects')).toHaveValue('zzz');
+
+      await act(async () => {
+        resolveSearch({
+          ok: true,
+          json: async () => createMockResponse([], 0),
+        } as Response);
+      });
+
+      await waitFor(() => {
+        expect(screen.getByText('No records to display')).toBeInTheDocument();
+      });
+      expect(
+        screen.queryByText('No conversion initiated yet'),
+      ).not.toBeInTheDocument();
+      expect(screen.getByPlaceholderText('Search projects')).toHaveValue('zzz');
+    });
+  });
+
   describe('polling', () => {
     it('polls for new data after POLLING_INTERVAL_MS', async () => {
       const mockProjects = createMockProjects(5);

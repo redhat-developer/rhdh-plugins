@@ -101,7 +101,17 @@ type ProjectTableProps = {
   orderDirection: OrderDirection;
   setOrderBy: (orderBy: number) => void;
   setOrderDirection: (orderDirection: ProjectsGet['query']['order']) => void;
+  searchTerm: string;
+  onSearchChange: (searchTerm: string) => void;
+  isLoading?: boolean;
 };
+
+/**
+ * The backend does the searching. Without this, material-table would filter the
+ * already filtered page again on the client, and hide rows that matched only on
+ * columns it cannot see (repo URL/branch are rendered, not field-based).
+ */
+const matchesAnyway = () => true;
 
 /**
  * Important: Keep in sync with useColumns() hook.
@@ -110,6 +120,8 @@ type ProjectTableProps = {
  * @returns
  */
 const IN_ERROR_COLUMN_INDEX = 3;
+
+const SEARCH_DEBOUNCE_MS = 400;
 
 export const mapOrderByToSort = (
   orderBy: number,
@@ -318,7 +330,10 @@ const useColumns = (
       },
     ];
 
-    return columns;
+    return columns.map(column => ({
+      ...column,
+      customFilterAndSearch: matchesAnyway,
+    }));
   }, [
     t,
     getDefaultSort,
@@ -452,6 +467,9 @@ export const ProjectTable = ({
   orderDirection,
   setOrderBy,
   setOrderDirection,
+  searchTerm,
+  onSearchChange,
+  isLoading,
 }: ProjectTableProps) => {
   const clientService = useClientService();
   const { t } = useTranslation();
@@ -846,7 +864,9 @@ export const ProjectTable = ({
               count: totalCount.toString(),
             })}
             options={{
-              search: false,
+              search: true,
+              searchText: searchTerm,
+              debounceInterval: SEARCH_DEBOUNCE_MS,
               paging: true,
               actionsColumnIndex: -1 /* to the row end */,
               padding: 'default',
@@ -863,6 +883,13 @@ export const ProjectTable = ({
             onOrderChange={handleOrderChange}
             page={page}
             onPageChange={onPageChange}
+            onSearchChange={onSearchChange}
+            isLoading={isLoading}
+            localization={{
+              toolbar: {
+                searchPlaceholder: t('table.searchPlaceholder'),
+              },
+            }}
             onRowsPerPageChange={onRowsPerPageChange}
             totalCount={totalCount}
           />
