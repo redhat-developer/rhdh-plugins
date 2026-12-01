@@ -135,16 +135,18 @@ removals relative to the previous committed entity set.
 
 ### Requirement: Burst pacing for multi-page scans
 
-When a scan involves multiple pages, the provider MUST NOT submit all pages
-without pacing. Burst pauses between pages or groups of pages prevent
-overloading the source API and the Backstage catalog processing pipeline.
+Multi-page ingestion MUST use bounded bursts through the accepted platform
+integration. For the native module, `burstLength` bounds time spent fetching
+pages within one burst, `burstInterval` controls burst scheduling and
+`restLength` applies after successful ingestion. A scan may finish within one
+burst; a pause between every page is not required.
 
 #### Scenario: Paced page submission
 
-- **GIVEN** a provider enumerates a source that returns multiple pages
-- **WHEN** the provider fetches and submits pages
-- **THEN** the provider inserts a pause between page submissions
-- **AND** the pause duration is configurable
+- **GIVEN** a native incremental provider has more pages after its burst time budget is exhausted
+- **WHEN** the module finishes that burst
+- **THEN** it yields enumeration until a later scheduled burst
+- **AND** burst duration and scheduling interval are configurable
 
 #### Scenario: Source API rate limits are independent of burst pacing
 
@@ -166,7 +168,7 @@ This requirement does not select the SDK completion method or replay algorithm.
 
 - **GIVEN** a provider uses mark/sweep reconciliation
 - **WHEN** the provider completes enumeration of all source pages (no more pages to fetch)
-- **THEN** the provider signals scan completion
+- **THEN** the provider signals scan completion (`done: true` for native ingestion)
 - **AND** entities present in the previous committed set but absent from the current mark set are removal candidates
 
 #### Scenario: Partial scan preserves existing entities
@@ -233,7 +235,9 @@ custom distributed coordination.
 Global means the effective scheduler scope, whether explicitly configured or
 provided by Backstage's `global` default. Current configurable schedules can
 override it to `local`; adoption must verify conformance rather than infer a
-new coordination gap from an omitted setting.
+new coordination gap from an omitted setting. For native ingestion the
+incremental module owns the scheduled task; the adapter must not schedule a
+second concurrent loop for the same provider.
 
 #### Scenario: Single-instance execution across replicas
 
@@ -272,32 +276,35 @@ class instances, Buffers) MUST NOT be stored.
 
 ### Requirement: Stateless burst context
 
-Within a paginated burst, each page fetch MUST be stateless relative to
-in-memory provider state beyond the pagination cursor and accumulated entities.
-If the process restarts between pages, the provider resumes from the persisted
-pagination cursor without requiring in-memory state from previous pages.
+The provider MUST reconstruct per-burst context without hidden state from a
+previous burst or process. Native `around(burst)` may acquire temporary clients
+and resources; these need not be persisted. The persisted cursor and accepted
+recovery checkpoint must support continuation under RHIDP-18848.
 
 #### Scenario: Page fetch depends only on persisted cursor
 
-- **GIVEN** a provider is mid-scan on page N
-- **AND** the pagination cursor for page N is persisted
-- **WHEN** the process restarts
-- **THEN** the provider resumes from the persisted cursor for page N
-- **AND** the provider does not require in-memory state from pages 1 through N-1 to continue
+- **GIVEN** a provider is mid-scan and its persisted checkpoint is valid under the accepted recovery contract
+- **WHEN** a new burst begins after process restart
+- **THEN** the provider reconstructs temporary context and resumes from that checkpoint
+- **AND** it does not require hidden in-memory state from earlier bursts to continue
 
 ### Requirement: Provider registration and scheduling
 
-Providers MUST register through Backstage's `createBackendModule` and use
-`SchedulerService` for periodic scheduling. The provider's scheduled task
-identifier and scheduling scope MUST be stable across restarts and
-configuration-compatible across replicas.
+Providers MUST register through the extension point appropriate to their
+accepted lifecycle integration. Native incremental adapters use
+`createBackendModule` and `incrementalIngestionProvidersExtensionPoint` with
+the upstream module installed in the host. That module wraps the provider for
+the catalog and owns `SchedulerService` execution. Ordinary providers retain
+their existing registration until migration. Provider identity and scheduling
+must remain stable across restarts and configuration-compatible across replicas.
 
 #### Scenario: Provider registers as a Backstage backend module
 
-- **GIVEN** a provider is packaged as a backend module
-- **WHEN** the catalog backend loads the module
-- **THEN** the provider registers through the catalog processing extension point
-- **AND** the provider's scheduled task is created via `SchedulerService`
+- **GIVEN** a native incremental provider adapter is packaged as a catalog backend module
+- **AND** the compatible upstream incremental-ingestion module is installed in the host
+- **WHEN** the adapter initializes
+- **THEN** it registers through `incrementalIngestionProvidersExtensionPoint.addProvider({ provider, options })`
+- **AND** the upstream wrapper registers with the catalog and schedules ingestion without a duplicate adapter loop
 
 #### Scenario: Scheduled task uses global scope for multi-replica
 
@@ -312,7 +319,9 @@ The lifecycle integration MUST retain delta-mutation support, using the restored
 `AIAssetEntityProvider` surface as its baseline input (RHIDP-18761/RHIDP-18762).
 RHIDP-18847 owns API adaptation, including cursor-clear and first-ingest
 signaling, with explicit compatibility/migration guidance. This requirement
-does not freeze those existing method names or signatures.
+does not freeze those existing method names or signatures, require all
+providers to use the helper, or mandate a parallel SDK engine. Native event
+deltas must be evaluated before requiring a separate delta path.
 
 The scenarios below record **current restored-baseline behavior** as evidence,
 not permanent requirements on the future SDK API. Current providers do not
@@ -342,12 +351,13 @@ consume this helper; the first-ingest/recovery integration remains later work.
 ### Requirement: Database and migration ownership
 
 Ingestion lifecycle state requiring durable persistence MUST use the accepted
-database integration. The physical schema/owner (Backstage module, SDK
-integration, or provider module) is selected by RHIDP-18847, not by illustrative
-table layouts in this lifecycle change. Migrations MUST run
-during the backend module's `init` phase before the provider starts polling.
-Migrations MUST be idempotent and follow the workspace's per-step version
-stamping and per-entity error isolation patterns.
+database integration. Native ingestion reuses the module-owned cursor/mark
+tables and migrations. RHIDP-18847 selects and justifies any additional SDK
+or provider-owned state; it does not duplicate native lifecycle storage.
+Migrations MUST complete through the owning module's lifecycle before that
+state is used for polling. Native migrations run during provider connection,
+not necessarily inside an adapter's `init` callback. Custom migrations follow
+applicable workspace conventions without rewriting upstream migration behavior.
 
 #### Scenario: Migrations run before polling starts
 
@@ -355,10 +365,31 @@ stamping and per-entity error isolation patterns.
 - **WHEN** the backend module initializes
 - **THEN** database migrations complete before the provider's first scheduled task executes
 
-#### Scenario: Migration failure does not prevent other modules
+#### Scenario: Failed migration prevents ingestion using unavailable state
 
-- **GIVEN** multiple provider modules initialize during startup
-- **AND** one module's migration fails
-- **WHEN** the backend processes module initialization
-- **THEN** other modules' migrations and startup continue independently
-- **AND** the failed module's error is logged with the module identity
+- **GIVEN** an ingestion integration requires database migrations
+- **WHEN** its owning module cannot complete those migrations
+- **THEN** ingestion that depends on the unavailable state does not begin polling
+- **AND** the failure identifies the affected ingestion/module
+
+### Requirement: Per-workspace native integration qualification
+
+The integration MUST evaluate the native incremental module against each
+workspace's actual baseline. Boost Backstage 1.57.4 with catalog-node 3.x no
+longer has the former catalog-node 2.x objection; ai-integrations Backstage
+1.54.6 remains a separate compatibility decision. Matching declarations MUST
+NOT be reported as completed host, database or runtime qualification.
+
+#### Scenario: Boost uses the native module contract
+
+- **GIVEN** a Boost adapter adopts the qualified native incremental integration
+- **WHEN** it returns a non-final page through `next(context, cursor)`
+- **THEN** the result contains `done: false`, entities and the next `cursor`
+- **AND** only authoritative enumeration completion is reported as `done: true`
+
+#### Scenario: ai-integrations adoption respects its own baseline
+
+- **GIVEN** ai-integrations still targets Backstage 1.54.6 and catalog-node 2.x
+- **WHEN** its native ingestion adoption is prepared
+- **THEN** a compatible module version or prerequisite upgrade is evidenced before installation
+- **AND** Boost's version alignment is not used as ai-integrations runtime qualification

@@ -25,22 +25,22 @@ Change type: **docs-only** planning. No canonical document updates.
 
 ## Acceptance-criteria evidence
 
-| RHIDP-18846 criterion                                                        | Planning evidence                                                                                                                                                |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cursor/state taxonomy distinguishing five concepts                           | Design Decision 1 and spec cursor-taxonomy requirement with five scenarios distinguishing pagination, change tokens, digests, observation revisions, mark/sweep. |
-| First ingest, page enumeration, burst pauses, completed scans/reconciliation | Design Decision 2 (Phases 1–4) and spec requirements for each lifecycle phase with scenarios.                                                                    |
-| Restart recovery and multiple replicas                                       | Design Decision 2 (Phase 5) and spec restart-recovery and multi-replica coordination requirements.                                                               |
-| Persistence, scheduling, mutation submission, retry ownership assignment     | Design Decision 3 ownership table assigning each responsibility to Backstage, SDK, or source adapter.                                                            |
-| Provider naming, serializable cursors, stateless burst context               | Design Decision 6 and spec serializable-cursor-state and stateless-burst-context requirements.                                                                   |
-| Database/migrations, registration, dynamic-plugin wiring, startup migration  | Design Decisions 6 and 7 covering registration, migration patterns, and startup sequencing.                                                                      |
-| Paging ≠ changed-only synchronization                                        | Design Decision 1 (taxonomy), Decision 2 (Phase 2), Decision 4; spec incremental-polling requirement explicitly distinguishes the two.                           |
-| Sources with/without change feeds                                            | Design Decision 4 with per-source-type classification and spec requirements for both source categories.                                                          |
-| DeltaSyncManager API disposition and consumer migration                      | Design Decision 5 retains APIs with five adaptation requirements; spec DeltaSyncManager-retention requirement; no current consumers to migrate.                  |
-| Target Backstage/RHDH version and compatibility verification                 | Design Context section cites `backstage.json` 1.54.6, `plugin-catalog-node` ^2.2.4, incremental module ^3.0.0 gap, with npm evidence.                            |
-| Defers SDK API details to RHIDP-18847                                        | Proposal/design deferrals and behavioral tasks leave new method names, config keys and physical schemas to RHIDP-18847.                                          |
-| Defers safety policy to RHIDP-18848                                          | Lifecycle ownership is retained; detailed replay, authoritative completion, empty-result handling and deletion policy are gated on RHIDP-18848.                  |
-| Defers provider profiles to RHIDP-18849/RHIDP-18850                          | Proposal non-goals, design non-goals, and tasks file header defer provider adoption profiles.                                                                    |
-| tasks.md contains only unchecked provisional tasks                           | All task items are unchecked `- [ ]` with x.y numbering; no planning checkboxes or completion claims.                                                            |
+| RHIDP-18846 criterion                                                        | Planning evidence                                                                                                                                                                                       |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cursor/state taxonomy distinguishing five concepts                           | Design Decision 1 and spec cursor-taxonomy requirement with five scenarios distinguishing pagination, change tokens, digests, observation revisions, mark/sweep.                                        |
+| First ingest, page enumeration, burst pauses, completed scans/reconciliation | Design Decision 2 (Phases 1–4) and spec requirements for each lifecycle phase with scenarios.                                                                                                           |
+| Restart recovery and multiple replicas                                       | Design Decision 2 (Phase 5) and spec restart-recovery and multi-replica coordination requirements.                                                                                                      |
+| Persistence, scheduling, mutation submission, retry ownership assignment     | Design Decision 3 ownership table assigning each responsibility to Backstage, SDK, or source adapter.                                                                                                   |
+| Provider naming, serializable cursors, stateless burst context               | Design Decision 6 and spec serializable-cursor-state and stateless-burst-context requirements.                                                                                                          |
+| Database/migrations, registration, dynamic-plugin wiring, startup migration  | Design Decisions 6 and 7 covering registration, migration patterns, and startup sequencing.                                                                                                             |
+| Paging ≠ changed-only synchronization                                        | Design Decision 1 (taxonomy), Decision 2 (Phase 2), Decision 4; spec incremental-polling requirement explicitly distinguishes the two.                                                                  |
+| Sources with/without change feeds                                            | Design Decision 4 with per-source-type classification and spec requirements for both source categories.                                                                                                 |
+| DeltaSyncManager API disposition and consumer migration                      | Design Decision 5 retains delta support as an input to RHIDP-18847 adaptation/deprecation decisions; native lifecycle reuse takes precedence; no current helper consumers to migrate.                   |
+| Target Backstage/RHDH version and compatibility verification                 | Design Context and Decision 8 distinguish Boost 1.57.4/catalog-node 3.x from ai-integrations 1.54.6/catalog-node 2.x, with published candidate types/runtime evidence and explicit qualification gates. |
+| Defers SDK API details to RHIDP-18847                                        | Proposal/design deferrals and behavioral tasks leave new method names, config keys and physical schemas to RHIDP-18847.                                                                                 |
+| Defers safety policy to RHIDP-18848                                          | Lifecycle ownership is retained; detailed replay, authoritative completion, empty-result handling and deletion policy are gated on RHIDP-18848.                                                         |
+| Defers provider profiles to RHIDP-18849/RHIDP-18850                          | Proposal non-goals, design non-goals, and tasks file header defer provider adoption profiles.                                                                                                           |
+| tasks.md contains only unchecked provisional tasks                           | All task items are unchecked `- [ ]` with x.y numbering; no planning checkboxes or completion claims.                                                                                                   |
 
 ## 1. Confirm cursor/state taxonomy against implementation evidence
 
@@ -70,7 +70,7 @@ Change type: **docs-only** planning. No canonical document updates.
 - [x] 2.2 Verify incremental polling (Phase 2) distinguishes sources with and
       without change feeds. **Evidence:** Design Decision 2 Phase 2 and
       Decision 4; spec requirements for both source categories.
-- [x] 2.3 Verify burst pauses (Phase 3) are required for multi-page scans.
+- [x] 2.3 Verify bounded bursts (Phase 3) use a time budget and inter-burst scheduling, not a mandatory inter-page pause.
       **Evidence:** Design Decision 2 Phase 3; spec burst-pacing requirement.
 - [x] 2.4 Verify completed scan reconciliation (Phase 4) requires explicit
       scan completion signal; partial scans do not trigger sweep. **Evidence:**
@@ -100,8 +100,9 @@ Change type: **docs-only** planning. No canonical document updates.
       adaptation baseline. **Evidence:** Design Decision 5; exact future
       cursor/first-ingest APIs and compatibility policy remain RHIDP-18847.
 - [x] 4.2 Verify five adaptation requirements are documented for RHIDP-18847.
-      **Evidence:** Design Decision 5 lists: cursor disambiguation, scan
-      lifecycle, mark/sweep, burst pacing, durable CursorStore.
+      **Evidence:** Design Decision 5 covers cursor disambiguation, native scan/reconciliation
+      integration, platform pacing reuse, and additional durable storage only
+      where the accepted integration requires it.
 - [x] 4.3 Confirm no current DeltaSyncManager consumers exist; migration
       affects future adopters only. **Evidence:** Design Decision 5 consumer
       migration path section.
@@ -111,17 +112,23 @@ Change type: **docs-only** planning. No canonical document updates.
 
 ## 5. Confirm Backstage version and compatibility evidence
 
-- [x] 5.1 Verify `backstage.json` declares 1.54.6. **Evidence:** Design
-      Context section cites `backstage.json`.
-- [x] 5.2 Verify `@backstage/plugin-catalog-node` ^2.2.4 in SDK and OGX
-      package.json. **Evidence:** Design Context section cites package
-      manifests.
-- [x] 5.3 Verify incremental ingestion module requires `plugin-catalog-node`
-      ^3.0.0 (incompatible). **Evidence:** Design Context section cites npm
-      view output.
-- [x] 5.4 Verify integration path documented (Decision 8) with near-term,
-      medium-term, and coexistence phases. **Evidence:** Design Decision 8
-      three-phase integration path.
+- [x] 5.1 Verify Boost `backstage.json` declares **1.57.4**, following the
+      release-pipeline upgrade. **Evidence:** Design Context links the local
+      baseline and SDK/OGX/backend manifests.
+- [x] 5.2 Verify Boost SDK/OGX `catalog-node ^3.0.0` and relevant backend
+      dependency ranges align with candidate v0.9.1 declarations, while
+      ai-integrations remains **1.54.6 / catalog-node ^2.2.4**. **Evidence:**
+      Context compatibility matrix and linked workspace manifests.
+- [x] 5.3 Inspect the pinned module's published metadata, types and runtime.
+      **Evidence:** Context cites the v0.9.1 metadata/tarball, API shape,
+      extension-point registration, burst time budget, module-owned state,
+      migrations, scheduler and optional event deltas. These are ordinary
+      dependencies; the former peer-dependency claim was incorrect.
+- [x] 5.4 Record native-first Boost integration, separate ai-integrations
+      adoption gating, and explicit host/database/runtime qualification
+      prerequisites. **Evidence:** Decisions 6–8 and Risk 1. These checks
+      verify documented planning evidence; no candidate installation or
+      dynamic-plugin runtime qualification was performed.
 
 ## 6. Confirm deferral boundaries
 
@@ -154,10 +161,10 @@ responsibilities remain part of this lifecycle contract. Proposal touchpoints
 and the descriptive spec heading now match the neighboring planning artifacts.
 
 These are scoped review corrections, not a full architecture review or an
-independent OpenSpec audit. Earlier target-version evidence above remains the
-generator's recorded evidence; this follow-up does not claim to have independently
-reverified the upstream module/API compatibility analysis. That remains part
-of the broader review before acceptance.
+independent OpenSpec audit. The initial follow-up did not reverify the upstream compatibility analysis.
+The post-rebase reconciliation below supersedes that historical limitation
+with direct inspection of the pinned published package; it does not claim
+installation or runtime qualification.
 
 Scoped follow-up verification: OpenSpec validation **19/19 passed**, full Boost
 Prettier and whitespace checks passed, and **20 local links/heading fragments**
@@ -184,3 +191,31 @@ The proposal no longer labels ETags as source change tokens; draft metadata is
 explicit. Task formatting is uniform, with all 33 task IDs, descriptions and
 unchecked states preserved. This is a scoped follow-up, not a new independent
 OpenSpec audit or completion of the broader architecture review.
+
+## Post-rebase version and native-integration reconciliation
+
+Boost now targets Backstage 1.57.4; ai-integrations remains on 1.54.6. The
+Context matrix, native-first Decision 8, Risk 1, proposal and future tasks
+replace the stale universal version blocker. The pinned v0.9.1 package uses
+ordinary dependencies and exposes `next(context, cursor)` with explicit
+`done`/`cursor` results, time-bounded bursts, module-owned persistence and
+scheduling, and optional event deltas. Registration, migration timing and
+temporary burst context now match that evidence. Existing planning checks
+above have been reconciled against those facts.
+
+This changes the lifecycle integration direction, not production code. The
+SDK contracts and additional state remain RHIDP-18847; detailed recovery,
+authoritative completion and deletion policy remain RHIDP-18848. In
+particular, v0.9.1 writes marks before catalog mutation submission, so persisted
+marks alone do not prove atomic delivery or safe crash recovery. That boundary
+is an explicit qualification input, not a newly selected replay algorithm.
+
+All 33 future x.y task identifiers remain unchecked. Host installation,
+resolved dependencies, migration packaging and runtime behavior still require
+later implementation evidence. This scoped source review is not an independent
+OpenSpec audit.
+
+Scoped post-rebase checks: OpenSpec validation **19/19 passed**, all **25 local
+links/heading fragments** resolve, and the **33 future task IDs** remain
+unchanged and unchecked. The specification now contains **35 scenarios**,
+including explicit per-workspace/native-contract checks.

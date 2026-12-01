@@ -15,9 +15,13 @@ entity-provider SDK provides a cursor/delta helper but does not orchestrate
 scheduling, page enumeration, first-refresh fallback, or mark-and-sweep
 reconciliation. Backstage's upstream
 `@backstage/plugin-catalog-backend-module-incremental-ingestion` offers
-paginated burst ingestion with mark-and-sweep deletion, but its current peer
-dependency (`@backstage/plugin-catalog-node` ≥3.0.0) is incompatible with the
-workspace's installed `^2.2.4` (Backstage 1.54.6).
+paginated burst ingestion, mark-and-sweep deletion and optional event deltas.
+Boost now targets Backstage 1.57.4 after the release-pipeline upgrade, with
+`@backstage/plugin-catalog-node ^3.0.0`; the former Boost version blocker no
+longer applies. Prefer native integration against the evaluated module
+v0.9.1, subject to complete dependency/host/runtime qualification.
+ai-integrations remains on 1.54.6 / catalog-node 2.x and requires a separate
+compatibility/adoption decision.
 
 This change specifies the ingestion lifecycle contract — responsibility
 boundaries between Backstage, the SDK, and source adapters — so that the later
@@ -49,9 +53,11 @@ SDK API design (RHIDP-18847) and provider adoption profiles
 - State the disposition of the restored `DeltaSyncManager` APIs: retained
   interfaces, adaptation requirements, and consumer migration path.
 - Verify target Backstage/RHDH versions, `@backstage/plugin-catalog-node`
-  peer dependencies, and `@backstage/plugin-catalog-backend-module-incremental-ingestion`
+  dependencies, and `@backstage/plugin-catalog-backend-module-incremental-ingestion`
   compatibility constraints against workspace manifests. Cite evidence and
-  document unresolved version gaps.
+  document per-workspace compatibility and remaining host/runtime gates.
+  Reuse native cursor/mark storage, scheduling, burst pacing and reconciliation
+  rather than duplicating them solely because of the former Boost baseline.
 
 This change is authored as docs-only planning. The
 [design](design.md) records ingestion lifecycle decisions; the
@@ -112,5 +118,6 @@ Change type: **docs-only** planning. No canonical document updates.
   `CursorStore`, and `AIAssetEntityProvider` interfaces are assessed for
   retention, adaptation, or retirement. No code changes are made in this
   planning change.
-- Backstage incremental ingestion module compatibility gap is documented as
-  an input for RHIDP-18847 SDK design decisions.
+- Native integration for Boost and the separate ai-integrations compatibility
+  gate are inputs for RHIDP-18847 SDK design and later provider adoption.
+  This OpenSpec follow-up changes no workspace baseline or runtime package.

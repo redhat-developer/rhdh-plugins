@@ -51,44 +51,70 @@ model.
 | `McpRegistryEntityProvider`          | `full`        | 30min (configurable)  | Cursor-based, multi-sync | In-memory lastGoodIndex |
 | `SkillsCatalogProvider`              | `delta`       | 600s (configurable)   | None (snapshot-based)    | Database (Knex)         |
 
-**Backstage incremental ingestion module:**
+**Backstage incremental ingestion module — verified candidate v0.9.1:**
 
-`@backstage/plugin-catalog-backend-module-incremental-ingestion` (v0.9.1)
-provides `IncrementalEntityProvider` — a paginated-burst ingestion model with
-mark-and-sweep reconciliation. Its contract:
+`@backstage/plugin-catalog-backend-module-incremental-ingestion@0.9.1`
+provides the native paginated-burst lifecycle. Its published types and runtime
+establish the following integration contract:
 
-1. **Burst pages:** Provider implements `next(cursor, context)` returning a
-   page of entities and an optional `nextCursor`. When `nextCursor` is
-   present, the module fetches the next page; when absent, the scan is
-   complete.
-2. **Burst pauses:** Between pages within a burst, the module inserts
-   configurable pauses (`burstInterval`, `burstLength`) to avoid overloading
-   the source or the catalog processing pipeline.
-3. **Mark-and-sweep:** After a complete scan, entities not seen in the current
-   mark set are removed (swept). This is full-reconciliation deletion, not
-   source-change-token-based deletion.
-4. **Restart recovery:** The module persists the last cursor, so a restart
-   resumes mid-scan rather than restarting from page 1.
+1. **Pages and completion:** `next(context, cursor?)` returns an
+   `EntityIteratorResult`: `{ done: false, entities, cursor }` continues the
+   scan; `done: true` completes it, optionally with final-page entities.
+   Absence of a cursor alone is not the completion signal.
+2. **Burst context and pacing:** `around(burst)` acquires a per-burst context
+   and releases resources afterward. `burstLength` is a time budget, not a
+   page count. `burstInterval` controls scheduling between bursts;
+   `restLength` controls rest after a completed ingestion. There is no
+   mandatory pause between every pair of pages within one burst.
+3. **Platform-owned state and mutations:** The module persists ingestion
+   records, pagination marks/cursors and entity marks; it submits catalog delta
+   mutations and calculates removals when `done: true` is returned. It also
+   supplies burst backoff and optional empty-source/removal-threshold guards.
+4. **Registration and scheduling:** Provider modules register through
+   `incrementalIngestionProvidersExtensionPoint.addProvider({ provider, options })`.
+   The installed incremental module wraps these as catalog entity providers,
+   runs its migrations before scheduling, and uses `SchedulerService` tasks
+   named by `getProviderName()`.
+5. **Event deltas:** The optional `eventHandler` maps Backstage events to
+   ignored results or added/removed deltas. This does not automatically poll
+   a source change feed; adapters must verify source semantics and event
+   delivery. Event/reconciliation ordering and recovery remain RHIDP-18848.
 
-**Compatibility constraint:** The module's v0.9.1 release requires
-`@backstage/plugin-catalog-node` ≥3.0.0. The workspace declares
-`@backstage/plugin-catalog-node` ^2.2.4 in `ai-catalog-entity-provider-sdk`
-and `ogx-entity-provider`, pinned by `backstage.json` Backstage 1.54.6. This
-peer-dependency gap prevents direct adoption without a Backstage version
-upgrade or the module's peer range expanding to include the installed version.
+**Workspace compatibility matrix (after the rebase):**
+
+| Workspace / candidate    | Backstage baseline            | Relevant declared dependencies                                                                                                                       | Disposition                                                                                                                                |
+| ------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Boost                    | 1.57.4                        | SDK/OGX `catalog-node ^3.0.0`; backend `backend-plugin-api ^1.12.0`, `backend-defaults ^0.19.1`, `catalog-backend ^4.0.6`                            | Prefer native incremental integration; the former catalog-node 2.x blocker is removed.                                                     |
+| ai-integrations          | 1.54.6                        | Skills provider `catalog-node ^2.2.4`, `backend-plugin-api ^1.10.0`; backend `backend-defaults ^0.17.8`, `catalog-backend ^3.9.1`                    | Separate compatibility/adoption gate: select an evidenced compatible module version or prerequisite upgrade. No upgrade is performed here. |
+| Incremental module 0.9.1 | Published dependency contract | `catalog-node ^3.0.0`, `backend-plugin-api ^1.12.0`, `backend-defaults ^0.19.0`, `catalog-backend ^4.0.3`, `catalog-model ^1.10.3`, `config ^1.3.11` | Relevant declaration ranges align with rebased Boost; these are ordinary dependencies, not peer dependencies.                              |
+
+Boost was upgraded to Backstage 1.57.4 for the internal RHDH release pipeline.
+Range alignment removes the old stated objection; it is not an installation,
+runtime, database, or dynamic-plugin qualification result. The incremental
+module is not installed by this planning change. Verify the complete resolved
+dependency closure, supported database, module services, export/host wiring,
+and crash/replica behavior during later integration qualification. Do not infer
+ai-integrations compatibility from Boost's upgrade.
 
 **Evidence:**
 
-- Backstage version: [`backstage.json`](../../../backstage.json) declares
-  `1.54.6`.
-- SDK peer dependency:
-  [`ai-catalog-entity-provider-sdk/package.json`](../../../plugins/ai-catalog-entity-provider-sdk/package.json)
-  declares `@backstage/plugin-catalog-node` `^2.2.4`.
-- Incremental module: `npm view
-@backstage/plugin-catalog-backend-module-incremental-ingestion@0.9.1
-dependencies` shows `@backstage/plugin-catalog-node` `^3.0.0`.
-- Upstream documentation:
-  [Backstage incremental entity providers](https://backstage.io/docs/features/software-catalog/external-integrations/incremental-entity-providers/).
+- Boost [`backstage.json`](../../../backstage.json),
+  [SDK manifest](../../../plugins/ai-catalog-entity-provider-sdk/package.json),
+  [OGX manifest](../../../plugins/ogx-entity-provider/package.json), and
+  [backend manifest](../../../packages/backend/package.json).
+- ai-integrations [Backstage baseline](../../../../ai-integrations/backstage.json),
+  [skills provider manifest](../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/package.json),
+  and [backend manifest](../../../../ai-integrations/packages/backend/package.json).
+- Published [v0.9.1 package metadata](https://registry.npmjs.org/@backstage%2fplugin-catalog-backend-module-incremental-ingestion/0.9.1)
+  and [package tarball](https://registry.npmjs.org/@backstage/plugin-catalog-backend-module-incremental-ingestion/-/plugin-catalog-backend-module-incremental-ingestion-0.9.1.tgz):
+  `dist/index.d.ts`, `dist/module/catalogModuleIncrementalIngestionEntityProvider.cjs.js`,
+  `dist/module/WrapperProviders.cjs.js`, and
+  `dist/engine/IncrementalIngestionEngine.cjs.js` were inspected directly.
+  The metadata identifies upstream revision
+  `6b4aecbbe1159f48a3937dfd839e3018b85b608d`.
+- [Backstage incremental entity providers](https://backstage.io/docs/features/software-catalog/external-integrations/incremental-entity-providers/)
+  supplies the architectural overview; the pinned package above establishes
+  the evaluated candidate's API/runtime facts.
 
 ## Goals
 
@@ -101,7 +127,7 @@ dependencies` shows `@backstage/plugin-catalog-node` `^3.0.0`.
 - Determine the disposition of restored `DeltaSyncManager` APIs and define the
   consumer migration path.
 - Document the Backstage incremental ingestion module's lifecycle model and
-  the compatibility gap blocking direct adoption.
+  per-workspace compatibility evidence and remaining adoption gates.
 
 ## Non-Goals
 
@@ -128,7 +154,7 @@ synchronization, and an artifact digest is not a source change token.
 
 | Concept              | Purpose                                                                        | Scope        | Example                                                              |
 | -------------------- | ------------------------------------------------------------------------------ | ------------ | -------------------------------------------------------------------- |
-| Pagination cursor    | Resume page enumeration within a single source scan                            | Scan-scoped  | MCP `?cursor=...` token; Backstage `nextCursor` from `next()`        |
+| Pagination cursor    | Resume page enumeration within a single source scan                            | Scan-scoped  | MCP `?cursor=...` token; Backstage result `cursor` from `next()`     |
 | Source change token  | Detect what changed since the last completed scan                              | Cross-scan   | Documented server-side change-feed token or diff revision            |
 | Artifact digest      | Verify content integrity of a specific artifact                                | Per-artifact | `sha256:<64 hex>` of OCI manifest bytes                              |
 | Observation revision | Source-service bookkeeping for snapshot freshness and replay detection         | Per-source   | `observedAt` timestamp on a skills snapshot                          |
@@ -138,7 +164,7 @@ synchronization, and an artifact digest is not a source change token.
 are discarded (or reset) when the scan completes or is abandoned. A pagination
 cursor tells the provider where to read next; it does not encode what changed.
 MCP's `resumeCursor` and `pendingEntries` are pagination state. Backstage
-incremental ingestion's `nextCursor` is pagination state.
+incremental ingestion's result `cursor` is pagination state.
 
 **Source change tokens** are durable: they persist across scans so the
 provider can request only records that changed since the last completed scan.
@@ -205,10 +231,10 @@ uses full replacement. Delta mutation with mark/sweep is appropriate when the
 source is large or the provider streams pages.
 
 **Responsibility:** The source adapter owns enumeration and entity
-construction. Backstage owns mutation submission and processing. The SDK may
-provide a framework helper that coordinates the phase transition (first
-ingest detected via missing cursor/state), but the source adapter decides
-what constitutes a complete first ingest.
+construction. Backstage owns mutation submission and processing. The native
+module coordinates its scan state; SDK adaptation adds only
+what the accepted integration requires. The source adapter determines
+source completeness under RHIDP-18848.
 
 #### Phase 2: Incremental polling (subsequent scans)
 
@@ -241,26 +267,23 @@ it uses a pagination cursor. The cursor advances the page position within one
 scan; it does not filter to changed-only records.
 
 **Responsibility:** The source adapter owns the choice of change-feed versus
-full-enumeration, pagination, and entity construction. The SDK or Backstage
-incremental module may provide mark/sweep or snapshot-comparison helpers.
+full-enumeration, pagination, and entity construction. The native module
+supplies mark/sweep for its enumeration path; other
+reconciliation support requires an accepted RHIDP-18847 integration.
 Backstage owns mutation submission.
 
 #### Phase 3: Burst pauses
 
-When a scan involves multiple pages, the provider MUST NOT submit all pages as
-fast as possible. Burst pauses between pages (or groups of pages) prevent
-overloading the source API, the Backstage catalog processing pipeline, and the
-database.
+Multi-page ingestion MUST use bounded bursts. The native module fetches pages
+within the configured `burstLength` time budget, then yields to a later
+scheduled burst using `burstInterval`; `restLength` applies after completion.
+A small scan may finish within one burst without any inter-page pause.
 
-The Backstage incremental module enforces burst pauses via `burstInterval` and
-`burstLength` configuration. For providers not using the incremental module,
-the SDK or source adapter must implement equivalent pacing using
-`SchedulerService` task scheduling or explicit delays between page
-submissions.
-
-**Responsibility:** Backstage owns pacing when the incremental module is used.
-The SDK or source adapter owns pacing otherwise. The source adapter MUST
-respect any source API rate limits independently of burst configuration.
+**Responsibility:** Backstage owns native burst scheduling and backoff. The
+source adapter still respects upstream rate limits and reconstructs its
+`around()` context on each burst. Any non-native integration must use
+Backstage scheduling rather than introduce a second scheduling mechanism;
+its justification and integration contract remain RHIDP-18847 work.
 
 #### Phase 4: Completed scan and reconciliation
 
@@ -287,20 +310,21 @@ deletions are safe. RHIDP-18848 defines authoritative completion, empty-result
 handling, replay, and deletion safeguards. This phase identifies removal
 candidates; it does not finalize those policies.
 
-**Responsibility:** The SDK or Backstage incremental module owns the
-reconciliation computation. The source adapter signals scan completeness (via
-absence of `nextCursor` or an explicit complete flag). Backstage owns the
-resulting mutation.
+**Responsibility:** The native module owns native reconciliation; any
+additional SDK integration requires an explicit RHIDP-18847 boundary. The
+source adapter signals scan completeness (via
+`done: true` for the native module, or the accepted equivalent for another
+integration). Backstage owns the resulting mutation.
 
 #### Phase 5: Restart recovery and multi-replica coordination
 
 After a process restart, the provider resumes from persisted state rather than
 discarding all progress:
 
-**Pagination cursor recovery:** If the scan was interrupted mid-page, the
-provider resumes from the last persisted pagination cursor. The Backstage
-incremental module handles this automatically. For other integrations,
-the lifecycle requires a durable recovery checkpoint, but checkpoint contents,
+**Pagination cursor recovery:** The native module reads its last persisted
+mark/cursor when resuming a burst. This mechanism alone does not qualify a
+checkpoint as safe after every interruption. The lifecycle requires a durable
+recovery checkpoint, but checkpoint contents,
 write/commit ordering, replay, and invalid-cursor handling follow RHIDP-18848.
 The skills provider's pending-delta persistence is an existing implementation
 example, not a mandatory algorithm for every future SDK consumer.
@@ -313,13 +337,20 @@ falls back to a full scan (Phase 1).
 **Multi-replica coordination:** When multiple replicas run the same provider,
 Backstage `SchedulerService` with `scope: 'global'` ensures only one replica
 runs the scheduled task at a time (distributed locking via the catalog
-database). The incremental module uses the same scheduler. Source adapters
+database). The incremental module schedules the task itself; adapters must
+not add a second scheduler for that same ingestion. Source adapters
 MUST NOT implement custom distributed coordination; they rely on the
 platform's scheduler.
 
 **Responsibility:** Backstage owns distributed scheduling and lock
-coordination. The SDK or incremental module owns cursor/state persistence and
-recovery logic. The source adapter interprets source-specific failures within the
+coordination. The native incremental module owns its cursor/mark persistence
+and
+mechanical resume behavior; SDK integration supplies only additional state or
+policy that the accepted contracts require. Persisted marks precede catalog
+mutation submission in v0.9.1, so persistence alone does not establish an
+atomic checkpoint or crash-safe delivery guarantee. RHIDP-18848 must qualify
+those boundaries before adoption. The source adapter interprets
+source-specific failures within the
 recovery policy supplied by RHIDP-18848; the SDK API integration remains
 RHIDP-18847 work.
 
@@ -329,31 +360,28 @@ The ingestion lifecycle assigns responsibilities to three layers. This table
 is the authoritative ownership reference for RHIDP-18847 SDK design and
 RHIDP-18849/RHIDP-18850 provider adoption.
 
-| Responsibility                    | Owner                                                                                      | Rationale                                                                                                                         |
-| --------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| Scheduled task execution          | Backstage (`SchedulerService`)                                                             | Platform service; `scope: 'global'` for multi-replica locking                                                                     |
-| Distributed scheduling/locking    | Backstage (`SchedulerService`)                                                             | Requires catalog database access; source adapters must not duplicate                                                              |
-| Mutation submission               | Backstage (`EntityProviderConnection`)                                                     | Only platform can apply full/delta mutations to the catalog                                                                       |
-| Catalog processing pipeline       | Backstage                                                                                  | Entity processing, validator processors, refresh cycles                                                                           |
-| Burst pacing (incremental module) | Backstage                                                                                  | `burstInterval`/`burstLength` enforced by the module                                                                              |
-| Burst pacing (custom)             | SDK or source adapter                                                                      | When not using the incremental module, the provider implements pacing                                                             |
-| Cursor/state persistence          | SDK lifecycle integration; Backstage module or selected provider store supplies storage    | RHIDP-18847 selects the integration API and physical schema; no new SDK table is fixed here                                       |
-| Mark/sweep computation            | SDK or Backstage                                                                           | Incremental module provides built-in; SDK may provide an equivalent helper                                                        |
-| Reconciliation planning           | SDK                                                                                        | Compare current scan against committed set; compute upserts and removals                                                          |
-| Recovery coordination             | SDK integrates the accepted recovery contract; Backstage or provider mechanisms execute it | Replay/checkpoint/deletion policy belongs to RHIDP-18848; current pending-delta storage is evidence, not a required SDK algorithm |
-| Source enumeration                | Source adapter                                                                             | HTTP calls, pagination, authentication, rate limiting                                                                             |
-| Entity construction               | Source adapter                                                                             | Map source records to Backstage entities with required annotations                                                                |
-| Change-feed interpretation        | Source adapter                                                                             | Only the adapter understands source-specific change tokens and diff formats                                                       |
-| Scan completeness signal          | Source adapter                                                                             | Return `nextCursor: undefined` or explicit complete flag when enumeration finishes                                                |
-| Source failure interpretation     | Source adapter within the RHIDP-18848 recovery contract                                    | Adapter reports source-specific errors; this lifecycle does not select retry, skip, or removal policy                             |
-| Source API rate limiting          | Source adapter                                                                             | Source-specific rate limits are independent of burst pacing                                                                       |
-| Provider naming and registration  | Source adapter                                                                             | Provider ID, location key, management annotations per RHIDP-18844 contract                                                        |
+| Responsibility                                        | Owner                                                                                | Rationale                                                                                                      |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Scheduled task execution and distributed locking      | Backstage `SchedulerService`, invoked by the incremental module for native providers | Effective global scope and stable provider names coordinate replicas; no second adapter scheduler.             |
+| Native page submission and catalog mutation execution | Incremental module through `EntityProviderConnection`; catalog processes mutations   | Native providers return `DeferredEntity` pages instead of independently submitting the same scan.              |
+| Catalog processing pipeline                           | Backstage                                                                            | Validation, entity processing and refresh remain platform responsibilities.                                    |
+| Native burst/rest pacing and retry backoff            | Incremental module                                                                   | Reuse `burstLength`, `burstInterval`, `restLength` and backoff capabilities.                                   |
+| Native pagination and mark persistence                | Incremental module                                                                   | Reuse module-owned ingestion records and marks; do not duplicate these in SDK tables.                          |
+| Native mark/sweep computation                         | Incremental module                                                                   | Adapters provide complete enumeration; RHIDP-18848 qualifies authoritative completion and guards.              |
+| Additional change-token/acknowledgment state          | SDK/source integration, only where required                                          | RHIDP-18847 selects additional APIs and ownership; current skills tables are evidence, not a universal schema. |
+| Recovery policy and integration                       | RHIDP-18848 policy, implemented through platform and necessary SDK adaptation        | Platform persistence/backoff does not prove atomic delivery, replay safety or source-token validity.           |
+| Source enumeration and entity construction            | Source adapter                                                                       | Fetch specific APIs, interpret pagination and map records using the accepted metadata/version contracts.       |
+| Change-feed/event interpretation                      | Source adapter; platform event ingestion where applicable                            | Native event handlers support deltas but do not create a source change feed.                                   |
+| Scan completeness signal                              | Source adapter                                                                       | Native `done: true` means authoritative enumeration is complete, never a truncation or error shortcut.         |
+| Source failure interpretation and API rate limits     | Source adapter within accepted RHIDP-18848 policy                                    | Source semantics remain distinct from platform burst scheduling/backoff.                                       |
+| Provider identity and registration                    | Provider module plus installed incremental module                                    | Stable provider ownership and the correct extension point are prerequisites.                                   |
 
-**Rationale:** This boundary follows Backstage's existing provider pattern:
-the platform owns scheduling and mutation; providers own source interaction.
-The SDK sits between them, providing lifecycle helpers that source adapters
-compose. This prevents source adapters from reimplementing scheduling,
-persistence, or reconciliation.
+**Rationale:** Prefer the existing Backstage lifecycle for Boost. The SDK
+adapts source/provider contracts and any genuinely missing state or policy;
+it does not become a parallel scheduling, pagination-persistence or mark/sweep
+engine. Non-native paths require an evidenced need and an explicit boundary
+in RHIDP-18847, rather than an assumption that all providers must use the
+restored helper.
 
 ### Decision 4: Sources with and without change feeds
 
@@ -406,8 +434,10 @@ submission.
 
 The restored `DeltaSyncManager` and its supporting interfaces (`CursorStore`,
 `InMemoryCursorStore`, `ApplyDeltaOptions`, `CursorState`) are **retained**
-as the baseline for SDK delta mutation support. They are not retired or
-replaced. However, they require adaptation to satisfy the lifecycle model:
+as the baseline input for SDK delta mutation support. This does not require
+all providers to use them or preserve a parallel lifecycle engine. RHIDP-18847
+will decide the retained/adapted/deprecated surface and compatibility contract
+against the native integration below:
 
 **Current restored baseline retained for adaptation:**
 
@@ -417,8 +447,9 @@ signaling, with an explicit compatibility/migration contract. This lifecycle
 retains delta-mutation support without fixing those future method signatures.
 
 - `DeltaSyncManager.applyDelta()` — wraps `applyMutation({ type: 'delta' })`
-  with `added`/`updated`/`removed` and cursor persistence. The at-least-once
-  cursor persistence model is correct for the lifecycle.
+  with `added`/`updated`/`removed` and cursor persistence. The cursor is saved
+  after mutation success; crash/replay correctness still
+  requires the RHIDP-18848 recovery contract.
 - `DeltaSyncManager.getCursor()` / `clearCursor()` — cursor retrieval and
   invalidation for first-ingest detection and rejected-token fallback.
 - `CursorStore` interface — the abstraction is correct; consumers supply their
@@ -445,20 +476,23 @@ retains delta-mutation support without fixing those future method signatures.
 3. **Mark/sweep support:** `DeltaSyncManager` submits deltas with explicit
    `removed` entries. It does not support mark/sweep reconciliation (tracking
    which entities were seen in a complete scan and removing unseen entities).
-   For sources without change feeds, reconciliation support is needed;
+   For native enumeration, the Backstage module supplies this support;
    RHIDP-18847 selects integration with Backstage or an accepted helper rather
    than requiring a duplicate SDK mark/sweep engine here.
 
 4. **Burst pacing:** `DeltaSyncManager.applyDelta()` submits immediately. For
-   multi-page scans, burst pacing (Decision 2, Phase 3) must be implemented
-   by the caller or added to the manager. If the Backstage incremental module
-   is adopted, its built-in pacing supersedes this need.
+   multi-page scans, burst pacing (Decision 2, Phase 3) is provided
+   through the accepted integration. Native module pacing already owns
+   this responsibility; do not add a second SDK burst loop.
 
 5. **Durable `CursorStore` implementation:** Only `InMemoryCursorStore` exists.
-   A database-backed implementation is required for production use. The skills
+   A database-backed implementation is required only if an accepted production
+   path still uses `CursorStore` for additional state. Native pagination uses
+   the module's own database marks instead. The skills
    provider's `DatabaseReconciliationStore` is not a `CursorStore`
-   implementation; it uses a different schema. RHIDP-18847 must provide or
-   document a durable `CursorStore` reference implementation.
+   implementation; it uses a different schema. RHIDP-18847 must document any
+   required additional durable store, its owner,
+   and why platform-owned state is insufficient.
 
 **Consumer migration path:**
 
@@ -479,11 +513,14 @@ retains delta-mutation support without fixing those future method signatures.
 The absence of active in-repository consumers does not establish that an
 exported SDK change is non-breaking for all consumers.
 
-**Alternative considered:** Retire `DeltaSyncManager` and adopt the Backstage
-incremental module directly. Blocked by the peer-dependency gap (Context
-section). Even if the gap is resolved, the incremental module's
-mark-and-sweep model does not cover sources with change feeds that provide
-explicit deletion signals. Both approaches are needed.
+**Alternative reconsidered after the rebase:** Requiring the restored helper
+as a bridge until Boost upgrades is rejected: Boost is already on 1.57.4 and
+the cited catalog-node range mismatch is gone. Prefer direct native lifecycle
+integration. Keep delta-mutation support available while RHIDP-18847 evaluates
+composition, deprecation and migration; native `eventHandler` support means
+explicit deletion events are not evidence that a separate SDK engine is
+inherently required. A polled source change feed still needs its own verified
+adapter/token handling and RHIDP-18848 safety qualification.
 
 ### Decision 6: Provider naming, registration, and dynamic-plugin wiring
 
@@ -509,21 +546,37 @@ established by RHIDP-18844 (metadata provenance) and the workspace AGENTS.md:
 
 **Registration:**
 
-Providers register through `createBackendModule({ pluginId: 'catalog', ... })`
-using the catalog's `catalogProcessingExtensionPoint`. Each provider is a
-separate backend module. The module's `init` function creates the provider
-instance and registers it with the catalog. The `SchedulerService` is used for
-periodic scheduling; `scope: 'global'` ensures single-instance execution
-across replicas.
+Provider adapters remain catalog `createBackendModule` modules. For a native
+incremental provider, the module depends on
+`incrementalIngestionProvidersExtensionPoint` and calls
+`addProvider({ provider, options })`. The host must install the upstream
+incremental-ingestion backend module alongside the provider adapter. The
+upstream module registers its wrapper via `catalogProcessingExtensionPoint`
+and schedules ingestion; the adapter must not separately register or schedule
+that same scan as an ordinary `EntityProvider`.
 
-**Dynamic-plugin wiring:**
+Ordinary providers continue to use `catalogProcessingExtensionPoint` until
+their accepted migration. Preserve the existing `getProviderName()` ownership
+or document a migration; do not leave old and new writers active for the same
+provider. Native reconciliation is provider-scoped, so multiple logical
+sources require a complete provider-wide view or an explicit ownership
+partition selected in RHIDP-18847/adoption profiles. `locationKey` alone does
+not partition sweep ownership.
 
-RHDH dynamic-plugin packaging requires each provider module to be
-independently deployable as a dynamic plugin. The ingestion lifecycle does not
-change dynamic-plugin wiring requirements: each provider module already
-packages as a standalone backend module. The lifecycle helpers (cursor store,
-reconciliation) are SDK dependencies resolved at build time, not separate
-dynamic plugins.
+**Dynamic-plugin wiring and qualification prerequisites:**
+
+Each adapter remains independently deployable. Native adoption adds a host
+requirement: install/export/load the upstream incremental module once and
+make its extension point available to adapters with compatible runtime
+dependencies. Merely bundling SDK helpers is insufficient. The v0.9.1 module
+declares database, scheduler, events, metrics, permissions, HTTP-auth/router,
+configuration and logger services; its migrations must remain packaged and
+accessible. Verify these service and package requirements against the target
+RHDH host and dynamic-plugin loader in later implementation qualification.
+Event-driven adoption additionally requires an operational events delivery
+path. No host installation or dynamic export has been tested by this
+documentation change. ai-integrations has its separate version gate in
+Decision 8.
 
 **Serializable cursor requirements:**
 
@@ -534,13 +587,16 @@ class instances, or other non-serializable values.
 
 **Stateless burst context:**
 
-Within a paginated burst, each page fetch MUST be stateless relative to
-in-memory provider state beyond the pagination cursor and accumulated
-entities. If the process restarts between pages, the provider resumes from
-the persisted pagination cursor without requiring in-memory state from
-previous pages. The MCP provider's `pendingEntries` and `seenCursors` are
-currently in-memory and violate this requirement; their migration to durable
-storage is an RHIDP-18850 adoption-profile responsibility.
+The native `around(burst)` callback may acquire clients, credentials and
+temporary resources for one burst. Context need not itself be serializable;
+it is rebuilt and cleaned up at burst boundaries. Persisted pagination and
+the accepted recovery checkpoint must be sufficient to continue without
+hidden state from a previous burst or process. RHIDP-18848 determines safe
+replay/resume behavior at interruption boundaries.
+
+The MCP provider's current in-memory `pendingEntries` and `seenCursors`
+therefore require an explicit resumability assessment in RHIDP-18850, not an
+assumption that serializing its current cursor alone makes it durable.
 
 ### Decision 7: Database, migrations, and startup sequencing
 
@@ -549,14 +605,14 @@ storage is an RHIDP-18850 adoption-profile responsibility.
 The ingestion lifecycle introduces durable state that may require database
 tables:
 
-| State                | Current storage            | Required storage                              | Table owner                                                         |
-| -------------------- | -------------------------- | --------------------------------------------- | ------------------------------------------------------------------- |
-| Pagination cursor    | In-memory (MCP)            | Database for crash recovery                   | Selected storage integration; schema deferred to RHIDP-18847        |
-| Source change token  | Not currently stored       | Database for cross-scan use                   | Selected storage integration; schema deferred to RHIDP-18847        |
-| Committed entity set | Database (skills only)     | Database for reconciliation                   | Selected reconciliation integration; schema deferred to RHIDP-18847 |
-| Pending delta        | Database (skills only)     | If selected by the accepted recovery contract | Selected reconciliation integration; schema deferred to RHIDP-18847 |
-| Observation revision | In-memory (skills service) | Source-service responsibility                 | Not an SDK table                                                    |
-| Mark/sweep marks     | Incremental module tables  | Backstage module's tables                     | Backstage incremental module                                        |
+| State                | Current storage            | Required storage                                  | Table owner                                                                                |
+| -------------------- | -------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Pagination cursor    | In-memory (MCP)            | Native module database marks for native ingestion | Backstage incremental module; additional state requires RHIDP-18847 justification          |
+| Source change token  | Not currently stored       | Database for cross-scan use                       | Selected storage integration; schema deferred to RHIDP-18847                               |
+| Committed entity set | Database (skills only)     | Native marks for native reconciliation            | Backstage incremental module; additional snapshot state requires RHIDP-18847 justification |
+| Pending delta        | Database (skills only)     | If selected by the accepted recovery contract     | Selected reconciliation integration; schema deferred to RHIDP-18847                        |
+| Observation revision | In-memory (skills service) | Source-service responsibility                     | Not an SDK table                                                                           |
+| Mark/sweep marks     | Incremental module tables  | Backstage module's tables                         | Backstage incremental module                                                               |
 
 The skills provider's `DatabaseReconciliationStore` already uses Knex
 migrations for `skills_provider_committed_state`,
@@ -564,92 +620,86 @@ migrations for `skills_provider_committed_state`,
 table durably records pending source acknowledgments. These are current
 provider-specific tables, not a selected SDK schema. See the
 [store constants](../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/reconciliation-store.ts).
-RHIDP-18847 must decide whether to generalize these into SDK-owned tables or
-let each provider own its schema.
+RHIDP-18847 must identify which acknowledgment/token semantics still need
+additional state after native lifecycle adoption. Existing provider tables
+are not automatically generalized into a competing SDK ingestion store.
 
 **Startup migration sequencing:**
 
-When a provider requires database migrations (new tables or schema changes):
+The native module owns its Knex migrations. In v0.9.1 its wrapper awaits a
+shared migration promise during provider connection before registering
+scheduled ingestion. Preserve that platform lifecycle rather than require
+each adapter to migrate platform tables in its own `init` callback.
 
-1. Migrations run during the backend module's `init` phase, before the
-   provider starts polling.
-2. Migrations use Backstage's database service (`coreServices.database`) with
-   Knex migration patterns.
-3. Migrations are idempotent and forward-only within a module version.
-4. The workspace AGENTS.md migration patterns (per-step version stamping,
-   per-entity error isolation) apply to ingestion-state migrations.
+For additional state selected by RHIDP-18847, assign an explicit module/store
+owner using `coreServices.database`; complete migrations before that state is
+used by polling. Do not assign shared SDK-table initialization to an arbitrary
+first adapter. Workspace per-step stamping and per-record isolation guidance
+applies where relevant to custom data migrations; it is not a requirement to
+rewrite upstream Knex migrations. Startup failure behavior is qualified per
+owning module, without promising that a fatal initialization error cannot
+affect other modules in the backend.
 
-**Rationale:** Database ownership follows the existing pattern: each backend
-module owns its tables and runs its own migrations during startup. SDK-level
-tables (if introduced by RHIDP-18847) would be owned by the SDK package and
-initialized through an explicit migration owner/lifecycle selected by that
-SDK design. This story does not assign shared-table initialization to an
-arbitrary first provider module.
+### Decision 8: Native-first integration, with per-workspace compatibility gates
 
-### Decision 8: Backstage incremental ingestion module — evaluation and integration path
+Boost's 1.57.4 rebase removes the old catalog-node range blocker. Evaluate
+the pinned v0.9.1 candidate as the native lifecycle integration now; do not
+defer it behind a hypothetical future Boost upgrade or select a parallel SDK
+engine to work around the former baseline.
 
-The Backstage incremental ingestion module
-(`@backstage/plugin-catalog-backend-module-incremental-ingestion`) provides a
-well-designed lifecycle model for paginated sources without change feeds. Its
-mark-and-sweep reconciliation, burst pacing, and cursor persistence address
-several gaps in the current SDK.
-
-**Evaluation:**
-
-| Feature                     | Incremental module       | Current SDK (`DeltaSyncManager`)          | Skills provider             |
-| --------------------------- | ------------------------ | ----------------------------------------- | --------------------------- |
-| Pagination with persistence | Yes (cursor in DB)       | No                                        | No (snapshot-based)         |
-| Burst pacing                | Yes (configurable)       | No                                        | No                          |
-| Mark/sweep reconciliation   | Yes                      | No                                        | Yes (custom implementation) |
-| Change-feed support         | No                       | Yes (`applyDelta` with explicit removals) | Yes (delta mutations)       |
-| Crash recovery              | Yes (resume from cursor) | No (in-memory only)                       | Yes (pending deltas in DB)  |
-| Multi-replica locking       | Via `SchedulerService`   | Via `SchedulerService`                    | Via `SchedulerService`      |
+| Capability                                      | Native candidate v0.9.1                                 | Restored helper / current skills evidence                                                        |
+| ----------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Page enumeration, cursor marks and burst pacing | Provided by the module                                  | Restored helper has no enumeration or burst engine; skills consumes snapshots.                   |
+| Complete-scan reconciliation                    | Platform mark/sweep with configurable removal guards    | Skills has custom durable snapshot comparison; helper requires explicit removals.                |
+| Event deltas                                    | Optional `eventHandler`, with Backstage events delivery | Helper and skills submit catalog deltas; this does not prove a remote change feed.               |
+| Source change-token polling                     | Source-specific adapter/token semantics still required  | Restored opaque cursor is ambiguous; RHIDP-18847 selects the representation.                     |
+| Recovery                                        | Persisted marks/cursors and mechanical resume/backoff   | Neither native persistence nor helper ordering alone proves the RHIDP-18848 delivery guarantees. |
+| Multi-replica scheduling                        | Module-created `SchedulerService` task                  | Ordinary providers use their existing scheduler until migration.                                 |
 
 **Integration path:**
 
-The incremental module cannot be directly adopted today (peer-dependency gap).
-The integration path is:
+1. **Boost:** Use the native module as the preferred lifecycle owner for
+   compatible enumeration providers. RHIDP-18847 defines SDK adapter contracts
+   and any additional state; RHIDP-18848 qualifies failure/replay/removal
+   boundaries against the actual module behavior. A confirmed gap must be
+   described explicitly before introducing custom machinery.
+2. **ai-integrations:** Its 1.54.6 baseline is unchanged. Select an evidenced
+   compatible module version or require a prerequisite workspace upgrade in
+   its adoption plan. Do not install v0.9.1 by forcing incompatible versions
+   or claim that Boost's alignment qualifies this workspace.
+3. **Rollout:** Keep OGX model as the simple smoke path, followed by the
+   non-shipping OCI skills pilot, MCP later, and eventually all inventoried
+   entity providers. The OCI pilot is gated on the ai-integrations version
+   decision and accepted shared/safety contracts. Concrete profiles remain
+   RHIDP-18849/RHIDP-18850; no provider migration occurs here.
+4. **Qualification:** Later code/test tasks must demonstrate resolved package
+   compatibility, database migrations, host/module wiring and runtime safety.
+   These are explicit acceptance gates, not completed checks inferred from
+   matching version ranges. Preserve ordinary provider ownership until each
+   migration is ready; do not run competing lifecycle writers.
 
-1. **Near-term (RHIDP-18847):** Select the SDK/platform integration that
-   satisfies this lifecycle against the verified target Backstage version.
-   Where additional integration is needed, its helper/API/configuration shape
-   remains that story's decision; this lifecycle does not mandate new custom
-   scan, pacing, or reconciliation APIs. RHIDP-18848 supplies recovery/safety
-   policy. Avoid duplicating platform mechanisms selected by the final design.
-
-2. **Medium-term (Backstage upgrade):** When the workspace upgrades to
-   Backstage ≥1.56 (or whenever `plugin-catalog-node` ^3.0.0 becomes the
-   workspace baseline), evaluate whether to adopt the incremental module
-   directly for paginated-source providers and retire the equivalent SDK
-   helpers.
-
-3. **Coexistence:** Even after adoption, providers with change-feed sources
-   will continue to use `DeltaSyncManager`-style delta mutations. The
-   incremental module's mark/sweep is not needed when the source itself
-   reports deletions. Both paths coexist.
-
-**Rationale:** Designing SDK helpers that are interface-compatible with the
-upstream module minimizes future migration cost. The peer-dependency gap is a
-temporary version constraint, not a permanent architectural incompatibility.
-
-**Unresolved gap:** The exact Backstage version at which `plugin-catalog-node`
-^3.0.0 becomes the workspace baseline is not determined. This is an input for
-the RHDH 2.2 release planning and Backstage upgrade cadence, not a decision
-this planning change can make.
+**Rationale:** Reuse verified Backstage capabilities and keep SDK additions
+focused on AI/source contracts. Native event support also rules out the
+earlier blanket assertion that explicit deletion signals always require a
+separate `DeltaSyncManager` path. Precise SDK exports and safety behavior
+remain decisions for the designated follow-on stories.
 
 ## Risks / Trade-offs
 
-### Risk 1: Peer-dependency gap blocks incremental module adoption
+### Risk 1: Package alignment is mistaken for deployment qualification
 
-**Likelihood:** High (the gap exists today)
+**Likelihood:** Medium
 **Impact:** Medium
 
-The Backstage incremental ingestion module cannot be installed alongside the
-current workspace dependencies. SDK helpers must fill the gap.
+Boost's declaration ranges now align with the v0.9.1 candidate, but native
+module installation, RHDH dynamic-plugin services and recovery behavior have
+not been runtime-qualified here. ai-integrations still has a distinct older
+baseline.
 
-**Mitigation:** Decision 8 defines the integration path. SDK helpers designed
-for interface compatibility reduce migration cost when the gap closes. The
-helpers are valuable independently of the upstream module.
+**Mitigation:** Use the per-workspace matrix and native-first direction in
+Decision 8. Require explicit dependency, host/database and safety evidence
+before adoption. No custom SDK engine is justified by the obsolete Boost
+version gap, and no ai-integrations upgrade is implied by this PR.
 
 ### Risk 2: Cursor/state storage proliferation
 
@@ -701,12 +751,13 @@ recovery and replica-handoff safety remains with RHIDP-18848.
 
 ## Open Questions
 
-1. **SDK-owned versus provider-owned tables:** Should RHIDP-18847 define a
-   shared cursor/state table schema that all providers use through the SDK,
-   or should each provider continue to own its tables? The skills provider's
-   existing tables are a data point but may not generalize to all providers.
-
-2. **Incremental module peer-dependency timeline:** When will the workspace
-   upgrade to a Backstage version compatible with
-   `@backstage/plugin-catalog-backend-module-incremental-ingestion`? This
-   determines whether SDK helpers are a bridge or a long-term solution.
+1. **Additional SDK/provider state:** Which source-token, acknowledgment or
+   recovery state is not covered by the native ingestion tables, and who owns
+   it? RHIDP-18847 must justify additional storage and define its contract;
+   RHIDP-18848 qualifies delivery/replay boundaries.
+2. **ai-integrations compatibility:** Which evidenced module version or
+   prerequisite Backstage upgrade will its adoption profile select? Boost's
+   1.57.4 upgrade resolves only Boost's former declaration-range objection.
+3. **Host qualification:** Which RHDH dynamic host/export combination supplies
+   the pinned module's required services and migrations? Resolve and test
+   this before implementation rollout; no runtime qualification is claimed.
