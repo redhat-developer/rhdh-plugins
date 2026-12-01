@@ -82,6 +82,11 @@ establish the following integration contract:
 
 **Workspace compatibility matrix (after the rebase):**
 
+Last verified **2026-12-01**, against repository revision
+`5193facd008220f2b96f45910ba48d4cfc6440b8` and the published module v0.9.1
+evidence below. Reverify the matrix when either workspace baseline or the
+candidate module changes, and before implementation qualification.
+
 | Workspace / candidate    | Backstage baseline            | Relevant declared dependencies                                                                                                                       | Disposition                                                                                                                                |
 | ------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Boost                    | 1.57.4                        | SDK/OGX `catalog-node ^3.0.0`; backend `backend-plugin-api ^1.12.0`, `backend-defaults ^0.19.1`, `catalog-backend ^4.0.6`                            | Prefer native incremental integration; the former catalog-node 2.x blocker is removed.                                                     |
@@ -430,7 +435,14 @@ without change feeds are not second-class; they simply use a different
 reconciliation path (mark/sweep or full mutation) instead of delta-only
 submission.
 
-### Decision 5: DeltaSyncManager disposition — retained with adaptation requirements
+### Decision 5: DeltaSyncManager disposition — retained as baseline input pending RHIDP-18847
+
+The existing [delta-sync-framework specification](../ai-catalog-entity-model/specs/delta-sync-framework/spec.md)
+documents the restored helper baseline, including consumer-owned fetching,
+scheduling and refresh. This lifecycle design extends that planning input
+with native ingestion integration; it does not redefine the restored helper's
+implemented behavior. RHIDP-18847 must reconcile the baseline and this
+lifecycle contract when selecting API adaptation and compatibility guidance.
 
 The restored `DeltaSyncManager` and its supporting interfaces (`CursorStore`,
 `InMemoryCursorStore`, `ApplyDeltaOptions`, `CursorState`) are **retained**
@@ -646,6 +658,10 @@ Boost's 1.57.4 rebase removes the old catalog-node range blocker. Evaluate
 the pinned v0.9.1 candidate as the native lifecycle integration now; do not
 defer it behind a hypothetical future Boost upgrade or select a parallel SDK
 engine to work around the former baseline.
+
+Version 0.9.1 is the evaluated evidence reference, not a committed production
+package pin. Final package selection and SDK integration remain subject to
+RHIDP-18847 and the dependency, host and safety qualification gates below.
 
 | Capability                                      | Native candidate v0.9.1                                 | Restored helper / current skills evidence                                                        |
 | ----------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
