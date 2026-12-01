@@ -129,7 +129,7 @@ synchronization, and an artifact digest is not a source change token.
 | Concept              | Purpose                                                                        | Scope        | Example                                                              |
 | -------------------- | ------------------------------------------------------------------------------ | ------------ | -------------------------------------------------------------------- |
 | Pagination cursor    | Resume page enumeration within a single source scan                            | Scan-scoped  | MCP `?cursor=...` token; Backstage `nextCursor` from `next()`        |
-| Source change token  | Detect what changed since the last completed scan                              | Cross-scan   | HTTP ETag; OCI tag-list diff token; API revision counter             |
+| Source change token  | Detect what changed since the last completed scan                              | Cross-scan   | Documented server-side change-feed token or diff revision            |
 | Artifact digest      | Verify content integrity of a specific artifact                                | Per-artifact | `sha256:<64 hex>` of OCI manifest bytes                              |
 | Observation revision | Source-service bookkeeping for snapshot freshness and replay detection         | Per-source   | `observedAt` timestamp on a skills snapshot                          |
 | Mark/sweep state     | Track which entities were seen in the current scan for deletion reconciliation | Scan-scoped  | Backstage incremental module's mark set; skills reconciliation store |
@@ -219,9 +219,12 @@ last source change token. The source returns only additions, updates, and
 deletions (or a narrowed set that includes them). The provider submits delta
 mutations for the changed records. This is true changed-only synchronization.
 
-Examples: OCI registry tag-list diffs (comparing current tags against the last
-known tag set), API endpoints that accept ETag/If-Modified-Since and return
-only modified records.
+Examples require a verified server-side diff/changelog contract that returns
+changed records relative to a prior token. Comparing a newly fetched OCI tag
+list or skills snapshot against local state does not meet that definition.
+HTTP validators such as ETags may avoid transferring an unchanged
+representation; they do not by themselves provide per-record additions,
+updates, or deletion signals.
 
 **Sources without change feeds:** The provider performs a complete enumeration
 on each cycle (same as first ingest). Detecting changes requires comparing the
@@ -230,7 +233,8 @@ enumeration against the provider's last known state. This may use mark/sweep
 skills provider's reconciliation planner).
 
 Examples: OGX `/v1/models` (returns all models, no diff endpoint),
-model-catalog bridge (returns all models from KServe).
+model-catalog bridge (returns all models from KServe), and the current
+OCI/skills snapshot path (local comparison followed by catalog delta mutations).
 
 Paging through a full enumeration is not changed-only synchronization even if
 it uses a pagination cursor. The cursor advances the page position within one
@@ -278,6 +282,11 @@ Partial scans (MCP `maxEntries` soft-stop, interrupted traversals) MUST
 preserve existing entities. The MCP provider's last-good entity retention
 (degraded annotation) is an example of this preservation behavior.
 
+Completing enumeration is necessary but does not independently establish that
+deletions are safe. RHIDP-18848 defines authoritative completion, empty-result
+handling, replay, and deletion safeguards. This phase identifies removal
+candidates; it does not finalize those policies.
+
 **Responsibility:** The SDK or Backstage incremental module owns the
 reconciliation computation. The source adapter signals scan completeness (via
 absence of `nextCursor` or an explicit complete flag). Backstage owns the
@@ -290,9 +299,11 @@ discarding all progress:
 
 **Pagination cursor recovery:** If the scan was interrupted mid-page, the
 provider resumes from the last persisted pagination cursor. The Backstage
-incremental module handles this automatically. For custom implementations,
-the cursor must be persisted before each page submission (the skills
-provider's pending-delta pattern).
+incremental module handles this automatically. For other integrations,
+the lifecycle requires a durable recovery checkpoint, but checkpoint contents,
+write/commit ordering, replay, and invalid-cursor handling follow RHIDP-18848.
+The skills provider's pending-delta persistence is an existing implementation
+example, not a mandatory algorithm for every future SDK consumer.
 
 **Source change token recovery:** The last completed scan's source change
 token is retrieved from durable storage. If the token is rejected by the
@@ -308,8 +319,9 @@ platform's scheduler.
 
 **Responsibility:** Backstage owns distributed scheduling and lock
 coordination. The SDK or incremental module owns cursor/state persistence and
-recovery logic. The source adapter owns fallback decisions (e.g., full refresh
-on rejected token).
+recovery logic. The source adapter interprets source-specific failures within the
+recovery policy supplied by RHIDP-18848; the SDK API integration remains
+RHIDP-18847 work.
 
 ### Decision 3: Ownership boundaries
 
@@ -317,25 +329,25 @@ The ingestion lifecycle assigns responsibilities to three layers. This table
 is the authoritative ownership reference for RHIDP-18847 SDK design and
 RHIDP-18849/RHIDP-18850 provider adoption.
 
-| Responsibility                    | Owner                                  | Rationale                                                                          |
-| --------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------- |
-| Scheduled task execution          | Backstage (`SchedulerService`)         | Platform service; `scope: 'global'` for multi-replica locking                      |
-| Distributed scheduling/locking    | Backstage (`SchedulerService`)         | Requires catalog database access; source adapters must not duplicate               |
-| Mutation submission               | Backstage (`EntityProviderConnection`) | Only platform can apply full/delta mutations to the catalog                        |
-| Catalog processing pipeline       | Backstage                              | Entity processing, validator processors, refresh cycles                            |
-| Burst pacing (incremental module) | Backstage                              | `burstInterval`/`burstLength` enforced by the module                               |
-| Burst pacing (custom)             | SDK or source adapter                  | When not using the incremental module, the provider implements pacing              |
-| Cursor/state persistence          | SDK                                    | `CursorStore` interface; durable implementations backed by database                |
-| Mark/sweep computation            | SDK or Backstage                       | Incremental module provides built-in; SDK may provide an equivalent helper         |
-| Reconciliation planning           | SDK                                    | Compare current scan against committed set; compute upserts and removals           |
-| Pending-delta crash safety        | SDK                                    | Persist pending delta before mutation; replay on restart                           |
-| Source enumeration                | Source adapter                         | HTTP calls, pagination, authentication, rate limiting                              |
-| Entity construction               | Source adapter                         | Map source records to Backstage entities with required annotations                 |
-| Change-feed interpretation        | Source adapter                         | Only the adapter understands source-specific change tokens and diff formats        |
-| Scan completeness signal          | Source adapter                         | Return `nextCursor: undefined` or explicit complete flag when enumeration finishes |
-| Fallback decisions                | Source adapter                         | Full refresh on rejected token; retry on transient error; skip on permanent error  |
-| Source API rate limiting          | Source adapter                         | Source-specific rate limits are independent of burst pacing                        |
-| Provider naming and registration  | Source adapter                         | Provider ID, location key, management annotations per RHIDP-18844 contract         |
+| Responsibility                    | Owner                                                                                      | Rationale                                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Scheduled task execution          | Backstage (`SchedulerService`)                                                             | Platform service; `scope: 'global'` for multi-replica locking                                                                     |
+| Distributed scheduling/locking    | Backstage (`SchedulerService`)                                                             | Requires catalog database access; source adapters must not duplicate                                                              |
+| Mutation submission               | Backstage (`EntityProviderConnection`)                                                     | Only platform can apply full/delta mutations to the catalog                                                                       |
+| Catalog processing pipeline       | Backstage                                                                                  | Entity processing, validator processors, refresh cycles                                                                           |
+| Burst pacing (incremental module) | Backstage                                                                                  | `burstInterval`/`burstLength` enforced by the module                                                                              |
+| Burst pacing (custom)             | SDK or source adapter                                                                      | When not using the incremental module, the provider implements pacing                                                             |
+| Cursor/state persistence          | SDK lifecycle integration; Backstage module or selected provider store supplies storage    | RHIDP-18847 selects the integration API and physical schema; no new SDK table is fixed here                                       |
+| Mark/sweep computation            | SDK or Backstage                                                                           | Incremental module provides built-in; SDK may provide an equivalent helper                                                        |
+| Reconciliation planning           | SDK                                                                                        | Compare current scan against committed set; compute upserts and removals                                                          |
+| Recovery coordination             | SDK integrates the accepted recovery contract; Backstage or provider mechanisms execute it | Replay/checkpoint/deletion policy belongs to RHIDP-18848; current pending-delta storage is evidence, not a required SDK algorithm |
+| Source enumeration                | Source adapter                                                                             | HTTP calls, pagination, authentication, rate limiting                                                                             |
+| Entity construction               | Source adapter                                                                             | Map source records to Backstage entities with required annotations                                                                |
+| Change-feed interpretation        | Source adapter                                                                             | Only the adapter understands source-specific change tokens and diff formats                                                       |
+| Scan completeness signal          | Source adapter                                                                             | Return `nextCursor: undefined` or explicit complete flag when enumeration finishes                                                |
+| Source failure interpretation     | Source adapter within the RHIDP-18848 recovery contract                                    | Adapter reports source-specific errors; this lifecycle does not select retry, skip, or removal policy                             |
+| Source API rate limiting          | Source adapter                                                                             | Source-specific rate limits are independent of burst pacing                                                                       |
+| Provider naming and registration  | Source adapter                                                                             | Provider ID, location key, management annotations per RHIDP-18844 contract                                                        |
 
 **Rationale:** This boundary follows Backstage's existing provider pattern:
 the platform owns scheduling and mutation; providers own source interaction.
@@ -348,35 +360,42 @@ persistence, or reconciliation.
 Source registries fall into two categories based on their ability to report
 what changed since the provider's last observation:
 
-**Sources with change feeds (changed-only synchronization possible):**
+**Sources with verified change feeds (changed-only source fetching possible):**
 
-| Source type                  | Change detection mechanism                     | Current provider                                  |
-| ---------------------------- | ---------------------------------------------- | ------------------------------------------------- |
-| OCI registries               | Tag-list comparison; manifest digest stability | `SkillsCatalogProvider` (via snapshot comparison) |
-| APIs with ETags              | HTTP ETag / If-Modified-Since headers          | None currently uses ETags                         |
-| APIs with revision endpoints | Server-side diff or changelog endpoints        | None currently available                          |
+| Source capability                   | Required evidence                                      | Current observed provider          |
+| ----------------------------------- | ------------------------------------------------------ | ---------------------------------- |
+| Server-side diff/changelog endpoint | Documented token semantics and changed-record response | None established by this inventory |
 
-For these sources, the provider can request or compute a minimal changeset and
-submit delta mutations. The source change token (Decision 1) persists across
-scans. True changed-only synchronization reduces catalog churn and source API
-load.
+A source adapter may use such a feed only under its verified source contract.
+ETags or modification timestamps are conditional validators unless the source
+also documents record-delta semantics. No generic OCI change feed or tag-list
+diff endpoint is assumed here.
 
-**Sources without change feeds (full-enumeration only):**
+For HTTP validator semantics, see
+[RFC 9110 section 13.1.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.2).
 
-| Source type          | Enumeration pattern                      | Current provider                     |
-| -------------------- | ---------------------------------------- | ------------------------------------ |
-| OGX `/v1/models`     | Returns all available models             | `OgxModelEntityProvider`             |
-| OGX agent config     | Reads static `app-config.yaml`           | `OgxAgentEntityProvider`             |
-| KServe/model bridge  | Returns all models from KServe informers | `ModelCatalogResourceEntityProvider` |
-| MCP registry listing | Paginated listing, no diff endpoint      | `McpRegistryEntityProvider`          |
+**Sources without a verified change feed (full enumeration/local comparison):**
 
-For these sources, detecting changes requires the provider to enumerate all
-records and compare against the previous committed set. This is where
-mark/sweep or snapshot comparison applies. Full-mutation providers (OGX, model
-catalog) already perform implicit reconciliation: the full mutation replaces
-the entire entity set, so absent entities are removed. Paginated providers
-(MCP) must complete the full traversal before submitting the full mutation;
-partial traversals preserve existing entities.
+| Source path             | Enumeration pattern                                              | Current provider                     |
+| ----------------------- | ---------------------------------------------------------------- | ------------------------------------ |
+| OGX `/v1/models`        | Complete model list                                              | `OgxModelEntityProvider`             |
+| OGX agent config        | Static configuration                                             | `OgxAgentEntityProvider`             |
+| KServe/model bridge     | Complete bridge response                                         | `ModelCatalogResourceEntityProvider` |
+| MCP registry listing    | Paginated listing, no consumed change feed                       | `McpRegistryEntityProvider`          |
+| Current OCI/skills path | Connector observation/snapshot, compared against committed state | `SkillsCatalogProvider`              |
+
+The skills provider's local snapshot comparison can reduce catalog mutations
+to changed entities while the source path still enumerates/fetches snapshots.
+That does not prove reduced registry enumeration or a server-side change feed.
+OCI artifact digests can identify equal content; they are not change tokens.
+Future source products may expose additional capabilities, but provider profiles
+must verify them rather than infer them from the registry type.
+
+Full-enumeration sources compare against committed state to identify changes.
+Mark/sweep, snapshot comparison, and full mutations have different platform
+mechanisms; the SDK integration is RHIDP-18847 work. Partial traversals do not
+establish authoritative absence. Exact recovery and deletion eligibility remain
+subject to RHIDP-18848 rather than an unconditional empty-result sweep.
 
 **Rationale:** The lifecycle model must accommodate both categories. Sources
 without change feeds are not second-class; they simply use a different
@@ -406,22 +425,24 @@ replaced. However, they require adaptation to satisfy the lifecycle model:
 1. **Cursor semantics disambiguation:** The current `CursorState.cursor` field
    stores an opaque string without distinguishing pagination cursors from
    source change tokens. The lifecycle model (Decision 1) requires this
-   distinction. RHIDP-18847 must either extend `CursorState` with a type
-   discriminator or provide separate storage paths for pagination and change
-   tokens.
+   distinction. RHIDP-18847 selects how the SDK represents distinct pagination and change
+   state. A discriminator, separate types, or separate persistence paths are
+   illustrative options, not APIs chosen by this lifecycle story.
 
 2. **Scan lifecycle integration:** `DeltaSyncManager` does not track scan
    boundaries (start/complete/abandon). It processes one `applyDelta` call at
    a time without knowing whether the caller is mid-scan or finished. The
    lifecycle model (Decision 2) requires scan-boundary awareness for
-   reconciliation. RHIDP-18847 must add scan lifecycle methods or compose
-   `DeltaSyncManager` with a separate scan tracker.
+   reconciliation. RHIDP-18847 selects the API/composition boundary for scan awareness;
+   RHIDP-18848 supplies authoritative-completion and safety policy. This story
+   requires the lifecycle distinction without choosing new method names.
 
 3. **Mark/sweep support:** `DeltaSyncManager` submits deltas with explicit
    `removed` entries. It does not support mark/sweep reconciliation (tracking
    which entities were seen in a complete scan and removing unseen entities).
-   For sources without change feeds, an additional reconciliation helper is
-   needed.
+   For sources without change feeds, reconciliation support is needed;
+   RHIDP-18847 selects integration with Backstage or an accepted helper rather
+   than requiring a duplicate SDK mark/sweep engine here.
 
 4. **Burst pacing:** `DeltaSyncManager.applyDelta()` submits immediately. For
    multi-page scans, burst pacing (Decision 2, Phase 3) must be implemented
@@ -449,10 +470,9 @@ replaced. However, they require adaptation to satisfy the lifecycle model:
   adoption.
 
 **Rationale:** Retaining `DeltaSyncManager` preserves the restored baseline
-(RHIDP-18761/RHIDP-18762) and avoids discarding working code. The adaptations
-are additive (new fields, new helpers) rather than breaking changes to the
-existing API surface. Since no consumers exist, the adaptation can be a
-non-breaking evolution.
+(RHIDP-18761/RHIDP-18762) and avoids discarding working code. Exact API changes and compatibility policy remain with RHIDP-18847.
+The absence of active in-repository consumers does not establish that an
+exported SDK change is non-breaking for all consumers.
 
 **Alternative considered:** Retire `DeltaSyncManager` and adopt the Backstage
 incremental module directly. Blocked by the peer-dependency gap (Context
@@ -467,12 +487,16 @@ established by RHIDP-18844 (metadata provenance) and the workspace AGENTS.md:
 
 **Provider naming:**
 
-- Provider ID: `<connector>-<entity-type>-entity-provider` (e.g.,
-  `ogx-model-entity-provider`, `skills-catalog-provider`).
-- Location key: Deterministic string scoping the provider's entity set for
-  Backstage conflict resolution. Must be stable across restarts. The skills
+- Provider identity: use the stable configured `getProviderName()` value, not
+  a newly mandated spelling pattern. Current examples include
+  `ogx-model-entity-provider` and `SkillsCatalogProvider:<configId>`. Adoption
+  profiles must preserve existing identity or specify migration explicitly;
+  this lifecycle story does not rename deployed providers.
+- `locationKey`: a separate, stable conflict-resolution key. The skills
   provider uses `skills-catalog-provider:<configId>:<sourceType>:<sourceId>`
-  for per-source-scoped delta mutations.
+  on entities in its source-specific delta plans. This key is not its provider
+  name, an independent full-mutation ownership bucket, or shared ownership.
+  Source Location entity references are another distinct concept, per 18844.
 - Management annotations:
   `backstage.io/managed-by-location` and `backstage.io/managed-by-origin-location`
   use valid `<type>:<target>` location-reference format per RHIDP-18844
@@ -520,18 +544,21 @@ storage is an RHIDP-18850 adoption-profile responsibility.
 The ingestion lifecycle introduces durable state that may require database
 tables:
 
-| State                | Current storage            | Required storage              | Table owner                  |
-| -------------------- | -------------------------- | ----------------------------- | ---------------------------- |
-| Pagination cursor    | In-memory (MCP)            | Database for crash recovery   | SDK cursor-store table       |
-| Source change token  | Not currently stored       | Database for cross-scan use   | SDK cursor-store table       |
-| Committed entity set | Database (skills only)     | Database for reconciliation   | SDK reconciliation table     |
-| Pending delta        | Database (skills only)     | Database for crash safety     | SDK reconciliation table     |
-| Observation revision | In-memory (skills service) | Source-service responsibility | Not an SDK table             |
-| Mark/sweep marks     | Incremental module tables  | Backstage module's tables     | Backstage incremental module |
+| State                | Current storage            | Required storage                              | Table owner                                                         |
+| -------------------- | -------------------------- | --------------------------------------------- | ------------------------------------------------------------------- |
+| Pagination cursor    | In-memory (MCP)            | Database for crash recovery                   | Selected storage integration; schema deferred to RHIDP-18847        |
+| Source change token  | Not currently stored       | Database for cross-scan use                   | Selected storage integration; schema deferred to RHIDP-18847        |
+| Committed entity set | Database (skills only)     | Database for reconciliation                   | Selected reconciliation integration; schema deferred to RHIDP-18847 |
+| Pending delta        | Database (skills only)     | If selected by the accepted recovery contract | Selected reconciliation integration; schema deferred to RHIDP-18847 |
+| Observation revision | In-memory (skills service) | Source-service responsibility                 | Not an SDK table                                                    |
+| Mark/sweep marks     | Incremental module tables  | Backstage module's tables                     | Backstage incremental module                                        |
 
 The skills provider's `DatabaseReconciliationStore` already uses Knex
-migrations for its tables (`skills_reconciliation_state`,
-`skills_pending_deltas`). These are provider-specific tables, not SDK tables.
+migrations for `skills_provider_committed_state`,
+`skills_provider_pending_delta`, and `skills_provider_pending_ack`. The third
+table durably records pending source acknowledgments. These are current
+provider-specific tables, not a selected SDK schema. See the
+[store constants](../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/reconciliation-store.ts).
 RHIDP-18847 must decide whether to generalize these into SDK-owned tables or
 let each provider own its schema.
 
@@ -550,8 +577,9 @@ When a provider requires database migrations (new tables or schema changes):
 **Rationale:** Database ownership follows the existing pattern: each backend
 module owns its tables and runs its own migrations during startup. SDK-level
 tables (if introduced by RHIDP-18847) would be owned by the SDK package and
-migrated by the first backend module that initializes the SDK's database
-service.
+initialized through an explicit migration owner/lifecycle selected by that
+SDK design. This story does not assign shared-table initialization to an
+arbitrary first provider module.
 
 ### Decision 8: Backstage incremental ingestion module — evaluation and integration path
 
@@ -577,11 +605,12 @@ several gaps in the current SDK.
 The incremental module cannot be directly adopted today (peer-dependency gap).
 The integration path is:
 
-1. **Near-term (RHIDP-18847):** Extend the SDK with lifecycle helpers
-   (scan tracking, burst pacing, reconciliation) that work with the installed
-   Backstage version. These helpers should be API-compatible with the
-   incremental module's `IncrementalEntityProvider` interface where possible,
-   to enable future migration.
+1. **Near-term (RHIDP-18847):** Select the SDK/platform integration that
+   satisfies this lifecycle against the verified target Backstage version.
+   Where additional integration is needed, its helper/API/configuration shape
+   remains that story's decision; this lifecycle does not mandate new custom
+   scan, pacing, or reconciliation APIs. RHIDP-18848 supplies recovery/safety
+   policy. Avoid duplicating platform mechanisms selected by the final design.
 
 2. **Medium-term (Backstage upgrade):** When the workspace upgrades to
    Backstage ≥1.56 (or whenever `plugin-catalog-node` ^3.0.0 becomes the
@@ -625,8 +654,9 @@ helpers are valuable independently of the upstream module.
 If each provider implements its own cursor/state tables, the database schema
 becomes fragmented and migration becomes provider-specific.
 
-**Mitigation:** RHIDP-18847 should define SDK-owned tables (or a shared table
-schema) that providers use through the `CursorStore` interface. The skills
+**Mitigation:** RHIDP-18847 must select and document the persistence API and
+physical ownership, reusing platform mechanisms where applicable rather than
+preselecting SDK-owned tables here. The skills
 provider's existing tables are a reference design but may need generalization.
 
 ### Risk 3: Mark/sweep deletes entities during partial scans
@@ -640,8 +670,9 @@ were simply not enumerated.
 
 **Mitigation:** Decision 2 (Phase 4) explicitly requires that partial scans
 MUST NOT trigger sweep. The scan completeness signal is the source adapter's
-responsibility. The SDK should provide a safeguard (e.g., requiring an
-explicit `scanComplete()` call before sweep runs).
+responsibility. Reconciliation requires positive completion evidence, not a
+particular `scanComplete()` API. RHIDP-18847 chooses the integration shape and
+RHIDP-18848 defines authoritative completion and deletion-safety rules.
 
 ### Risk 4: Multi-replica cursor conflicts
 

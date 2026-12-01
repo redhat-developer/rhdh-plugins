@@ -3,7 +3,7 @@
 ## Why
 
 [RHIDP-18846](https://redhat.atlassian.net/browse/RHIDP-18846), under
-[RHIDP-18839](https://redhat.atlassian.net/browse/RHIDP-18839), needs an
+[RHIDP-18840](https://redhat.atlassian.net/browse/RHIDP-18840), needs an
 incremental ingestion lifecycle contract covering first ingest, page
 enumeration, burst pauses, completed scans and reconciliation, restart
 recovery, and multi-replica coordination. Current providers span three
@@ -42,10 +42,10 @@ SDK API design (RHIDP-18847) and provider adoption profiles
 - Cover provider naming, serializable cursor requirements, stateless burst
   context, database table ownership and migrations, catalog-backend module
   registration, dynamic-plugin wiring, and startup migration sequencing.
-- Classify source registries by change-feed availability: sources with
-  server-side change tokens (OCI tag-list diffs, API ETags) versus sources
-  without change feeds (full-enumeration-only APIs) and document the
-  implications for each lifecycle phase.
+- Classify verified source capabilities: server-side change feeds versus
+  full enumeration with local comparison. The current OCI/skills snapshot path
+  belongs to the latter; emitting catalog deltas does not establish a source
+  change feed. Conditional HTTP validation alone does not provide record deltas.
 - State the disposition of the restored `DeltaSyncManager` APIs: retained
   interfaces, adaptation requirements, and consumer migration path.
 - Verify target Backstage/RHDH versions, `@backstage/plugin-catalog-node`
@@ -90,6 +90,16 @@ implemented behavior or existing specification requirements.
   [RHIDP-18850](https://redhat.atlassian.net/browse/RHIDP-18850).
 - Neo4j knowledge graph, SkillBundle/skillcard.yaml, or graph/bundle scope.
 - Changes outside the `openspec/` directory.
+
+## Canonical Touchpoints
+
+Change type: **docs-only** planning. No canonical document updates.
+
+- Product PRDs under `specifications/prd/`: **None** modified.
+- ADRs under `specifications/adr/`: **None** modified.
+- Long-lived specifications under `openspec/specs/`: **None** modified. The
+  [implemented OGX specification](../../specs/ogx-entity-provider/spec.md)
+  remains the release behavior reference.
 
 ## Impact
 

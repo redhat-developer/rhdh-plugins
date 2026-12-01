@@ -1,12 +1,15 @@
-# Spec Delta
-
-## Purpose
+# AI Catalog Incremental Ingestion
 
 Ingestion lifecycle contract for AI Catalog entity providers covering first
 ingest, incremental polling, page enumeration with burst pauses, completed
 scans with reconciliation, restart recovery, multi-replica coordination,
 cursor/state taxonomy, and ownership boundaries between Backstage, the SDK,
 and source adapters.
+
+This contract defines lifecycle responsibilities. SDK method/configuration/schema
+choices remain with RHIDP-18847; authoritative-completion, replay, retry,
+empty-result and deletion-safety policy remain with RHIDP-18848. Future tasks
+are provisional until those prerequisite contracts are accepted.
 
 ## ADDED Requirements
 
@@ -25,7 +28,7 @@ tokens, artifact digests, observation revisions, or mark/sweep state.
 
 #### Scenario: Source change token persists across scans
 
-- **GIVEN** a source provides a change token (e.g., ETag or revision counter)
+- **GIVEN** a source provides a token with documented changed-record query semantics
 - **WHEN** the provider completes a scan using that token
 - **THEN** the provider persists the new change token for the next polling cycle
 - **AND** the next scan uses the persisted token to request only changed records
@@ -52,9 +55,9 @@ tokens, artifact digests, observation revisions, or mark/sweep state.
 
 ### Requirement: First ingest lifecycle
 
-When no prior ingestion state exists for a provider instance's configured
-logical source, the provider MUST perform a complete source enumeration
-(first ingest) before transitioning to incremental polling. The first ingest
+Without prior state, the provider MUST perform a complete source enumeration
+for its configured logical source (first ingest) before transitioning to
+incremental polling. The first ingest
 establishes the initial committed entity set or mark/sweep baseline.
 
 #### Scenario: First ingest with no prior state
@@ -74,14 +77,16 @@ establishes the initial committed entity set or mark/sweep baseline.
 
 ### Requirement: Incremental polling for sources with change feeds
 
-For sources that provide a mechanism to detect or request only changed records
-since a prior observation, the provider MUST use that mechanism for subsequent
-scans rather than performing a full enumeration on every cycle.
+The provider MUST use a verified server-side changed-record query mechanism
+when the source provides one, requesting changes since a prior observation
+on subsequent scans rather than fully enumerating the source on every cycle.
 
 Page enumeration alone is not changed-only synchronization. A source that
 returns all current records through a paginated API, without filtering to
 records changed since a token, is a full-enumeration source regardless of
-whether pagination cursors are used.
+whether pagination cursors are used. The current OCI/skills snapshot path
+performs local comparison and emits catalog deltas; it is not evidence of an
+upstream change feed. An HTTP validator alone does not imply record deltas.
 
 #### Scenario: Provider uses source change token for incremental polling
 
@@ -99,10 +104,17 @@ whether pagination cursors are used.
 - **THEN** the resulting entity set represents a complete enumeration, not a changed-only delta
 - **AND** reconciliation (mark/sweep or snapshot comparison) is required to detect removals
 
+#### Scenario: Skills snapshot diff is local change detection
+
+- **GIVEN** the current skills source returns a complete snapshot without a server-side changed-record query
+- **WHEN** the provider compares that snapshot with its committed entity set
+- **THEN** changed entities may be submitted as catalog delta mutations
+- **AND** this does not classify the source request as changed-only fetching
+
 ### Requirement: Incremental polling for sources without change feeds
 
-For sources that do not provide a change-detection mechanism, the provider
-MUST perform complete enumeration on each polling cycle and use mark/sweep
+The provider MUST completely enumerate sources without change feeds on each
+polling cycle and use mark/sweep
 reconciliation or snapshot comparison to detect additions, updates, and
 removals relative to the previous committed entity set.
 
@@ -143,9 +155,12 @@ overloading the source API and the Backstage catalog processing pipeline.
 
 ### Requirement: Completed scan and reconciliation
 
-When all pages of a source enumeration have been submitted, the scan is
-complete. Reconciliation MUST only run after a complete scan. Partial scans
+A scan MUST enumerate and submit all source pages before completion is signaled.
+Reconciliation MUST only run after a complete scan. Partial scans
 MUST NOT trigger removal of entities that were simply not enumerated.
+Completion of enumeration is necessary, not sufficient, for deletion eligibility:
+RHIDP-18848 defines authoritative-completion and empty-result/removal safeguards.
+This requirement does not select the SDK completion method or replay algorithm.
 
 #### Scenario: Mark/sweep runs only after complete scan
 
@@ -173,11 +188,15 @@ MUST NOT trigger removal of entities that were simply not enumerated.
 After a process restart, the provider MUST resume from persisted state rather
 than discarding all prior ingestion progress. Cursors and committed entity
 state MUST be persisted durably (not only in memory) for production use.
+RHIDP-18847 selects the integration API/storage shape; RHIDP-18848 defines
+resumable checkpoints, invalid-token recovery and replay/commit ordering.
+The scenarios below describe those lifecycle boundaries subject to the accepted
+recovery contract, not a mandatory pending-delta implementation for all providers.
 
 #### Scenario: Resume from persisted pagination cursor after restart
 
 - **GIVEN** a provider was mid-scan when the process restarted
-- **AND** the pagination cursor was persisted before the restart
+- **AND** the persisted cursor/checkpoint is valid and resumable under the accepted RHIDP-18848 recovery contract
 - **WHEN** the provider's scheduled task executes after restart
 - **THEN** the provider resumes enumeration from the persisted pagination cursor
 - **AND** entities submitted before the restart are not re-submitted unless idempotent upsert is used
@@ -197,17 +216,17 @@ state MUST be persisted durably (not only in memory) for production use.
 - **THEN** the provider clears the rejected token
 - **AND** the provider falls back to a complete enumeration (first ingest behavior)
 
-#### Scenario: Replay pending delta after crash
+#### Scenario: Replay pending delta when selected by the recovery contract
 
-- **GIVEN** a provider persisted a pending delta mutation before submitting it to the catalog
+- **GIVEN** the accepted RHIDP-18848 recovery contract requires pending-delta replay and the provider persisted such a mutation
 - **AND** the process crashed before the mutation was confirmed
 - **WHEN** the provider starts after the crash
 - **THEN** the provider replays the pending delta mutation before consuming new source data
 
 ### Requirement: Multi-replica coordination
 
-When multiple replicas of the same RHDH deployment run the same provider
-configuration, the provider MUST use Backstage `SchedulerService` with
+Replicas running the same provider configuration MUST coordinate using
+Backstage `SchedulerService` with
 `scope: 'global'` for distributed locking. Source adapters MUST NOT implement
 custom distributed coordination.
 
@@ -228,8 +247,8 @@ custom distributed coordination.
 
 ### Requirement: Serializable cursor state
 
-All cursors and state values stored through the SDK's cursor/state persistence
-interfaces MUST be JSON-serializable. Non-serializable values (closures,
+All persisted cursor/state values MUST be JSON-serializable.
+Non-serializable values (closures,
 class instances, Buffers) MUST NOT be stored.
 
 #### Scenario: Cursor state is JSON-serializable
@@ -313,8 +332,10 @@ lifecycle model; adaptation scope belongs to RHIDP-18847.
 
 ### Requirement: Database and migration ownership
 
-Ingestion lifecycle state requiring durable persistence MUST be stored in
-database tables owned by the SDK or the provider module. Migrations MUST run
+Ingestion lifecycle state requiring durable persistence MUST use the accepted
+database integration. The physical schema/owner (Backstage module, SDK
+integration, or provider module) is selected by RHIDP-18847, not by illustrative
+table layouts in this lifecycle change. Migrations MUST run
 during the backend module's `init` phase before the provider starts polling.
 Migrations MUST be idempotent and follow the workspace's per-step version
 stamping and per-entity error isolation patterns.

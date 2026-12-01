@@ -14,10 +14,17 @@
 > SDK API surface design → RHIDP-18847.
 > Recovery and safe-removal behavior → RHIDP-18848.
 > Provider adoption profiles → RHIDP-18849 / RHIDP-18850.
+>
+> These are behavioral implementation placeholders, not approved new SDK APIs,
+> configuration keys, physical schemas, or recovery algorithms. RHIDP-18847
+> must settle integration/API choices and RHIDP-18848 must settle applicable
+> replay/deletion safety before coding stories are created under RHIDP-18842.
+> Existing code identifiers refer to the restored baseline or implementation
+> evidence; they do not select additional public API surface.
 
 ## Canonical Touchpoints
 
-Change type: **docs-only** planning. No implementation tasks.
+Change type: **docs-only** planning. No implementation tasks are executed here.
 
 - Product PRDs under `specifications/prd/`: **None** modified.
 - ADRs under `specifications/adr/`: **None** modified.
@@ -25,12 +32,8 @@ Change type: **docs-only** planning. No implementation tasks.
 
 ## 1. Cursor/state persistence
 
-- [ ] 1.1 Implement a durable `CursorStore` backed by the catalog database
-      (Knex) that stores pagination cursors and source change tokens separately
-      per provider location key, with JSON-serializable values.
-- [ ] 1.2 Add `CursorState` type discriminator (or separate storage paths)
-      distinguishing pagination cursors from source change tokens, as required by
-      design Decision 1 and Decision 5 adaptation item 1.
+- [ ] 1.1 Implement the accepted durable persistence integration for distinct pagination and source-change state, scoped by provider instance and logical source; use the API and storage ownership selected by RHIDP-18847.
+- [ ] 1.2 Represent pagination state and source change state distinctly according to the accepted RHIDP-18847 contract, without treating a new discriminator or physical storage layout as selected here.
 - [ ] 1.3 Write unit tests for the durable `CursorStore`: set/get/delete
       round-trip, JSON serialization validation, rejection of non-serializable
       values, and concurrent-access safety.
@@ -39,63 +42,40 @@ Change type: **docs-only** planning. No implementation tasks.
 
 ## 2. Scan lifecycle tracking
 
-- [ ] 2.1 Implement a scan lifecycle tracker that records scan boundaries
-      (start, page-submitted, complete, abandoned) per provider location key,
-      as required by design Decision 5 adaptation item 2.
-- [ ] 2.2 Integrate the scan lifecycle tracker with `DeltaSyncManager` or
-      provide a composable companion helper that coordinates with it.
+- [ ] 2.1 Implement scan-boundary tracking (start, page submission, completion, abandonment) through the integration selected by RHIDP-18847, using RHIDP-18848 authoritative-completion rules.
+- [ ] 2.2 Integrate the accepted lifecycle tracking with the retained delta helper and/or Backstage mechanisms according to RHIDP-18847; do not assume a new mandatory SDK method.
 - [ ] 2.3 Write unit tests for scan lifecycle transitions: first ingest
       detection (no prior state), scan start/complete/abandon, partial-scan
       preservation, and restart-resume from persisted pagination cursor.
 - [ ] 2.4 Write integration tests for scan lifecycle persistence across
       simulated process restart (database-backed state survives restart).
 
-## 3. Mark/sweep reconciliation helper
+## 3. Complete-scan reconciliation integration
 
-- [ ] 3.1 Implement a mark/sweep reconciliation helper for sources without
-      change feeds that tracks the current mark set during a complete scan and
-      computes removal candidates on scan completion, as required by design
-      Decision 2 Phase 4.
-- [ ] 3.2 Add a safeguard requiring an explicit `scanComplete()` signal before
-      sweep runs; partial scans MUST NOT trigger sweep (design Risk 3 mitigation).
-- [ ] 3.3 Write unit tests for mark/sweep: complete scan triggers sweep of
-      unmarked entities, partial scan preserves all entities, empty-source scan
-      correctly marks zero entities and sweeps all previously committed entities.
-- [ ] 3.4 Write integration tests for mark/sweep with database-backed state:
-      mark set persists through crash recovery, sweep correctness after restart.
+- [ ] 3.1 Integrate complete-enumeration reconciliation for sources without change feeds, reusing the accepted Backstage/SDK integration; identify removal candidates without selecting a duplicate reconciliation engine here.
+- [ ] 3.2 Require positive authoritative scan-completion evidence before removal eligibility, using APIs from RHIDP-18847 and safety rules from RHIDP-18848; partial scans must not authorize sweeping.
+- [ ] 3.3 Add reconciliation tests for complete, partial, and empty observations under the accepted RHIDP-18848 policy; an empty response alone must not be treated as authorization to delete everything.
+- [ ] 3.4 Add database-backed reconciliation tests for the restart and checkpoint behavior selected by RHIDP-18847/RHIDP-18848.
 
 ## 4. Burst pacing
 
-- [ ] 4.1 Implement a configurable burst-pacing helper for multi-page scans
-      that inserts pauses between page submissions, compatible with
-      `SchedulerService` task scheduling, as required by design Decision 2 Phase 3.
-- [ ] 4.2 Define burst configuration schema (`burstInterval`, `burstLength`)
-      with sensible defaults, following the workspace config convention (Zod
-      schema, `configScope`, no Zod `.default()`).
+- [ ] 4.1 Implement configurable burst pacing through the accepted platform/SDK integration, following RHIDP-18847 rather than prescribing an additional helper here.
+- [ ] 4.2 Implement the burst-pacing configuration selected by RHIDP-18847 with documented defaults and workspace configuration conventions; new SDK key names and schema shape are not fixed by this task.
 - [ ] 4.3 Write unit tests for burst pacing: configurable pause duration,
       page-group sizing, interaction with source API rate limits (independent
       backoff).
 
-## 5. Crash recovery and pending-delta replay
+## 5. Recovery and checkpoint integration
 
-- [ ] 5.1 Implement pending-delta persistence: persist the delta mutation
-      payload to durable storage before submitting to the catalog, as required by
-      the restart recovery requirement and the skills provider's existing pattern.
-- [ ] 5.2 Implement pending-delta replay on startup: detect and replay any
-      pending delta mutations before consuming new source data.
-- [ ] 5.3 Write unit tests for crash recovery: pending delta persisted before
-      mutation, replayed after simulated crash, cleared after successful commit.
-- [ ] 5.4 Write integration tests for crash recovery with real database: inject
-      crash between persist and commit, verify replay on restart.
+- [ ] 5.1 Implement durable recovery checkpoints and any pending-mutation storage required by the accepted RHIDP-18847 integration and RHIDP-18848 recovery policy; do not assume one pending-delta algorithm for all providers.
+- [ ] 5.2 Implement the accepted startup recovery/replay ordering from RHIDP-18848 through the RHIDP-18847 integration before admitting conflicting new source work.
+- [ ] 5.3 Add tests for recovery checkpointing and replay/commit boundaries selected by RHIDP-18848; preserve existing provider safeguards during adoption.
+- [ ] 5.4 Add real-database recovery tests for crash/restart windows and replay outcomes specified by RHIDP-18848, rather than selecting those mechanics in this lifecycle story.
 
 ## 6. DeltaSyncManager adaptations
 
-- [ ] 6.1 Extend `DeltaSyncManager` (or compose with new helpers) to support
-      scan lifecycle integration per design Decision 5 adaptation item 2:
-      scan-boundary methods, first-ingest detection via missing state, and
-      rejected-token fallback via `clearCursor()`.
-- [ ] 6.2 Add mark/sweep composition path for sources without change feeds
-      per design Decision 5 adaptation item 3.
+- [ ] 6.1 Adapt or compose the retained DeltaSyncManager surface for accepted lifecycle integration from RHIDP-18847 and recovery policy from RHIDP-18848; preserve the distinction between clearing stored state and initiating source enumeration.
+- [ ] 6.2 Integrate retained delta support with the accepted full-enumeration reconciliation path, subject to RHIDP-18847/RHIDP-18848.
 - [ ] 6.3 Update `DeltaSyncManager` JSDoc and README to document the lifecycle
       model, the cursor taxonomy, and the relationship to the Backstage
       incremental ingestion module.
@@ -105,11 +85,8 @@ Change type: **docs-only** planning. No implementation tasks.
 
 ## 7. Database migrations
 
-- [ ] 7.1 Create Knex migration for SDK cursor/state tables (if SDK-owned
-      tables are selected per design Open Question 1).
-- [ ] 7.2 Ensure migrations run during backend module `init` phase before
-      the provider's first scheduled task, following workspace AGENTS.md
-      migration patterns (per-step version stamping, per-entity error isolation).
+- [ ] 7.1 Add database migrations only for the physical state schema and owner selected by RHIDP-18847; reuse platform-owned storage where the accepted integration provides it.
+- [ ] 7.2 Wire required migrations into the owning module initialization before polling, following the selected SDK/platform migration contract and workspace conventions.
 - [ ] 7.3 Write integration tests for migration: idempotent re-run, forward
       migration from clean state, startup sequencing verification.
 

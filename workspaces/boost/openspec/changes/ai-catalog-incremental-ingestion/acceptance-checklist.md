@@ -37,8 +37,8 @@ Change type: **docs-only** planning. No canonical document updates.
 | Sources with/without change feeds                                            | Design Decision 4 with per-source-type classification and spec requirements for both source categories.                                                          |
 | DeltaSyncManager API disposition and consumer migration                      | Design Decision 5 retains APIs with five adaptation requirements; spec DeltaSyncManager-retention requirement; no current consumers to migrate.                  |
 | Target Backstage/RHDH version and compatibility verification                 | Design Context section cites `backstage.json` 1.54.6, `plugin-catalog-node` ^2.2.4, incremental module ^3.0.0 gap, with npm evidence.                            |
-| Defers SDK API details to RHIDP-18847                                        | Proposal non-goals, design non-goals, tasks file header, and design Decisions 5/8 all defer SDK API surface.                                                     |
-| Defers safety policy to RHIDP-18848                                          | Proposal non-goals, design non-goals, and tasks file header defer recovery/safe-removal.                                                                         |
+| Defers SDK API details to RHIDP-18847                                        | Proposal/design deferrals and behavioral tasks leave new method names, config keys and physical schemas to RHIDP-18847.                                          |
+| Defers safety policy to RHIDP-18848                                          | Lifecycle ownership is retained; detailed replay, authoritative completion, empty-result handling and deletion policy are gated on RHIDP-18848.                  |
 | Defers provider profiles to RHIDP-18849/RHIDP-18850                          | Proposal non-goals, design non-goals, and tasks file header defer provider adoption profiles.                                                                    |
 | tasks.md contains only unchecked provisional tasks                           | All task items are unchecked `- [ ]` with x.y numbering; no planning checkboxes or completion claims.                                                            |
 
@@ -137,3 +137,30 @@ Change type: **docs-only** planning. No canonical document updates.
 - [x] 7.2 Tasks use x.y numbering for later 1:1 coding-story mapping.
 - [x] 7.3 No planning checkboxes or completion claims in tasks.md.
 - [x] 7.4 Tasks header references RHIDP-18842 for coding-story mapping.
+
+## Initial Fullsend review reconciliation
+
+The follow-up corrects the three actual skills reconciliation table names and
+separates the provider's `getProviderName()` identity from `locationKey`.
+Current OCI/skills snapshots are classified as full enumeration plus local
+comparison, without claiming that catalog delta mutations imply a source feed.
+The related proposal, lifecycle design, spec and future tasks use that distinction.
+
+Future tasks retain their x.y identifiers and remain unchecked. New SDK API,
+configuration and physical schema choices are deferred to RHIDP-18847; detailed
+replay/deletion safety is subject to RHIDP-18848. Recovery and reconciliation
+responsibilities remain part of this lifecycle contract. Proposal touchpoints
+and the descriptive spec heading now match the neighboring planning artifacts.
+
+These are scoped review corrections, not a full architecture review or an
+independent OpenSpec audit. Earlier target-version evidence above remains the
+generator's recorded evidence; this follow-up does not claim to have independently
+reverified the upstream module/API compatibility analysis. That remains part
+of the broader review before acceptance.
+
+Scoped follow-up verification: OpenSpec validation **19/19 passed**, full Boost
+Prettier and whitespace checks passed, and **20 local links/heading fragments**
+resolve. All **33 future task identifiers** are unchanged and unchecked. The
+store names were checked against source constants. Six requirement openings
+were rephrased to expose existing MUST wording to the installed validator;
+this changes no lifecycle behavior. The parent epic reference is RHIDP-18840.
