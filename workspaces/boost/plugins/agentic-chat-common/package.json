@@ -34,10 +34,10 @@
     "directory": "workspaces/boost/plugins/agentic-chat-common"
   },
   "dependencies": {
-    "@backstage/plugin-permission-common": "^0.9.10",
+    "@backstage/plugin-permission-common": "^0.9.13",
     "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@backstage/cli": "^0.36.5"
+    "@backstage/cli": "^0.36.8"
   }
 }

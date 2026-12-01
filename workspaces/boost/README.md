@@ -48,7 +48,14 @@ ignored, including when old and new values coexist.
 
 ## Compatibility
 
-This workspace is aligned with **Backstage 1.54.6** (see [`backstage.json`](backstage.json)).
+This workspace is aligned with **Backstage 1.57.4** (see [`backstage.json`](backstage.json)).
+
+The workspace scopes a frontend API resolution to
+`@red-hat-developer-hub/backstage-plugin-app-react`: its published 1.13.1
+manifest still requests the pre-1.0 frontend API. The resolution keeps its
+sidebar blueprint on the same frontend API as AI Catalog, so generated type
+declarations do not reference a nested dependency. Revisit this resolution
+when upgrading the RHDH app-shell packages.
 
 ## Package releases
 
