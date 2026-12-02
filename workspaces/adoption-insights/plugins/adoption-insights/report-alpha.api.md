@@ -92,6 +92,13 @@ export const adoptionInsightsTranslationRef: TranslationRef<
     readonly 'common.loading': string;
     readonly 'permission.title': string;
     readonly 'permission.description': string;
+    readonly 'timeSavedNotifications.title': string;
+    readonly 'timeSavedNotifications.off': string;
+    readonly 'timeSavedNotifications.daily': string;
+    readonly 'timeSavedNotifications.weekly': string;
+    readonly 'timeSavedNotifications.monthly': string;
+    readonly 'timeSavedNotifications.description': string;
+    readonly 'timeSavedNotifications.frequencyLabel': string;
   }
 >;
 

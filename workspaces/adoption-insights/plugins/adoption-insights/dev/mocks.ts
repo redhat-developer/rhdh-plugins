@@ -16,6 +16,11 @@
 
 import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
 import {
+  DEFAULT_NOTIFICATION_FREQUENCY,
+  NotificationFrequency,
+  NotificationPreference,
+} from '@red-hat-developer-hub/backstage-plugin-adoption-insights-common';
+import {
   ActiveUsersResponse,
   AdoptionInsightsApi,
   APIsViewOptions,
@@ -35,6 +40,19 @@ import mockSearches from './__data__/searches';
 import mockUsers from './__data__/users';
 
 export class MockAdoptionInsightsApiClient implements AdoptionInsightsApi {
+  private notificationFrequency: NotificationFrequency =
+    DEFAULT_NOTIFICATION_FREQUENCY;
+
+  async getNotificationPreference(): Promise<NotificationPreference> {
+    return { frequency: this.notificationFrequency };
+  }
+
+  async updateNotificationPreference(
+    frequency: NotificationFrequency,
+  ): Promise<void> {
+    this.notificationFrequency = frequency;
+  }
+
   async getPlugins(_options: APIsViewOptions): Promise<PluginTrendResponse> {
     return mockPluginViews;
   }

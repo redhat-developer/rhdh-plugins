@@ -13,6 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import type {
+  NotificationFrequency,
+  NotificationPreference,
+} from '@red-hat-developer-hub/backstage-plugin-adoption-insights-common';
+
 /**
  * API
  */
@@ -27,6 +32,8 @@ export interface AdoptionInsightsApi {
   getActiveUsers(options: APIsViewOptions): Promise<ActiveUsersResponse>;
   getSearches(options: APIsViewOptions): Promise<SearchesResponse>;
   getUsers(options: APIsViewOptions): Promise<UsersResponse>;
+  getNotificationPreference(): Promise<NotificationPreference>;
+  updateNotificationPreference(frequency: NotificationFrequency): Promise<void>;
 }
 
 export type APIsViewOptions = {
@@ -145,3 +152,8 @@ export type Users = {
 export type UsersResponse = {
   data: Users[];
 };
+
+/**
+ * Notification Preferences
+ */
+export type { NotificationFrequency, NotificationPreference };

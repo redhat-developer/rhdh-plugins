@@ -28,6 +28,7 @@ import {
   fetchApiRef,
   ApiBlueprint,
   PageBlueprint,
+  SubPageBlueprint,
 } from '@backstage/frontend-plugin-api';
 import { TranslationBlueprint } from '@backstage/plugin-app-react';
 import MUIAdoptionInsightsIcon from '@mui/icons-material/QueryStatsOutlined';
@@ -89,6 +90,26 @@ const adoptionInsightsTranslation = TranslationBlueprint.make({
   },
 });
 
+const timeSavedNotificationsPage = SubPageBlueprint.make({
+  name: 'time-saved-notifications',
+  attachTo: { id: 'page:user-settings', input: 'pages' },
+  params: {
+    path: 'notifications',
+    title: 'Notifications',
+    loader: async () => {
+      const [m, { Content }] = await Promise.all([
+        import('./components/TimeSavedNotifications'),
+        import('@backstage/core-components'),
+      ]);
+      return (
+        <Content>
+          <m.TimeSavedNotificationSettings />
+        </Content>
+      );
+    },
+  },
+});
+
 /**
  * The Adoption Insights plugin for the new frontend system.
  * @public
@@ -99,6 +120,7 @@ export default createFrontendPlugin({
     adoptionInsightsPage,
     adoptionInsightsSidebarItem,
     adoptionInsightsApi,
+    timeSavedNotificationsPage,
   ],
   routes: { root: rootRouteRef },
 });

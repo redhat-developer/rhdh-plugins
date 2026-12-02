@@ -101,6 +101,15 @@ const adoptionInsightsTranslationDe = createTranslationMessages({
     'templates.allTitle': 'Alle Vorlagen',
     'templates.title': 'Häufigste Vorlagen',
     'templates.topNTitle': 'Häufigste {{count}} Vorlagen',
+    'timeSavedNotifications.daily': 'Täglich',
+    'timeSavedNotifications.description':
+      'Wählen Sie aus, wie oft Sie eine Zusammenfassung der mit Softwarevorlagen eingesparten Zeit erhalten.',
+    'timeSavedNotifications.frequencyLabel':
+      'Häufigkeit der Benachrichtigungen',
+    'timeSavedNotifications.monthly': 'Monatlich',
+    'timeSavedNotifications.off': 'Keine Benachrichtigungen',
+    'timeSavedNotifications.title': 'Benachrichtigungen zur eingesparten Zeit',
+    'timeSavedNotifications.weekly': 'Wöchentlich',
     'users.haveLoggedIn': 'haben sich angemeldet',
     'users.licensed': 'Lizenziert',
     'users.licensedNotLoggedIn': 'Lizenziert (nicht angemeldet)',
