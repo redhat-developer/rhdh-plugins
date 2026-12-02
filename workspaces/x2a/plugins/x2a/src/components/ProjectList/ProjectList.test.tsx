@@ -529,6 +529,57 @@ describe('ProjectList', () => {
     });
   });
 
+  describe('failed poll with stale data', () => {
+    it('keeps the table and search box and shows the error above them', async () => {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      fetchApiMock.mockResolvedValueOnce({
+        ok: true,
+        json: async () => createMockResponse(createMockProjects(2), 2),
+      } as Response);
+
+      await renderInTestApp(
+        <TestApiProvider
+          apis={[
+            [fetchApiRef, { fetch: fetchApiMock }],
+            [discoveryApiRef, discoveryApiMock],
+            [permissionApiRef, mockPermissionApi],
+          ]}
+        >
+          <ProjectList />
+        </TestApiProvider>,
+      );
+      await waitFor(() => {
+        expect(screen.getByText('Project 0')).toBeInTheDocument();
+      });
+
+      // search succeeds, then the next background poll fails
+      fetchApiMock.mockResolvedValueOnce({
+        ok: true,
+        json: async () => createMockResponse(createMockProjects(2), 2),
+      } as Response);
+      await user.type(screen.getByPlaceholderText('Search projects'), 'proj');
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      await waitFor(() => {
+        expect(fetchApiMock.mock.calls.length).toBeGreaterThanOrEqual(2);
+      });
+
+      fetchApiMock.mockRejectedValue(new Error('Poll failure'));
+      await act(async () => {
+        jest.advanceTimersByTime(POLLING_INTERVAL_MS);
+      });
+
+      await waitFor(() => {
+        expect(screen.getAllByText(/Poll failure/).length).toBeGreaterThan(0);
+      });
+      expect(screen.getByPlaceholderText('Search projects')).toHaveValue(
+        'proj',
+      );
+      expect(screen.getByText('Project 0')).toBeInTheDocument();
+    });
+  });
+
   describe('portfolio strip', () => {
     const renderList = async (
       portfolio: typeof emptyPortfolio = emptyPortfolio,

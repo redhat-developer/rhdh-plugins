@@ -70,13 +70,22 @@ export const ProjectList = () => {
   // searching) keep it mounted so the search box keeps focus and nothing flickers.
   if (loading && !value) {
     return <Progress />;
-  } else if (error) {
+  }
+  // Without any data the error is all there is to show. With stale data (a
+  // failed poll) keep the table and search box usable and show the error above.
+  if (error && !value) {
     return <ResponseErrorPanel error={error} />;
   }
+  const errorPanel = error ? <ResponseErrorPanel error={error} /> : null;
 
   const hasSearch = searchTerm.trim().length > 0;
   if ((!value?.items || value.items.length === 0) && !hasSearch) {
-    return <EmptyProjectList />;
+    return (
+      <>
+        {errorPanel}
+        <EmptyProjectList />
+      </>
+    );
   }
   if (!value) {
     return <Progress />;
@@ -84,6 +93,7 @@ export const ProjectList = () => {
 
   return (
     <>
+      {errorPanel}
       {/* totalCount is the filtered count; the portfolio is not filtered, so keep
           showing it when a search has zero hits. */}
       {(hasSearch || (value.totalCount && value.totalCount > 0)) &&
