@@ -1,5 +1,12 @@
 # @red-hat-developer-hub/backstage-plugin-bulk-import
 
+## 9.2.4
+
+### Patch Changes
+
+- 5528224: Updated dependency `@testing-library/user-event` to `14.6.13`.
+  - @red-hat-developer-hub/backstage-plugin-bulk-import-common@9.2.4
+
 ## 9.2.3
 
 ### Patch Changes
