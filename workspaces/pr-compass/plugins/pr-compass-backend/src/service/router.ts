@@ -44,8 +44,6 @@ export async function createRouter(
 
   router.use(express.json());
 
-  router.use(createScmTokensMiddleware());
-
   router.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
@@ -66,30 +64,37 @@ export async function createRouter(
     res.json({ sources: sourceResolver.listSources() });
   });
 
-  router.get('/pull-requests', async (req, res) => {
-    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+  router.get(
+    '/pull-requests',
+    createScmTokensMiddleware(),
+    async (req, res) => {
+      const credentials = await httpAuth.credentials(req, { allow: ['user'] });
 
-    const decision = (
-      await permissions.authorize([{ permission: pullRequestReadPermission }], {
-        credentials,
-      })
-    )[0];
+      const decision = (
+        await permissions.authorize(
+          [{ permission: pullRequestReadPermission }],
+          {
+            credentials,
+          },
+        )
+      )[0];
 
-    if (decision.result !== AuthorizeResult.ALLOW) {
-      throw new NotAllowedError('Unauthorized');
-    }
+      if (decision.result !== AuthorizeResult.ALLOW) {
+        throw new NotAllowedError('Unauthorized');
+      }
 
-    const { page, pageSize, filters } = validatePullRequestQuery(req.query);
+      const { page, pageSize, filters } = validatePullRequestQuery(req.query);
 
-    const response = await pullRequestService.list({
-      scmTokens: getScmTokens(res),
-      filters,
-      page,
-      pageSize,
-    });
+      const response = await pullRequestService.list({
+        scmTokens: getScmTokens(res),
+        filters,
+        page,
+        pageSize,
+      });
 
-    res.json(response);
-  });
+      res.json(response);
+    },
+  );
 
   return router;
 }

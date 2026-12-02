@@ -83,6 +83,17 @@ describe('createRouter', () => {
     app.use(mockErrorHandler());
   });
 
+  describe('GET /health', () => {
+    it('returns ok regardless of the SCM tokens header', async () => {
+      const res = await request(app)
+        .get('/health')
+        .set(SCM_TOKENS_HEADER, 'nonsense');
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ status: 'ok' });
+    });
+  });
+
   describe('GET /pull-requests', () => {
     it('returns a ranked page with per-source status', async () => {
       provider.listPullRequests.mockResolvedValue({
