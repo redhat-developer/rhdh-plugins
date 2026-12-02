@@ -1,55 +1,58 @@
 # Acceptance Checklist — RHIDP-18847
 
-This checklist tracks planning acceptance criteria. Each item is independently
-verifiable. Implementation tasks are in `tasks.md` with x.y numbering for
-1:1 coding-story mapping under RHIDP-18842.
+This is planning evidence for the [proposal](proposal.md), [design](design.md)
+and five SDK capability specs. Final maintainer acceptance, an independent
+OpenSpec audit, runtime qualification and architect approval are separate.
+The [future tasks](tasks.md) remain unchecked and provisional for 1:1 coding
+stories under RHIDP-18842 after prerequisite contracts are accepted.
 
-## Specification completeness
+## Specification acceptance
 
-- [ ] The design states which contracts are common and which vary by kind/type,
-      with supported mappings and validation scenarios (Decision 1)
-- [ ] The SDK extends Backstage contracts where needed and does not reimplement
-      its ingestion engine (Decisions 5, 7)
-- [ ] Public package/export boundaries, dependency direction, compatibility,
-      and breaking-change policy are specified (spec: sdk-public-api)
-- [ ] Provider conformance includes metadata, version/provenance, per-entity
-      isolation, and the approved synchronization boundary
-      (spec: sdk-adapter-conformance)
-- [ ] Migration-readiness references retain pending catalog
-      architect/maintainer approval unless evidence closes it (Decision 9,
-      conformance spec)
-- [ ] Numbered implementation tasks are individually verifiable and support one
-      future coding story per x.y task (tasks.md)
+- [ ] Shared annotation rules and per-kind upstream schema/mapping boundaries
+      match the actual ai-catalog-common taxonomy (design Decision 1).
+- [ ] Metadata/source Location rules preserve the accepted RHIDP-18844 contract.
+- [ ] Classification, originals and parser context preserve RHIDP-18845,
+      including full hashes, qualified digests, real calendar dates,
+      leading-v and unknown/opaque distinctions (Decisions 2–3).
+- [ ] The normalization table covers every scheme; changed existing behavior
+      has a major-release migration, not a blanket additive claim.
+- [ ] Native adapters use upstream page/context APIs and the incremental
+      extension point; module scheduling, marks, pacing and mutations are not
+      replaced by a full-list helper or required DeltaSyncManager usage.
+- [ ] Additional source change-token state is distinguished from native
+      pagination and unchanged legacy opaque CursorStore state.
+- [ ] Legacy provider, store and delta helper signatures remain valid, including
+      AsyncGenerator entities(), optional delta() and manager clearCursor().
+- [ ] Public package/export/semver boundaries refer to existing packages and
+      actual entry-point exports, with exhaustive-consumer compatibility assessed.
+- [ ] Provider-wide completion includes all configured passive source Locations,
+      including empty sources, with aggregation/partition migration explicit.
+- [ ] OGX readiness stays in change-local design; canonical release specs remain
+      untouched, and current readiness does not imply runtime conformance.
+- [ ] Detailed safety stays RHIDP-18848; concrete adoption stays 18849/18850;
+      architect/maintainer approvals remain pending unless evidenced.
 
-## Sibling deferral resolution
+## Canonical Touchpoints
 
-- [ ] RHIDP-18844 (metadata-provenance) validation-routing deferral resolved
-      (spec: sdk-validation-contracts, Decision 3 Location separation)
-- [ ] RHIDP-18845 (version-semantics) scheme-type and helper-export deferral
-      resolved (spec: sdk-version-integration, Decisions 2-3)
-- [ ] RHIDP-18845 unified fallback format selected (Decision 3: `0.0.0-unknown`)
-- [ ] RHIDP-18845 short hex reclassification settled (Decision 2: 7-12 = commit,
-      13-63 = opaque, 64 = digest)
-- [ ] RHIDP-18845 compile-time type for scheme settled (Decision 2: string union)
-- [ ] RHIDP-18846 (incremental-ingestion) DeltaSyncManager adaptations specified
-      (spec: sdk-delta-sync-contracts, Decisions 4-7)
-- [ ] RHIDP-18846 cursor disambiguation resolved (Decision 4: purpose discriminator)
-- [ ] RHIDP-18846 scan-lifecycle integration specified (spec: scan-lifecycle signals)
-- [ ] RHIDP-18846 mark/sweep delegated to native reconciliation (Decision 5)
-- [ ] RHIDP-18846 durable CursorStore scoped to adoption profiles (Decision 6)
+Change type: **docs-only** planning. No PRD, ADR or implemented long-lived
+specification is modified. Sibling metadata/version/lifecycle/delta contracts
+are consumed as inputs, not silently rewritten.
 
-## Downstream scope boundaries
+## Review reconciliation
 
-- [ ] Detailed recovery/replay/deletion policy left to RHIDP-18848
-- [ ] Concrete OGX adoption profile left to RHIDP-18849
-- [ ] Concrete MCP/other adoption profiles left to RHIDP-18850
-- [ ] No production code, package publication, or coding story creation included
+The scaffold cleanup selects spec-driven/draft and adds only real journal
+history. The subsequent review reconciliation corrects classification and
+normalization coverage, removes the invented full-list scan/pacing/required
+refresh path, retains actual legacy APIs and moves temporary OGX gaps out of
+the canonical-spec path. The active taxonomy package is ai-catalog-common;
+Backstage baselines are Boost 1.57.4 and ai-integrations 1.54.6. Exact native
+installation/host compatibility remains a qualification gate, not a result.
 
 ## Quality gates
 
-- [ ] OpenSpec strict validation passes
-- [ ] Workspace Prettier formatting passes
-- [ ] Local-link checks pass for this change and sibling ai-catalog-\* changes
-- [ ] Scenario steps are testable assertions only; non-normative notes in prose
-- [ ] Tasks numbered x.y, individually verifiable, one future coding story each
-- [ ] No files changed under `plugins/` or `packages/`
+- [ ] OpenSpec validation and full workspace Prettier pass.
+- [ ] Relative links/heading fragments and capability/delta paths resolve.
+- [ ] Scenario steps are verifiable assertions; planning governance stays prose.
+- [ ] Original x.y future task IDs are preserved and all remain unchecked.
+- [ ] No production code, runtime tests, package publication or coding Jira
+      creation is included in this PR.

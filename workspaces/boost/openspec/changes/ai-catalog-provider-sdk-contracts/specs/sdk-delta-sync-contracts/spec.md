@@ -1,126 +1,131 @@
+# SDK Native Ingestion and Legacy Delta Contracts
+
+The [RHIDP-18846 lifecycle](../../../ai-catalog-incremental-ingestion/design.md)
+owns the ingestion phases. This SDK contract consumes it rather than replacing
+native ingestion with full-list replacement or a second scheduling engine.
+
 ## ADDED Requirements
 
-### Requirement: Cursor-purpose disambiguation
+### Requirement: Native provider type boundary
 
-The SDK SHALL disambiguate the current single `CursorStore` into two distinct state concepts: a **pagination cursor** for iterating through a source's item collection within a single sync cycle, and a **change token** for detecting source-side changes between sync cycles. The `CursorStore` interface SHALL accept a `purpose` discriminator when storing and retrieving cursor state.
+The SDK SHALL export a type-only `AIAssetIncrementalEntityProvider<TCursor, TContext>`
+alias of Backstage's `IncrementalEntityProvider<TCursor, TContext>` and re-export
+`EntityIteratorResult`. Its native contract is `getProviderName()`,
+`next(context, cursor?)`, and `around(burst)`, using the compatible upstream
+module identified by the target-workspace qualification. Importing the SDK
+type/annotation surface MUST NOT register or start the native module.
 
-#### Scenario: Store a pagination cursor
+#### Scenario: Native adapter supplies a continuation page
 
-- **WHEN** `cursorStore.set(locationKey, { purpose: 'pagination', cursor: 'page-token-abc', lastSyncTimestamp: '...' })` is called
-- **THEN** the pagination cursor is stored independently of any change token for the same `locationKey`
+- **WHEN** the adapter returns a non-final page from `next(context, cursor)`
+- **THEN** the result contains `done: false`, `entities` and the next `cursor`
 
-#### Scenario: Store a change token
+#### Scenario: Burst context is reconstructed
 
-- **WHEN** `cursorStore.set(locationKey, { purpose: 'change-token', cursor: 'etag-xyz', lastSyncTimestamp: '...' })` is called
-- **THEN** the change token is stored independently of any pagination cursor for the same `locationKey`
+- **GIVEN** a native scan resumes from a persisted module checkpoint
+- **WHEN** the module begins another burst
+- **THEN** `around(burst)` supplies the context needed by `next`
+- **AND** the adapter does not require hidden context from the prior process
 
-#### Scenario: Retrieve cursors by purpose
+### Requirement: Platform lifecycle ownership
 
-- **GIVEN** both a pagination cursor and a change token are stored for `locationKey`
-- **WHEN** `cursorStore.get(locationKey, 'pagination')` is called
-- **THEN** it returns only the pagination cursor state
+The native integration SHALL use `incrementalIngestionProvidersExtensionPoint.addProvider({ provider, options })`
+with the upstream module installed in the host. The module owns scheduling,
+pagination marks/cursors, page delta mutations, mark/sweep, burst timing/rest
+and backoff. The SDK MUST NOT require `completeScan(allEntities)`, a separate
+PacingPolicy, or an additional mutation/scheduler loop for the same ownership
+scope. Native results use explicit `done`, not an SDK telemetry signal, as the
+module input; authoritative-completion and deletion qualification is RHIDP-18848.
 
-### Requirement: Scan-lifecycle signals
+#### Scenario: Pages are submitted by the native module
 
-The SDK SHALL define four lifecycle signal types: `scan-started`, `page-complete`, `scan-complete`, and `scan-failed`.
+- **GIVEN** the adapter registers through the incremental provider extension point
+- **WHEN** the module consumes a page from `next`
+- **THEN** the module submits that page's catalog mutation
+- **AND** the adapter does not independently submit a full replacement of the same scan
 
-The `scan-complete` signal triggers mark/sweep reconciliation. It indicates the
-provider has reported every entity it currently owns, including configured
-source Locations for empty sources.
+#### Scenario: Platform pacing has one owner
 
-#### Scenario: Provider emits scan-started
+- **WHEN** native ingestion exhausts its configured burst time budget with more pages remaining
+- **THEN** the module yields enumeration to a later scheduled burst
+- **AND** no SDK pacing policy or second provider scheduler runs that same ingestion loop
 
-- **WHEN** a provider begins a new sync cycle
-- **THEN** it emits a `scan-started` signal with the scan type (`full` or `incremental`)
+### Requirement: Complete ownership scope and source Locations
 
-#### Scenario: Provider emits scan-complete
+Native completion MUST cover the entire registered provider ownership scope.
+All configured passive source Locations MUST be marked in every completed scan,
+even for empty sources. A telemetry event does not itself submit mutations or
+authorize removal. RHIDP-18848 qualifies failures, invalid-entity handling,
+empty-asset/removal guards, event ordering and replay with Locations present.
 
-- **GIVEN** a provider has emitted all entities it owns, including Locations for empty sources
-- **WHEN** it has finished enumerating its entire ownership scope
-- **THEN** it emits a `scan-complete` signal
-- **AND** the signal carries the total entity count reported in this scan
+#### Scenario: One logical source is not the whole shared provider
 
-#### Scenario: Provider emits scan-failed
+- **GIVEN** a registered provider owns sources A and B
+- **WHEN** A finishes but B remains unenumerated
+- **THEN** the adapter does not return `done: true` for the provider
 
-- **GIVEN** a provider encounters an unrecoverable error during enumeration
-- **WHEN** it cannot continue the scan
-- **THEN** it emits a `scan-failed` signal with the error
-- **AND** no mark/sweep reconciliation occurs for this cycle
+#### Scenario: Configured empty source keeps its Location
 
-### Requirement: Mark/sweep integration via native reconciliation
+- **GIVEN** authoritative enumeration of a configured source returns zero assets
+- **WHEN** the complete native scan includes that source
+- **THEN** its passive Location is present in the marked set
+- **AND** it is not removed solely because its source has no assets
 
-The SDK SHALL NOT implement its own mark/sweep logic. The `DeltaSyncManager` SHALL expose a `completeScan(entities)` method that performs a full mutation, delegating removal of orphaned entities to Backstage.
+### Requirement: Separate source change-token state
 
-Incremental deltas between full scans continue to use `applyDelta`.
+The SDK SHALL export `SourceChangeStateStore` for additional verified source
+change tokens, with asynchronous `get(key)`, `set(key, state)`, `delete(key)`.
+The key is `{ providerName: string, sourceRef: string }`; sourceRef is a full
+configured Location entity reference. State is
+`{ token: string, lastSyncTimestamp: string }`. `get` resolves to that state or
+`undefined`; `set` and `delete` resolve to void. Native pagination state remains
+module-owned and MUST NOT be duplicated in this store. Durable implementations
+and acknowledgment/replay timing follow the accepted adoption/RHIDP-18848
+contracts. No production durability is inferred from a generic cache or the
+development-only `InMemoryCursorStore`.
 
-#### Scenario: Complete scan triggers full mutation
+#### Scenario: Source tokens are isolated
 
-- **GIVEN** a provider has emitted `scan-complete`
-- **WHEN** `deltaSyncManager.completeScan(allEntities)` is called
-- **THEN** it calls `connection.applyMutation({ type: 'full', entities: allEntities })`
-- **AND** Backstage removes any previously-known entities not in `allEntities`
+- **GIVEN** sources A and B share a registered provider
+- **WHEN** the additional state store sets A's token
+- **THEN** reading B's key does not return A's token
 
-#### Scenario: Incremental delta between scans
+#### Scenario: Native pagination bypasses the additional token store
 
-- **GIVEN** a provider detects 2 added and 1 removed entity between full scans
-- **WHEN** `deltaSyncManager.applyDelta({ added, removed })` is called
-- **THEN** it calls `connection.applyMutation({ type: 'delta', ... })` as before
+- **WHEN** the native module persists a next-page cursor
+- **THEN** it uses its own ingestion state
+- **AND** no copy is written as a SourceChangeStateStore token
 
-### Requirement: Burst-pacing hooks
+### Requirement: Legacy helper and store compatibility
 
-The SDK SHALL define an optional `PacingPolicy` interface. The `DeltaSyncManager` SHALL accept a `pacingPolicy` in its options and call `policy.beforeBatch(batchSize)` before each mutation.
+The SDK SHALL retain current `DeltaSyncManager.applyDelta`, `getCursor()` and
+`clearCursor()` behavior, `CursorStore.get/set/delete(locationKey)`, and
+`InMemoryCursorStore`. `ApplyDeltaOptions` continues to support `added`,
+optional `updated`, `removed` and optional string `nextCursor`. Legacy opaque
+cursors MUST NOT silently acquire change-feed semantics. No required store
+`clear(locationKey)` or manager-to-store method rename is introduced.
 
-Burst pacing is advisory — it coordinates with `SchedulerService` cadence but
-does not replace it. The scheduler owns top-level timing; burst pacing manages
-intra-cycle throughput.
+#### Scenario: Existing delta call remains valid
 
-#### Scenario: Default policy imposes no delay
+- **WHEN** a legacy consumer calls `applyDelta({ added, updated, removed, nextCursor: 'token-1' })`
+- **THEN** added and updated entities are submitted as catalog delta additions
+- **AND** the legacy string cursor is persisted after successful mutation
 
-- **GIVEN** a `DeltaSyncManager` is created without a `pacingPolicy`
-- **WHEN** `applyDelta` is called
-- **THEN** the mutation is applied immediately without delay
+#### Scenario: Omitted legacy cursor stays unchanged
 
-#### Scenario: Custom policy introduces delay
+- **GIVEN** a legacy manager has a stored cursor
+- **WHEN** `applyDelta` succeeds without nextCursor
+- **THEN** the previous stored cursor is unchanged
 
-- **GIVEN** a `DeltaSyncManager` is created with a `pacingPolicy` that returns a 100ms delay for batches over 50 entities
-- **WHEN** `applyDelta` is called with 100 entities
-- **THEN** `policy.beforeBatch(100)` is awaited before the mutation
+#### Scenario: Clear remains manager-scoped state deletion
 
-### Requirement: Durable CursorStore interface
+- **GIVEN** a manager was constructed with a locationKey and existing store
+- **WHEN** `clearCursor()` completes
+- **THEN** it calls the existing store's delete for that key and later getCursor returns undefined
+- **AND** it starts no source fetch, full mutation or sweep
 
-The SDK SHALL define the `CursorStore` interface without prescribing a storage backend. The interface SHALL require `get`, `set`, `delete` keyed by `locationKey` and `purpose`, plus a `clear(locationKey)` that removes all purposes.
+#### Scenario: Legacy store implementer still compiles
 
-Durable implementations are an adoption-profile responsibility
-(RHIDP-18849/18850). The SDK ships `InMemoryCursorStore` for testing.
-
-#### Scenario: InMemoryCursorStore for testing
-
-- **GIVEN** `InMemoryCursorStore` is instantiated
-- **WHEN** `set`, `get`, and `delete` are called
-- **THEN** they operate on an in-memory Map
-- **AND** state does not survive process restart
-
-#### Scenario: Clear all cursor state for a location
-
-- **GIVEN** pagination and change-token cursors exist for `locationKey`
-- **WHEN** `cursorStore.clear(locationKey)` is called
-- **THEN** both cursors are removed
-- **AND** subsequent `get` calls for either purpose return `undefined`
-
-### Requirement: DeltaSyncManager retained API compatibility
-
-The existing `DeltaSyncManager.applyDelta` method signature SHALL remain backward-compatible. The `ApplyDeltaOptions` type SHALL continue to accept `added`, `removed`, and `nextCursor` fields. The new cursor-purpose disambiguation SHALL be additive: when no `purpose` is specified in `nextCursor`, it defaults to `'change-token'` for backward compatibility.
-
-New methods (`completeScan`, lifecycle signal handling) are additive and do not break existing consumers.
-
-#### Scenario: Existing applyDelta call without purpose
-
-- **GIVEN** a consumer calls `applyDelta({ added, removed, nextCursor: 'token-1' })` without specifying purpose
-- **WHEN** the cursor is persisted
-- **THEN** it is stored with `purpose: 'change-token'` (default)
-
-#### Scenario: New applyDelta call with explicit purpose
-
-- **GIVEN** a consumer calls `applyDelta({ added, removed, nextCursor: { value: 'page-2', purpose: 'pagination' } })`
-- **WHEN** the cursor is persisted
-- **THEN** it is stored with `purpose: 'pagination'`
+- **GIVEN** a CursorStore implements only the existing get, set and delete signatures
+- **WHEN** it is type-checked against the compatibility surface
+- **THEN** no additional clear or purpose method is required

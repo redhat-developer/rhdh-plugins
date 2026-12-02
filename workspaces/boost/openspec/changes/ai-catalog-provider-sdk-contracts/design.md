@@ -1,165 +1,245 @@
+# Design: AI Catalog Provider SDK Contracts
+
 ## Canonical Touchpoints
 
-Change type: **feature-spec**
-
-- `openspec/specs/ogx-entity-provider/spec.md` — conformance gap assessment only; no behavioral changes
-- `openspec/changes/ai-catalog-metadata-provenance/` — resolves deferred validation-routing and Location-integration decisions (Decision 3, tasks 5.2)
-- `openspec/changes/ai-catalog-version-semantics/` — resolves deferred scheme-type, helper-export, fallback-format, and comparison-API decisions (Decisions 1-4, 7, tasks 1.1/1.3)
-- `openspec/changes/ai-catalog-incremental-ingestion/` — resolves deferred DeltaSyncManager adaptations, cursor disambiguation, and state-contract decisions (Decisions 1, 2, 3, 5, 7, 8)
-
-No PRD or ADR files exist under `specifications/`; none are created or modified.
+Change type: **docs-only** planning. No PRD, ADR or implemented
+`openspec/specs/` document is modified. Sibling contracts listed in the
+[proposal](proposal.md) are inputs; their accepted semantics remain authoritative.
 
 ## Context
 
-The `ai-catalog-entity-provider-sdk` package (v2.0.1) was recovered under RHIDP-18762 as a baseline with annotation constants, a kind-agnostic provider interface, `DeltaSyncManager`, cursor persistence, validation, and version normalization. Four sibling changes specified the metadata, version, and lifecycle contracts and explicitly deferred SDK API-surface decisions to this story.
+[RHIDP-18847](https://redhat.atlassian.net/browse/RHIDP-18847) owns shared and
+per-kind SDK contracts under RHIDP-18839. The SDK v2.0.1 exports annotation
+constants, `AIAssetEntityProvider`, delta/cursor types, validators and a version
+normalizer. Its `entities()` method returns `AsyncGenerator<Entity>`; its
+`connect()` takes no catalog connection argument. It is not Backstage's native
+incremental provider interface. No active in-repository provider currently uses
+`DeltaSyncManager`, but external consumers of published exports remain possible.
 
-**Current SDK baseline** (from `ai-catalog-entity-provider-sdk` v2.0.1):
+Evidence: [SDK entry point](../../../plugins/ai-catalog-entity-provider-sdk/src/index.ts),
+[legacy provider interface](../../../plugins/ai-catalog-entity-provider-sdk/src/AIAssetEntityProvider.ts),
+[delta helper/store](../../../plugins/ai-catalog-entity-provider-sdk/src/DeltaSyncManager.ts),
+[normalizer](../../../plugins/ai-catalog-entity-provider-sdk/src/normalizeAIAssetVersion.ts),
+[single-entity catalog processor](../../../plugins/ai-catalog-entity-provider-sdk/src/AIAssetValidator.ts),
+and [current taxonomy](../../../plugins/ai-catalog-common/src/aiAssetTaxonomy.ts).
+`boost-common` is a stale package reference for this checkout; the active
+taxonomy package is `ai-catalog-common`.
 
-- 3 annotation constants (`category`, `version`, `source`)
-- `AIAssetEntityProvider` interface (kind-agnostic, `connect`/`entities`/`getProviderName`/`getProviderId`, optional `delta`)
-- `DeltaSyncManager` wrapping `applyMutation({ type: 'delta' })` with `CursorStore`
-- `validateAIAssetEntity` + `AIAssetValidator` CatalogProcessor
-- `normalizeAIAssetVersion` with semver/date/hash/fallback rules
-- `InMemoryCursorStore` for testing; no durable implementation
-
-**Key gaps identified by siblings:**
-
-1. No shared vs per-kind contract boundary (entity-model Decision 2)
-2. `CursorStore.cursor` conflates pagination and change-token (ingestion Decision 1)
-3. No scan-lifecycle signals; no mark/sweep coordination (ingestion Decision 2, 5)
-4. Version-scheme type not exported; fallback format diverges (version-semantics Decisions 1, 7)
-5. Location validation not separated from AI asset validation (metadata-provenance Decision 3)
-6. No conformance checklist for provider authors (entity-model, all siblings)
-
-**Workspace versions:** Boost 1.57.4 (removes former native-ingestion blocker); ai-integrations 1.0.0 (separate compatibility gate, tracked by that workspace).
+Backstage baselines are Boost **1.57.4** and ai-integrations **1.54.6**, verified
+against their [Boost](../../../backstage.json) and
+[ai-integrations](../../../../ai-integrations/backstage.json) manifests.
+The [accepted lifecycle design](../ai-catalog-incremental-ingestion/design.md)
+records the evaluated native module v0.9.1 API and per-workspace installation,
+dependency and host/runtime qualification gates. No module is installed here.
 
 ## Goals / Non-Goals
 
-**Goals:**
-
-- Settle every SDK contract decision deferred by RHIDP-18843/18844/18845/18846
-- Define the public API surface with semver-safe export boundaries
-- Produce individually verifiable implementation tasks (one future coding story per x.y task)
-- Keep architect and maintainer approvals pending unless evidence closes them
-
-**Non-Goals:**
-
-- Implement any production code or tests (spec-only)
-- Design failure-recovery, replay, or safe-deletion policy (→ RHIDP-18848)
-- Create concrete adoption profiles for OGX or MCP connectors (→ RHIDP-18849/18850)
-- Publish the SDK package or create coding Jira stories
-- Gate on RHIDP-16557 upstream AiResource agent-kind RFC (coordinate, not block)
+Define implementable SDK boundaries and compatibility, preserving accepted
+metadata/version/lifecycle semantics. Production code, package publication,
+provider migration, detailed RHIDP-18848 safety policy and concrete adoption
+profiles remain outside this story. Architect/maintainer approvals remain
+pending unless separately evidenced.
 
 ## Decisions
 
-### Decision 1: Kind-agnostic shared contracts with kind-aware diagnostics
+### Decision 1: Shared annotation rules, upstream kind schemas
 
-The SDK contracts are shared across all entity kinds (`AiResource`, `AiModelServerAPI`, `API`) and spec types (`agent`, `skill`, `rule`, `mcp-server`, `ai-model`, `model-server`). Validation logic does not branch on kind or type. Diagnostic messages include kind and type for debugging.
+The three required AI asset annotations use common validation independent of
+kind. Kind-specific structural validation remains with the catalog's applicable
+upstream schemas/processors, rather than a duplicated SDK kind validator.
 
-**Rationale:** The three annotation requirements, version normalization, and sync boundary are identical for all kinds. Per-kind branching would create maintenance burden without behavioral benefit. If upstream schema evolution (RHIDP-16557) introduces kind-specific requirements, they are added as optional extension validators — not embedded in the shared path.
+| Mapping                                 | Kind-specific responsibility                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `AiResource` / `agent`, `skill`, `rule` | Source mapping and applicable upstream resource schema; coordinate agent evolution with RHIDP-16557.   |
+| `AiModelServerAPI` / `ai-model-server`  | Preserve the current server/model API structure and source mapping.                                    |
+| `API` / `mcp-server`                    | Preserve MCP API schema and native source fields.                                                      |
+| Passive source `Location`               | Separate source-record validation under RHIDP-18844, without AI asset/version annotation requirements. |
 
-**Alternatives considered:**
+Category annotation values such as `ai-model` and `model-server` are not
+alternative `spec.type` spellings for `AiModelServerAPI`. Schema evolution and
+provider-specific required fields need explicit compatibility evidence; this
+story does not invent a grace-period schema override.
 
-- Per-kind validator chains: rejected — no current kind-specific rules exist; premature abstraction
-- Kind-specific annotation sets: rejected — the three-annotation contract is universal by design (RHIDP-18844 Decision 1)
+### Decision 2: Classification preserves the accepted version taxonomy
 
-### Decision 2: String union for version-scheme type
+Export `AIAssetVersionScheme`, `VersionSourceOptions`, `classifyVersionScheme`
+and `buildVersionAnnotations`. Options document supported date interpretation
+and digest algorithms. The initial date parser catalog is `YYYYMMDD`,
+`YYYY-MM-DD`, `YYYY-DD-MM`; the initial digest algorithm is `sha256`.
+Omitted date context does not enable locale/pattern guessing.
 
-`AIAssetVersionScheme` is a TypeScript string union (`'semver' | 'semver-like' | 'commit' | 'digest' | 'date' | 'opaque' | 'unknown'`), not a TypeScript `enum` or Zod enum. This matches the existing pattern of keeping Zod internal and exporting plain TS types.
+The [accepted version contract](../ai-catalog-version-semantics/specs/ai-catalog-version-semantics/spec.md)
+controls classification after documented surrounding-whitespace cleanup:
+strict/decorated SemVer, dotted-numeric semver-like values, validated dates in
+the declared supported format, full 40-character lowercase commits, supported
+algorithm-qualified digests, other meaningful tokens as opaque, and absent or
+blank tokens as unknown. Short hex and bare 64-hex strings remain opaque;
+malformed dates/digests must not fall through into short-hash heuristics.
 
-**Rationale:** A string union allows adding new scheme values as minor bumps. A TS enum would be a breaking change to extend (new enum member changes the type's domain). The Zod schema for internal validation continues to exist but is not exported, consistent with the existing `AIAssetCategorySchema` pattern.
+Use a TS string union for known schemes, with runtime validation independent
+of representation. Union expansion is not automatically non-breaking:
+exhaustive consumers must be assessed under Decision 10.
 
-**Short hex reclassification (from version-semantics Open Q 2):** Hex strings 7-12 chars are classified as `'commit'`. Strings 13-63 chars are classified as `'opaque'` (too long for a short hash, too short for SHA-256). Strings of exactly 64 hex chars are `'digest'`. This resolves the ambiguity without special-casing.
+### Decision 3: Complete normalization and comparison policy
 
-### Decision 3: Unified fallback format `0.0.0-unknown`
+`classifyVersionScheme(rawVersion: string | undefined, options?: VersionSourceOptions)`
+returns all seven schemes, including unknown. `buildVersionAnnotations` accepts
+the same input/context, classifies the cleaned original before normalization,
+and preserves it whenever it differs from the normalized value. Missing/blank
+inputs omit the original annotation; opaque inputs retain their meaningful token.
 
-The normalization fallback is `0.0.0-unknown` for all cases where a version is absent or unclassifiable. The existing divergence (commit hashes using `0.0.0+<hash>` build metadata in some paths) is resolved: commit hashes use `0.0.0-<hash>` (pre-release segment). Pre-release is chosen over build metadata because semver sort treats build metadata as equal, making sorted lists unstable.
+| Scheme/input                                                                   | Selected target normalized representation                          |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Strict SemVer                                                                  | Pass through the valid token, including prerelease/build metadata. |
+| One leading lowercase `v` followed by valid SemVer                             | Strip that one `v`; scheme remains `semver`, original preserved.   |
+| Semver-like, two canonical numeric segments without leading zeroes except zero | Append `.0`, e.g. `2.1` becomes `2.1.0`.                           |
+| Other semver-like dotted numbers                                               | `0.0.0-unknown`; preserve original and scheme `semver-like`.       |
+| Valid date in the declared supported format                                    | `0.0.0-YYYYMMDD` using the interpreted calendar date.              |
+| Full lowercase 40-hex commit                                                   | `0.0.0-<full-hash>`.                                               |
+| Supported `sha256:<64 hex>` digest                                             | `0.0.0-digest.<first12 lowercase digest hex>`.                     |
+| Opaque nonempty token                                                          | `0.0.0-unknown`; retain the opaque original and scheme.            |
+| Unknown input                                                                  | `0.0.0-unknown`; omit original and use scheme `unknown`.           |
 
-Digest-scheme versions use `0.0.0-digest.<first12>` to stay within semver constraints while preserving identification.
+This explicitly selects the normalized fallback for future SDK adoption; it
+does not change the existing skills normalizer or deployed entity identities
+in this PR. Digest truncation is display normalization, never an identity,
+integrity or deduplication key. Preserve the full supported digest/original;
+local digest content comparison remains permitted under RHIDP-18846.
 
-**Rationale:** A single fallback eliminates comparison anomalies and simplifies display logic. Using pre-release for all non-semver sources ensures consistent sort behavior.
+`compareVersions(a, b, scheme, options?)` returns `-1 | 0 | 1 | undefined`:
+SemVer uses SemVer precedence, supported two-segment semver-like values compare
+after the documented conversion, and dates compare interpreted calendar dates.
+Invalid inputs or unordered schemes (`commit`, `digest`, `opaque`, `unknown`)
+return `undefined`, not a false assertion that different values are equal.
+There is no cross-scheme comparator. Use original tokens/context, not fallback
+strings as an invented ordering domain.
 
-**Alternatives considered:**
+These normalizer behavior changes require a future **major** SDK release and
+consumer migration tests. Additive helper exports may land separately without
+silently changing v2 behavior. No fallback string creates source identity,
+revision uniqueness or runtime compatibility evidence.
 
-- Keep divergent formats: rejected — creates comparison edge cases the siblings identified
-- Use build metadata for all: rejected — build metadata is ignored in semver precedence, breaking sorted views
+### Decision 4: Native pagination and additional source state are separate
 
-### Decision 4: Cursor-purpose disambiguation via typed keys
+Native pagination cursors and marks belong to the installed incremental module.
+The SDK must not copy them into a second CursorStore. If an adapter consumes a
+verified server-side change feed, export `SourceChangeStateStore` with
+`get(key)`, `set(key, state)`, `delete(key)`. The key is
+`{ providerName, sourceRef }`, where sourceRef is the canonical configured
+Location entity reference; state is `{ token, lastSyncTimestamp }`.
+Get resolves to the stored state or undefined; set/delete resolve to void.
+Tokens are JSON-serializable strings with documented changed-record semantics.
+An ETag alone does not establish such a feed.
 
-The `CursorStore` interface gains a `purpose` discriminator (`'pagination' | 'change-token'`). Storage keys become `(locationKey, purpose)` pairs. The existing single-cursor API remains backward-compatible: omitting `purpose` defaults to `'change-token'`.
+Retain the existing `CursorStore.get/set/delete(locationKey)` and legacy
+`CursorState` unchanged. Legacy opaque cursors are not silently relabeled as
+change tokens. Migration must establish their actual meaning before transferring
+state; serialization, acknowledgment and commit/replay boundaries are qualified
+under RHIDP-18848. No new required `CursorStore.clear` method is introduced.
 
-**Rationale:** The ingestion lifecycle (RHIDP-18846 Decision 1) identified five cursor/state concepts. Two — pagination and change-token — are provider-owned and stored through the SDK. The remaining three (artifact digest, observation revision, mark/sweep state) are either entity-level annotations or Backstage-owned. Separating pagination from change-token is the minimum needed to support multi-page incremental sources.
+### Decision 5: Native incremental adapter boundary
 
-**Alternatives considered:**
+Export a type-only `AIAssetIncrementalEntityProvider<TCursor, TContext>` alias
+of Backstage's `IncrementalEntityProvider<TCursor, TContext>` and re-export
+`EntityIteratorResult` for its page results. Adapters implement
+`getProviderName()`, `next(context, cursor?)`, and `around(burst)`; results use
+explicit `done` and `cursor` semantics. Provider modules register through
+`incrementalIngestionProvidersExtensionPoint.addProvider({ provider, options })`
+with the upstream incremental module installed in the host.
 
-- Free-form purpose strings: rejected — unbounded key space complicates cleanup
-- Separate stores per purpose: rejected — a single store with compound keys is simpler for durable implementations
+The platform owns native scheduling, time-bounded burst/rest pacing, cursor/mark
+storage, delta submission and sweep. Native completion covers the entire
+registered ownership scope and marks all configured passive source Locations,
+including empty sources. A provider must not run a parallel mutation/scheduler
+loop or collect every page into `completeScan(allEntities)` for this native path.
+Telemetry signals do not authorize deletion or independently trigger a sweep.
+Optional upstream event deltas are evaluated under RHIDP-18848 before adoption.
 
-### Decision 5: Native mark/sweep via `completeScan`
+### Decision 6: Durable state ownership follows the selected integration
 
-The SDK does not implement mark/sweep reconciliation. After a provider completes enumeration of its full ownership scope (including Locations for empty sources), it calls `DeltaSyncManager.completeScan(allEntities)`, which performs a Backstage `applyMutation({ type: 'full' })`. Backstage's native reconciliation removes orphaned entities.
+Native module tables/migrations remain module-owned. Production additional
+source-token/acknowledgment state requires an explicitly owned durable store;
+a generic cache is not proof of crash durability. SDK interfaces remain separate
+from host database initialization. Adoption profiles supply concrete storage
+and migration wiring for accepted additional state, not duplicate native
+ingestion tables. `InMemoryCursorStore` remains development/test-only.
 
-This extends the existing DeltaSyncManager without replacing its delta path. Between full scans, providers continue to use `applyDelta` for incremental changes.
+### Decision 7: Legacy delta helper remains available, not mandatory
 
-**Rationale:** Implementing custom mark/sweep duplicates Backstage's built-in reconciliation (RHIDP-18846 Decision 3, ownership table). The `completeScan` method is a thin wrapper that makes the full-mutation semantics explicit in the provider's lifecycle.
+`DeltaSyncManager.applyDelta`, `getCursor`, `clearCursor`, `CursorStore` and
+`InMemoryCursorStore` retain their existing signatures and behavior.
+`applyDelta` retains `updated?` and the optional string `nextCursor`; absent
+nextCursor leaves legacy state unchanged. `clearCursor()` deletes the manager's
+construction-time locationKey state; it neither starts source work nor clears
+unrelated sources. No `completeScan`, `PacingPolicy` or mandatory ScanSignal API
+is selected. Future deprecation requires an evidenced migration and semver plan.
 
-**Alternatives considered:**
+### Decision 8: Preserve the legacy interface; expose native types separately
 
-- SDK-managed mark/sweep with timestamps: rejected — duplicates Backstage's entity reconciliation loop
-- Require all providers to use only full mutations: rejected — loses incremental efficiency
+Do not add required `refresh()` or change legacy `connect()`/`entities()`.
+The existing interface remains a legacy compatibility surface, with its actual
+`AsyncGenerator<Entity>` return type documented. Native adapters use Decision 5
+instead of pretending the legacy interface is the upstream contract.
+Full-refresh exceptions require the explicit justification already required by
+RHIDP-18846; direct legacy mutation use is not by itself a failure of the native
+path before an adapter has migrated.
 
-### Decision 6: Durable CursorStore is an adoption responsibility
+### Decision 9: Provider identity, source partitioning and local readiness
 
-The SDK defines the `CursorStore` interface and ships `InMemoryCursorStore` for tests. Durable implementations (using Backstage `DatabaseService` or `coreServices.cache`) are created by adoption profiles (RHIDP-18849/18850), not by the SDK package. This keeps the SDK free of database or cache service dependencies.
+A registered native provider may own one or multiple configured logical sources.
+Its complete ownership scope, identified by stable `getProviderName()`, is the
+sweep boundary. Per-source state uses source Location refs; `locationKey` remains
+a conflict-resolution key, not a separate provider identity/sweep partition.
+Concrete aggregation/partition and ownership migration are documented per
+adoption profile. Preserve current identity or plan its migration explicitly.
 
-**Rationale:** Different providers may need different durability guarantees. The OGX provider currently uses full mutations and has no cursor state. Prescribing a specific backend in the SDK would force unnecessary dependencies.
+| Current OGX evidence                                         | Planning readiness                                                                                 |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| Required annotation trio exists                              | Baseline presence conformant; target source refs need adoption work.                               |
+| No scheme/original annotations or passive source Locations   | Adaptable, subject to accepted metadata/version contracts.                                         |
+| Current direct full mutations, no native module registration | Native adoption remains RHIDP-18849; absence of DeltaSyncManager is not the conformance criterion. |
+| Architect/maintainer approvals                               | Pending unless separately evidenced.                                                               |
 
-### Decision 7: DeltaSyncManager retained with five adaptations
+This is point-in-time change-local evidence, not an enduring OGX requirement.
+Do not promote it into the implemented OGX specification.
 
-The existing `DeltaSyncManager` class is retained and adapted, not replaced:
+### Decision 10: Public boundary and compatibility classification
 
-1. **Cursor disambiguation** — `set`/`get` accept optional `purpose` (Decision 4)
-2. **Scan lifecycle** — new `completeScan(entities)` method for full reconciliation (Decision 5)
-3. **Mark/sweep** — delegated to native `completeScan`, no SDK-side state (Decision 5)
-4. **Burst pacing** — optional `PacingPolicy` interface in constructor options
-5. **Durable CursorStore** — interface-only; implementations external (Decision 6)
+The existing package entry point is the compatibility baseline. Keep its actual
+exports, including `AI_ASSET_CATEGORIES` and existing option/state types.
+Internal schemas/regex/diagnostic utilities are already absent from that entry
+point; do not call their hypothetical removal a performed compatibility change.
+The active taxonomy dependency is `ai-catalog-common`; SDK consumers can use
+its `AI_ASSET_SPEC_TYPES` re-export without a backend/provider dependency.
 
-No existing `DeltaSyncManager` consumers exist in-repo (the OGX provider uses direct full mutations). Adaptations 1-4 are additive and backward-compatible. The class remains a thin orchestration layer over Backstage's `EntityProviderConnection`.
+Native type re-exports require compatible published declarations from the
+selected incremental module; a type-only import must not register/start the
+module. Record the dependency/host qualification gates from RHIDP-18846,
+including ai-integrations' separate baseline, before adoption.
 
-### Decision 8: Provider interface evolution — `refresh()` replaces `entities()`
-
-The `AIAssetEntityProvider` interface adds a `refresh(): Promise<void>` method and deprecates `entities()`. The `refresh` method operates through `DeltaSyncManager` internally, using the connected `EntityProviderConnection`. This aligns with the ownership table from RHIDP-18846: the provider owns enumeration and entity construction; the SDK manages mutation routing and cursor state.
-
-The `entities()` return type (direct array) cannot express lifecycle signals or delta semantics. `refresh()` as void delegates mutation details to the DeltaSyncManager.
-
-### Decision 9: Source/provider partitioning — one provider per logical source
-
-Each `AIAssetEntityProvider` instance owns one logical source (one `locationKey`). Multi-source connectors create multiple provider instances, each with its own cursor state, scan lifecycle, and Location entity. This aligns with RHIDP-18844's one-Location-per-source rule and simplifies scan-completion semantics (a provider's `scan-complete` covers exactly its own scope).
-
-**Rationale:** A one-provider-per-source model gives clean ownership boundaries. Aggregation across sources is a catalog-level concern, not a provider-level one.
-
-### Decision 10: Delta-helper API disposition
-
-| API                                | Status         | Notes                                                               |
-| ---------------------------------- | -------------- | ------------------------------------------------------------------- |
-| `DeltaSyncManager.applyDelta`      | **Retained**   | Backward-compatible; cursor purpose additive                        |
-| `DeltaSyncManager.getCursor`       | **Adapted**    | Accepts optional `purpose` parameter                                |
-| `DeltaSyncManager.clearCursor`     | **Adapted**    | Renames to `clear(locationKey)` on CursorStore; clears all purposes |
-| `DeltaSyncManager.completeScan`    | **New**        | Full-mutation wrapper for scan completion                           |
-| `InMemoryCursorStore`              | **Retained**   | Updated for `purpose` discriminator                                 |
-| `AIAssetEntityProvider.entities()` | **Deprecated** | Replaced by `refresh()`                                             |
-| `AIAssetEntityProvider.delta()`    | **Deprecated** | Subsumed by `DeltaSyncManager.applyDelta`                           |
-
-Deprecated APIs are retained for one major version with `@deprecated` JSDoc tags and console warnings on first call.
+| Change                                                                 | Compatibility treatment                                                                               |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Independent helper/type exports preserving existing inputs/outputs     | Minor when consumer fixtures prove compatibility.                                                     |
+| Required interface/store method; removed/renamed export; narrowed type | Major with explicit migration. None is required by the legacy integration selected here.              |
+| Changed existing normalization or validation semantics                 | Major with behavior/consumer fixtures; normalization table targets a later major release.             |
+| Expanded output union                                                  | Assess exhaustive consumers; representation as a string union does not guarantee minor compatibility. |
+| Documentation/behavior-preserving bug fix                              | Patch subject to verification.                                                                        |
 
 ## Risks / Trade-offs
 
-- **[Upstream schema evolution]** → RHIDP-16557 may add kind-specific fields that need SDK validation support. Mitigation: the kind-agnostic design has an extension point for optional per-kind validators. SDK contracts do not block on the upstream RFC.
-- **[No durable CursorStore in SDK]** → Adoption profiles must implement their own. Mitigation: the interface contract is small (3 methods + `clear`); `InMemoryCursorStore` serves as a reference implementation.
-- **[Catalog architect approval pending]** → Some entity-model decisions (annotation scheme, entity lifecycle) have not received explicit architect sign-off. Mitigation: migration-readiness tables mark these items as Pending, not Conformant. No implementation proceeds without approval.
-- **[DeltaSyncManager has no current consumers]** → Adaptations are designed against the interface contract, not battle-tested. Mitigation: conformance scenarios are testable at implementation time; adoption stories (RHIDP-18849/18850) will exercise the adapted API.
+- Native declaration/host compatibility remains a qualification gate; no
+  runtime deployment or architect approval is established by source inspection.
+- Normalizer output migration may affect consumers. Preserve native identity
+  inputs and exercise SDK/skills behavior in adoption profiles before switching.
+- Source failures, partial scans, event ordering, replay and deletion eligibility
+  remain RHIDP-18848, including guards with passive Locations in the marked set.
+- Native ownership must cover every aggregated source; partition changes need
+  migration evidence and cannot be inferred from `locationKey`.
 
 ## Open Questions
 
-1. **Date format validation depth** — should `classifyVersionScheme` validate that YYYYMMDD represents a real calendar date (e.g., reject 20261332)? Current proposal: no, pattern match only. Calendar validation is connector-specific.
-2. **Semver-like normalization rules** — how should `v1.2.3` be normalized? Current proposal: strip leading `v` and re-validate as semver. Detailed rules deferred to implementation tasks.
+Detailed failure/replay/acknowledgment policies remain RHIDP-18848; concrete
+storage, provider rollout and rollback remain RHIDP-18849/RHIDP-18850. Host
+runtime qualification and architect/maintainer approvals remain pending. Calendar
+validation and the leading-v classification are already settled by RHIDP-18845
+and are not reopened as implementation-time choices.

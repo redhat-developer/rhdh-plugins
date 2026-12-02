@@ -1,95 +1,92 @@
+# SDK Validation Contracts
+
 ## ADDED Requirements
 
 ### Requirement: Shared annotation validation
 
-The SDK SHALL validate that every entity bearing any `rhdh.io/ai-asset-*` annotation has all three required annotations present and well-formed: `rhdh.io/ai-asset-category`, `rhdh.io/ai-asset-version`, and `rhdh.io/ai-asset-source`. Validation MUST be shared across all entity kinds and spec types.
+The SDK SHALL apply the existing required annotation trio to every entity with
+any rhdh.io/ai-asset-\* annotation. Common metadata rules do not replace the
+catalog's kind-specific structural validation. Valid current category values
+remain compatible; source-ref and version-detail adoption is tested against
+the accepted RHIDP-18844/RHIDP-18845 target contracts with a major/migration
+assessment when existing validator semantics change.
 
-#### Scenario: All three annotations present and valid
+#### Scenario: Complete shared annotation set passes
 
-- **WHEN** `validateAIAssetEntity` is called with an entity carrying valid `rhdh.io/ai-asset-category`, `rhdh.io/ai-asset-version`, and `rhdh.io/ai-asset-source` annotations
-- **THEN** validation succeeds without error
+- **WHEN** shared validation receives a valid required annotation trio
+- **THEN** it succeeds independently of the AI entity kind
 
-#### Scenario: Missing category annotation
+#### Scenario: Missing category remains an error
 
-- **WHEN** `validateAIAssetEntity` is called with an entity that has `rhdh.io/ai-asset-version` and `rhdh.io/ai-asset-source` but no `rhdh.io/ai-asset-category`
-- **THEN** validation throws an error identifying the missing annotation
+- **WHEN** shared validation receives version and source annotations without category
+- **THEN** it identifies the missing category annotation
 
-#### Scenario: Invalid category value
+### Requirement: Version annotation validation
 
-- **WHEN** `validateAIAssetEntity` is called with an entity whose `rhdh.io/ai-asset-category` is not in the accepted taxonomy
-- **THEN** validation throws an error listing the accepted values
+The SDK SHALL validate accepted scheme/original relationships. The annotation
+builder emits scheme and preserves meaningful changed originals; blank/missing
+versions omit original. Runtime readers warn on unrecognized external schemes
+rather than silently rewriting them or asserting compile-time union membership.
+Original without a scheme is invalid. An opaque meaningful token remains opaque
+even when its normalized version uses the unknown fallback.
 
-### Requirement: Version-scheme annotation validation
+#### Scenario: Original requires scheme
 
-The SDK SHALL validate that when `rhdh.io/ai-asset-version-scheme` is present, its value is a recognized scheme from the `AIAssetVersionScheme` union. When `rhdh.io/ai-asset-version-original` is present, `rhdh.io/ai-asset-version-scheme` MUST also be present. The SDK MUST NOT reject unrecognized scheme values at runtime to preserve forward compatibility; it SHALL log a warning instead.
+- **WHEN** an entity carries an original annotation without a scheme
+- **THEN** validation reports the missing scheme
 
-#### Scenario: Valid scheme and original annotations
+#### Scenario: External unknown scheme is preserved with a warning
 
-- **WHEN** an entity has `rhdh.io/ai-asset-version-scheme` set to `semver` and `rhdh.io/ai-asset-version-original` set to `1.2.3`
-- **THEN** validation succeeds
+- **WHEN** a runtime reader receives scheme custom-v1
+- **THEN** it warns without rejecting or rewriting that value solely for being unfamiliar
 
-#### Scenario: Original without scheme
+### Requirement: Passive Location validation separation
 
-- **WHEN** an entity has `rhdh.io/ai-asset-version-original` but no `rhdh.io/ai-asset-version-scheme`
-- **THEN** validation reports an error that scheme is required when original is present
+The SDK SHALL route passive source Locations with rhdh.io/ai-source-ref to
+validateSourceLocation, separately from validateAIAssetEntity. The source ref
+must equal the Location's canonical full entity reference; spec is an object
+without active type/target/targets reader fields, as required by RHIDP-18844.
+AI asset/version annotations MUST NOT be added merely to satisfy asset validation.
+Ordinary Locations without the source marker retain standard catalog processing.
+Target-host integration tests must establish passive Location acceptance and
+normal Location behavior before conformance is claimed.
 
-#### Scenario: Unrecognized scheme value
+#### Scenario: Passive Location uses dedicated validation
 
-- **WHEN** an entity has `rhdh.io/ai-asset-version-scheme` set to `custom-v1`
-- **THEN** validation logs a warning but does not reject the entity
+- **WHEN** the SDK processor receives a passive Location with matching full source ref and spec {}
+- **THEN** it invokes dedicated source validation instead of AI asset validation
+- **AND** no category or asset-version annotation is required on that Location
 
-### Requirement: Location entity validation separation
+#### Scenario: Mismatched Location source ref is rejected
 
-The SDK SHALL route Location entity validation separately from AI asset entity validation. Location entities emitted as passive source markers (carrying `rhdh.io/ai-source-ref`) MUST NOT be passed through `validateAIAssetEntity`. The SDK SHALL provide a dedicated `validateSourceLocation` function for Location entities.
+- **WHEN** dedicated source validation receives a source ref unequal to that Location's full entity reference
+- **THEN** it reports the mismatch
 
-#### Scenario: Location entity skips AI asset validation
+#### Scenario: Active reader fields are not passive source metadata
 
-- **WHEN** `AIAssetValidator` processes a Location entity with `rhdh.io/ai-source-ref`
-- **THEN** `validateAIAssetEntity` is not called on that entity
-- **AND** `validateSourceLocation` is called instead
+- **WHEN** a source-marker Location includes spec.target, spec.targets or spec.type
+- **THEN** dedicated passive-source validation reports the invalid field
 
-#### Scenario: Location entity without source ref
+#### Scenario: Ordinary Location is not intercepted as an AI source
 
-- **WHEN** `AIAssetValidator` processes a Location entity without `rhdh.io/ai-source-ref`
-- **THEN** neither `validateAIAssetEntity` nor `validateSourceLocation` is called
-- **AND** the entity is passed through to standard Backstage Location processing
+- **WHEN** the processor receives a Location without ai-source-ref
+- **THEN** it leaves source-marker validation unused and standard Location processing applies
 
-#### Scenario: Validate source location format
+### Requirement: Entity-scoped validation and diagnostics
 
-- **WHEN** `validateSourceLocation` is called with a Location entity
-- **THEN** it verifies the entity has `rhdh.io/ai-source-ref` as a non-empty string
-- **AND** it verifies the Location `spec` is a valid object (may be empty)
+The SDK SHALL report validation errors for the entity being processed, including
+entityRef/kind/type where available. AIAssetValidator's CatalogProcessor
+contract handles one entity at a time. A provider's validation loop must allow
+independent valid entities to be processed after one failure; no batch processor
+signature or automatic safe-deletion conclusion is implied.
 
-### Requirement: Per-entity error isolation
+#### Scenario: Processor errors stay entity-scoped
 
-The SDK validation functions SHALL isolate errors to individual entities. A validation failure on one entity in a batch MUST NOT prevent validation of remaining entities. The `AIAssetValidator` processor SHALL accumulate validation results per entity and report all failures after processing the full batch.
+- **GIVEN** separate processor calls for one invalid entity and nine valid entities
+- **WHEN** validation runs for each entity
+- **THEN** the invalid call reports its identifying error and the nine valid calls succeed
 
-#### Scenario: One invalid entity in a batch
+#### Scenario: Kind validation remains with applicable processors
 
-- **GIVEN** a provider emits 10 entities, one with an invalid category annotation
-- **WHEN** `AIAssetValidator` processes the batch
-- **THEN** 9 entities pass validation
-- **AND** the invalid entity is reported with its `entityRef` and the specific validation error
-- **AND** processing of the other 9 entities is not interrupted
-
-#### Scenario: Provider-side pre-emission validation
-
-- **GIVEN** a provider calls `validateAIAssetEntity` on each entity before emission
-- **WHEN** one entity fails validation
-- **THEN** the provider receives the error for that entity
-- **AND** the provider can decide to skip or fix the entity without aborting the batch
-
-### Requirement: Kind-agnostic validation with kind-aware diagnostics
-
-Validation logic SHALL be shared across all entity kinds. Diagnostic messages SHALL include the entity's `kind` and `spec.type` to aid debugging, but validation rules MUST NOT branch on kind or type. Kind-specific validation requirements (if any arise from upstream schema evolution via RHIDP-16557) SHALL be added as separate optional validators, not embedded in the shared path.
-
-#### Scenario: Diagnostic message includes kind
-
-- **WHEN** `validateAIAssetEntity` reports an error for an `AiResource` entity with `spec.type: agent`
-- **THEN** the error message includes `kind=AiResource` and `type=agent`
-
-#### Scenario: Same rules apply to all kinds
-
-- **GIVEN** an `AiResource` entity and an `AiModelServerAPI` entity with identical annotation sets
-- **WHEN** both are validated by `validateAIAssetEntity`
-- **THEN** both receive the same validation result
+- **WHEN** shared AI metadata validation succeeds for an AI entity
+- **THEN** the catalog's applicable kind-specific schema validation still runs

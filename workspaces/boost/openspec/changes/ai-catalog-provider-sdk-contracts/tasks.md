@@ -1,61 +1,75 @@
+# Tasks: AI Catalog Provider SDK Contracts
+
+These are unchecked future code/test/code-documentation tasks, not work executed
+by RHIDP-18847's planning PR. Preserve x.y IDs for later 1:1 coding stories under
+RHIDP-18842 only after accepted SDK/safety/adoption prerequisites. RHIDP-18848
+owns detailed recovery/replay/deletion; RHIDP-18849/RHIDP-18850 own concrete
+adoption profiles. Planning verification belongs in acceptance-checklist.md.
+
+## Canonical Touchpoints
+
+Change type: **docs-only** planning. No PRD, ADR or implemented openspec/specs
+document is modified. SDK code documentation is future implementation output;
+temporary OGX readiness observations are not promoted to canonical specs.
+
 <!-- After each completed task, commit the changes. -->
 
 ## 1. SDK public API surface and package boundaries
 
-- [ ] 1.1 Define the complete public export list in `src/index.ts`: add `AIAssetVersionScheme`, `classifyVersionScheme`, `buildVersionAnnotations`, `compareVersions`, `validateSourceLocation`, `PacingPolicy`, scan-lifecycle signal types, and `ScanSignal`. Remove any accidentally exported internals (`AIAssetCategorySchema`, regex constants, `escapeDiagnosticValue`). Update `report.api.md` via `yarn tsc:full && yarn build:api-reports:only`.
-- [ ] 1.2 Add re-exports of `AIAssetCategory` and `AI_ASSET_SPEC_TYPES` from `boost-common` so provider authors import only from the SDK. Add `boost-common` as a dependency in `package.json` if not already present. Verify no circular dependency with `boost-node` or `boost-backend`.
-- [ ] 1.3 Add `@deprecated` JSDoc tags to `AIAssetEntityProvider.entities()` and `AIAssetEntityProvider.delta()` methods with migration guidance pointing to `refresh()` and `DeltaSyncManager.applyDelta`. Verify deprecation warnings compile cleanly.
-- [ ] 1.4 Document the semver policy in the SDK package README: minor for new exports and optional members, major for removals or type narrowing, patch for bug fixes.
-- [ ] 1.5 Write unit tests verifying the public export inventory: assert all expected symbols are exported and all internal symbols are not exported.
+- [ ] 1.1 Extend the SDK entry point with AIAssetVersionScheme, VersionSourceOptions, version helpers, validateSourceLocation, type-only AIAssetIncrementalEntityProvider/EntityIteratorResult, and SourceChangeStateStore. Preserve existing public exports and keep internal schemas/regex helpers private; update API reports.
+- [ ] 1.2 Re-export AI_ASSET_SPEC_TYPES from the active ai-catalog-common package without duplicating its taxonomy or introducing backend/provider dependency cycles; retain the SDK existing AIAssetCategory export.
+- [ ] 1.3 Update legacy provider and delta/store JSDoc to state the retained signatures, native type alternative and migration boundary; preserve AsyncGenerator entities(), connect(), optional delta() and manager clearCursor() without required refresh/store-clear additions.
+- [ ] 1.4 Document the SDK compatibility matrix and release migration in the package README: additive helpers may be minor with evidence; changed existing normalization/validation and required implementer methods require major treatment.
+- [ ] 1.5 Add runtime entry-point smoke tests for exported values and compile fixtures for public types, preserving existing imports and checking internal symbols stay private.
 
 ## 2. Version-scheme type and classification
 
-- [ ] 2.1 Implement `AIAssetVersionScheme` as a string union type (`'semver' | 'semver-like' | 'commit' | 'digest' | 'date' | 'opaque' | 'unknown'`). Add an internal Zod schema for validation (not exported). Export only the TS type.
-- [ ] 2.2 Implement `classifyVersionScheme(rawVersion: string): AIAssetVersionScheme` with the classification rules from the spec: semver, semver-like (leading `v`, partial), commit (7-12 hex), digest (64 hex), date (YYYYMMDD/YYYY-MM-DD), opaque (everything else). Never returns `'unknown'`.
-- [ ] 2.3 Write unit tests for `classifyVersionScheme` covering each scheme, boundary cases (6-char hex = opaque, 7-char = commit, 12-char = commit, 13-char = opaque, 64-char = digest, 65-char = opaque), and edge cases (empty string, mixed case hex).
-- [ ] 2.4 Update `normalizeAIAssetVersion` to use the unified fallback `0.0.0-unknown`, normalize commit hashes to `0.0.0-<hash>` (pre-release, not build metadata), and normalize digests to `0.0.0-digest.<first12>`.
-- [ ] 2.5 Write unit tests for the updated `normalizeAIAssetVersion`: verify `undefined` → `0.0.0-unknown`, `''` → `0.0.0-unknown`, commit hash → `0.0.0-<hash>`, digest → `0.0.0-digest.<first12>`, semver passthrough, date normalization.
-- [ ] 2.6 Implement `buildVersionAnnotations(rawVersion: string | undefined): Record<string, string>` that returns all version annotation key-value pairs. Write unit tests for semver (no original), date (with original), absent (unknown scheme), and commit (with original).
-- [ ] 2.7 Implement `compareVersions(a: string, b: string, scheme: AIAssetVersionScheme): number`. Semver comparison uses standard semver precedence. Date comparison uses string sort on normalized YYYYMMDD. Commit, digest, opaque, unknown return 0. Write unit tests.
+- [ ] 2.1 Implement the seven-value AIAssetVersionScheme type and VersionSourceOptions supported date-format/digest-algorithm context; keep runtime schema validation internal and assess exhaustive-consumer compatibility explicitly.
+- [ ] 2.2 Implement classifyVersionScheme with the accepted source-token rules: meaningful whitespace cleanup, unknown blanks, strict/single-v SemVer, dotted semver-like, valid explicitly formatted dates, full 40-hex commits, supported algorithm-qualified digests, and opaque fallback.
+- [ ] 2.3 Add classifier tests for all schemes and source contexts, including invalid calendar dates, missing date context, short/bare hex, malformed/unsupported digests, full hashes and leading-v boundaries; prevent date-to-short-hash fallthrough.
+- [ ] 2.4 Implement the complete target normalization table in the SDK for a planned major release, retaining existing warning/entity-ref options and documenting legacy-versus-target output changes without altering provider identity inputs.
+- [ ] 2.5 Add normalizer tests for every table row: strict/decorated SemVer, supported and unsupported semver-like conversion, declared date formats/calendar validity, full commits, qualified digests, opaque and absent/blank inputs.
+- [ ] 2.6 Implement buildVersionAnnotations with the same source context; test meaningful-original preservation before lossy conversion, omission for blank/equal originals, opaque-versus-unknown metadata, and full digest retention.
+- [ ] 2.7 Implement compareVersions for validated ordered schemes and return undefined for unordered/invalid cases; test SemVer precedence, supported semver-like and interpreted dates without fallback-string ordering or false opaque equality.
 
 ## 3. Validation contracts
 
-- [ ] 3.1 Add version-scheme annotation validation to `validateAIAssetEntity`: verify `rhdh.io/ai-asset-version-scheme` is a recognized value (warn on unrecognized, do not reject), verify `rhdh.io/ai-asset-version-original` requires scheme to be present. Write unit tests.
-- [ ] 3.2 Implement `validateSourceLocation(entity: Entity): void` for Location entities with `rhdh.io/ai-source-ref`. Verify non-empty string for source-ref and valid Location spec. Write unit tests.
-- [ ] 3.3 Update `AIAssetValidator` CatalogProcessor to route Location entities with `rhdh.io/ai-source-ref` to `validateSourceLocation` instead of `validateAIAssetEntity`. Write unit tests verifying routing: AI asset entities → `validateAIAssetEntity`, source Locations → `validateSourceLocation`, plain Locations → passthrough.
-- [ ] 3.4 Enhance diagnostic messages in `validateAIAssetEntity` to include `kind` and `spec.type` in error output. Write unit tests verifying diagnostic format.
-- [ ] 3.5 Add per-entity error isolation to `AIAssetValidator`: wrap each entity's validation in try/catch, accumulate results, report all failures after batch completes. Write unit tests with mixed valid/invalid batches.
+- [ ] 3.1 Implement version scheme/original annotation validation with target-versus-legacy compatibility fixtures, warning/preservation for unfamiliar external schemes and explicit major-release assessment for changed existing validation behavior.
+- [ ] 3.2 Implement validateSourceLocation for canonical self-reference equality, passive spec shape and exclusion from AI asset/version requirements; add positive, mismatched-ref and active-reader-field tests.
+- [ ] 3.3 Wire dedicated passive-source Location validation separately from AI asset and ordinary Location processing; add target-host catalog integration fixtures covering valid passive Locations and unchanged normal Location behavior.
+- [ ] 3.4 Add entityRef/kind/spec.type to validation diagnostics where available and verify error output while preserving shared annotation rules and upstream kind validation.
+- [ ] 3.5 Add entity-scoped processor and provider-loop validation tests for mixed valid/invalid inputs; do not invent a batch CatalogProcessor API or treat isolated invalid records as safe-deletion evidence (RHIDP-18848).
 
 ## 4. CursorStore and delta-sync adaptations
 
-- [ ] 4.1 Extend `CursorState` type to include an optional `purpose: 'pagination' | 'change-token'` field. Update `CursorStore` interface: `get(locationKey, purpose?)`, `set(locationKey, state)` where state includes purpose, `delete(locationKey, purpose?)`, and new `clear(locationKey)` that removes all purposes.
-- [ ] 4.2 Update `InMemoryCursorStore` to implement the purpose-aware interface. Storage key becomes `(locationKey, purpose)`. Write unit tests for purpose isolation, clear, and backward compatibility (omitted purpose defaults to `'change-token'`).
-- [ ] 4.3 Define scan-lifecycle signal types: `ScanSignal = { type: 'scan-started', scanType: 'full' | 'incremental' } | { type: 'page-complete', entityCount: number } | { type: 'scan-complete', totalEntityCount: number } | { type: 'scan-failed', error: Error }`. Export from the SDK.
-- [ ] 4.4 Add `completeScan(entities: DeferredEntity[]): Promise<void>` to `DeltaSyncManager`. Implementation calls `connection.applyMutation({ type: 'full', entities })`. Write unit tests verifying full mutation is called.
-- [ ] 4.5 Update `ApplyDeltaOptions.nextCursor` to accept either a string (backward-compatible, defaults to change-token purpose) or `{ value: string, purpose: 'pagination' | 'change-token' }`. Update `applyDelta` to persist cursor with the correct purpose. Write unit tests for both formats.
-- [ ] 4.6 Define the `PacingPolicy` interface: `beforeBatch(batchSize: number): Promise<void>`. Add optional `pacingPolicy` to `DeltaSyncManagerOptions`. Call `policy.beforeBatch` in `applyDelta` before mutation. Write unit tests with a mock policy.
+- [ ] 4.1 Implement the additional SourceChangeStateStore contract keyed by providerName and canonical sourceRef; keep native pagination state module-owned and legacy CursorStore signatures/opaque semantics unchanged.
+- [ ] 4.2 Add source-state isolation and serialization contract tests using test stores, and preserve InMemoryCursorStore legacy behavior tests without claiming production durability.
+- [ ] 4.3 Expose the type-only native incremental provider/page-result boundary using the selected compatible upstream package declarations; test that SDK imports do not register a module or start scheduling/database work.
+- [ ] 4.4 Add regression tests proving DeltaSyncManager.getCursor()/clearCursor() retain manager-scoped retrieval/deletion and start no source refresh, full mutation or sweep.
+- [ ] 4.5 Retain ApplyDeltaOptions added/updated/removed/optional-string-nextCursor behavior and add legacy consumer fixtures, including omitted-cursor preservation; do not silently relabel legacy cursors as source change tokens.
+- [ ] 4.6 Add native module integration tests for platform-owned burst/rest scheduling and page submission without a second SDK pacing policy, duplicate mutation writer or all-entities completeScan wrapper; qualify detailed safety under RHIDP-18848.
 
 ## 5. Provider interface evolution
 
-- [ ] 5.1 Add `refresh(): Promise<void>` to `AIAssetEntityProvider` interface as a required method. Update the interface JSDoc with usage guidance explaining that `refresh` uses `DeltaSyncManager` internally.
-- [ ] 5.2 Deprecate `entities(): Promise<Entity[]>` with `@deprecated` tag. Add a console warning on first call. Write a unit test verifying the deprecation warning.
-- [ ] 5.3 Document the one-provider-per-source partitioning rule in the interface JSDoc: each instance owns one `locationKey`, one scan lifecycle, and one set of cursor state.
+- [ ] 5.1 Publish the native adapter type contract over getProviderName(), next(context, cursor?) and around(burst), with explicit done/cursor page results; compile fixtures must require no legacy entities() or new refresh() method.
+- [ ] 5.2 Add compatibility fixtures for existing AIAssetEntityProvider and CursorStore implementers and retain current AsyncGenerator entities(), connect(), optional delta() and get/set/delete signatures without forced deprecation behavior.
+- [ ] 5.3 Document provider identity versus source Location refs/locationKey, complete registered ownership scope, and aggregation/partition migration requirements in SDK code documentation; concrete provider mappings remain RHIDP-18849/RHIDP-18850.
 
 ## 6. Adapter conformance and migration readiness
 
-- [ ] 6.1 Create an `sdk-conformance-checklist.md` document in the SDK package listing each conformance item (annotation completeness, version correctness, source-identity emission, synchronization boundary, per-entity isolation) with testable criteria.
-- [ ] 6.2 Create a migration-readiness table for `ogx-entity-provider` in the conformance doc: annotation completeness = Conformant, version annotation correctness = Adaptable (needs scheme/original), source-identity emission = Adaptable (needs Location), synchronization boundary = Adaptable (needs DeltaSyncManager), per-entity isolation = Adaptable.
-- [ ] 6.3 Document delta-helper API disposition table (retained/adapted/deprecated/new) in the conformance doc with compatibility guidance for each API.
-- [ ] 6.4 Add a note that catalog architect and maintainer approvals remain pending for entity-model and annotation decisions unless specific evidence is cited.
+- [ ] 6.1 Create an SDK conformance guide covering common metadata, per-kind upstream schemas, original/version rules, passive source refs, native synchronization and entity isolation with verifiable examples.
+- [ ] 6.2 Document current-versus-target readiness examples and verify them against the accepted adoption profile when implemented; absence of DeltaSyncManager usage alone is not native nonconformance, and temporary gaps stay out of canonical behavior specs.
+- [ ] 6.3 Document legacy/native helper disposition and additional-state ownership with a compatibility/migration table matching the implemented SDK API.
+- [ ] 6.4 Carry pending catalog architect/maintainer approvals into implementation migration documentation unless actual approval evidence closes them.
 
-## 7. Canonical spec updates
+## 7. Native integration code documentation
 
-- [ ] 7.1 Update `openspec/specs/ogx-entity-provider/spec.md` to add a non-behavioral note section documenting the conformance gap assessment against the SDK contracts. This is informational; no behavioral scenarios change.
+- [ ] 7.1 Document SDK native provider registration and target-host prerequisites in the package README, including the upstream module, extension point, compatible dependencies, packaged migrations and separately gated ai-integrations adoption.
 
 ## 8. Verification
 
-- [ ] 8.1 Run `yarn tsc:full` in the workspace root to verify all type changes compile.
-- [ ] 8.2 Run `yarn tsc:full && yarn build:api-reports:only` and commit the updated `report.api.md`.
-- [ ] 8.3 Run `CI=true yarn workspace @red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk test --watchAll=false` to verify all unit tests pass.
-- [ ] 8.4 Run `yarn openspec:validate` to verify OpenSpec artifacts.
-- [ ] 8.5 Run `yarn prettier:fix` from the workspace root and commit any reformatted files.
+- [ ] 8.1 Add and run SDK type-check fixtures for both the native provider contract and retained legacy provider/store interfaces; run workspace tsc:full to verify public type compatibility.
+- [ ] 8.2 Generate and verify the implemented public API reports with yarn tsc:full and yarn build:api-reports:only, including accurate compatibility/release notes for changed contracts.
+- [ ] 8.3 Run the SDK unit suite against implemented version, validation and legacy delta behavior and retain fixtures for all supported source formats and boundary cases.
+- [ ] 8.4 Add SDK conformance integration fixtures that exercise native extension-point wiring, entity metadata and provider-wide completion/source Locations under the accepted RHIDP-18848 policy; keep runtime qualification evidence separate from planning checks.
+- [ ] 8.5 Finalize SDK code documentation and migration examples against implemented APIs and accepted task-linked tests, running workspace formatting and link checks for those delivered documents.

@@ -1,82 +1,93 @@
+# SDK Public API
+
 ## ADDED Requirements
 
-### Requirement: Single SDK package boundary
+### Requirement: SDK package and dependency direction
 
-The `ai-catalog-entity-provider-sdk` package SHALL remain the single SDK entry point for entity-provider authors. It SHALL NOT depend on `boost-backend` or `boost-node`. It MAY depend on `boost-common` for taxonomy types (`AIAssetCategory`, `AI_ASSET_SPEC_TYPES`) but MUST re-export any type that provider authors need so they do not import `boost-common` directly.
+The SDK SHALL remain a node-library entry point for provider authors without
+depending on `boost-backend`, `boost-node` or provider implementation packages.
+The active shared taxonomy package is `ai-catalog-common`, not `boost-common`.
+Native type re-exports may reference the compatible upstream incremental module;
+SemVer parsing may use a declared library dependency. Such dependencies must be
+qualified per target workspace and must not install/start a backend feature as
+an SDK import side effect.
 
-#### Scenario: SDK does not depend on backend packages
+#### Scenario: Dependency graph has no provider/backend cycle
 
-- **GIVEN** the `ai-catalog-entity-provider-sdk` `package.json`
-- **WHEN** its dependency tree is inspected
-- **THEN** it has no dependency on `boost-backend` or `boost-node`
-- **AND** it depends only on `@backstage/catalog-model`, `@backstage/plugin-catalog-node`, `boost-common`, and `zod`
+- **WHEN** the SDK dependency graph is inspected
+- **THEN** it has no edge to a provider implementation, boost-backend or boost-node
 
-#### Scenario: Provider authors import from SDK only
+#### Scenario: Importing SDK values does not start ingestion
 
-- **GIVEN** a connector module implementing an entity provider
-- **WHEN** it needs SDK types, constants, or validation utilities
-- **THEN** it imports from `@red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk`
-- **AND** it does not import from `boost-common` for SDK-covered types
-
-### Requirement: Dependency direction
-
-The SDK package SHALL be a leaf dependency. Provider modules and `boost-backend` MAY depend on the SDK. The SDK MUST NOT depend on any provider module or on `boost-backend`.
-
-#### Scenario: Dependency direction enforcement
-
-- **GIVEN** the monorepo package dependency graph
-- **WHEN** dependency edges from `ai-catalog-entity-provider-sdk` are inspected
-- **THEN** no edge points to any `*-entity-provider`, `boost-backend`, or `boost-backend-module-*` package
+- **WHEN** a consumer imports annotation constants and SDK types
+- **THEN** no backend module is registered and no scheduler/database work begins
 
 ### Requirement: Public export inventory
 
-The SDK SHALL export the following categories from its package entry point: annotation constants, taxonomy re-exports, provider interface types, delta-sync types and classes, validation functions and processor, and version-normalization functions and types. Internal helpers (Zod schemas, regex constants, diagnostic utilities) MUST NOT be exported.
+The SDK SHALL preserve the v2.0.1 public entry-point exports, including
+`AI_ASSET_CATEGORIES`, `AIAssetCategory`, `AIAssetEntityProvider`, `DeltaResult`,
+`DeltaSyncManager`, `InMemoryCursorStore`, `CursorState`, `CursorStore`,
+`ApplyDeltaOptions`, `DeltaSyncManagerOptions`, validators, the normalizer and
+the three existing annotation constants.
 
-#### Scenario: Annotation constants are exported
+Add `AIAssetVersionScheme`, `VersionSourceOptions`, `classifyVersionScheme`,
+`buildVersionAnnotations`, `compareVersions`, `validateSourceLocation`,
+`AIAssetIncrementalEntityProvider`, `EntityIteratorResult`, and
+`SourceChangeStateStore`. Re-export the existing `AI_ASSET_SPEC_TYPES` from
+ai-catalog-common; do not invent a second taxonomy or a nonexistent common
+AIAssetCategory export. Internal schemas, regex constants and diagnostic
+utilities remain unexported. No completeScan, refresh, PacingPolicy or ScanSignal
+export is required by this contract.
 
-- **GIVEN** the SDK package entry point
-- **WHEN** its exports are inspected
-- **THEN** it exports `AI_ASSET_CATEGORY_ANNOTATION`, `AI_ASSET_VERSION_ANNOTATION`, `AI_ASSET_SOURCE_ANNOTATION`
+#### Scenario: Legacy consumer imports remain valid
 
-#### Scenario: Provider interface types are exported
+- **GIVEN** a compile fixture importing the v2.0.1 entry-point symbols
+- **WHEN** compiled against the additive compatibility surface
+- **THEN** all existing imports and signatures still compile
 
-- **GIVEN** the SDK package entry point
-- **WHEN** its exports are inspected
-- **THEN** it exports `AIAssetEntityProvider`, `DeltaResult`, `ApplyDeltaOptions`
+#### Scenario: Native adapter type uses the platform contract
 
-#### Scenario: Version types are exported
+- **GIVEN** a class implementing getProviderName, next(context, cursor) and around(burst)
+- **WHEN** it is type-checked as AIAssetIncrementalEntityProvider
+- **THEN** it satisfies the native type without a required refresh or legacy entities method
 
-- **GIVEN** the SDK package entry point
-- **WHEN** its exports are inspected
-- **THEN** it exports `AIAssetVersionScheme`, `normalizeAIAssetVersion`, `classifyVersionScheme`
+#### Scenario: Internal helpers stay private
 
-#### Scenario: Internal helpers are not exported
-
-- **GIVEN** the SDK package entry point
-- **WHEN** its exports are inspected
-- **THEN** it does not export `AIAssetCategorySchema`, `SEMVER_RE`, `DATE_COMPACT_RE`, `DATE_DASH_RE`, `COMMIT_HASH_RE`, `escapeDiagnosticValue`, or `AI_ASSET_ANNOTATION_PREFIX`
+- **WHEN** a consumer tries to import AIAssetCategorySchema or internal regex/diagnostic helpers from the public entry point
+- **THEN** the import fails type checking
 
 ### Requirement: Semver policy for SDK package
 
-The SDK package SHALL follow semantic versioning. A new export or optional interface member is a minor bump. Removing or renaming an export, narrowing a type, or changing validation semantics is a major bump. Bug fixes and documentation are patch bumps.
+The SDK SHALL distinguish additive exports from behavioral/type changes.
+Removing/renaming public exports, adding required implementer methods,
+narrowing accepted types, or changing existing normalization/validation behavior
+requires a major release with migration evidence. New independent helpers may
+be minor only if consumer fixtures prove existing behavior/signatures remain
+compatible. Representation as a string union does not guarantee that expanding
+returned values preserves exhaustive consumer compilation.
 
-The SDK version-scheme type (`AIAssetVersionScheme`) SHALL use a string union rather than an enum to allow forward-compatible additions as minor bumps. Adding a new scheme value to the union is a minor change; removing one is major.
+The target normalizer changes in sdk-version-integration require a future
+major release; no package version is changed by this planning PR. Legacy provider
+and store methods remain unchanged rather than acquiring required refresh/clear
+methods. Documentation and verified behavior-preserving fixes may be patch.
 
-#### Scenario: Adding an optional method to the provider interface
+#### Scenario: Required method is classified as breaking
 
-- **GIVEN** `AIAssetEntityProvider` has N methods
-- **WHEN** a new optional method is added
-- **THEN** the SDK package version receives a minor bump
+- **WHEN** a proposed API change requires existing provider or store implementers to add a method
+- **THEN** the compatibility assessment records a major change and an explicit migration
 
-#### Scenario: Removing an exported constant
+#### Scenario: Independent helper preserves legacy callers
 
-- **GIVEN** `AI_ASSET_CATEGORIES` is exported
-- **WHEN** it is removed from the public entry point
-- **THEN** the SDK package version receives a major bump
+- **WHEN** a new helper export is added without altering existing signatures or behavior
+- **THEN** legacy compile and behavior fixtures continue to pass before a minor release is selected
 
-#### Scenario: Adding a new version scheme value
+#### Scenario: Normalizer output changes are not called additive
 
-- **GIVEN** `AIAssetVersionScheme` is a string union with 7 values
-- **WHEN** an eighth value is added
-- **THEN** the SDK package version receives a minor bump
-- **AND** existing consumers that do not reference the new value continue to compile
+- **WHEN** the existing normalizer adopts changed short-hash or opaque-version output rules
+- **THEN** the change is recorded in the major-release migration with before/after fixtures
+
+#### Scenario: Exhaustive union consumers are assessed
+
+- **GIVEN** an exhaustive consumer using the known version-scheme union
+- **WHEN** a proposed release adds a returned scheme value
+- **THEN** its compile fixture is checked and any incompatibility is recorded rather than automatically declared minor
