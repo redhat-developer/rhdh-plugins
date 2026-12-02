@@ -2,14 +2,10 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: translations
-  title: Translations
-  description: An example of a Backstage application.
-  # Example for optional annotations
-  # annotations:
-  #   github.com/project-slug: backstage/backstage
-  #   backstage.io/techdocs-ref: dir:.
+  title: Translations CLI
+  description: CLI tools for RHDH translation workflows with the TMS.
 spec:
-  type: backstage-plugin
+  type: backstage-cli
   owner: rhdh-ui-team
   lifecycle: active
   subcomponentOf: rhdh-plugins
