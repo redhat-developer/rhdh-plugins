@@ -371,6 +371,8 @@ describe('ProjectList', () => {
         screen.queryByText('No conversion initiated yet'),
       ).not.toBeInTheDocument();
       expect(screen.getByPlaceholderText('Search projects')).toHaveValue('zzz');
+      // the portfolio describes all projects, not only the hits
+      expect(screen.getByTestId('portfolio-strip')).toBeInTheDocument();
     });
   });
 

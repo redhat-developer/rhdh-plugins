@@ -84,7 +84,10 @@ export const ProjectList = () => {
 
   return (
     <>
-      {value.totalCount && value.totalCount > 0 && value.portfolio ? (
+      {/* totalCount is the filtered count; the portfolio is not filtered, so keep
+          showing it when a search has zero hits. */}
+      {(hasSearch || (value.totalCount && value.totalCount > 0)) &&
+      value.portfolio ? (
         <PortfolioStrip portfolio={value.portfolio} />
       ) : null}
       <ProjectTable
