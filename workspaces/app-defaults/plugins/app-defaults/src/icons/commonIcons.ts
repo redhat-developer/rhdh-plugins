@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { IconComponent } from '@backstage/frontend-plugin-api';
+import type { IconElement } from '@backstage/frontend-plugin-api';
 import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 import BookmarksOutlinedIcon from '@mui/icons-material/BookmarksOutlined';
@@ -44,6 +44,7 @@ import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import SupportIcon from '@mui/icons-material/Support';
 import TextsmsOutlinedIcon from '@mui/icons-material/TextsmsOutlined';
 import WavingHandOutlinedIcon from '@mui/icons-material/WavingHandOutlined';
+import { createElement, type ElementType } from 'react';
 
 import { DeveloperHubIcon } from './DeveloperHub';
 
@@ -52,36 +53,44 @@ import { DeveloperHubIcon } from './DeveloperHub';
  * and NFS `config.icon` strings resolve icons by these keys.
  *
  * Matches the legacy catalog in rhdh `packages/app/.../CommonIcons.tsx`.
+ *
+ * Values are `IconElement`s rather than components, as required by
+ * `IconBundleBlueprint` since Backstage 1.57. `fontSize="inherit"` preserves
+ * the sizing behavior of the deprecated component form.
  */
-export const commonIcons: Record<string, IconComponent> = {
-  home: HomeOutlinedIcon,
-  group: PeopleIcon,
-  category: CategoryOutlinedIcon,
-  extension: ExtensionOutlinedIcon,
-  school: SchoolOutlinedIcon,
-  add: AddCircleOutlineIcon,
-  list: ListIcon,
-  layers: LayersIcon,
-  star: StarIcon,
-  favorite: FavoriteIcon,
-  bookmarks: BookmarksOutlinedIcon,
-  queryStats: QueryStatsOutlinedIcon,
-  chart: InsertChartOutlinedIcon,
-  business: BusinessOutlinedIcon,
-  storefront: StorefrontOutlinedIcon,
-  folder: FolderOpenOutlinedIcon,
-  cloud: CloudOutlinedIcon,
-  monitor: MonitorHeartOutlinedIcon,
-  feedback: TextsmsOutlinedIcon,
-  validate: RuleOutlinedIcon,
-  security: GppGoodOutlinedIcon,
-  help: HelpOutlineIcon,
-  support: SupportIcon,
-  quickstart: WavingHandOutlinedIcon,
-  notifications: NotificationsOutlinedIcon,
-  manageAccounts: ManageAccountsOutlinedIcon,
-  logout: LogoutOutlinedIcon,
-  developerHub: DeveloperHubIcon,
-  account: AccountCircleOutlinedIcon,
-  admin: GppMaybeOutlinedIcon,
+export const commonIcons: Record<string, IconElement> = {
+  home: icon(HomeOutlinedIcon),
+  group: icon(PeopleIcon),
+  category: icon(CategoryOutlinedIcon),
+  extension: icon(ExtensionOutlinedIcon),
+  school: icon(SchoolOutlinedIcon),
+  add: icon(AddCircleOutlineIcon),
+  list: icon(ListIcon),
+  layers: icon(LayersIcon),
+  star: icon(StarIcon),
+  favorite: icon(FavoriteIcon),
+  bookmarks: icon(BookmarksOutlinedIcon),
+  queryStats: icon(QueryStatsOutlinedIcon),
+  chart: icon(InsertChartOutlinedIcon),
+  business: icon(BusinessOutlinedIcon),
+  storefront: icon(StorefrontOutlinedIcon),
+  folder: icon(FolderOpenOutlinedIcon),
+  cloud: icon(CloudOutlinedIcon),
+  monitor: icon(MonitorHeartOutlinedIcon),
+  feedback: icon(TextsmsOutlinedIcon),
+  validate: icon(RuleOutlinedIcon),
+  security: icon(GppGoodOutlinedIcon),
+  help: icon(HelpOutlineIcon),
+  support: icon(SupportIcon),
+  quickstart: icon(WavingHandOutlinedIcon),
+  notifications: icon(NotificationsOutlinedIcon),
+  manageAccounts: icon(ManageAccountsOutlinedIcon),
+  logout: icon(LogoutOutlinedIcon),
+  developerHub: icon(DeveloperHubIcon),
+  account: icon(AccountCircleOutlinedIcon),
+  admin: icon(GppMaybeOutlinedIcon),
 };
+
+function icon(Component: ElementType): IconElement {
+  return createElement(Component, { fontSize: 'inherit' });
+}

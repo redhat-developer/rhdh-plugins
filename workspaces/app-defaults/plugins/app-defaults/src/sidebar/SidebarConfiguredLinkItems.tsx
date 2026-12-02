@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { IconComponent } from '@backstage/frontend-plugin-api';
+import type { IconComponent } from '@backstage/core-plugin-api';
 import {
   Link,
   SidebarItem,
