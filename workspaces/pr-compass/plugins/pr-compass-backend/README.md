@@ -86,7 +86,7 @@ A source without a token is reported with `SCM_SESSION_REQUIRED`. Providers can 
 
 ### `GET /sources`
 
-Lists SCM sources with both an integration and a registered pull request provider. The frontend can use these sources to determine which credentials to request.
+Lists SCM sources with both an integration and a registered pull request provider. This endpoint requires the `pr-compass.pull-request.read` permission. The frontend can use these sources to determine which credentials to request.
 
 ```json
 {

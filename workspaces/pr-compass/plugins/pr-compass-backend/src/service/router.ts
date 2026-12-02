@@ -51,7 +51,18 @@ export async function createRouter(
   });
 
   router.get('/sources', async (req, res) => {
-    await httpAuth.credentials(req, { allow: ['user'] });
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+
+    const decision = (
+      await permissions.authorize([{ permission: pullRequestReadPermission }], {
+        credentials,
+      })
+    )[0];
+
+    if (decision.result !== AuthorizeResult.ALLOW) {
+      throw new NotAllowedError('Unauthorized');
+    }
+
     res.json({ sources: sourceResolver.listSources() });
   });
 

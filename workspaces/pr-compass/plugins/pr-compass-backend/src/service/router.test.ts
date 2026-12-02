@@ -281,6 +281,16 @@ describe('createRouter', () => {
   });
 
   describe('GET /sources', () => {
+    it('denies user without the read permission', async () => {
+      permissions.authorize.mockResolvedValue([
+        { result: AuthorizeResult.DENY },
+      ]);
+
+      const res = await request(app).get('/sources');
+
+      expect(res.status).toBe(403);
+    });
+
     it('lists available sources', async () => {
       const res = await request(app).get('/sources');
 
