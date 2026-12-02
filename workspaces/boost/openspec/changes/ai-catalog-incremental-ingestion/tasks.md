@@ -39,16 +39,16 @@ Change type: **docs-only** planning. No implementation tasks are executed here.
 
 ## 2. Scan lifecycle tracking
 
-- [ ] 2.1 Implement scan-boundary tracking (start, page submission, completion, abandonment) through the integration selected by RHIDP-18847, using RHIDP-18848 authoritative-completion rules.
+- [ ] 2.1 Implement scan-boundary tracking (start, page submission, completion, abandonment) through the integration selected by RHIDP-18847, covering the native provider's entire ownership scope and configured source Locations under RHIDP-18848 authoritative-completion rules.
 - [ ] 2.2 Integrate native scan lifecycle ownership and any accepted delta-helper composition according to RHIDP-18847; do not introduce a second lifecycle writer or a mandatory new SDK method.
-- [ ] 2.3 Write unit tests for scan lifecycle transitions: first ingest detection (no prior state), scan start/complete/abandon, partial-scan preservation, and restart-resume from persisted pagination cursor.
+- [ ] 2.3 Write unit tests for scan lifecycle transitions: first ingest detection (no prior state), scan start/complete/abandon, multiple sources sharing a provider, configured source Location inclusion, partial-scan preservation, and restart-resume from persisted pagination cursor.
 - [ ] 2.4 Write integration tests for scan lifecycle persistence across simulated process restart (database-backed state survives restart).
 
 ## 3. Complete-scan reconciliation integration
 
 - [ ] 3.1 Integrate complete-enumeration reconciliation for sources without change feeds, reusing the accepted Backstage/SDK integration; identify removal candidates without selecting a duplicate reconciliation engine here.
-- [ ] 3.2 Require positive authoritative scan-completion evidence before removal eligibility, using APIs from RHIDP-18847 and safety rules from RHIDP-18848; partial scans must not authorize sweeping.
-- [ ] 3.3 Add reconciliation tests for complete, partial, and empty observations under the accepted RHIDP-18848 policy; an empty response alone must not be treated as authorization to delete everything.
+- [ ] 3.2 Require positive authoritative scan-completion evidence across the native provider's entire ownership scope before removal eligibility, using APIs from RHIDP-18847 and safety rules from RHIDP-18848; one completed source or a partial scan must not authorize provider-wide sweeping.
+- [ ] 3.3 Add reconciliation tests for local digest comparisons and complete, partial, and empty observations under the accepted RHIDP-18848 policy; configured source Locations remain represented for empty sources, and neither an empty response nor Location presence alone authorizes asset removals.
 - [ ] 3.4 Add database-backed reconciliation tests for the restart and checkpoint behavior selected by RHIDP-18847/RHIDP-18848.
 
 ## 4. Burst pacing
@@ -85,7 +85,7 @@ Change type: **docs-only** planning. No implementation tasks are executed here.
 
 ## 9. Code documentation
 
-- [ ] 9.1 Document the five-concept cursor/state taxonomy in the SDK README with examples mapping each concept to current provider implementations.
-- [ ] 9.2 Document the ingestion lifecycle phases (first ingest, incremental polling, burst pauses, completed scan/reconciliation, restart recovery) in the SDK README with a decision tree for source-adapter authors.
+- [ ] 9.1 Document the five-concept cursor/state taxonomy in the SDK README with provider examples, including local digest comparison and the explicitly selected digest-version role permitted by RHIDP-18845.
+- [ ] 9.2 Document the ingestion lifecycle phases (first ingest, incremental polling, burst pauses, completed scan/reconciliation, restart recovery) in the SDK README with a decision tree for source-adapter authors; explain native provider-wide completion and configured source Location retention.
 - [ ] 9.3 Document the ownership boundary table (design Decision 3) in the SDK README as the authoritative reference for what belongs to Backstage, the SDK, and the source adapter.
 - [ ] 9.4 Document the per-workspace compatibility matrix and native integration path (design Decision 8), including Boost Backstage 1.57.4, ai-integrations adoption prerequisites and tested host/runtime qualification evidence.

@@ -180,11 +180,18 @@ state to detect changes. The DeltaSyncManager's `CursorStore` currently
 stores what may be either a pagination cursor or a source change token; the
 interface does not distinguish them. RHIDP-18847 must resolve this ambiguity.
 
-**Artifact digests** verify content. They are not cursors and do not advance
-scan position. The skills pipeline uses `record.digest` (SHA-256 of OCI
-manifest bytes) for content retention acknowledgment; the catalog version
-annotation may derive a fallback from the digest prefix, but the digest
-itself is not a version or a cursor. See
+**Artifact digests** verify content and may be compared locally to detect
+content changes after records are fetched. The skills reconciliation planner
+compares the current artifact digest with the committed digest when deciding
+which entities need upserts. This does not establish a server-side change feed
+or turn the digest into pagination state or a source change token.
+
+The skills pipeline uses `record.digest` (SHA-256 of OCI manifest bytes) for
+content retention acknowledgment. Under RHIDP-18845, the same full supported
+digest may also be explicitly selected as the declared source version with
+scheme `digest`; these are distinct roles for the same value, not separate
+digests. A digest-derived fallback when a declared version is absent does not
+invent an original declared version. See
 [RHIDP-18845 Decision 5](../ai-catalog-version-semantics/design.md#decision-5-declared-versions-artifact-digests-fallbacks-and-observations).
 
 **Observation revisions** are source-service bookkeeping: `observedAt`
@@ -217,18 +224,26 @@ Too coarse: it conflates pagination and change detection (both called
 
 ### Decision 2: Ingestion lifecycle phases
 
-The ingestion lifecycle for a provider instance has five phases, applied per
-configured logical source (consistent with the per-source Location model from
-[RHIDP-18844 Decision 4](../ai-catalog-metadata-provenance/design.md#decision-4-location-entity-generation-contract)):
+The ingestion lifecycle has five phases. Source enumeration and source-specific
+state are tracked for configured logical sources, consistent with
+[RHIDP-18844 Decision 4](../ai-catalog-metadata-provenance/design.md#decision-4-location-entity-generation-contract).
+For native ingestion, scan completion and reconciliation cover the entire
+ownership scope of the registered `getProviderName()`, including its configured
+source Locations. Completing one source does not complete a provider-wide scan
+when other sources in that ownership scope remain unenumerated. RHIDP-18847
+and the adoption profiles choose aggregation or explicit provider partitioning;
+this lifecycle contract does not select that partition.
 
 #### Phase 1: First ingest (initial full scan)
 
 When no prior state exists (no source change token, no mark/sweep baseline,
 no committed entity set), the provider performs a complete enumeration of the
-source. This may be a single-page response (OGX `/v1/models`) or a
-multi-page traversal (MCP registry).
+sources in its ownership scope. This may be a single-page response
+(OGX `/v1/models`) or a multi-page traversal (MCP registry).
 
-The first ingest populates the initial mark/sweep baseline or committed set.
+The first ingest populates the initial mark/sweep baseline or committed set,
+including the configured source Locations required by RHIDP-18844 even when
+those sources currently yield no assets.
 It submits either a full mutation (replacing the provider's entity set) or a
 series of delta mutations (adding entities page-by-page). Full mutation is
 appropriate when the entire source fits in memory and the provider's design
@@ -292,8 +307,17 @@ its justification and integration contract remain RHIDP-18847 work.
 
 #### Phase 4: Completed scan and reconciliation
 
-When all pages have been enumerated and submitted, the scan is complete.
-Reconciliation determines which entities should be removed:
+For native ingestion, completion covers all pages for every configured logical
+source in the registered provider's ownership scope, with its source Locations
+included in the scan's marked entity set. A successful enumeration with zero
+assets still includes the configured source's passive Location. It MUST NOT
+be swept merely because that source yields no assets. Locations need not be
+repeated on every page, but MUST be represented in every completed scan.
+
+Completing one source while others remain unenumerated MUST NOT produce
+`done: true` for their shared provider. `locationKey` does not create a separate
+sweep partition. Reconciliation determines removal candidates only within the
+accepted ownership scope:
 
 **Mark/sweep reconciliation:** Entities present in the previous committed set
 but absent from the current complete scan are removal candidates. This is the
@@ -313,7 +337,10 @@ preserve existing entities. The MCP provider's last-good entity retention
 Completing enumeration is necessary but does not independently establish that
 deletions are safe. RHIDP-18848 defines authoritative completion, empty-result
 handling, replay, and deletion safeguards. This phase identifies removal
-candidates; it does not finalize those policies.
+candidates; it does not finalize those policies. That qualification must account
+for source Locations in the marked set when assessing native empty-source and
+removal guards. A retained Location alone does not establish authoritative
+asset enumeration or authorize asset removals.
 
 **Responsibility:** The native module owns native reconciliation; any
 additional SDK integration requires an explicit RHIDP-18847 boundary. The
@@ -365,21 +392,21 @@ The ingestion lifecycle assigns responsibilities to three layers. This table
 is the authoritative ownership reference for RHIDP-18847 SDK design and
 RHIDP-18849/RHIDP-18850 provider adoption.
 
-| Responsibility                                        | Owner                                                                                | Rationale                                                                                                      |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Scheduled task execution and distributed locking      | Backstage `SchedulerService`, invoked by the incremental module for native providers | Effective global scope and stable provider names coordinate replicas; no second adapter scheduler.             |
-| Native page submission and catalog mutation execution | Incremental module through `EntityProviderConnection`; catalog processes mutations   | Native providers return `DeferredEntity` pages instead of independently submitting the same scan.              |
-| Catalog processing pipeline                           | Backstage                                                                            | Validation, entity processing and refresh remain platform responsibilities.                                    |
-| Native burst/rest pacing and retry backoff            | Incremental module                                                                   | Reuse `burstLength`, `burstInterval`, `restLength` and backoff capabilities.                                   |
-| Native pagination and mark persistence                | Incremental module                                                                   | Reuse module-owned ingestion records and marks; do not duplicate these in SDK tables.                          |
-| Native mark/sweep computation                         | Incremental module                                                                   | Adapters provide complete enumeration; RHIDP-18848 qualifies authoritative completion and guards.              |
-| Additional change-token/acknowledgment state          | SDK/source integration, only where required                                          | RHIDP-18847 selects additional APIs and ownership; current skills tables are evidence, not a universal schema. |
-| Recovery policy and integration                       | RHIDP-18848 policy, implemented through platform and necessary SDK adaptation        | Platform persistence/backoff does not prove atomic delivery, replay safety or source-token validity.           |
-| Source enumeration and entity construction            | Source adapter                                                                       | Fetch specific APIs, interpret pagination and map records using the accepted metadata/version contracts.       |
-| Change-feed/event interpretation                      | Source adapter; platform event ingestion where applicable                            | Native event handlers support deltas but do not create a source change feed.                                   |
-| Scan completeness signal                              | Source adapter                                                                       | Native `done: true` means authoritative enumeration is complete, never a truncation or error shortcut.         |
-| Source failure interpretation and API rate limits     | Source adapter within accepted RHIDP-18848 policy                                    | Source semantics remain distinct from platform burst scheduling/backoff.                                       |
-| Provider identity and registration                    | Provider module plus installed incremental module                                    | Stable provider ownership and the correct extension point are prerequisites.                                   |
+| Responsibility                                        | Owner                                                                                | Rationale                                                                                                                                                               |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scheduled task execution and distributed locking      | Backstage `SchedulerService`, invoked by the incremental module for native providers | Effective global scope and stable provider names coordinate replicas; no second adapter scheduler.                                                                      |
+| Native page submission and catalog mutation execution | Incremental module through `EntityProviderConnection`; catalog processes mutations   | Native providers return `DeferredEntity` pages instead of independently submitting the same scan.                                                                       |
+| Catalog processing pipeline                           | Backstage                                                                            | Validation, entity processing and refresh remain platform responsibilities.                                                                                             |
+| Native burst/rest pacing and retry backoff            | Incremental module                                                                   | Reuse `burstLength`, `burstInterval`, `restLength` and backoff capabilities.                                                                                            |
+| Native pagination and mark persistence                | Incremental module                                                                   | Reuse module-owned ingestion records and marks; do not duplicate these in SDK tables.                                                                                   |
+| Native mark/sweep computation                         | Incremental module                                                                   | Adapters provide complete enumeration; RHIDP-18848 qualifies authoritative completion and guards.                                                                       |
+| Additional change-token/acknowledgment state          | SDK/source integration, only where required                                          | RHIDP-18847 selects additional APIs and ownership; current skills tables are evidence, not a universal schema.                                                          |
+| Recovery policy and integration                       | RHIDP-18848 policy, implemented through platform and necessary SDK adaptation        | Platform persistence/backoff does not prove atomic delivery, replay safety or source-token validity.                                                                    |
+| Source enumeration and entity construction            | Source adapter                                                                       | Fetch specific APIs, interpret pagination and map records using the accepted metadata/version contracts.                                                                |
+| Change-feed/event interpretation                      | Source adapter; platform event ingestion where applicable                            | Native event handlers support deltas but do not create a source change feed.                                                                                            |
+| Scan completeness signal                              | Source adapter                                                                       | Native `done: true` covers the provider's entire ownership scope, including configured source Locations; source-local completion is insufficient for a shared provider. |
+| Source failure interpretation and API rate limits     | Source adapter within accepted RHIDP-18848 policy                                    | Source semantics remain distinct from platform burst scheduling/backoff.                                                                                                |
+| Provider identity and registration                    | Provider module plus installed incremental module                                    | Stable provider ownership and the correct extension point are prerequisites.                                                                                            |
 
 **Rationale:** Prefer the existing Backstage lifecycle for Boost. The SDK
 adapts source/provider contracts and any genuinely missing state or policy;
@@ -574,7 +601,9 @@ or document a migration; do not leave old and new writers active for the same
 provider. Native reconciliation is provider-scoped, so multiple logical
 sources require a complete provider-wide view or an explicit ownership
 partition selected in RHIDP-18847/adoption profiles. `locationKey` alone does
-not partition sweep ownership.
+not partition sweep ownership. Each completed native scan must mark the
+configured passive source Locations within that ownership scope, including
+sources that currently yield zero assets, following RHIDP-18844's lifecycle.
 
 **Dynamic-plugin wiring and qualification prerequisites:**
 

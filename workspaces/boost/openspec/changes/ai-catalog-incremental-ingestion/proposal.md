@@ -33,11 +33,15 @@ SDK API design (RHIDP-18847) and provider adoption profiles
 - Document the five cursor/state concepts that the ingestion lifecycle
   distinguishes: pagination cursors, source change tokens, artifact
   digests, observation revisions, and mark/sweep state. Establish that
-  page enumeration alone is not changed-only synchronization.
+  page enumeration alone is not changed-only synchronization. Permit local
+  digest comparisons and explicitly selected digest versions under RHIDP-18845
+  while keeping those roles distinct from pagination and source change tokens.
 - Specify the ingestion lifecycle phases: first ingest (full scan),
   incremental polling (changed-only or page-enumeration bursts), completed
   scans with reconciliation, restart recovery, and multi-replica
-  coordination.
+  coordination. Native scan completion covers the registered provider's
+  entire ownership scope, including configured source Locations even for
+  sources yielding zero assets.
 - Assign ownership of persistence, scheduling, mutation submission, and retry
   to Backstage platform services, the entity-provider SDK, or the source
   adapter, grounded in the five current providers' observed behavior and the

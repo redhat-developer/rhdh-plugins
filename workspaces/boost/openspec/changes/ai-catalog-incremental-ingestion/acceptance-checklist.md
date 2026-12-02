@@ -25,22 +25,22 @@ Change type: **docs-only** planning. No canonical document updates.
 
 ## Acceptance-criteria evidence
 
-| RHIDP-18846 criterion                                                        | Planning evidence                                                                                                                                                                                       |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cursor/state taxonomy distinguishing five concepts                           | Design Decision 1 and spec cursor-taxonomy requirement with five scenarios distinguishing pagination, change tokens, digests, observation revisions, mark/sweep.                                        |
-| First ingest, page enumeration, burst pauses, completed scans/reconciliation | Design Decision 2 (Phases 1–4) and spec requirements for each lifecycle phase with scenarios.                                                                                                           |
-| Restart recovery and multiple replicas                                       | Design Decision 2 (Phase 5) and spec restart-recovery and multi-replica coordination requirements.                                                                                                      |
-| Persistence, scheduling, mutation submission, retry ownership assignment     | Design Decision 3 ownership table assigning each responsibility to Backstage, SDK, or source adapter.                                                                                                   |
-| Provider naming, serializable cursors, stateless burst context               | Design Decision 6 and spec serializable-cursor-state and stateless-burst-context requirements.                                                                                                          |
-| Database/migrations, registration, dynamic-plugin wiring, startup migration  | Design Decisions 6 and 7 covering registration, migration patterns, and startup sequencing.                                                                                                             |
-| Paging ≠ changed-only synchronization                                        | Design Decision 1 (taxonomy), Decision 2 (Phase 2), Decision 4; spec incremental-polling requirement explicitly distinguishes the two.                                                                  |
-| Sources with/without change feeds                                            | Design Decision 4 with per-source-type classification and spec requirements for both source categories.                                                                                                 |
-| DeltaSyncManager API disposition and consumer migration                      | Design Decision 5 retains delta support as an input to RHIDP-18847 adaptation/deprecation decisions; native lifecycle reuse takes precedence; no current helper consumers to migrate.                   |
-| Target Backstage/RHDH version and compatibility verification                 | Design Context and Decision 8 distinguish Boost 1.57.4/catalog-node 3.x from ai-integrations 1.54.6/catalog-node 2.x, with published candidate types/runtime evidence and explicit qualification gates. |
-| Defers SDK API details to RHIDP-18847                                        | Proposal/design deferrals and behavioral tasks leave new method names, config keys and physical schemas to RHIDP-18847.                                                                                 |
-| Defers safety policy to RHIDP-18848                                          | Lifecycle ownership is retained; detailed replay, authoritative completion, empty-result handling and deletion policy are gated on RHIDP-18848.                                                         |
-| Defers provider profiles to RHIDP-18849/RHIDP-18850                          | Proposal non-goals, design non-goals, and tasks file header defer provider adoption profiles.                                                                                                           |
-| tasks.md contains only unchecked provisional tasks                           | All task items are unchecked `- [ ]` with x.y numbering; no planning checkboxes or completion claims.                                                                                                   |
+| RHIDP-18846 criterion                                                        | Planning evidence                                                                                                                                                                                          |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cursor/state taxonomy distinguishing five concepts                           | Design Decision 1 and seven taxonomy scenarios distinguish pagination, change tokens, digests, observation revisions and mark/sweep; digest comparison and declared digest-version roles remain permitted. |
+| First ingest, page enumeration, burst pauses, completed scans/reconciliation | Design Decision 2 (Phases 1–4) and lifecycle scenarios cover provider-wide native completion and configured source Locations, including sources yielding zero assets.                                      |
+| Restart recovery and multiple replicas                                       | Design Decision 2 (Phase 5) and spec restart-recovery and multi-replica coordination requirements.                                                                                                         |
+| Persistence, scheduling, mutation submission, retry ownership assignment     | Design Decision 3 ownership table assigning each responsibility to Backstage, SDK, or source adapter.                                                                                                      |
+| Provider naming, serializable cursors, stateless burst context               | Design Decision 6 and spec serializable-cursor-state and stateless-burst-context requirements.                                                                                                             |
+| Database/migrations, registration, dynamic-plugin wiring, startup migration  | Design Decisions 6 and 7 covering registration, migration patterns, and startup sequencing.                                                                                                                |
+| Paging ≠ changed-only synchronization                                        | Design Decision 1 (taxonomy), Decision 2 (Phase 2), Decision 4; spec incremental-polling requirement explicitly distinguishes the two.                                                                     |
+| Sources with/without change feeds                                            | Design Decision 4 with per-source-type classification and spec requirements for both source categories.                                                                                                    |
+| DeltaSyncManager API disposition and consumer migration                      | Design Decision 5 retains delta support as an input to RHIDP-18847 adaptation/deprecation decisions; native lifecycle reuse takes precedence; no current helper consumers to migrate.                      |
+| Target Backstage/RHDH version and compatibility verification                 | Design Context and Decision 8 distinguish Boost 1.57.4/catalog-node 3.x from ai-integrations 1.54.6/catalog-node 2.x, with published candidate types/runtime evidence and explicit qualification gates.    |
+| Defers SDK API details to RHIDP-18847                                        | Proposal/design deferrals and behavioral tasks leave new method names, config keys and physical schemas to RHIDP-18847.                                                                                    |
+| Defers safety policy to RHIDP-18848                                          | Lifecycle ownership is retained; detailed replay, authoritative completion, empty-result handling and deletion policy are gated on RHIDP-18848.                                                            |
+| Defers provider profiles to RHIDP-18849/RHIDP-18850                          | Proposal non-goals, design non-goals, and tasks file header defer provider adoption profiles.                                                                                                              |
+| tasks.md contains only unchecked provisional tasks                           | All task items are unchecked `- [ ]` with x.y numbering; no planning checkboxes or completion claims.                                                                                                      |
 
 ## 1. Confirm cursor/state taxonomy against implementation evidence
 
@@ -51,10 +51,11 @@ Change type: **docs-only** planning. No canonical document updates.
 - [x] 1.2 Confirm pagination cursor is not conflated with source change token;
       spec scenario explicitly tests this. **Evidence:** Spec scenario
       "Pagination cursor is not a source change token."
-- [x] 1.3 Confirm artifact digests are cited per RHIDP-18845 Decision 5 and
-      kept separate from cursor semantics. **Evidence:** Design Decision 1
-      references RHIDP-18845 Decision 5; spec scenario "Artifact digest is not
-      a cursor or version."
+- [x] 1.3 Confirm digest roles follow RHIDP-18845 Decision 5: local content
+      comparison and explicitly selected digest versions are permitted,
+      while pagination and source change-token roles remain distinct.
+      **Evidence:** Design Decision 1 and the spec's digest-role,
+      local-comparison and explicitly selected digest-version scenarios.
 - [x] 1.4 Confirm observation revisions map to skills provider's `observedAt`
       usage. **Evidence:** Design Decision 1 names `observedAt` timestamp from
       `SkillsCatalogProvider`; spec scenario tests stale-snapshot skipping.
@@ -79,6 +80,14 @@ Change type: **docs-only** planning. No canonical document updates.
 - [x] 2.5 Verify restart recovery and multi-replica coordination (Phase 5).
       **Evidence:** Design Decision 2 Phase 5; spec restart-recovery and
       multi-replica requirements.
+- [x] 2.6 Confirm native completion covers the registered provider's entire
+      ownership scope, not one logical source in isolation. **Evidence:**
+      Design Decisions 2 and 6; spec scenario "One completed source does not
+      complete a shared provider scan."
+- [x] 2.7 Confirm configured passive source Locations are included in every
+      completed native scan even when their sources yield zero assets.
+      **Evidence:** Design Decision 2 Phase 4 and Decision 6; spec scenario
+      "Empty configured source retains its passive Location."
 
 ## 3. Confirm ownership boundaries
 
@@ -220,3 +229,22 @@ Scoped post-rebase checks: OpenSpec validation **19/19 passed**, all **25 local
 links/heading fragments** resolve, and the **33 future task IDs** remain
 unchanged and unchecked. The specification now contains **35 scenarios**,
 including explicit per-workspace/native-contract checks.
+
+## Grill-me reconciliation
+
+The lifecycle now distinguishes digest roles without forbidding local content
+comparison or an explicitly selected digest version under RHIDP-18845. Native
+scan completion covers the registered provider's entire ownership scope and
+includes its configured passive source Locations, even for empty sources,
+preserving RHIDP-18844's metadata lifecycle.
+
+RHIDP-18847 and adoption profiles still select how sources map to registered
+providers; RHIDP-18848 still owns authoritative completion, recovery and safe
+deletion, including qualification of native guards with source Locations in
+the marked set. The future tasks carry these requirements without introducing
+new SDK methods, partitioning APIs or recovery algorithms. All task IDs remain
+unchanged and unchecked. These edits do not constitute a new independent audit
+or runtime qualification.
+
+Coverage after this reconciliation: **39 scenarios**, including seven taxonomy
+scenarios, and the same **33 unchecked future task IDs**.

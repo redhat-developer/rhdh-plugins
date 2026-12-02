@@ -19,6 +19,13 @@ The ingestion lifecycle MUST distinguish five cursor/state concepts. No
 lifecycle operation SHALL conflate pagination cursors with source change
 tokens, artifact digests, observation revisions, or mark/sweep state.
 
+Local digest comparisons MAY detect content changes after records are fetched;
+they do not establish server-side changed-only fetching. A supported artifact
+digest MAY also be explicitly selected as the declared source version under
+RHIDP-18845, with scheme `digest`. Distinct semantic roles do not require
+different digest values or permit substituting a digest for pagination state
+or a source change token.
+
 #### Scenario: Pagination cursor is not a source change token
 
 - **GIVEN** a provider paginates through a source using a cursor-based API
@@ -33,12 +40,26 @@ tokens, artifact digests, observation revisions, or mark/sweep state.
 - **THEN** the provider persists the new change token for the next polling cycle
 - **AND** the next scan uses the persisted token to request only changed records
 
-#### Scenario: Artifact digest is not a cursor or version
+#### Scenario: Artifact digest is not a pagination cursor or source change token
 
 - **GIVEN** a source record includes an artifact digest (e.g., `sha256:<64 hex>`)
 - **WHEN** the provider processes the record
-- **THEN** the digest is used for content verification, not for scan position or change detection
-- **AND** the digest is not stored as a pagination cursor or source change token
+- **THEN** the digest is not stored as a pagination cursor or source change token
+- **AND** the provider does not derive its pagination cursor or source change token from the artifact digest
+
+#### Scenario: Local digest comparison detects changed artifact content
+
+- **GIVEN** a provider has a committed artifact digest and fetches a record with a different verified digest
+- **WHEN** the provider compares the artifact digests locally
+- **THEN** the comparison identifies changed artifact content
+- **AND** the provider does not use the artifact digest as a token for a server-side changed-record query
+
+#### Scenario: Explicitly selected digest version preserves artifact identity
+
+- **GIVEN** the source explicitly selects a valid supported artifact digest as its declared version
+- **WHEN** the provider classifies version metadata under RHIDP-18845
+- **THEN** the asset's `rhdh.io/ai-asset-version-scheme` annotation is `digest`
+- **AND** the artifact digest retains its original verified value
 
 #### Scenario: Observation revision detects stale snapshots
 
@@ -55,23 +76,26 @@ tokens, artifact digests, observation revisions, or mark/sweep state.
 
 ### Requirement: First ingest lifecycle
 
-Without prior state, the provider MUST perform a complete source enumeration
-for its configured logical source (first ingest) before transitioning to
-incremental polling. The first ingest
-establishes the initial committed entity set or mark/sweep baseline.
+Without prior state, the provider MUST perform a complete enumeration of its
+configured sources (first ingest) before transitioning to incremental polling.
+For native ingestion, the initial committed entity set or mark/sweep baseline
+covers the registered provider's entire ownership scope, including configured
+source Locations even when a source yields zero assets. Source-specific state
+remains distinct; RHIDP-18847 and adoption profiles select how sources map to
+registered provider instances.
 
 #### Scenario: First ingest with no prior state
 
-- **GIVEN** a provider instance starts for the first time for a logical source
+- **GIVEN** a provider instance starts for the first time for its configured sources
 - **AND** no source change token, committed entity set, or mark/sweep baseline exists
 - **WHEN** the provider's scheduled task executes
-- **THEN** the provider performs a complete enumeration of the source
+- **THEN** the provider performs a complete enumeration of the sources in its ownership scope
 - **AND** the provider submits a full mutation or a series of delta mutations covering all enumerated entities
 
 #### Scenario: First ingest establishes baseline for reconciliation
 
-- **GIVEN** a provider completes its first ingest for a logical source
-- **WHEN** all enumerated entities have been submitted to the catalog
+- **GIVEN** a native provider completes its first ingest for its ownership scope
+- **WHEN** all enumerated assets and configured source Locations have been submitted to the catalog
 - **THEN** the provider persists the committed entity set or mark/sweep baseline
 - **AND** subsequent scans can detect additions, updates, and removals relative to this baseline
 
@@ -158,18 +182,45 @@ burst; a pause between every page is not required.
 ### Requirement: Completed scan and reconciliation
 
 A scan MUST enumerate and submit all source pages before completion is signaled.
+For native ingestion, completion covers the registered provider's entire
+ownership scope, including configured source Locations. A completed logical
+source alone MUST NOT signal `done: true` while another source in the same
+ownership scope remains unenumerated. Configured source Locations MUST be
+marked in every completed scan, including when their sources yield zero
+assets; they need not be repeated on every page. A source `locationKey` is
+not an independent sweep ownership partition.
+
 Reconciliation MUST only run after a complete scan. Partial scans
 MUST NOT trigger removal of entities that were simply not enumerated.
 Completion of enumeration is necessary, not sufficient, for deletion eligibility:
 RHIDP-18848 defines authoritative-completion and empty-result/removal safeguards.
 This requirement does not select the SDK completion method or replay algorithm.
+Retaining a source Location does not itself authorize asset removals. RHIDP-18848
+must qualify empty-source/removal safeguards with source Locations present in
+the marked entity set.
 
 #### Scenario: Mark/sweep runs only after complete scan
 
-- **GIVEN** a provider uses mark/sweep reconciliation
-- **WHEN** the provider completes enumeration of all source pages (no more pages to fetch)
+- **GIVEN** a native provider uses the incremental module's mark/sweep reconciliation
+- **WHEN** the provider completes enumeration of all sources in its ownership scope and marks their configured Locations
 - **THEN** the provider signals scan completion (`done: true` for native ingestion)
 - **AND** entities present in the previous committed set but absent from the current mark set are removal candidates
+
+#### Scenario: One completed source does not complete a shared provider scan
+
+- **GIVEN** one registered native provider owns logical sources A and B
+- **AND** source B has not yet been enumerated in the current scan
+- **WHEN** enumeration of source A completes
+- **THEN** the adapter does not return `done: true` for the shared provider scan
+- **AND** source B's previously ingested entities are not swept because source A completed
+
+#### Scenario: Empty configured source retains its passive Location
+
+- **GIVEN** a logical source remains configured within a native provider's ownership scope
+- **AND** authoritative enumeration of that source yields zero assets
+- **WHEN** the provider completes the scan of its entire ownership scope
+- **THEN** the scan's marked entity set includes the configured source's passive Location
+- **AND** that Location remains in the catalog after reconciliation
 
 #### Scenario: Partial scan preserves existing entities
 
