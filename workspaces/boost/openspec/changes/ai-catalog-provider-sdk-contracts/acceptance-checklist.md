@@ -49,7 +49,7 @@ verifiable. Implementation tasks are in `tasks.md` with x.y numbering for
 
 - [ ] OpenSpec strict validation passes
 - [ ] Workspace Prettier formatting passes
-- [ ] Local-link checks pass for this change and sibling ai-catalog-* changes
+- [ ] Local-link checks pass for this change and sibling ai-catalog-\* changes
 - [ ] Scenario steps are testable assertions only; non-normative notes in prose
 - [ ] Tasks numbered x.y, individually verifiable, one future coding story each
 - [ ] No files changed under `plugins/` or `packages/`
