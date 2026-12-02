@@ -254,15 +254,26 @@ test('Verify Starred items functionality', async () => {
 test('Verify Application launcher functionality', async () => {
   const { appLauncher } = getHeaderElements();
   await appLauncher.click();
+  // "Developer Hub" is a product name and is intentionally not translated.
   await expect(page.getByRole('menu')).toMatchAriaSnapshot(`
     - menu:
       - listitem: ${translations.applicationLauncher.sections.documentation}
-      - menuitem "${translations.applicationLauncher.developerHub} , Opens in a new window":
-        - paragraph: ${translations.applicationLauncher.developerHub}
+      - menuitem "Developer Hub , Opens in a new window":
+        - paragraph: Developer Hub
+        - text: ", Opens in a new window"
       - separator
       - listitem: ${translations.applicationLauncher.sections.developerTools}
       - menuitem "${translations.applicationLauncher.rhdhLocal} , Opens in a new window":
         - paragraph: ${translations.applicationLauncher.rhdhLocal}
+        - text: ", Opens in a new window"
+      - separator
+      - listitem: ${translations.applicationLauncher.sections.resources}
+      - menuitem "${translations.applicationLauncher.internalWiki} , Opens in a new window":
+        - paragraph: ${translations.applicationLauncher.internalWiki}
+        - text: ", Opens in a new window"
+      - menuitem "${translations.applicationLauncher.issueTracker} , Opens in a new window":
+        - paragraph: ${translations.applicationLauncher.issueTracker}
+        - text: ", Opens in a new window"
     `);
   await page.keyboard.press('Escape');
 });

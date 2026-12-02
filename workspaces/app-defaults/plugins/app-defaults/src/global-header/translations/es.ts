@@ -46,7 +46,6 @@ const globalHeaderTranslationEs = createTranslationMessages({
       'No hay enlaces de aplicación configurados',
     'applicationLauncher.noLinksSubtitle':
       'Configure los enlaces de aplicación en la configuración del complemento dinámico para obtener acceso rápido desde aquí.',
-    'applicationLauncher.developerHub': 'Centro para desarrolladores',
     'applicationLauncher.rhdhLocal': 'RHDH Local',
     'applicationLauncher.internalWiki': 'Wiki interna',
     'applicationLauncher.issueTracker': 'Seguimiento de incidencias',

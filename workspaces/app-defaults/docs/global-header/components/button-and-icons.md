@@ -74,18 +74,20 @@ Props:
 
 Resolution order:
 
-1. `app.getSystemIcon(icon)` — host or `globalHeaderModule`'s `IconBundleBlueprint` (default extension ids)
+1. `iconsApi` / `app.getSystemIcon(icon)` — host or `appDefaultsModule`'s
+   `commonIconsExtension` (`IconBundleBlueprint`)
 2. Inline `<svg>` markup
 3. Image URL (`http(s)://`, `/`, or `data:image/`)
 
-Unregistered icon ids render nothing. Register additional ids on the host (e.g. RHDH `CommonIcons` or NFS `IconBundleBlueprint`) or use inline SVG/URLs.
+Unregistered icon ids render a placeholder. Register additional ids on the host
+(e.g. RHDH `CommonIcons` / NFS `IconBundleBlueprint`) or use inline SVG/URLs.
 
-### Global-header system icons
+### Common icon ids for the header
 
-When `globalHeaderModule` is enabled, it registers the following icon ids through
-`IconBundleBlueprint` (outlined `@mui/icons-material` components). Use these
-string ids in `globalHeader.menuItems`, `globalHeader.components`, mount-point
-`icon` props, and anywhere else `HeaderIcon` is used.
+Header toolbar/menu `icon` strings resolve through the shared NFS catalog on
+`appDefaultsModule` (`commonIconsExtension`). Load that module (or the default
+feature loader) with the global header. Useful ids for
+`globalHeader.menuItems` / `globalHeader.components`:
 
 | Icon id          | Typical use                           |
 | ---------------- | ------------------------------------- |
@@ -100,8 +102,9 @@ string ids in `globalHeader.menuItems`, `globalHeader.components`, mount-point
 | `manageAccounts` | Settings, account management          |
 | `quiz`           | FAQ, help menu items                  |
 | `support`        | Support menu items                    |
+| `quickstart`     | Quick start / help links              |
 
-Source of truth: [`globalHeaderSystemIcons.tsx`](../../../plugins/app-defaults/src/global-header/icons/globalHeaderSystemIcons.tsx).
+Source of truth: [`commonIcons.ts`](../../../plugins/app-defaults/src/icons/commonIcons.ts).
 
 Example `app-config.yaml`:
 
@@ -131,21 +134,20 @@ globalHeader:
       link: https://forum.example.com
 ```
 
-`dashboard` is also a [Backstage `app-defaults`](https://github.com/backstage/backstage/blob/master/packages/app-defaults/src/defaults/icons.tsx) id; global-header registers an outlined variant for header use. Host icon registration still takes precedence.
+`dashboard` is also a [Backstage `app-defaults`](https://github.com/backstage/backstage/blob/master/packages/app-defaults/src/defaults/icons.tsx) id; the shared catalog registers an outlined variant. Host icon registration still takes precedence.
 
-Other Backstage default ids (for example `search`, `github`, `catalog`, `kind:component`) remain available via `app.getSystemIcon` without global-header registration. Icons not registered anywhere render nothing.
+Other Backstage default ids (for example `search`, `github`, `catalog`, `kind:component`) remain available via `app.getSystemIcon`. Icons not registered anywhere fall back to a placeholder.
 
 ### Host integration
 
 RHDH loads plugins via Module Federation. **Plugins must not assume the host imported a global icon font.**
 
-| Approach                                                                                                               | Verdict                              |
-| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| Host registers icons via `app.getSystemIcon` / `CommonIcons` or NFS `IconBundleBlueprint`                              | Preferred                            |
-| `globalHeaderModule` registers the [global-header system icons](#global-header-system-icons) via `IconBundleBlueprint` | Automatic when the module is enabled |
-| Inline SVG or image URL in config                                                                                      | Supported without host registration  |
+| Approach                                                                                          | Verdict                                       |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Host / `appDefaultsModule` registers icons via NFS `IconBundleBlueprint` (`commonIconsExtension`) | Preferred (automatic with the feature loader) |
+| Inline SVG or image URL in config                                                                 | Supported without host registration           |
 
-For `globalHeader.menuItems[].icon`, prefer ids from the [global-header system icons](#global-header-system-icons) table, other Backstage defaults, host-registered ids (e.g. RHDH `CommonIcons` for `quickstart`), or inline SVG/URLs.
+For `globalHeader.menuItems[].icon`, prefer ids from the [common icon ids](#common-icon-ids-for-the-header) table, other Backstage defaults, or inline SVG/URLs.
 
 ## HeaderIconButton
 

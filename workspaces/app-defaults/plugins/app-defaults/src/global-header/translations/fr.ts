@@ -45,7 +45,6 @@ const globalHeaderTranslationFr = createTranslationMessages({
     'applicationLauncher.noLinksTitle': "Aucun lien d'application configuré",
     'applicationLauncher.noLinksSubtitle':
       "Configurez les liens de l'application dans la configuration dynamique du plugin pour un accès rapide depuis ici.",
-    'applicationLauncher.developerHub': 'Espace développeurs',
     'applicationLauncher.rhdhLocal': 'RHDH Local',
     'applicationLauncher.internalWiki': 'Wiki interne',
     'applicationLauncher.issueTracker': 'Suivi des problèmes',

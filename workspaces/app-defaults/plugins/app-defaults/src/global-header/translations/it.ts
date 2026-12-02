@@ -46,7 +46,6 @@ const globalHeaderTranslationIt = createTranslationMessages({
       "Nessun link dell'applicazione configurato",
     'applicationLauncher.noLinksSubtitle':
       "Configura i link dell'applicazione nella configurazione dinamica del plugin per un accesso rapido da qui.",
-    'applicationLauncher.developerHub': 'Hub per sviluppatori',
     'applicationLauncher.rhdhLocal': 'RHDH Local',
     'applicationLauncher.internalWiki': 'Wiki interna',
     'applicationLauncher.issueTracker': 'Tracker delle segnalazioni',

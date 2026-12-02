@@ -46,7 +46,6 @@ const globalHeaderTranslationJa = createTranslationMessages({
       'アプリケーションリンクが設定されていません',
     'applicationLauncher.noLinksSubtitle':
       'ここからすばやくアクセスできるように、動的プラグイン設定でアプリケーションリンクを設定してください。',
-    'applicationLauncher.developerHub': 'Developer Hub',
     'applicationLauncher.rhdhLocal': 'RHDH Local',
     'applicationLauncher.internalWiki': '内部 Wiki',
     'applicationLauncher.issueTracker': '課題トラッカー',

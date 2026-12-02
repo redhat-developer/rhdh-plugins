@@ -66,7 +66,7 @@ globalHeader:
     - target: help
       title: Quick start
       titleKey: help.quickStart
-      icon: waving_hand
+      icon: quickstart
       link: https://docs.redhat.com/en/documentation/red_hat_developer_hub/latest/
       priority: 100
     - target: app-launcher

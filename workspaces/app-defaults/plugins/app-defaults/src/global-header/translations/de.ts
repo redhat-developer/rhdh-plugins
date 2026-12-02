@@ -46,7 +46,6 @@ const globalHeaderTranslationDe = createTranslationMessages({
       'Keine Anwendungsverknüpfungen konfiguriert',
     'applicationLauncher.noLinksSubtitle':
       'Konfigurieren Sie Anwendungsverknüpfungen in der Konfiguration für dynamische Plugins, um von hier aus schnell darauf zugreifen zu können.',
-    'applicationLauncher.developerHub': 'Entwickler-Hub',
     'applicationLauncher.rhdhLocal': 'RHDH lokal',
     'applicationLauncher.internalWiki': 'Internes Wiki',
     'applicationLauncher.issueTracker': 'Issue-Tracker',

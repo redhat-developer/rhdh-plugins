@@ -169,7 +169,7 @@ Override entry points (for advanced installs):
 
 The default feature loader registers:
 
-1. `globalHeaderModule` — `app-root-wrapper:app/global-header` plus header system icons
+1. `globalHeaderModule` — `app-root-wrapper:app/global-header` (icon ids come from `appDefaultsModule` / `commonIconsExtension`)
 2. `globalHeaderPlugin` — default toolbar widgets and dropdown menu items (`pluginId: 'global-header'`)
 3. `globalHeaderTranslationsModule` — masthead translation resource
 

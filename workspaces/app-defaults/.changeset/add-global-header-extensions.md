@@ -19,10 +19,11 @@ logo export is named `GlobalHeaderCompanyLogo` so it does not collide with the s
 `CompanyLogo` on the package root.
 
 `HeaderIcon` resolves icons via `iconsApi` and falls back to `useApp().getSystemIcon`
-so legacy host icon catalogs keep working. The common icon bundle adds Material Icons
-ligature aliases (`waving_hand` → same glyph as `quickstart`, plus snake_case variants
-of camelCase ids such as `manage_accounts`) so remotes that still pass ligature ids
-render on hosts that do not load the Material Icons font.
+so legacy host icon catalogs keep working. Header icon string ids (defaults such as
+`add` / `manageAccounts` / `developerHub` / `quickstart`, and config-driven ids such
+as `article`, `bugReport`, `dashboard`, `forum`, `quiz`) resolve through
+`appDefaultsModule`'s `commonIconsExtension` — there is no separate global-header
+`IconBundle`.
 
 **BREAKING:** `@red-hat-developer-hub/backstage-plugin-global-header` is discontinued
 (the standalone `workspaces/global-header` workspace is removed). Migrate plugin

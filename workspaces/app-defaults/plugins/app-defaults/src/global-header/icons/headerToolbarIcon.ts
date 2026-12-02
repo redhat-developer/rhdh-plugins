@@ -15,7 +15,7 @@
  */
 
 /**
- * Icon size token for toolbar IconButtons (maps to Remix 20px / MUI `small`).
+ * MUI SvgIcon size for toolbar IconButtons (20px).
  *
  * @internal
  */

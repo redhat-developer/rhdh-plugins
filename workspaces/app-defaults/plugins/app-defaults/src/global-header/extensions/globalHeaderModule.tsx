@@ -21,10 +21,7 @@ import {
   createExtensionInput,
   createFrontendModule,
 } from '@backstage/frontend-plugin-api';
-import {
-  AppRootWrapperBlueprint,
-  IconBundleBlueprint,
-} from '@backstage/plugin-app-react';
+import { AppRootWrapperBlueprint } from '@backstage/plugin-app-react';
 import { ErrorBoundary } from '@backstage/core-components';
 import { configApiRef, useApi } from '@backstage/core-plugin-api';
 import {
@@ -35,7 +32,6 @@ import {
   type GlobalHeaderMenuItemData,
 } from '@red-hat-developer-hub/backstage-plugin-app-react';
 
-import { globalHeaderSystemIcons } from '../icons/globalHeaderSystemIcons';
 import { readConfigMenuItems } from '../utils/readConfigMenuItems';
 import { readConfigComponents } from '../utils/readConfigComponents';
 import { resolveDataDrivenComponents } from '../utils/resolveDataDrivenComponents';
@@ -125,17 +121,14 @@ const globalHeaderExtension = AppRootWrapperBlueprint.makeWithOverrides({
   },
 });
 
-const globalHeaderIconsExtension = IconBundleBlueprint.make({
-  name: 'global-header-icons',
-  params: {
-    icons: globalHeaderSystemIcons,
-  },
-});
-
 /**
  * Frontend module that provides the global header system.
  * Registers a wrapper extension with input slots for toolbar components
  * and dropdown menu items.
+ *
+ * Header icon string ids resolve through the shared NFS catalog on
+ * `appDefaultsModule` (`commonIconsExtension`). Load that module (or the
+ * default feature loader) so config-driven `icon` values keep working.
  *
  * Uses `pluginId: 'app'` because the `wrappers` input on `app/root` is
  * marked `internal: true`, restricting attachments to extensions from the
@@ -145,5 +138,5 @@ const globalHeaderIconsExtension = IconBundleBlueprint.make({
  */
 export const globalHeaderModule = createFrontendModule({
   pluginId: 'app',
-  extensions: [globalHeaderIconsExtension, globalHeaderExtension],
+  extensions: [globalHeaderExtension],
 });
