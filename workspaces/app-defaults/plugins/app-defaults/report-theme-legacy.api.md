@@ -24,7 +24,7 @@ export interface Branding {
   };
 }
 
-// @public (undocumented)
+// @public
 export interface BUITokens {
   // (undocumented)
   backgroundColor?: string;
@@ -233,7 +233,7 @@ export const useLoaderTheme: () => Theme;
 // @public (undocumented)
 export const useThemeConfig: (themeName: string) => ThemeConfig;
 
-// @public (undocumented)
+// @public
 export const useThemeOptions: (themeConfig: ThemeConfig) => UnifiedThemeOptions;
 
 // @public (undocumented)

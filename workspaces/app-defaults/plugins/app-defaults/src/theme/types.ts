@@ -173,8 +173,7 @@ export interface ThemeConfig {
 /**
  * Structured BUI token overrides configurable via app-config.
  * Maps to BUI's CSS custom properties (--bui-*).
- */
-/**
+ *
  * @public
  */
 export interface BUITokens {

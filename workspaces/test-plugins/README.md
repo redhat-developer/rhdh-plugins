@@ -9,11 +9,11 @@ fixtures).
 | Package                                                      | Role                                       |
 | ------------------------------------------------------------ | ------------------------------------------ |
 | `@red-hat-developer-hub/backstage-plugin-global-header-test` | Fixture UI for global-header contributions |
-| `@red-hat-developer-hub/backstage-plugin-bcc-test`            | Backstage Core Components fixture pages    |
-| `@red-hat-developer-hub/backstage-plugin-bui-test`            | Backstage UI (BUI) fixture pages           |
-| `@red-hat-developer-hub/backstage-plugin-mui4-test`           | Material UI v4 fixture pages               |
-| `@red-hat-developer-hub/backstage-plugin-mui5-test`           | Material UI v5 fixture pages               |
-| `@red-hat-developer-hub/backstage-plugin-qe-theme`            | QE dynamic theme loading fixture           |
+| `@red-hat-developer-hub/backstage-plugin-bcc-test`           | Backstage Core Components fixture pages    |
+| `@red-hat-developer-hub/backstage-plugin-bui-test`           | Backstage UI (BUI) fixture pages           |
+| `@red-hat-developer-hub/backstage-plugin-mui4-test`          | Material UI v4 fixture pages               |
+| `@red-hat-developer-hub/backstage-plugin-mui5-test`          | Material UI v5 fixture pages               |
+| `@red-hat-developer-hub/backstage-plugin-qe-theme`           | QE dynamic theme loading fixture           |
 
 ## Development
 

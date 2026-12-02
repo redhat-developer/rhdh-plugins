@@ -31,7 +31,16 @@ The module provides:
 
 ## Theme
 
-The feature loader registers `rhdhThemeModule` (also exported as `./theme-module`). Standalone apps that do not use the feature loader can import it directly:
+The feature loader registers `rhdhThemeModule` (also exported as `./theme-module`).
+Workspace TechDocs cover registration, `app.branding` configuration, and
+migration from `@red-hat-developer-hub/backstage-plugin-theme`:
+
+- [Theme overview](../../docs/theme/index.md)
+- [Configuration](../../docs/theme/configuration.md)
+- [New Frontend System](../../docs/theme/new-frontend-system.md)
+- [Migration](../../docs/theme/migration.md)
+
+Quick NFS import when not using the feature loader:
 
 ```tsx
 import { createApp } from '@backstage/frontend-defaults';
@@ -42,13 +51,7 @@ export default createApp({
 });
 ```
 
-Legacy (OFS) theme helpers:
-
-```tsx
-import { useThemes } from '@red-hat-developer-hub/backstage-plugin-app-defaults/theme-legacy';
-```
-
-`app.branding` config keys are unchanged. Hosts that already use the app-defaults feature loader pick up the theme with no additional import. `@red-hat-developer-hub/backstage-plugin-theme` is soft-deprecated; migrate off that package to app-defaults when ready.
+OFS helpers: `@red-hat-developer-hub/backstage-plugin-app-defaults/theme-legacy`.
 
 ## Customizing Learning Paths
 

@@ -22,16 +22,10 @@ import { expect, Page, TestInfo } from '@playwright/test';
  *   containing ":" in aria-controls (axe rejects colon IDREFs).
  * - nested-interactive: @material-table/core nests focusable controls inside
  *   MuiTableSortLabel (role=button). Demo also sets options.draggable=false.
- * - label-content-name-mismatch: global-header profile button uses
- *   aria-label="Settings" while visible text is the display name (e.g. Guest).
- *   Fixed in https://github.com/redhat-developer/rhdh-plugins/pull/5545
- *   (accessible name becomes "{displayName}, Settings"); remove this disable
- *   once that PR lands.
  */
 const UPSTREAM_AXE_DISABLE_RULES = [
   'aria-valid-attr-value',
   'nested-interactive',
-  'label-content-name-mismatch',
 ] as const;
 
 export async function runAccessibilityTests(

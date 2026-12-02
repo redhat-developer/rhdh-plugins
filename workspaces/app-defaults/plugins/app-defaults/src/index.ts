@@ -82,7 +82,8 @@ export { globalHeaderTranslationRef } from './global-header/translations/ref';
 export { default as globalHeaderPlugin } from './global-header/plugin';
 
 /**
- * RHDH themes as NFS extensions (ThemeBlueprint).
+ * RHDH themes as New Frontend System (NFS) extensions (ThemeBlueprint).
+ *
  * @public
  */
 export { default as rhdhThemeModule } from './theme';
@@ -106,6 +107,10 @@ export { LogoIcon } from './theme';
  * catalog tab titles, and all plugin overrides (catalog, catalog graph,
  * scaffolder, API docs, TechDocs) that add empty-state pages when no entities
  * are available.
+ *
+ * Includes `rhdhThemeModule`. Do not also register
+ * `@red-hat-developer-hub/backstage-plugin-theme`, or theme blueprints will
+ * overlap — remove that package when adopting this loader.
  *
  * @public
  */

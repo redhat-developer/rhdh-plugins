@@ -19,8 +19,9 @@ import { createUnifiedTheme, type UnifiedTheme } from '@backstage/theme';
 import type { ThemeConfig } from '../types';
 import { useThemeOptions } from './useThemeOptions';
 
-/** Creates a memorized Backstage UnifiedTheme based on the given ThemeConfig. */
 /**
+ * Creates a memorized Backstage UnifiedTheme based on the given ThemeConfig.
+ *
  * @public
  */
 export const useTheme = (themeConfig: ThemeConfig): UnifiedTheme => {

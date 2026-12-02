@@ -207,9 +207,6 @@ flag_management:
     - name: extensions
       paths:
         - workspaces/extensions/
-    - name: global-header
-      paths:
-        - workspaces/app-defaults/plugins/app-defaults/src/global-header/
     - name: homepage
       paths:
         - workspaces/homepage/
@@ -234,9 +231,6 @@ flag_management:
     - name: scorecard
       paths:
         - workspaces/scorecard/
-    - name: theme
-      paths:
-        - workspaces/app-defaults/plugins/app-defaults/src/theme/
     - name: translations
       paths:
         - workspaces/translations/

@@ -24,8 +24,9 @@ import { mergeUnifiedThemeOptions } from '../utils/mergeTheme';
 import { createPageThemes } from '../utils/createPageThemes';
 import { createComponents } from '../utils/createComponents';
 
-/** Creates a memorized Backstage UnifiedThemeOptions based on the given ThemeConfig. */
 /**
+ * Creates a memorized Backstage UnifiedThemeOptions based on the given ThemeConfig.
+ *
  * @public
  */
 export const useThemeOptions = (

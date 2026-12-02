@@ -43,8 +43,10 @@ export interface HeaderIconButtonProps {
   size?: 'small' | 'medium' | 'large';
   /** Explicit `aria-label`. Defaults to the resolved title. */
   ariaLabel?: string;
-  /** Navigation target for the icon button link. */
-  to: string;
+  /** Navigation target. When omitted, renders a plain button (use with `onClick`). */
+  to?: string;
+  /** Click handler for non-navigation toolbar actions. */
+  onClick?: () => void;
 }
 
 const Link = (props: any) => (
@@ -68,6 +70,7 @@ export const HeaderIconButton = ({
   size = 'small',
   ariaLabel,
   to,
+  onClick,
 }: HeaderIconButtonProps) => {
   const { t } = useTranslation();
   const displayTitle = translateWithFallback(t, titleKey, title);
@@ -76,20 +79,28 @@ export const HeaderIconButton = ({
     console.warn('HeaderIconButton has no title:', { icon, to });
   }
 
-  const linkProps = { to } as IconButtonProps;
+  const sharedProps = {
+    color,
+    size,
+    'aria-label': ariaLabel ?? displayTitle,
+    onClick,
+  };
+
+  // MUI IconButton types `href`, not react-router `to`; cast keeps LinkComponent wiring.
+  const linkProps = to ? ({ to } as IconButtonProps) : undefined;
 
   return (
     <Tooltip title={tooltip ?? displayTitle}>
       <div>
-        <IconButton
-          LinkComponent={Link}
-          color={color}
-          size={size}
-          aria-label={ariaLabel ?? displayTitle}
-          {...linkProps}
-        >
-          <HeaderIcon icon={icon} size={size} />
-        </IconButton>
+        {to ? (
+          <IconButton LinkComponent={Link} {...sharedProps} {...linkProps}>
+            <HeaderIcon icon={icon} size={size} />
+          </IconButton>
+        ) : (
+          <IconButton {...sharedProps}>
+            <HeaderIcon icon={icon} size={size} />
+          </IconButton>
+        )}
       </div>
     </Tooltip>
   );

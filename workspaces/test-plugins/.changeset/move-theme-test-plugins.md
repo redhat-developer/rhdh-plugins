@@ -7,5 +7,3 @@
 ---
 
 Moved theme workspace test/fixture plugins into the dedicated test-plugins workspace.
-
-Exposed the NFS `createFrontendPlugin` default export on the main package entry (`@public`) instead of `./alpha`.
