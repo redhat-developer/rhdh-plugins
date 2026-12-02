@@ -9,9 +9,6 @@ readonly_repo: true
 
 providers:
   - github-artifacts
-openshell:
-  profiles:
-    - profiles/fullsend-github-artifacts.yaml
 
 host_files:
   - src: rhdh/env/gcp-vertex.env
