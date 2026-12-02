@@ -34,6 +34,12 @@ node_modules/
 dist
 dist-types
 
+# Pre-CLI-only local leftovers (dist-only; ignore if still on disk)
+/packages/app/
+/packages/app-legacy/
+/packages/backend/
+/plugins/
+
 # Temporary change files created by Vim
 *.swp
 

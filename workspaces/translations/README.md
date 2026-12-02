@@ -1,9 +1,26 @@
-# Additional translations features for RHDH
+# Translations workspace
 
-We implement this additional extensions here to move forward with translations.
+This workspace now hosts only `@red-hat-developer-hub/translations-cli`, the
+TMS-oriented CLI for translation workflows.
 
-Our goal is to contribute all missing feature back to Backstage Core or Backstage Community Plugins if they got accepted.
+The translations frontend API, translations backend, and translations-test
+plugin moved into the RHDH foundation stack:
 
-We might deprecate this workspace and plugin in the future when its not needed anymore.
+- https://github.com/redhat-developer/rhdh/tree/main/plugins/translations
+- https://github.com/redhat-developer/rhdh/tree/main/plugins/translations-backend
+- https://github.com/redhat-developer/rhdh/tree/main/plugins/translations-test
 
-This workspace uses the New Frontend System (`packages/app`). Run `yarn start` for the app and backend. E2E tests: `yarn test:e2e` (Playwright against `packages/app`).
+See [ADR-0006 in RHDH](https://github.com/redhat-developer/rhdh/blob/main/docs/adr/0006-translations-in-foundation-stack.md).
+
+## CLI
+
+```sh
+cd workspaces/translations
+yarn install
+yarn workspace @red-hat-developer-hub/translations-cli build
+yarn workspace @red-hat-developer-hub/translations-cli start --help
+```
+
+Historical plugin source (before the RHDH move) is tagged at
+[`@red-hat-developer-hub/backstage-plugin-translations@0.7.0`](https://github.com/redhat-developer/rhdh-plugins/tree/%40red-hat-developer-hub%2Fbackstage-plugin-translations%400.7.0/workspaces/translations)
+(see also [ARCHIVED_WORKSPACES.md](../../ARCHIVED_WORKSPACES.md)).
