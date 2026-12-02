@@ -23,7 +23,6 @@
 /workspaces/cost-management                         @redhat-developer/rhdh-plugins-maintainers @ydayagi @mareklibra @batzionb @PreetiW @asmasarw @Aurobinda55 @r14chandra @kgaikwad
 /workspaces/dcm                                     @redhat-developer/rhdh-plugins-maintainers @asmasarw @mareklibra
 /workspaces/extensions                              @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-plugins @redhat-developer/rhdh-ui @christoph-jerolimov @karthikjeeyar
-/workspaces/global-header                           @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-ui @ciiay @divyanshiGupta
 /workspaces/homepage                                @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-ui @christoph-jerolimov @eswaraiahsapram
 /workspaces/install-dynamic-plugins                 @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-plugins
 /workspaces/intelligent-assistant                   @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-ui @redhat-developer/rhdh-ai @karthikjeeyar @rohitkrai03 @yangcao77
@@ -33,6 +32,7 @@
 /workspaces/pr-compass                              @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-plugins @redhat-developer/rhdh-ui
 /workspaces/quickstart                              @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-ui @divyanshiGupta @its-mitesh-kumar
 /workspaces/scorecard                               @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-plugins   @redhat-developer/rhdh-ui @christoph-jerolimov @its-mitesh-kumar @eswaraiahsapram
+/workspaces/test-plugins                            @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-ui @ciiay @divyanshiGupta @debsmita1
 /workspaces/theme                                   @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-ui @ciiay   @logonoff
 /workspaces/translations                            @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-ui @ciiay @debsmita1 @karthikjeeyar
 /workspaces/x2a                                     @redhat-developer/rhdh-plugins-maintainers @mareklibra @eloycoto @yray-pixel
@@ -48,6 +48,8 @@
 /.github/workflows/fullsend-ci-repair.yml           @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-fullsend
 /.github/workflows/fullsend-ci-triage.yml           @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-fullsend
 /.github/workflows/prioritize.yml                   @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-fullsend
+/docs/fullsend.md                                   @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-fullsend
+/scripts/ci/fullsend-ci-assets.test.cjs             @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-fullsend
 /scripts/ci/fullsend-ci-context.cjs                 @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-fullsend
 
 # UI related configuration
