@@ -580,6 +580,46 @@ describe('ProjectList', () => {
     });
   });
 
+  describe('failed search fetch', () => {
+    it('keeps the search box and the previous rows and shows the error above them', async () => {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      fetchApiMock.mockResolvedValueOnce({
+        ok: true,
+        json: async () => createMockResponse(createMockProjects(2), 2),
+      } as Response);
+
+      await renderInTestApp(
+        <TestApiProvider
+          apis={[
+            [fetchApiRef, { fetch: fetchApiMock }],
+            [discoveryApiRef, discoveryApiMock],
+            [permissionApiRef, mockPermissionApi],
+          ]}
+        >
+          <ProjectList />
+        </TestApiProvider>,
+      );
+      await waitFor(() => {
+        expect(screen.getByText('Project 0')).toBeInTheDocument();
+      });
+
+      // the request triggered by the new search term fails (it is not a poll)
+      fetchApiMock.mockRejectedValue(new Error('Search failure'));
+      await user.type(screen.getByPlaceholderText('Search projects'), 'zzz');
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+
+      await waitFor(() => {
+        expect(screen.getAllByText(/Search failure/).length).toBeGreaterThan(0);
+      });
+      expect(fetchApiMock.mock.calls.at(-1)?.[0]).toContain('search=zzz');
+      expect(screen.getByPlaceholderText('Search projects')).toHaveValue('zzz');
+      // current behaviour: rows of the previous query stay visible
+      expect(screen.getByText('Project 0')).toBeInTheDocument();
+    });
+  });
+
   describe('portfolio strip', () => {
     const renderList = async (
       portfolio: typeof emptyPortfolio = emptyPortfolio,

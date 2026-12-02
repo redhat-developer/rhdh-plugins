@@ -1313,6 +1313,64 @@ describe('X2ADatabaseService – projects', () => {
           );
           expect(searchedDbSort.totalCount).toBe(2);
           expect(total(searchedDbSort.portfolio.projectCounts)).toBe(3);
+
+          // zero hits with a computed sort must still describe the whole portfolio
+          const noHits = await service.listProjects(
+            { sort: 'status', order: 'asc', search: 'no-such-term' },
+            adminOpts,
+          );
+          expect(noHits.totalCount).toBe(0);
+          expect(noHits.projects).toHaveLength(0);
+          expect(total(noHits.portfolio.projectCounts)).toBe(3);
+        },
+        LONG_TEST_TIMEOUT,
+      );
+
+      it.each(supportedDatabaseIds)(
+        'includes group-owned projects of the user when searching - %p',
+        async databaseId => {
+          const { client } = await createDatabase(databaseId);
+          const service = createService(client);
+          await seed(client, [
+            { name: 'match-own' },
+            { name: 'match-team-a', ownedBy: 'group:default/team-a' },
+            { name: 'match-team-b', ownedBy: 'group:default/team-b' },
+            { name: 'nothing-team-a', ownedBy: 'group:default/team-a' },
+          ]);
+
+          const result = await service.listProjects(
+            { search: 'match', sort: 'name', order: 'asc' },
+            {
+              credentials,
+              canViewAll: false,
+              groupsOfUser: ['group:default/team-a'],
+            },
+          );
+          expect(result.projects.map(p => p.name)).toEqual([
+            'match-own',
+            'match-team-a',
+          ]);
+          expect(result.totalCount).toBe(2);
+        },
+        LONG_TEST_TIMEOUT,
+      );
+
+      it.each(supportedDatabaseIds)(
+        'finds a project by a non-ASCII term - %p',
+        async databaseId => {
+          const { client } = await createDatabase(databaseId);
+          const service = createService(client);
+          // Only the stored value is folded by the database: SQLite's lower()
+          // is ASCII-only, so an uppercase non-ASCII stored value is not
+          // guaranteed to match. The term itself is folded in JS.
+          await seed(client, [{ name: 'älpha' }, { name: 'beta' }]);
+
+          const result = await service.listProjects(
+            { search: 'Älpha' },
+            adminOpts,
+          );
+          expect(result.projects.map(p => p.name)).toEqual(['älpha']);
+          expect(result.totalCount).toBe(1);
         },
         LONG_TEST_TIMEOUT,
       );
