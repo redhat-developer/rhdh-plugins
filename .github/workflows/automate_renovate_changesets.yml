@@ -1,15 +1,13 @@
 name: Automate Renovate changeset
 on:
-  # Bot branches live in this repository (the job's `if` enforces it), so
-  # `pull_request` grants the same secret access as `pull_request_target`
-  # without the elevated-trust risks of that event.
-  pull_request:
+  # Must stay pull_request_target: it runs this file from the base branch, and
+  # dependabot[bot] pull_request runs see only Dependabot secrets, which would
+  # leave RHDH_BOT_TOKEN empty.
+  pull_request_target:
     paths:
       - '.github/workflows/automate_renovate_changesets.yml'
       - '**/yarn.lock'
 
-# This job authenticates every git operation with RHDH_BOT_TOKEN and never
-# uses GITHUB_TOKEN, so the default token needs no write scopes.
 permissions:
   contents: read
 
@@ -23,8 +21,6 @@ jobs:
         with:
           egress-policy: audit
 
-      # The pull request branch. Its contents are treated as data only: the
-      # script that runs below is deliberately NOT taken from here.
       - name: Checkout pull request branch
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -32,9 +28,8 @@ jobs:
           ref: ${{ github.head_ref }}
           token: ${{ secrets.RHDH_BOT_TOKEN }}
 
-      # The code we execute comes from the default branch, so a commit pushed
-      # to a bot branch cannot change what runs while RHDH_BOT_TOKEN is in
-      # scope. Must come after the checkout above, which cleans the workspace.
+      # Code runs from the default branch, not the PR branch. Must follow the
+      # checkout above, which cleans the workspace.
       - name: Checkout CI scripts from the default branch
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -53,7 +48,5 @@ jobs:
           git config --global user.email 146280956+rhdh-bot@users.noreply.github.com
           git config --global user.name 'Github changeset workflow'
 
-      # Runs from the default-branch copy, but with the working directory set
-      # to the pull request checkout so git operates on the bot's branch.
       - name: Generate changesets
         run: node ./ci-scripts/scripts/ci/generate-bump-changesets.js
