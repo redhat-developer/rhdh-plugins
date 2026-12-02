@@ -1073,15 +1073,21 @@ export const createComponents = (themeConfig: ThemeConfig): Components => {
             '& > article, & > [class*="BackstageContent-root"]': {
               backgroundColor: general.mainSectionBackgroundColor,
             },
-            // TechDocs pins its ToC scrollbar 24px from the viewport edge, the
-            // same offset as pageInset, so the two scrollbars stack. Let the
-            // scrollport reach the edge on TechDocs pages instead.
-            "&:has(> main [data-testid='techdocs-native-shadowroot'])": {
+            // TechDocs pins its ToC scrollbar pageInset (24px) from the
+            // viewport edge, the same offset as the page inset, so the two
+            // scrollbars stack. Let the scrollport reach the edge on TechDocs
+            // pages instead. Match the shadow host at any depth: NFS mounts
+            // TechDocs under a BUI container, not always directly under <main>.
+            "&:has([data-testid='techdocs-native-shadowroot'])": {
               width: '100% !important',
               marginRight: 0,
             },
-            // TechDocs ToC has its own scrollbar — avoid forcing a nested main well.
-            "& > main:has([data-testid='techdocs-native-shadowroot'])": {
+            // Keep the content inset on whichever direct child hosts TechDocs:
+            // <main> in the classic DOM, a BUI container/wrapper in NFS. Only
+            // one direct child can contain the shadow host, so the inset is
+            // applied exactly once. Let that child size to content so the ToC
+            // does not get a second nested scroll well.
+            "& > *:has([data-testid='techdocs-native-shadowroot'])": {
               height: 'auto !important',
               maxHeight: 'none !important',
               marginRight: pageInset,
