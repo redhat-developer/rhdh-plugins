@@ -15,6 +15,7 @@ import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { RouteRef } from '@backstage/frontend-plugin-api';
 import { TranslationMessages } from '@backstage/frontend-plugin-api';
 import { TranslationRef } from '@backstage/frontend-plugin-api';
+import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 import { TranslationResource } from '@backstage/frontend-plugin-api';
 
 // @public
@@ -34,6 +35,7 @@ const _default: OverridableFrontendPlugin<
         title?: string | undefined;
       };
       output:
+        | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
         | ExtensionDataRef<string, 'core.routing.path', {}>
         | ExtensionDataRef<
             RouteRef<AnyRouteRefParams>,
@@ -42,10 +44,16 @@ const _default: OverridableFrontendPlugin<
               optional: true;
             }
           >
-        | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
         | ExtensionDataRef<
             string,
             'core.title',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<
+            TranslationRefTuple<undefined>,
+            'core.titleTranslation',
             {
               optional: true;
             }
@@ -76,6 +84,13 @@ const _default: OverridableFrontendPlugin<
               }
             >
           | ConfigurableExtensionDataRef<
+              TranslationRefTuple<undefined>,
+              'core.titleTranslation',
+              {
+                optional: true;
+              }
+            >
+          | ConfigurableExtensionDataRef<
               IconElement,
               'core.icon',
               {
@@ -91,7 +106,7 @@ const _default: OverridableFrontendPlugin<
       };
       params: {
         path: string;
-        title?: string;
+        title?: string | TranslationRefTuple<undefined>;
         icon?: IconElement;
         loader?: () => Promise<JSX_2.Element>;
         routeRef?: RouteRef;
@@ -131,21 +146,21 @@ export const translationsApiModule: FrontendModule;
 export const translationsPluginTranslationRef: TranslationRef<
   'plugin.translations',
   {
-    readonly 'page.title': string;
-    readonly 'page.subtitle': string;
-    readonly 'table.title': string;
-    readonly 'table.headers.refId': string;
-    readonly 'table.headers.key': string;
-    readonly 'table.options.pageSize': string;
-    readonly 'table.options.pageSizeOptions': string;
-    readonly 'export.title': string;
-    readonly 'export.downloadButton': string;
-    readonly 'export.filename': string;
-    readonly 'common.loading': string;
-    readonly 'common.error': string;
-    readonly 'common.noData': string;
-    readonly 'common.refresh': string;
-    readonly 'language.displayFormat': string;
+    readonly 'page.title': 'Translations';
+    readonly 'page.subtitle': 'Manage and view loaded translations';
+    readonly 'table.title': 'Loaded translations ({{count}})';
+    readonly 'table.options.pageSize': 'Items per page';
+    readonly 'table.options.pageSizeOptions': 'Show {{count}} items';
+    readonly 'table.headers.key': 'Key';
+    readonly 'table.headers.refId': 'Ref ID';
+    readonly 'language.displayFormat': '{{displayName}} ({{code}})';
+    readonly 'common.error': 'An error occurred';
+    readonly 'common.loading': 'Loading...';
+    readonly 'common.refresh': 'Refresh';
+    readonly 'common.noData': 'No data available';
+    readonly 'export.filename': 'translations-{{timestamp}}.json';
+    readonly 'export.title': 'Translations';
+    readonly 'export.downloadButton': 'Download default translations (English)';
   }
 >;
 
