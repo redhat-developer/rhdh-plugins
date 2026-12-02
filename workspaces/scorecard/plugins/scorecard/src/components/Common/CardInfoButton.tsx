@@ -50,7 +50,7 @@ export const CardInfoButton = ({
         title={
           <Box sx={{ textAlign: 'center' }}>
             {lastUpdatedLabel !== '--'
-              ? t('metric.lastUpdated' as any, { timestamp: lastUpdatedLabel })
+              ? t('metric.lastUpdated', { timestamp: lastUpdatedLabel })
               : t('metric.lastUpdatedNotAvailable')}
           </Box>
         }

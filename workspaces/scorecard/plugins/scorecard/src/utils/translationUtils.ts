@@ -21,6 +21,23 @@ type ScorecardTranslationFunction = TranslationFunction<
   typeof scorecardTranslationRef.T
 >;
 
+type UntypedTranslation = (
+  key: string,
+  options?: Record<string, string>,
+) => string;
+
+/**
+ * Looks up a message by a runtime key. Unknown keys come back unchanged,
+ * which is how missing translations are detected.
+ */
+export function translateDynamic(
+  t: ScorecardTranslationFunction,
+  key: string,
+  options?: Record<string, string>,
+): string {
+  return (t as unknown as UntypedTranslation)(key, options);
+}
+
 /**
  * Resolves a metric's translated title or description using a cascading lookup:
  *
@@ -38,7 +55,7 @@ export function resolveMetricTranslation(
   fallback?: string,
 ): string {
   const key = `metric.${metricId}.${field}`;
-  const translated = t(key as any, {});
+  const translated = translateDynamic(t, key);
   if (translated !== key) return translated;
 
   const dotIndex = metricId.indexOf('.');
@@ -46,7 +63,7 @@ export function resolveMetricTranslation(
     const base = metricId.slice(0, dotIndex);
     const name = metricId.slice(dotIndex + 1);
     const templateKey = `metric.${base}.${field}`;
-    const templateTranslated = t(templateKey as any, { name });
+    const templateTranslated = translateDynamic(t, templateKey, { name });
     if (templateTranslated !== templateKey) return templateTranslated;
   }
 
@@ -67,7 +84,7 @@ export function getTranslatedTextWithFallback(
 ): string | undefined {
   if (!translationKey) return fallbackText;
 
-  const translated = t(translationKey as any, {});
+  const translated = translateDynamic(t, translationKey);
   return translated !== translationKey ? translated : fallbackText;
 }
 
