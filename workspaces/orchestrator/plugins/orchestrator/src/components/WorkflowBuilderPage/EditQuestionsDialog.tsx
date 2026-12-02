@@ -30,23 +30,28 @@ import {
   DialogHeader,
   Select,
   Text,
+  TextAreaField,
   TextField,
   Tooltip,
   TooltipTrigger,
 } from '@backstage/ui';
 
-import AddIcon from '@mui/icons-material/Add';
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
-import CenterFocusStrongOutlinedIcon from '@mui/icons-material/CenterFocusStrongOutlined';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import CloseIcon from '@mui/icons-material/Close';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import {
+  RiAddLine,
+  RiArrowDownLine,
+  RiArrowDownSLine,
+  RiArrowUpLine,
+  RiArrowUpSLine,
+  RiCheckboxCircleFill,
+  RiCloseLine,
+  RiDeleteBinLine,
+  RiFocus3Line,
+  RiPlayFill,
+} from '@remixicon/react';
 
 import { useTranslation } from '../../hooks/useTranslation';
+import inlineAlertStyles from './builderInlineAlert.module.css';
+import quietActionStyles from './builderQuietAction.module.css';
 import { uniquePropertyKeyForQuestion } from './buildWorkflowFiles';
 import styles from './EditQuestionsDialog.module.css';
 import type {
@@ -70,10 +75,16 @@ import {
 const ANSWER_TYPES: WorkflowBuilderAnswerType[] = [
   'entity',
   'custom',
+  'dynamic',
   'string',
   'integer',
   'boolean',
 ];
+
+/** Custom widget picker excludes SchemaUpdater (dedicated Dynamic answer type). */
+const CUSTOM_WIDGET_OPTIONS = CUSTOM_SCAFFOLDER_WIDGETS.filter(
+  widget => widget !== 'SchemaUpdater',
+);
 
 const isAnswerType = (value: unknown): value is WorkflowBuilderAnswerType =>
   typeof value === 'string' && (ANSWER_TYPES as string[]).includes(value);
@@ -100,8 +111,12 @@ const supportsFetchConfig = (widget: string | undefined): boolean =>
 const supportsValidateConfig = (widget: string | undefined): boolean =>
   VALIDATE_WIDGETS.has(widget || '');
 
-const currentWidget = (question: WorkflowBuilderQuestion): string =>
-  question.widget || DEFAULT_CUSTOM_WIDGET;
+const currentWidget = (question: WorkflowBuilderQuestion): string => {
+  if (question.answerType === 'dynamic') {
+    return 'SchemaUpdater';
+  }
+  return question.widget || DEFAULT_CUSTOM_WIDGET;
+};
 
 const cleanOptionalRecord = <T extends Record<string, unknown>>(next: T): T => {
   for (const key of Object.keys(next) as Array<keyof T>) {
@@ -153,8 +168,15 @@ const isActiveTextQuestion = (question: WorkflowBuilderQuestion): boolean =>
   question.answerType === 'custom' && currentWidget(question) === 'ActiveText';
 
 const isSchemaUpdaterQuestion = (question: WorkflowBuilderQuestion): boolean =>
-  question.answerType === 'custom' &&
-  currentWidget(question) === 'SchemaUpdater';
+  question.answerType === 'dynamic' ||
+  (question.answerType === 'custom' &&
+    currentWidget(question) === 'SchemaUpdater');
+
+/** Select value for Answer type (legacy custom+SchemaUpdater → dynamic). */
+const answerTypeSelectKey = (
+  question: WorkflowBuilderQuestion,
+): WorkflowBuilderAnswerType =>
+  isSchemaUpdaterQuestion(question) ? 'dynamic' : question.answerType;
 
 const isActiveMultiSelectQuestion = (
   question: WorkflowBuilderQuestion,
@@ -218,15 +240,41 @@ const patchForAnswerType = (
       maximum: undefined,
       fetch: undefined,
       validate: undefined,
+      uiPropsJson: undefined,
     };
   }
   if (nextType === 'custom') {
+    const nextWidget =
+      current.widget && current.widget !== 'SchemaUpdater'
+        ? current.widget
+        : DEFAULT_CUSTOM_WIDGET;
     return {
       answerType: 'custom',
-      widget: current.widget || DEFAULT_CUSTOM_WIDGET,
+      widget: nextWidget,
       entityKind: undefined,
       minimum: undefined,
       maximum: undefined,
+      uiPropsJson: undefined,
+    };
+  }
+  if (nextType === 'dynamic') {
+    return {
+      answerType: 'dynamic',
+      widget: 'SchemaUpdater',
+      defaultAnswer: '',
+      entityKind: undefined,
+      allowedKinds: undefined,
+      catalogFilterKind: undefined,
+      selectableValues: undefined,
+      allowMultiple: undefined,
+      placeholder: undefined,
+      displayText: undefined,
+      allowNewItems: undefined,
+      minimum: undefined,
+      maximum: undefined,
+      validate: undefined,
+      fetch: undefined,
+      uiPropsJson: current.uiPropsJson,
     };
   }
   if (nextType === 'integer') {
@@ -243,6 +291,7 @@ const patchForAnswerType = (
       placeholder: undefined,
       fetch: undefined,
       validate: undefined,
+      uiPropsJson: undefined,
     };
   }
   if (nextType === 'boolean') {
@@ -260,6 +309,7 @@ const patchForAnswerType = (
       maximum: undefined,
       fetch: undefined,
       validate: undefined,
+      uiPropsJson: undefined,
     };
   }
   return {
@@ -275,6 +325,7 @@ const patchForAnswerType = (
     maximum: undefined,
     fetch: undefined,
     validate: undefined,
+    uiPropsJson: undefined,
   };
 };
 
@@ -303,7 +354,6 @@ export type EditQuestionsDialogProps = {
   onClose: () => void;
 };
 
-/** Quote a preview YAML scalar so `:` / newlines don't break the display. */
 const previewYamlScalar = (value: string): string => {
   if (value === '') {
     return '""';
@@ -809,9 +859,12 @@ export const EditQuestionsDialog = ({
         }}
         width={dialogWidth}
         height={dialogHeight}
+        className={styles.dialog}
         data-testid="edit-questions-dialog"
       >
-        <DialogHeader>{t('builder.questions.dialogTitle')}</DialogHeader>
+        <DialogHeader className={styles.dialogHeader}>
+          {t('builder.questions.dialogTitle')}
+        </DialogHeader>
         <DialogBody className={styles.dialogBody}>
           <div className={styles.layout}>
             <aside className={styles.stepsRail}>
@@ -836,10 +889,10 @@ export const EditQuestionsDialog = ({
                 </button>
               ))}
               <Button
-                className={styles.addStep}
+                className={`${styles.addStep} ${quietActionStyles.quietAction}`}
                 variant="tertiary"
                 size="small"
-                iconStart={<AddIcon fontSize="small" />}
+                iconStart={<RiAddLine size={16} />}
                 onClick={addStep}
                 data-testid="builder-questions-add-step"
               >
@@ -859,7 +912,7 @@ export const EditQuestionsDialog = ({
                   status="info"
                   icon
                   title={t('builder.questions.emptyStep')}
-                  className={styles.emptyStepAlert}
+                  className={inlineAlertStyles.inlineAlert}
                   data-testid="builder-questions-empty-step"
                 />
               ) : null}
@@ -913,9 +966,9 @@ export const EditQuestionsDialog = ({
                               size="small"
                               icon={
                                 expanded ? (
-                                  <ExpandLessIcon fontSize="small" />
+                                  <RiArrowUpSLine size={16} />
                                 ) : (
-                                  <ExpandMoreIcon fontSize="small" />
+                                  <RiArrowDownSLine size={16} />
                                 )
                               }
                               onClick={() => toggleExpanded(question.id)}
@@ -930,7 +983,7 @@ export const EditQuestionsDialog = ({
                             <ButtonIcon
                               variant="tertiary"
                               size="small"
-                              icon={<ArrowUpwardIcon fontSize="small" />}
+                              icon={<RiArrowUpLine size={16} />}
                               onClick={() => moveQuestion(question.id, -1)}
                               isDisabled={index === 0}
                               aria-label={moveUpLabel}
@@ -943,7 +996,7 @@ export const EditQuestionsDialog = ({
                             <ButtonIcon
                               variant="tertiary"
                               size="small"
-                              icon={<ArrowDownwardIcon fontSize="small" />}
+                              icon={<RiArrowDownLine size={16} />}
                               onClick={() => moveQuestion(question.id, 1)}
                               isDisabled={index === stepQuestions.length - 1}
                               aria-label={moveDownLabel}
@@ -961,9 +1014,7 @@ export const EditQuestionsDialog = ({
                               }
                               variant="tertiary"
                               size="small"
-                              icon={
-                                <CenterFocusStrongOutlinedIcon fontSize="small" />
-                              }
+                              icon={<RiFocus3Line size={16} />}
                               onClick={() => toggleAutofocus(question.id)}
                               aria-label={autofocusLabel}
                             />
@@ -973,7 +1024,7 @@ export const EditQuestionsDialog = ({
                             <ButtonIcon
                               variant="tertiary"
                               size="small"
-                              icon={<DeleteOutlineIcon fontSize="small" />}
+                              icon={<RiDeleteBinLine size={16} />}
                               onClick={() => removeQuestion(question.id)}
                               aria-label={deleteLabel}
                             />
@@ -1017,7 +1068,7 @@ export const EditQuestionsDialog = ({
                           <Select
                             label={t('builder.questions.answerType')}
                             size="small"
-                            selectedKey={question.answerType}
+                            selectedKey={answerTypeSelectKey(question)}
                             onSelectionChange={key => {
                               if (isAnswerType(key)) {
                                 updateQuestion(
@@ -1036,6 +1087,10 @@ export const EditQuestionsDialog = ({
                                 label: t('builder.questions.answerTypeCustom'),
                               },
                               {
+                                id: 'dynamic',
+                                label: t('builder.questions.answerTypeDynamic'),
+                              },
+                              {
                                 id: 'string',
                                 label: t('builder.questions.answerTypeText'),
                               },
@@ -1049,6 +1104,33 @@ export const EditQuestionsDialog = ({
                               },
                             ]}
                           />
+                          {isSchemaUpdaterQuestion(question) ? (
+                            <>
+                              <Text
+                                variant="body-medium"
+                                color="secondary"
+                                className={styles.fetchHint}
+                              >
+                                {t('builder.questions.answerTypeDynamicHelper')}
+                              </Text>
+                              <TextAreaField
+                                label={t(
+                                  'builder.questions.dynamicUpdateConfiguration',
+                                )}
+                                description={t(
+                                  'builder.questions.dynamicUpdateConfigurationHelper',
+                                )}
+                                value={question.uiPropsJson ?? ''}
+                                onChange={value =>
+                                  updateQuestion(question.id, {
+                                    uiPropsJson: value,
+                                  })
+                                }
+                                name={`builder-question-dynamic-update-${question.id}`}
+                                rows={6}
+                              />
+                            </>
+                          ) : null}
                           {question.answerType === 'entity' ? (
                             <Select
                               label={t('builder.questions.catalogKind')}
@@ -1070,7 +1152,8 @@ export const EditQuestionsDialog = ({
                               }))}
                             />
                           ) : null}
-                          {question.answerType === 'custom' ? (
+                          {question.answerType === 'custom' &&
+                          !isSchemaUpdaterQuestion(question) ? (
                             <>
                               <Select
                                 label={t('builder.questions.widgetType')}
@@ -1079,7 +1162,10 @@ export const EditQuestionsDialog = ({
                                 )}
                                 size="small"
                                 selectedKey={
-                                  question.widget || DEFAULT_CUSTOM_WIDGET
+                                  question.widget &&
+                                  question.widget !== 'SchemaUpdater'
+                                    ? question.widget
+                                    : DEFAULT_CUSTOM_WIDGET
                                 }
                                 onSelectionChange={key => {
                                   if (isCustomWidget(key)) {
@@ -1114,7 +1200,6 @@ export const EditQuestionsDialog = ({
                                         }
                                         if (
                                           key === 'ActiveText' ||
-                                          key === 'SchemaUpdater' ||
                                           question.widget === 'ActiveBoolean'
                                         ) {
                                           return '';
@@ -1127,15 +1212,14 @@ export const EditQuestionsDialog = ({
                                       validate: supportsValidateConfig(key)
                                         ? question.validate
                                         : undefined,
+                                      uiPropsJson: undefined,
                                     });
                                   }
                                 }}
-                                options={CUSTOM_SCAFFOLDER_WIDGETS.map(
-                                  widget => ({
-                                    id: widget,
-                                    label: widget,
-                                  }),
-                                )}
+                                options={CUSTOM_WIDGET_OPTIONS.map(widget => ({
+                                  id: widget,
+                                  label: widget,
+                                }))}
                               />
                               <Text
                                 variant="body-medium"
@@ -1274,7 +1358,8 @@ export const EditQuestionsDialog = ({
                                   size="small"
                                 />
                               ) : null}
-                              {supportsFetchConfig(currentWidget(question)) ? (
+                              {supportsFetchConfig(currentWidget(question)) &&
+                              !isSchemaUpdaterQuestion(question) ? (
                                 <>
                                   <Text
                                     variant="body-medium"
@@ -1881,7 +1966,8 @@ export const EditQuestionsDialog = ({
 
               <Button
                 variant="secondary"
-                iconStart={<AddIcon fontSize="small" />}
+                className={`${quietActionStyles.quietAction} ${styles.addQuestion}`}
+                iconStart={<RiAddLine size={16} />}
                 onClick={addQuestion}
                 data-testid="builder-questions-add-question"
               >
@@ -1901,7 +1987,7 @@ export const EditQuestionsDialog = ({
                   <ButtonIcon
                     variant="tertiary"
                     size="small"
-                    icon={<CloseIcon fontSize="small" />}
+                    icon={<RiCloseLine size={16} />}
                     aria-label={t('builder.questions.previewClose')}
                     onClick={closePreview}
                   />
@@ -2042,9 +2128,11 @@ export const EditQuestionsDialog = ({
                             previewControl = (
                               <Alert
                                 status="info"
+                                icon
                                 title={t(
                                   'builder.questions.previewSchemaUpdater',
                                 )}
+                                className={inlineAlertStyles.inlineAlert}
                               />
                             );
                           } else if (isActiveTextQuestion(question)) {
@@ -2173,7 +2261,12 @@ export const EditQuestionsDialog = ({
                           );
                         })}
                         <div className={styles.previewActions}>
-                          <Button variant="primary" onClick={handlePreviewNext}>
+                          <Button
+                            variant="primary"
+                            size="small"
+                            className={`${styles.dialogBtn} ${styles.dialogBtnPrimary}`}
+                            onClick={handlePreviewNext}
+                          >
                             {t('builder.questions.previewNext')}
                           </Button>
                         </div>
@@ -2225,6 +2318,8 @@ export const EditQuestionsDialog = ({
                           {draftSteps.length > 0 ? (
                             <Button
                               variant="tertiary"
+                              size="small"
+                              className={`${styles.dialogBtn} ${styles.dialogBtnCancel}`}
                               onClick={handlePreviewBack}
                             >
                               {t('builder.questions.previewBack')}
@@ -2232,6 +2327,8 @@ export const EditQuestionsDialog = ({
                           ) : null}
                           <Button
                             variant="primary"
+                            size="small"
+                            className={`${styles.dialogBtn} ${styles.dialogBtnPrimary}`}
                             onClick={handlePreviewGoToCreate}
                           >
                             {t('builder.questions.previewCreate')}
@@ -2270,13 +2367,17 @@ export const EditQuestionsDialog = ({
                         <div className={styles.previewActions}>
                           <Button
                             variant="tertiary"
+                            size="small"
+                            className={`${styles.dialogBtn} ${styles.dialogBtnCancel}`}
                             onClick={handlePreviewBackFromCreate}
                           >
                             {t('builder.questions.previewBack')}
                           </Button>
                           <Button
                             variant="primary"
-                            iconStart={<PlayArrowIcon fontSize="small" />}
+                            size="small"
+                            className={`${styles.dialogBtn} ${styles.dialogBtnPrimary}`}
+                            iconStart={<RiPlayFill size={16} />}
                             onClick={handlePreviewConfirmCreate}
                           >
                             {t('builder.questions.previewCreate')}
@@ -2291,8 +2392,9 @@ export const EditQuestionsDialog = ({
                         data-testid="questions-preview-create-success"
                         role="status"
                       >
-                        <CheckCircleIcon
+                        <RiCheckboxCircleFill
                           className={styles.previewCreateSuccessIcon}
+                          size="1em"
                           aria-hidden
                         />
                         <Text as="h6" variant="title-small" weight="bold">
@@ -2318,8 +2420,9 @@ export const EditQuestionsDialog = ({
                         </pre>
                         <div className={styles.previewActions}>
                           <Button
-                            className={styles.previewRunAgain}
                             variant="secondary"
+                            size="small"
+                            className={`${styles.dialogBtn} ${styles.dialogBtnSecondary}`}
                             onClick={handlePreviewRunAgain}
                           >
                             {t('builder.questions.previewRunAgain')}
@@ -2333,12 +2436,13 @@ export const EditQuestionsDialog = ({
             ) : null}
           </div>
         </DialogBody>
-        <DialogFooter>
+        <DialogFooter className={styles.dialogFooter}>
           <div className={styles.footer}>
             {showPreview ? (
               <Button
                 variant="secondary"
                 size="small"
+                className={`${styles.dialogBtn} ${styles.dialogBtnSecondary}`}
                 onClick={closePreview}
                 data-testid="builder-questions-close-preview"
               >
@@ -2348,6 +2452,7 @@ export const EditQuestionsDialog = ({
               <Button
                 variant="secondary"
                 size="small"
+                className={`${styles.dialogBtn} ${styles.dialogBtnSecondary}`}
                 onClick={openPreview}
                 data-testid="builder-questions-preview"
               >
@@ -2357,6 +2462,7 @@ export const EditQuestionsDialog = ({
             <Button
               variant="secondary"
               size="small"
+              className={`${styles.dialogBtn} ${styles.dialogBtnSecondary}`}
               onClick={requestClose}
               data-testid="builder-questions-close"
             >
@@ -2365,6 +2471,7 @@ export const EditQuestionsDialog = ({
             <Button
               variant="primary"
               size="small"
+              className={`${styles.dialogBtn} ${styles.dialogBtnPrimary}`}
               onClick={handleSave}
               isDisabled={!isDirty}
               data-testid="builder-questions-save"
@@ -2386,9 +2493,10 @@ export const EditQuestionsDialog = ({
           width="min(640px, calc(100vw - 32px))"
           // Without this the parent dialog's --bui-dialog-height is inherited.
           height="auto"
+          className={styles.dialog}
           data-testid="questions-close-confirm-dialog"
         >
-          <DialogHeader>
+          <DialogHeader className={styles.dialogHeader}>
             {t('builder.questions.closeConfirmTitle')}
           </DialogHeader>
           <DialogBody>
@@ -2396,11 +2504,12 @@ export const EditQuestionsDialog = ({
               {t('builder.questions.closeConfirmBody')}
             </Text>
           </DialogBody>
-          <DialogFooter>
+          <DialogFooter className={styles.dialogFooter}>
             <div className={styles.footer}>
               <Button
                 variant="secondary"
                 size="small"
+                className={`${styles.dialogBtn} ${styles.dialogBtnSecondary}`}
                 onClick={discardAndClose}
                 data-testid="questions-close-confirm-discard"
               >
@@ -2409,6 +2518,7 @@ export const EditQuestionsDialog = ({
               <Button
                 variant="primary"
                 size="small"
+                className={`${styles.dialogBtn} ${styles.dialogBtnPrimary}`}
                 onClick={handleSave}
                 data-testid="questions-close-confirm-save"
               >

@@ -1,12 +1,3 @@
-/*
- * BUI TextField/Select use fill (no resting border). Override to
- * transparent fields with a visible outline — scoped here only.
- *
- * Transparent fill is done via BUI background tokens (inherited by hashed
- * input classes) so we avoid !important. Resting outline still needs
- * element targeting because BUI has no resting-border token.
- */
-
 .panel {
   flex-shrink: 0;
   min-height: 0;
@@ -19,7 +10,10 @@
 }
 
 :global([data-theme-mode='dark']) .panel {
-  background: var(--bui-bg-app);
+  background: var(
+    --builder-surface,
+    var(--bui-redhat-theme-bg-primary, #292929)
+  );
 }
 
 /*
@@ -35,7 +29,6 @@
   overflow: hidden;
 }
 
-/* No gap: the theme's own margin on .bui-Tab separates the tabs. */
 .tabs [role='tablist'] {
   flex-shrink: 0;
   padding-inline: var(--bui-space-4);
@@ -55,8 +48,6 @@
 }
 
 .tabs [role='tab'] {
-  /* Pinned: --bui-font-size-1 is 10px in base BUI but 12px in the RHDH theme,
-     and the tab strip width depends on it. */
   font-size: 0.75rem;
   font-weight: var(--bui-font-weight-bold);
   line-height: 1.2;
@@ -101,52 +92,54 @@
   --bui-bg-neutral-4: transparent;
 }
 
-/* SearchField chrome lives on the wrapper — skip its inner input. */
 .outlinedFields input:not([class*='SearchFieldInput']),
 .outlinedFields textarea,
 .outlinedFields button[aria-haspopup='listbox'] {
   color: var(--bui-fg-primary);
-  box-shadow: inset 0 0 0 1px var(--bui-border-1);
+  background-color: transparent !important;
+  border: none !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: inset 0 0 0 1px var(--bui-border-1) !important;
+  padding-block: 0 !important;
+  padding-inline: 12px !important;
+  min-height: 32px;
 }
 
-/*
- * SearchField puts the chrome on the wrapper (input itself is borderless).
- * Resting outline matches TextField; focus/invalid keep BUI ring colors.
- */
 .outlinedFields [class*='SearchFieldInputWrapper'] {
-  background-color: transparent;
-  box-shadow: inset 0 0 0 1px var(--bui-border-1);
+  background-color: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: inset 0 0 0 1px var(--bui-border-1) !important;
 }
 
-/* Unlayered module CSS beats BUI @layer components; keep focus/invalid rings.
- * SearchField: only the wrapper gets the ring — never the inner input (that
- * drew a line between the magnifier icon and the text). */
 .outlinedFields input:not([class*='SearchFieldInput'])[data-focused],
 .outlinedFields textarea[data-focused] {
-  box-shadow: inset 0 0 0 1px var(--bui-bg-solid);
+  box-shadow: inset 0 0 0 1px var(--bui-bg-solid) !important;
+  outline: none !important;
 }
 
 .outlinedFields [data-focused] button[aria-haspopup='listbox'] {
-  box-shadow: inset 0 0 0 1px var(--bui-bg-solid);
+  box-shadow: inset 0 0 0 1px var(--bui-bg-solid) !important;
+  outline: none !important;
 }
 
 .outlinedFields [class*='SearchFieldInputWrapper']:has([data-focused]) {
-  box-shadow: inset 0 0 0 1px var(--bui-bg-solid);
+  box-shadow: inset 0 0 0 1px var(--bui-bg-solid) !important;
 }
 
 .outlinedFields input:not([class*='SearchFieldInput'])[data-invalid],
 .outlinedFields textarea[data-invalid],
 .outlinedFields [data-invalid] button[aria-haspopup='listbox'] {
-  box-shadow: inset 0 0 0 1px var(--bui-border-danger);
+  box-shadow: inset 0 0 0 1px var(--bui-border-danger) !important;
 }
 
 .outlinedFields [class*='SearchFieldInputWrapper']:has([data-invalid]) {
-  box-shadow: inset 0 0 0 1px var(--bui-border-danger);
+  box-shadow: inset 0 0 0 1px var(--bui-border-danger) !important;
 }
 
-/* Only the <input> — Wrapper/Icon class names also contain "SearchFieldInput". */
 .outlinedFields input[class*='SearchFieldInput'] {
-  box-shadow: none;
+  box-shadow: none !important;
 }
 
 /* one-line empty body when search filters the table to zero rows. */
@@ -192,22 +185,37 @@
   color: var(--bui-fg-secondary);
 }
 
-/*
- * Quiet filled CTA. The fill is derived locally rather than read from
- * --bui-bg-neutral-2, which the field containers remap for input fills.
- * --bg is the RHDH theme's own fill hook; background-color covers plain BUI.
- */
 .emptyButton {
-  --empty-button-bg: color-mix(in srgb, var(--bui-fg-primary) 6%, transparent);
+  --empty-button-bg: var(--builder-recessed);
   --bg: var(--empty-button-bg) !important;
   --fg: var(--bui-fg-primary) !important;
   background-color: var(--empty-button-bg) !important;
   border: none !important;
-  border-radius: var(--bui-radius-2) !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: calc(0.25rem) !important;
+  font-family: var(--bui-font-regular) !important;
+  font-size: var(--bui-font-size-3) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+  color: var(--bui-fg-primary) !important;
 }
 
 .emptyButton:hover {
-  --empty-button-bg: color-mix(in srgb, var(--bui-fg-primary) 12%, transparent);
+  --empty-button-bg: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  );
+  --bg: var(--empty-button-bg) !important;
+  --bg-hover: var(--empty-button-bg) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: var(--empty-button-bg) !important;
+  border: none !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: var(--bui-fg-primary) !important;
 }
 
 /* Advanced settings — sectioned layout. */
@@ -258,14 +266,12 @@
 .advancedHelper {
   display: block;
   margin-bottom: var(--bui-space-3);
-  /* Pinned: no token is 0.875rem in both base BUI and the RHDH theme. */
   font-size: 0.875rem;
   line-height: 1.4;
 }
 
 .advancedEmpty {
   display: block;
-  /* Pinned: see .advancedHelper. */
   font-size: 0.875rem;
 }
 
@@ -310,7 +316,6 @@
 .outputSchemaDescription {
   display: block;
   margin-bottom: var(--bui-space-1);
-  /* Pinned: no token is 0.875rem in both base BUI and the RHDH theme. */
   font-size: 0.875rem;
   line-height: 1.5;
 }

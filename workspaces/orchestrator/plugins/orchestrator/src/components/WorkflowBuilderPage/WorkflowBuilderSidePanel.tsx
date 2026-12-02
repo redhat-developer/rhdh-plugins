@@ -23,6 +23,7 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from 'react';
 
+import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
 import {
   Box,
   Button,
@@ -50,20 +51,25 @@ import {
   useTable,
 } from '@backstage/ui';
 
-import AddIcon from '@mui/icons-material/Add';
-import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import {
+  RiAddCircleLine,
+  RiAddLine,
+  RiDeleteBinLine,
+  RiEditLine,
+  RiQuestionLine,
+} from '@remixicon/react';
 
 import { useEntityFilterItems } from '../../hooks/useEntityFilterItems';
 import { useTranslation } from '../../hooks/useTranslation';
 import { useAllWorkflowOverviews } from '../../hooks/useWorkflowsCount';
-import { AddFunctionDialog } from './AddFunctionDialog';
+import { orchestratorTranslationRef } from '../../translations';
+import { AddFunctionDialog, nextFunctionName } from './AddFunctionDialog';
+import quietActionStyles from './builderQuietAction.module.css';
 import { EditQuestionsDialog } from './EditQuestionsDialog';
 import { StepEditor } from './StepEditor';
 import {
   newId,
+  removeStep,
   rewriteFunctionRefsInSteps,
   setStartStep,
   withConfiguredFlag,
@@ -71,10 +77,10 @@ import {
 import {
   DEFAULT_OUTPUT_SUMMARY_MESSAGE,
   DEFAULT_WORKFLOW_SPEC_VERSION,
+  questionIsDynamic,
   WORKFLOW_BUILDER_OUTPUT_FORMATS,
   WORKFLOW_HTTP_ERROR_CODES,
   type WorkflowBuilderAdvancedSettings,
-  type WorkflowBuilderAnswerType,
   type WorkflowBuilderCatalog,
   type WorkflowBuilderConstant,
   type WorkflowBuilderExpressionLang,
@@ -100,7 +106,6 @@ const CATALOG_OWNER_KINDS = ['Group', 'User'];
 const toCatalogSelectOptions = (
   items: Array<{ label: string; value: string | number }>,
   current: string,
-  placeholder: string,
 ): Array<{ id: string; label: string }> => {
   const options = items.map(item => {
     const value = String(item.value);
@@ -113,7 +118,7 @@ const toCatalogSelectOptions = (
   if (trimmed && !options.some(option => option.id === trimmed)) {
     options.unshift({ id: trimmed, label: trimmed });
   }
-  return [{ id: '', label: placeholder }, ...options];
+  return options;
 };
 
 type QuestionTableRow = {
@@ -121,6 +126,7 @@ type QuestionTableRow = {
   step: string;
   question: string;
   type: string;
+  dynamic: string;
   required: string;
 };
 
@@ -131,6 +137,11 @@ type FunctionTableRow = {
   operation: string;
 };
 
+/*
+ * CellText already truncates and sets the HTML `title` attribute (native
+ * tooltip) for the full value — avoid TooltipTrigger here; it breaks BUI
+ * Table’s React Aria column collection ({id,label,cell} render error).
+ */
 const questionStepCell = (item: QuestionTableRow) => (
   <CellText title={item.step} />
 );
@@ -139,6 +150,9 @@ const questionTitleCell = (item: QuestionTableRow) => (
 );
 const questionTypeCell = (item: QuestionTableRow) => (
   <CellText title={item.type} />
+);
+const questionDynamicCell = (item: QuestionTableRow) => (
+  <CellText title={item.dynamic} />
 );
 const questionRequiredCell = (item: QuestionTableRow) => (
   <CellText title={item.required} />
@@ -181,7 +195,7 @@ const FunctionActionsCell = ({
         <ButtonIcon
           variant="tertiary"
           size="small"
-          icon={<EditOutlinedIcon fontSize="small" />}
+          icon={<RiEditLine size={16} />}
           aria-label={editLabel}
           onClick={() => onEdit(item.id)}
         />
@@ -191,7 +205,7 @@ const FunctionActionsCell = ({
         <ButtonIcon
           variant="tertiary"
           size="small"
-          icon={<DeleteOutlineIcon fontSize="small" />}
+          icon={<RiDeleteBinLine size={16} />}
           aria-label={deleteLabel}
           onClick={() => onDelete(item.id)}
         />
@@ -205,26 +219,29 @@ const createFunctionActionsCell =
   (props: Omit<FunctionActionsCellProps, 'item'>) =>
   (item: FunctionTableRow) => <FunctionActionsCell item={item} {...props} />;
 
-const answerTypeLabelKey = (
-  answerType: WorkflowBuilderAnswerType,
-):
-  | 'builder.questions.typeLabelEntity'
-  | 'builder.questions.typeLabelCustom'
-  | 'builder.questions.typeLabelText'
-  | 'builder.questions.typeLabelInteger'
-  | 'builder.questions.typeLabelBoolean' => {
-  switch (answerType) {
+/** Table Type column — longer labels so truncation + tooltip remain readable. */
+const questionTypeLabel = (
+  question: WorkflowBuilderQuestion,
+  t: TranslationFunction<typeof orchestratorTranslationRef.T>,
+): string => {
+  if (
+    question.answerType === 'dynamic' ||
+    (question.answerType === 'custom' && question.widget === 'SchemaUpdater')
+  ) {
+    return t('builder.questions.answerTypeDynamic');
+  }
+  switch (question.answerType) {
     case 'entity':
-      return 'builder.questions.typeLabelEntity';
+      return t('builder.questions.answerTypeEntity');
     case 'custom':
-      return 'builder.questions.typeLabelCustom';
+      return question.widget?.trim() || t('builder.questions.answerTypeCustom');
     case 'integer':
-      return 'builder.questions.typeLabelInteger';
+      return t('builder.questions.answerTypeInteger');
     case 'boolean':
-      return 'builder.questions.typeLabelBoolean';
+      return t('builder.questions.answerTypeBoolean');
     case 'string':
     default:
-      return 'builder.questions.typeLabelText';
+      return t('builder.questions.answerTypeText');
   }
 };
 
@@ -331,22 +348,12 @@ export const WorkflowBuilderSidePanel = ({
   }, [identity.workflowId, workflowOverviews]);
 
   const componentOptions = useMemo(
-    () =>
-      toCatalogSelectOptions(
-        componentItems,
-        catalog.componentRef,
-        t('builder.catalog.componentPlaceholder'),
-      ),
-    [catalog.componentRef, componentItems, t],
+    () => toCatalogSelectOptions(componentItems, catalog.componentRef),
+    [catalog.componentRef, componentItems],
   );
   const ownerOptions = useMemo(
-    () =>
-      toCatalogSelectOptions(
-        ownerItems,
-        catalog.ownerRef,
-        t('builder.catalog.ownerPlaceholder'),
-      ),
-    [catalog.ownerRef, ownerItems, t],
+    () => toCatalogSelectOptions(ownerItems, catalog.ownerRef),
+    [catalog.ownerRef, ownerItems],
   );
 
   const updateIdentity = (patch: Partial<WorkflowBuilderIdentity>) => {
@@ -589,7 +596,10 @@ export const WorkflowBuilderSidePanel = ({
           questionSteps.find(step => step.id === question.stepId)?.name ??
           question.stepId,
         question: question.title,
-        type: t(answerTypeLabelKey(question.answerType)),
+        type: questionTypeLabel(question, t),
+        dynamic: questionIsDynamic(question)
+          ? t('builder.questions.dynamicYes')
+          : t('builder.questions.dynamicNo'),
         required: question.required
           ? t('builder.questions.requiredYes')
           : t('builder.questions.requiredNo'),
@@ -614,7 +624,8 @@ export const WorkflowBuilderSidePanel = ({
           row =>
             row.question.toLowerCase().includes(needle) ||
             row.step.toLowerCase().includes(needle) ||
-            row.type.toLowerCase().includes(needle),
+            row.type.toLowerCase().includes(needle) ||
+            row.dynamic.toLowerCase().includes(needle),
         );
       },
     });
@@ -636,6 +647,11 @@ export const WorkflowBuilderSidePanel = ({
         id: 'type',
         label: t('builder.questions.columnType'),
         cell: questionTypeCell,
+      },
+      {
+        id: 'dynamic',
+        label: t('builder.questions.columnDynamic'),
+        cell: questionDynamicCell,
       },
       {
         id: 'required',
@@ -816,6 +832,38 @@ export const WorkflowBuilderSidePanel = ({
     [onStepsChange],
   );
 
+  const handleDeleteStep = useCallback(
+    (stepId: string) => {
+      const nextSteps = removeStep(stepsRef.current, stepId);
+      stepsRef.current = nextSteps;
+      onStepsChange(nextSteps);
+      onSelectedStepIdChange(null);
+
+      const nextAdvanced = {
+        ...advancedSettings,
+        errors: advancedSettings.errors.map(error =>
+          error.transitionStepId === stepId
+            ? { ...error, transitionStepId: undefined, action: 'end' as const }
+            : error,
+        ),
+        runtime: {
+          ...advancedSettings.runtime,
+          runBeforeStepId:
+            advancedSettings.runtime.runBeforeStepId === stepId
+              ? undefined
+              : advancedSettings.runtime.runBeforeStepId,
+        },
+      };
+      onAdvancedSettingsChange(nextAdvanced);
+    },
+    [
+      advancedSettings,
+      onAdvancedSettingsChange,
+      onSelectedStepIdChange,
+      onStepsChange,
+    ],
+  );
+
   return (
     <Box
       width={`${width}px`}
@@ -852,6 +900,7 @@ export const WorkflowBuilderSidePanel = ({
           functions={functions}
           onStepChange={handleSelectedStepChange}
           onSetStartStep={handleSetStartStep}
+          onDeleteStep={handleDeleteStep}
           onOpenFunctionsTab={() => {
             onSelectedStepIdChange(null);
             setSelectedTab('functions');
@@ -974,7 +1023,8 @@ export const WorkflowBuilderSidePanel = ({
                 <Select
                   label={t('builder.catalog.component')}
                   description={t('builder.catalog.componentHelper')}
-                  selectedKey={catalog.componentRef}
+                  selectedKey={catalog.componentRef || null}
+                  placeholder={t('builder.catalog.componentPlaceholder')}
                   onSelectionChange={key =>
                     onCatalogChange({
                       ...catalog,
@@ -983,6 +1033,8 @@ export const WorkflowBuilderSidePanel = ({
                     })
                   }
                   options={componentOptions}
+                  searchable
+                  searchPlaceholder={t('builder.catalog.searchPlaceholder')}
                   size="small"
                   name="builder-catalog-component"
                   aria-label={t('builder.catalog.component')}
@@ -991,7 +1043,8 @@ export const WorkflowBuilderSidePanel = ({
                 <Select
                   label={t('builder.catalog.owner')}
                   description={t('builder.catalog.ownerHelper')}
-                  selectedKey={catalog.ownerRef}
+                  selectedKey={catalog.ownerRef || null}
+                  placeholder={t('builder.catalog.ownerPlaceholder')}
                   onSelectionChange={key =>
                     onCatalogChange({
                       ...catalog,
@@ -1000,6 +1053,8 @@ export const WorkflowBuilderSidePanel = ({
                     })
                   }
                   options={ownerOptions}
+                  searchable
+                  searchPlaceholder={t('builder.catalog.searchPlaceholder')}
                   size="small"
                   name="builder-catalog-owner"
                   aria-label={t('builder.catalog.owner')}
@@ -1011,9 +1066,9 @@ export const WorkflowBuilderSidePanel = ({
             <TabPanel id="questions">
               {questions.length === 0 ? (
                 <div className={styles.empty}>
-                  <AddCircleOutlineIcon
+                  <RiAddCircleLine
                     className={styles.emptyIcon}
-                    fontSize="inherit"
+                    size="1em"
                     aria-hidden
                   />
                   <Text
@@ -1064,7 +1119,8 @@ export const WorkflowBuilderSidePanel = ({
                     <Button
                       variant="tertiary"
                       size="small"
-                      iconStart={<EditOutlinedIcon fontSize="small" />}
+                      className={quietActionStyles.quietAction}
+                      iconStart={<RiEditLine size={16} />}
                       onClick={() => openQuestionsEditor()}
                       data-testid="builder-edit-questions"
                     >
@@ -1091,9 +1147,9 @@ export const WorkflowBuilderSidePanel = ({
             <TabPanel id="functions">
               {functions.length === 0 ? (
                 <div className={styles.empty}>
-                  <AddCircleOutlineIcon
+                  <RiAddCircleLine
                     className={styles.emptyIcon}
-                    fontSize="inherit"
+                    size="1em"
                     aria-hidden
                   />
                   <Text
@@ -1144,7 +1200,8 @@ export const WorkflowBuilderSidePanel = ({
                     <Button
                       variant="secondary"
                       size="small"
-                      iconStart={<AddIcon fontSize="small" />}
+                      className={quietActionStyles.quietAction}
+                      iconStart={<RiAddLine size={16} />}
                       onClick={openAddFunction}
                       data-testid="builder-add-function"
                     >
@@ -1171,9 +1228,9 @@ export const WorkflowBuilderSidePanel = ({
             <TabPanel id="outputSchema">
               {!outputSchema.enabled ? (
                 <div className={styles.empty}>
-                  <AddCircleOutlineIcon
+                  <RiAddCircleLine
                     className={styles.emptyIcon}
-                    fontSize="inherit"
+                    size="1em"
                     aria-hidden
                   />
                   <Text
@@ -1248,9 +1305,9 @@ export const WorkflowBuilderSidePanel = ({
                           variant="tertiary"
                           size="small"
                           icon={
-                            <HelpOutlineIcon
+                            <RiQuestionLine
                               className={styles.helpIcon}
-                              fontSize="inherit"
+                              size="1em"
                             />
                           }
                           aria-label={t(
@@ -1297,9 +1354,9 @@ export const WorkflowBuilderSidePanel = ({
                           variant="tertiary"
                           size="small"
                           icon={
-                            <HelpOutlineIcon
+                            <RiQuestionLine
                               className={styles.helpIcon}
-                              fontSize="inherit"
+                              size="1em"
                             />
                           }
                           aria-label={t(
@@ -1370,9 +1427,9 @@ export const WorkflowBuilderSidePanel = ({
                             variant="tertiary"
                             size="small"
                             icon={
-                              <HelpOutlineIcon
+                              <RiQuestionLine
                                 className={styles.helpIcon}
-                                fontSize="inherit"
+                                size="1em"
                               />
                             }
                             aria-label={t('builder.outputSchema.outputsHelper')}
@@ -1385,7 +1442,8 @@ export const WorkflowBuilderSidePanel = ({
                       <Button
                         variant="tertiary"
                         size="small"
-                        iconStart={<AddIcon fontSize="small" />}
+                        className={quietActionStyles.quietAction}
+                        iconStart={<RiAddLine size={16} />}
                         onClick={addOutputField}
                         data-testid="builder-add-output"
                       >
@@ -1420,6 +1478,7 @@ export const WorkflowBuilderSidePanel = ({
                             <Button
                               variant="tertiary"
                               size="small"
+                              className={quietActionStyles.quietAction}
                               onClick={() => removeOutputField(field.id)}
                               data-testid={`builder-remove-output-${field.id}`}
                               aria-label={t(
@@ -1525,7 +1584,8 @@ export const WorkflowBuilderSidePanel = ({
                     <Button
                       variant="tertiary"
                       size="small"
-                      iconStart={<AddIcon fontSize="small" />}
+                      className={quietActionStyles.quietAction}
+                      iconStart={<RiAddLine size={16} />}
                       onClick={addWorkflowError}
                       data-testid="builder-add-workflow-error"
                     >
@@ -1560,7 +1620,8 @@ export const WorkflowBuilderSidePanel = ({
                           <Button
                             variant="tertiary"
                             size="small"
-                            iconStart={<DeleteOutlineIcon fontSize="small" />}
+                            className={quietActionStyles.quietAction}
+                            iconStart={<RiDeleteBinLine size={16} />}
                             aria-label={t(
                               'builder.advanced.removeError',
                             ).replace('{{index}}', String(index + 1))}
@@ -1579,6 +1640,7 @@ export const WorkflowBuilderSidePanel = ({
                           label={t('builder.advanced.errorLabel')}
                           description={t('builder.advanced.errorHelper')}
                           size="small"
+                          isRequired
                           selectedKey={error.code}
                           onSelectionChange={key => {
                             if (!key) {
@@ -1661,7 +1723,8 @@ export const WorkflowBuilderSidePanel = ({
                     <Button
                       variant="tertiary"
                       size="small"
-                      iconStart={<AddIcon fontSize="small" />}
+                      className={quietActionStyles.quietAction}
+                      iconStart={<RiAddLine size={16} />}
                       onClick={addConstant}
                       data-testid="builder-add-constant"
                     >
@@ -1700,7 +1763,8 @@ export const WorkflowBuilderSidePanel = ({
                             <Button
                               variant="tertiary"
                               size="small"
-                              iconStart={<DeleteOutlineIcon fontSize="small" />}
+                              className={quietActionStyles.quietAction}
+                              iconStart={<RiDeleteBinLine size={16} />}
                               aria-label={t(
                                 'builder.advanced.removeConstant',
                               ).replace('{{index}}', String(index + 1))}
@@ -1740,6 +1804,7 @@ export const WorkflowBuilderSidePanel = ({
                                 )
                               }
                               size="small"
+                              isRequired
                               isInvalid={showNameError}
                             />
                             {showNameError ? (
@@ -1780,7 +1845,8 @@ export const WorkflowBuilderSidePanel = ({
                     <Button
                       variant="tertiary"
                       size="small"
-                      iconStart={<AddIcon fontSize="small" />}
+                      className={quietActionStyles.quietAction}
+                      iconStart={<RiAddLine size={16} />}
                       onClick={addSecret}
                       data-testid="builder-add-secret"
                     >
@@ -1819,7 +1885,8 @@ export const WorkflowBuilderSidePanel = ({
                             <Button
                               variant="tertiary"
                               size="small"
-                              iconStart={<DeleteOutlineIcon fontSize="small" />}
+                              className={quietActionStyles.quietAction}
+                              iconStart={<RiDeleteBinLine size={16} />}
                               aria-label={t(
                                 'builder.advanced.removeSecret',
                               ).replace('{{index}}', String(index + 1))}
@@ -1861,6 +1928,7 @@ export const WorkflowBuilderSidePanel = ({
                                 )
                               }
                               size="small"
+                              isRequired
                               isInvalid={showNameError}
                             />
                             {showNameError ? (
@@ -1984,7 +2052,10 @@ export const WorkflowBuilderSidePanel = ({
       <AddFunctionDialog
         open={functionDialogOpen}
         initialFunction={editingFunction}
-        nextName={`function${functions.length + 1}`}
+        nextName={nextFunctionName(functions.map(fn => fn.name))}
+        existingNames={functions
+          .filter(fn => fn.id !== editingFunction?.id)
+          .map(fn => fn.name)}
         onSave={saveFunction}
         onClose={() => {
           setFunctionDialogOpen(false);

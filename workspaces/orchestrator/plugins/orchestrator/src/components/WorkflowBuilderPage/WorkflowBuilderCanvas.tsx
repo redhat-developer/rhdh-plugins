@@ -19,6 +19,8 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
+  type CSSProperties,
   type MouseEvent,
 } from 'react';
 import ReactFlow, {
@@ -38,11 +40,14 @@ import ReactFlow, {
 
 import { Button, Menu, MenuItem, MenuTrigger } from '@backstage/ui';
 
-import AddIcon from '@mui/icons-material/Add';
-import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import {
+  RiAddLine,
+  RiArrowDownSLine,
+  RiErrorWarningLine,
+} from '@remixicon/react';
 
 import { useTranslation } from '../../hooks/useTranslation';
+import quietActionStyles from './builderQuietAction.module.css';
 import { createStep, withConfiguredFlag } from './steps';
 import { getStepTypeCatalogEntry, STEP_TYPE_CATALOG } from './stepTypeCatalog';
 import { StepTypeIcon } from './StepTypeIcon';
@@ -58,6 +63,7 @@ type StepNodeData = {
   label: string;
   stepType: WorkflowBuilderStepType;
   showStartBadge?: boolean;
+  showEndBadge?: boolean;
   needsSetup?: boolean;
 };
 
@@ -76,17 +82,27 @@ const StepNode = ({ data, selected }: NodeProps<StepNodeData>) => {
       ]
         .filter(Boolean)
         .join(' ')}
+      style={
+        {
+          ['--step-type-color' as string]: catalog.color,
+        } as CSSProperties
+      }
     >
       <div className={styles.badgeRow}>
         {data.needsSetup ? (
           <span className={`${styles.badge} ${styles.needsSetupBadge}`}>
-            <ErrorOutlineIcon className={styles.badgeIcon} fontSize="inherit" />
+            <RiErrorWarningLine className={styles.badgeIcon} size="1em" />
             {t('builder.canvas.needsSetup')}
           </span>
         ) : null}
         {data.showStartBadge ? (
           <span className={`${styles.badge} ${styles.startBadge}`}>
             {t('builder.canvas.startBadge')}
+          </span>
+        ) : null}
+        {data.showEndBadge ? (
+          <span className={`${styles.badge} ${styles.endBadge}`}>
+            {t('builder.canvas.endBadge')}
           </span>
         ) : null}
       </div>
@@ -124,7 +140,8 @@ const stepsToNodes = (
     data: {
       label: step.name,
       stepType: step.type,
-      showStartBadge: step.id === startId,
+      showStartBadge: Boolean(step.isStart) || step.id === startId,
+      showEndBadge: Boolean(step.end),
       needsSetup: !step.configured,
     },
   }));
@@ -239,15 +256,24 @@ export const WorkflowBuilderCanvas = ({
       }
       const sourceId = connection.source;
       const targetId = connection.target;
-      const nextSteps = stepsRef.current.map(step =>
-        step.id === sourceId
-          ? withConfiguredFlag({
-              ...step,
-              end: false,
-              transitionStepId: targetId,
-            })
-          : step,
-      );
+      const nextSteps = stepsRef.current.map(step => {
+        if (step.id !== sourceId) {
+          return step;
+        }
+        // Switch edges are drawn from conditions / Otherwise only.
+        if (step.type === 'switch') {
+          return withConfiguredFlag({
+            ...step,
+            end: false,
+            switchDefaultTransitionStepId: targetId,
+          });
+        }
+        return withConfiguredFlag({
+          ...step,
+          end: false,
+          transitionStepId: targetId,
+        });
+      });
       stepsRef.current = nextSteps;
       onStepsChange(nextSteps);
     },
@@ -275,11 +301,15 @@ export const WorkflowBuilderCanvas = ({
   );
 
   const defaultEdgeOptions = useMemo(() => ({ type: 'smoothstep' }), []);
+  // Hide the graph until the first fitView completes so the starter step does
+  // not paint at its layout origin (top-left) and then animate into place.
+  const [viewReady, setViewReady] = useState(false);
 
   const onInit = useCallback(
     (instance: { fitView: (opts?: object) => void }) => {
       requestAnimationFrame(() => {
-        instance.fitView({ padding: 0.35, maxZoom: 1 });
+        instance.fitView({ padding: 0.35, maxZoom: 1, duration: 0 });
+        setViewReady(true);
       });
     },
     [],
@@ -292,8 +322,9 @@ export const WorkflowBuilderCanvas = ({
           <Button
             variant="secondary"
             size="small"
-            iconStart={<AddIcon fontSize="small" />}
-            iconEnd={<ExpandMoreIcon fontSize="small" />}
+            className={`${quietActionStyles.quietAction} ${quietActionStyles.quietActionFilled}`}
+            iconStart={<RiAddLine size={16} />}
+            iconEnd={<RiArrowDownSLine size={16} />}
             data-testid="builder-add-step"
           >
             {t('builder.canvas.addStep')}
@@ -341,6 +372,7 @@ export const WorkflowBuilderCanvas = ({
         elementsSelectable
         selectNodesOnDrag={false}
         proOptions={{ hideAttribution: true }}
+        className={viewReady ? undefined : styles.canvasPending}
       >
         <Background
           variant={BackgroundVariant.Dots}

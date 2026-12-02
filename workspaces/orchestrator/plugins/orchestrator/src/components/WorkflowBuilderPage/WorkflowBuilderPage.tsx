@@ -59,10 +59,7 @@ const DEFAULT_QUESTION_STEPS: WorkflowBuilderQuestionStep[] = [
 
 /**
  * Workflow Builder — start-from-scratch + SW 0.8 canvas authoring.
- * UI chrome uses `@backstage/ui` (BUI).
- *
- * Note: RHDH does not use a React Router data router, so `useBlocker` cannot be
- * used. Unsaved changes are gated via Close + browser beforeunload, and by
+ * Unsaved changes are gated via Close + browser beforeunload, and by
  * intercepting same-origin in-app link clicks while the session is dirty.
  */
 export const WorkflowBuilderPage = () => {
@@ -327,10 +324,6 @@ export const WorkflowBuilderPage = () => {
   return (
     <Page themeId="tool">
       <Content noPadding>
-        {/*
-          Avoid page-level bg="neutral": TextField/Select are bg-consumers and
-          fill with gray. Chrome uses CSS module tokens for light/dark instead.
-        */}
         <div className={styles.page} data-testid="workflow-builder-page">
           <div className={styles.headerRegion}>
             <Box p="4" pb="2">

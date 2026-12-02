@@ -16,11 +16,10 @@
 
 import { Button, Flex, Text } from '@backstage/ui';
 
-import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
-import CloseIcon from '@mui/icons-material/Close';
-import CodeIcon from '@mui/icons-material/Code';
+import { RiCloseLine, RiCodeLine, RiNodeTree } from '@remixicon/react';
 
 import { useTranslation } from '../../hooks/useTranslation';
+import quietActionStyles from './builderQuietAction.module.css';
 import type { WorkflowBuilderIdentity } from './types';
 import styles from './WorkflowBuilderHeader.module.css';
 
@@ -34,8 +33,6 @@ export type WorkflowBuilderHeaderProps = {
 /**
  * Page-context header:
  * icon | editable name + description | Edit workflow files | Close
- *
- * BUI `Button` / `Flex` / `Text` are used with public props only (no style overrides).
  */
 export const WorkflowBuilderHeader = ({
   identity,
@@ -54,11 +51,7 @@ export const WorkflowBuilderHeader = ({
       data-testid="workflow-builder-header"
     >
       <Flex align="center" gap="3" grow={1} style={{ minWidth: 0 }}>
-        <AccountTreeOutlinedIcon
-          color="primary"
-          fontSize="medium"
-          aria-hidden
-        />
+        <RiNodeTree size={24} color="var(--bui-accent-bg)" aria-hidden />
         <Flex direction="column" gap="2" grow={1} style={{ minWidth: 0 }}>
           <input
             value={identity.name}
@@ -88,11 +81,12 @@ export const WorkflowBuilderHeader = ({
         </Flex>
       </Flex>
 
-      <Flex align="center" gap="2" shrink={false}>
+      <Flex align="center" gap="4" shrink={false}>
         <Button
           variant="tertiary"
           size="small"
-          iconStart={<CodeIcon fontSize="small" />}
+          className={`${quietActionStyles.quietAction} ${styles.headerAction}`}
+          iconStart={<RiCodeLine size={16} />}
           onClick={onEditFiles}
           data-testid="builder-edit-workflow-files"
         >
@@ -101,7 +95,8 @@ export const WorkflowBuilderHeader = ({
         <Button
           variant="tertiary"
           size="small"
-          iconStart={<CloseIcon fontSize="small" />}
+          className={`${quietActionStyles.quietAction} ${styles.headerAction}`}
+          iconStart={<RiCloseLine size={16} />}
           onClick={onClose}
           data-testid="builder-close"
         >

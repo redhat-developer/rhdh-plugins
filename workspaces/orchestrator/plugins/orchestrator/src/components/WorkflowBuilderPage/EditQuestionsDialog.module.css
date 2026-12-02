@@ -3,25 +3,65 @@
 /*
  * Fill the Dialog height (min(820px, 100vh - 48px)).
  * Only .main / preview scroll — DialogBody stays overflow:hidden.
- *
- * Recessed fill for filled tags / selected step. Newer BUI ships
- * --bui-bg-neutral-on-surface-0; until RHDH has it, fall back per theme.
  */
-.layout {
+.dialog {
+  --dialog-border-radius: 0.5rem;
+  --questions-surface: var(--bui-bg-surface-1, var(--bui-bg-neutral-1));
   --builder-recessed: var(--bui-bg-neutral-on-surface-0, #f2f2f2);
+  background: var(--questions-surface) !important;
+  border-radius: 0.5rem !important;
+}
+
+:global([data-theme-mode='dark']) .dialog {
+  --questions-surface: var(
+    --bui-bg-surface-1,
+    var(--bui-redhat-theme-bg-primary, #292929)
+  );
+  --builder-recessed: var(--bui-bg-neutral-on-surface-0, #151515);
+}
+
+.dialog :global(.bui-DialogContent) {
+  background: var(--questions-surface) !important;
+  border-radius: 0.5rem !important;
+}
+
+:global(.bui-DialogOverlay[data-testid='edit-questions-dialog']),
+:global(.bui-DialogOverlay[data-testid='questions-close-confirm-dialog']) {
+  top: 0 !important;
+  height: 100% !important;
+  z-index: 2000 !important;
+  background: #242424cc !important;
+}
+
+.dialogHeader {
+  background: var(--questions-surface) !important;
+  border-bottom: 1px solid var(--bui-border-1) !important;
+  padding-inline: var(--bui-space-4) !important;
+  padding-block: var(--bui-space-3) !important;
+}
+
+.dialogHeader :global(.bui-Button[slot='close']) {
+  color: var(--bui-fg-primary) !important;
+}
+
+.dialogFooter {
+  background: var(--questions-surface) !important;
+  border-top: 1px solid var(--bui-border-1) !important;
+  flex-direction: row !important;
+  justify-content: flex-end !important;
+  padding: var(--bui-space-3) var(--bui-space-4) !important;
+}
+
+.layout {
   display: flex;
   align-items: stretch;
   gap: 0;
-  margin: calc(var(--bui-space-3) * -1) 0;
+  margin: 0;
   flex: 1 1 auto;
   min-height: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--bui-bg-neutral-1);
-}
-
-:global([data-theme-mode='dark']) .layout {
-  --builder-recessed: var(--bui-bg-neutral-on-surface-0, #151515);
+  background: var(--questions-surface);
 }
 
 .stepsRail {
@@ -64,7 +104,7 @@
 }
 
 .stepItem:hover {
-  background: var(--bui-bg-neutral-1);
+  background: color-mix(in srgb, var(--bui-fg-primary) 6%, transparent);
 }
 
 .stepItemSelected {
@@ -92,13 +132,13 @@
   gap: var(--bui-space-3);
 }
 
-/* Keep DialogBody from adding a second scrollbar around the layout. */
 .dialogBody {
   overflow: hidden !important;
   display: flex !important;
   flex-direction: column;
   flex: 1 1 auto !important;
   min-height: 0;
+  padding: 0 !important;
 }
 
 .dialogBody > .layout {
@@ -113,33 +153,6 @@
   line-height: 1.3;
   margin: 0;
   color: var(--bui-fg-primary);
-}
-
-/* Empty-step alert: subtle info surface, not a solid brand banner. */
-.emptyStepAlert {
-  border-radius: 8px;
-  background: var(
-    --pf-t--global--color--status--info--subtle,
-    #e7f1fa
-  ) !important;
-  border: 1px solid
-    var(--pf-t--global--border--color--status--info--default, #92c5f9) !important;
-  color: var(--bui-fg-primary) !important;
-}
-
-:global([data-theme-mode='dark']) .emptyStepAlert {
-  background: var(
-    --pf-t--global--color--status--info--subtle,
-    rgba(146, 197, 249, 0.16)
-  ) !important;
-  border-color: var(
-    --pf-t--global--border--color--status--info--default,
-    #a3cfff
-  ) !important;
-  color: var(
-    --pf-t--global--text--color--status--info--default,
-    #a3cfff
-  ) !important;
 }
 
 .previewEmptyMessage {
@@ -157,8 +170,7 @@
  * scrollbars — keep cards content-sized; only .main scrolls.
  */
 .questionCard {
-  background: var(--bui-bg-neutral-1) !important;
-  /* The theme styles .bui-Card at a higher specificity than a plain class. */
+  background: var(--questions-surface) !important;
   border: 1px solid var(--bui-bg-solid) !important;
   color: var(--bui-fg-primary);
   border-radius: 8px;
@@ -167,6 +179,31 @@
   min-height: min-content;
   height: auto !important;
   max-height: none !important;
+}
+
+.addQuestion {
+  align-self: stretch;
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 2.75rem;
+  padding-inline: var(--bui-space-3) !important;
+  --quiet-action-bg: var(--builder-recessed) !important;
+  background-color: var(--builder-recessed) !important;
+  border-radius: 0 !important;
+}
+
+.addQuestion:hover,
+.addQuestion[data-hovered] {
+  --quiet-action-bg: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  ) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  ) !important;
 }
 
 .questionCard :global(.bui-CardHeader) {
@@ -231,29 +268,42 @@
   flex-direction: column;
   /* Field wrappers: 24px margin between controls. */
   gap: var(--bui-space-6);
-  /*
-   * BUI TextField/Select use fill (no resting border). Override to transparent fields with a visible outline.
-   */
   --bui-bg-neutral-1: transparent;
   --bui-bg-neutral-2: transparent;
   --bui-bg-neutral-3: transparent;
   --bui-bg-neutral-4: transparent;
+  --bui-redhat-theme-bg-floating: transparent;
+  --pf-t--global--background--color--control--default: transparent;
 }
 
 .fieldStack input,
 .fieldStack textarea,
-.fieldStack button[aria-haspopup='listbox'] {
+.fieldStack button[aria-haspopup='listbox'],
+.fieldStack :global(.bui-Input),
+.fieldStack :global(.bui-SelectTrigger) {
   color: var(--bui-fg-primary);
-  box-shadow: inset 0 0 0 1px var(--bui-border-1);
+  background-color: transparent !important;
+  border: none !important;
+  border-color: transparent !important;
+  box-shadow: inset 0 0 0 1px var(--bui-border-1) !important;
+  outline: none !important;
+  padding-block: 0 !important;
+  padding-inline: 12px !important;
+  min-height: 32px;
 }
 
 .fieldStack input[data-focused],
-.fieldStack textarea[data-focused] {
-  box-shadow: inset 0 0 0 1px var(--bui-bg-solid);
+.fieldStack textarea[data-focused],
+.fieldStack :global(.bui-Input[data-focused]) {
+  box-shadow: inset 0 0 0 1px var(--bui-bg-solid) !important;
+  outline: none !important;
 }
 
-.fieldStack [data-focused] button[aria-haspopup='listbox'] {
-  box-shadow: inset 0 0 0 1px var(--bui-bg-solid);
+.fieldStack [data-focused] button[aria-haspopup='listbox'],
+.fieldStack :global(.bui-Select[data-focused] .bui-SelectTrigger) {
+  box-shadow: inset 0 0 0 1px var(--bui-bg-solid) !important;
+  border-width: 0 !important;
+  padding: inherit;
 }
 
 .checkboxStack {
@@ -328,7 +378,7 @@
 .previewFrame {
   border: 1px solid var(--bui-border-1);
   border-radius: 0;
-  background: var(--bui-bg-neutral-1);
+  background: var(--questions-surface);
   color: var(--bui-fg-primary);
 }
 
@@ -450,7 +500,6 @@
 
 .previewField {
   margin-bottom: var(--bui-space-4);
-  /* Outline inputs without wiping button fills in this pane. */
   --bui-bg-neutral-1: transparent;
   --bui-bg-neutral-2: transparent;
   --bui-bg-neutral-3: transparent;
@@ -459,18 +508,29 @@
 
 .previewField :global(input),
 .previewField :global(textarea),
-.previewField :global(button[aria-haspopup='listbox']) {
+.previewField :global(button[aria-haspopup='listbox']),
+.previewField :global(.bui-Input) {
   color: var(--bui-fg-primary);
-  box-shadow: inset 0 0 0 1px var(--bui-border-1);
+  background-color: transparent !important;
+  border: none !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: inset 0 0 0 1px var(--bui-border-1) !important;
+  padding-block: 0 !important;
+  padding-inline: 12px !important;
+  min-height: 32px;
 }
 
 .previewField :global(input[data-focused]),
-.previewField :global(textarea[data-focused]) {
-  box-shadow: inset 0 0 0 1px var(--bui-bg-solid);
+.previewField :global(textarea[data-focused]),
+.previewField :global(.bui-Input[data-focused]) {
+  box-shadow: inset 0 0 0 1px var(--bui-bg-solid) !important;
+  outline: none !important;
 }
 
 .previewField :global([data-focused] button[aria-haspopup='listbox']) {
-  box-shadow: inset 0 0 0 1px var(--bui-bg-solid);
+  box-shadow: inset 0 0 0 1px var(--bui-bg-solid) !important;
+  outline: none !important;
 }
 
 .previewActions {
@@ -547,7 +607,6 @@
   margin: 0 0 var(--bui-space-2);
 }
 
-/* Create success: centered column, 3rem success icon, bordered meta pre. */
 .previewCreateSuccess {
   display: flex;
   flex-direction: column;
@@ -588,9 +647,9 @@
   width: 100%;
   margin: var(--bui-space-2) 0 0;
   padding: var(--bui-space-3);
-  border: 1px solid var(--bui-border-1);
-  border-radius: var(--bui-radius-2);
-  background: var(--bui-bg-neutral-1);
+  border: none;
+  border-radius: 0.25rem;
+  background: var(--builder-recessed);
   color: var(--bui-fg-primary);
   font-family: var(--bui-font-monospace);
   font-size: var(--bui-font-size-1);
@@ -606,20 +665,120 @@
   margin-top: var(--bui-space-4);
 }
 
-/* Surface fill + border token + primary fg (not brand outline). */
-.previewRunAgain {
-  background-color: var(--bui-bg-neutral-1) !important;
-  background-image: none !important;
-  border: 1px solid var(--bui-border-1) !important;
-  box-shadow: none !important;
-  color: var(--bui-fg-primary) !important;
-}
-
 .footer {
   display: flex;
   width: 100%;
   justify-content: flex-end;
   gap: var(--bui-space-2);
+}
+
+.dialogBtn {
+  border-radius: calc(0.25rem) !important;
+  font-family: var(--bui-font-regular) !important;
+  font-size: var(--bui-font-size-3) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.dialogBtnSecondary {
+  --bg: var(--builder-recessed) !important;
+  --bg-hover: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  ) !important;
+  --bg-active: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 10%,
+    var(--builder-recessed)
+  ) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: var(--builder-recessed) !important;
+  border: none !important;
+  border-color: transparent !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.dialogBtnSecondary:hover,
+.dialogBtnSecondary[data-hovered] {
+  --bg: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  ) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  ) !important;
+  border: none !important;
+  outline: none !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.dialogBtnCancel {
+  --bg: transparent !important;
+  --bg-hover: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 8%,
+    transparent
+  ) !important;
+  --bg-active: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 12%,
+    transparent
+  ) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-color: transparent !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.dialogBtnCancel:hover,
+.dialogBtnCancel[data-hovered] {
+  --bg: color-mix(in srgb, var(--bui-fg-primary) 8%, transparent) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 8%,
+    transparent
+  ) !important;
+  border: none !important;
+  outline: none !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.dialogBtnPrimary {
+  --bg: var(--bui-bg-solid) !important;
+  --bg-hover: var(--bui-bg-solid-hover) !important;
+  --bg-active: var(--bui-bg-solid-pressed) !important;
+  --fg: var(--bui-fg-solid) !important;
+  background-color: var(--bui-bg-solid) !important;
+  background-image: none !important;
+  border: none !important;
+  color: var(--bui-fg-solid) !important;
+}
+
+.dialogBtnPrimary:hover,
+.dialogBtnPrimary[data-hovered] {
+  --bg: var(--bui-bg-solid-hover) !important;
+  background-color: var(--bui-bg-solid-hover) !important;
+  outline: none !important;
+}
+
+.dialogBtnPrimary:disabled,
+.dialogBtnPrimary[aria-disabled='true'],
+.dialogBtnPrimary[data-disabled] {
+  --bg: var(--bui-bg-solid-disabled) !important;
+  --bg-hover: var(--bui-bg-solid-disabled) !important;
+  --fg: var(--bui-fg-solid-disabled) !important;
+  background-color: var(--bui-bg-solid-disabled) !important;
+  background-image: none !important;
+  color: var(--bui-fg-solid-disabled) !important;
+  border: none !important;
+  opacity: 1 !important;
 }
 
 .autofocusOn :global(svg) {

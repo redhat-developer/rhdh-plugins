@@ -739,6 +739,35 @@ describe('buildWorkflowFiles', () => {
     expect(schema.properties.question_4['ui:hidden']).toBe(true);
   });
 
+  it('does not emit EntityPicker when entity question uses hidden widget', () => {
+    const files = buildWorkflowFiles({
+      identity: DEFAULT_BUILDER_IDENTITY,
+      steps: [createDefaultStartStep()],
+      questionSteps: [{ id: 'step-1', name: 'Step 1' }],
+      questions: [
+        {
+          id: 'q-entity-hidden',
+          title: 'Hidden entity',
+          stepId: 'step-1',
+          answerType: 'entity',
+          helpText: '',
+          defaultAnswer: 'component:default/demo',
+          dropdownOptions: '',
+          required: false,
+          hidden: false,
+          hiddenWidget: true,
+          readOnly: false,
+          entityKind: 'Component',
+        },
+      ],
+    });
+    const schema = JSON.parse(files.inputSchemaJson) as {
+      properties: { hidden_entity: Record<string, unknown> };
+    };
+    expect(schema.properties.hidden_entity['ui:widget']).toBe('hidden');
+    expect(schema.properties.hidden_entity['ui:field']).toBeUndefined();
+  });
+
   it('omits wizard-step for orphan question stepId', () => {
     const files = buildWorkflowFiles({
       identity: DEFAULT_BUILDER_IDENTITY,
@@ -825,6 +854,28 @@ describe('buildWorkflowFiles', () => {
     expect(files.workflowYaml).toContain('onErrors:');
     expect(files.workflowYaml).toContain('errorRef: "HTTP_500"');
     expect(files.workflowYaml).toContain('errorRef: "*"');
+  });
+
+  it('deduplicates constant and secret names in YAML', () => {
+    const files = buildWorkflowFiles({
+      identity: DEFAULT_BUILDER_IDENTITY,
+      steps: [createDefaultStartStep()],
+      advancedSettings: {
+        ...DEFAULT_BUILDER_ADVANCED_SETTINGS,
+        constants: [
+          { id: 'c1', name: 'region', value: 'us-east-1' },
+          { id: 'c2', name: 'region', value: 'eu-west-1' },
+        ],
+        secrets: [
+          { id: 's1', name: 'apiToken' },
+          { id: 's2', name: 'apiToken' },
+        ],
+      },
+    });
+
+    expect(files.workflowYaml.match(/"region":/g)).toHaveLength(1);
+    expect(files.workflowYaml).toContain('"region": "eu-west-1"');
+    expect(files.workflowYaml.match(/- "apiToken"/g)).toHaveLength(1);
   });
 
   it('omits interrupt when false (SW 0.8 default)', () => {

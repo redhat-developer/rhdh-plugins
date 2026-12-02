@@ -34,7 +34,7 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.advanced.addError': 'Add error',
     'builder.advanced.addSecret': 'Add secret',
     'builder.advanced.constantCardTitle': 'Constant {{index}}',
-    'builder.advanced.constantName': 'Name *',
+    'builder.advanced.constantName': 'Name',
     'builder.advanced.constantNameRequired': 'Constant name is required.',
     'builder.advanced.constants': 'Constants',
     'builder.advanced.constantsEmpty': 'No constants defined yet.',
@@ -59,7 +59,7 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.advanced.errorGoTo': 'Go to step',
     'builder.advanced.errorGoToChoose': 'Choose a step',
     'builder.advanced.errorHelper': 'Pick the error this workflow handles.',
-    'builder.advanced.errorLabel': 'Error *',
+    'builder.advanced.errorLabel': 'Error',
     'builder.advanced.errors': 'Errors',
     'builder.advanced.errorsEmpty': 'No errors defined yet.',
     'builder.advanced.errorsHelper':
@@ -88,7 +88,7 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.advanced.runBeforeNone': 'None',
     'builder.advanced.runtime': 'Runtime',
     'builder.advanced.secretCardTitle': 'Secret {{index}}',
-    'builder.advanced.secretName': 'Secret name *',
+    'builder.advanced.secretName': 'Secret name',
     'builder.advanced.secretNameHelper':
       'Used in expressions as ${ $SECRETS.<name> }.',
     'builder.advanced.secretNameRequired': 'Secret name is required.',
@@ -100,16 +100,18 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.canvas.needsSetup': 'Needs setup',
     'builder.canvas.otherwise': 'otherwise',
     'builder.canvas.startBadge': 'Start',
+    'builder.canvas.endBadge': 'End',
     'builder.canvas.startLabel': 'Start',
     'builder.canvas.stepLabel': 'Step {{count}}',
-    'builder.canvas.types.callback': 'CALLBACK',
-    'builder.canvas.types.event': 'EVENT',
-    'builder.canvas.types.foreach': 'FOR EACH',
-    'builder.canvas.types.inject': 'INJECT',
-    'builder.canvas.types.operation': 'OPERATION',
-    'builder.canvas.types.parallel': 'PARALLEL',
-    'builder.canvas.types.sleep': 'SLEEP',
-    'builder.canvas.types.switch': 'SWITCH',
+    'builder.canvas.types.callback': 'Callback',
+    'builder.canvas.types.event': 'Event',
+    'builder.canvas.types.foreach': 'For each',
+    'builder.canvas.types.inject': 'Inject',
+    'builder.canvas.types.operation': 'Operation',
+    'builder.canvas.types.parallel': 'Parallel',
+    'builder.canvas.types.sleep': 'Sleep',
+    'builder.canvas.types.switch': 'Switch',
+    'builder.catalog.searchPlaceholder': 'Search...',
     'builder.catalog.component': 'Catalog component',
     'builder.catalog.componentHelper':
       'Search and choose the component this workflow targets.',
@@ -125,6 +127,7 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.files.copied': 'Copied',
     'builder.files.copy': 'Copy',
     'builder.files.dialogTitle': 'Edit workflow files',
+    'builder.files.editFileAriaLabel': 'Edit {{fileName}}',
     'builder.files.download': 'Download',
     'builder.files.downloadZip': 'Download ZIP',
     'builder.files.emptyOutputSchema':
@@ -155,6 +158,8 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.functions.emptyTitle': 'No functions yet',
     'builder.functions.name': 'Function name',
     'builder.functions.nameHelper': 'Referenced by steps as functionRef',
+    'builder.functions.nameDuplicate':
+      'A function with this name already exists.',
     'builder.functions.noSearchMatch': 'No functions match your search.',
     'builder.functions.notSet': 'Not set',
     'builder.functions.operation': 'Operation',
@@ -242,6 +247,13 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.questions.answerType': 'Answer type',
     'builder.questions.answerTypeBoolean': 'Yes or no',
     'builder.questions.answerTypeCustom': 'Use a custom Scaffolder widget',
+    'builder.questions.answerTypeDynamic': 'Dynamic section (no field)',
+    'builder.questions.answerTypeDynamicHelper':
+      'This entry renders no field. It runs before the form is shown and can set or update answers based on an API response.',
+    'builder.questions.dynamicUpdateConfiguration':
+      'Dynamic update configuration',
+    'builder.questions.dynamicUpdateConfigurationHelper':
+      'JSON object of widget options, for example a request URL and the expression that reads the response.',
     'builder.questions.answerTypeEntity': 'They pick a catalog entity',
     'builder.questions.answerTypeInteger': 'They enter a number',
     'builder.questions.answerTypeText': 'They type an answer',
@@ -264,6 +276,9 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.questions.columnRequired': 'Required',
     'builder.questions.columnStep': 'Step',
     'builder.questions.columnType': 'Type',
+    'builder.questions.columnDynamic': 'Dynamic',
+    'builder.questions.columnDynamicHelper':
+      'Yes when the question loads options (or a dynamic section) at run time.',
     'builder.questions.defaultAnswer': 'Default answer',
     'builder.questions.defaultAnswerBoolean':
       'Default answer: checked (true) when this box is selected',
@@ -405,6 +420,8 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.questions.required':
       'Required: The person running the workflow must provide a value.',
     'builder.questions.requiredNo': 'No',
+    'builder.questions.dynamicYes': 'Yes',
+    'builder.questions.dynamicNo': 'No',
     'builder.questions.requiredShort': 'Required',
     'builder.questions.requiredYes': 'Yes',
     'builder.questions.save': 'Save',
@@ -419,6 +436,7 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.questions.stepsHeading': 'Steps',
     'builder.questions.typeLabelBoolean': 'Yes/No',
     'builder.questions.typeLabelCustom': 'Custom',
+    'builder.questions.typeLabelDynamic': 'Dynamic section',
     'builder.questions.typeLabelEntity': 'Entity',
     'builder.questions.typeLabelInteger': 'Number',
     'builder.questions.typeLabelText': 'Text',
@@ -621,6 +639,12 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.step.tabs.repeat': 'Repeat',
     'builder.step.tabs.wait': 'Wait',
     'builder.step.title': 'Step',
+    'builder.step.deleteStep': 'Delete step',
+    'builder.step.deleteConfirmTitle': 'Delete step?',
+    'builder.step.deleteConfirmBody':
+      '"{{name}}" is removed from the canvas, along with its links to other steps. This can’t be undone.',
+    'builder.step.deleteConfirmCancel': 'Cancel',
+    'builder.step.deleteConfirmDelete': 'Delete',
     'builder.step.typeOptionDesc.callback':
       'Run an action, then wait for an event before the workflow continues.',
     'builder.step.typeOptionDesc.event':

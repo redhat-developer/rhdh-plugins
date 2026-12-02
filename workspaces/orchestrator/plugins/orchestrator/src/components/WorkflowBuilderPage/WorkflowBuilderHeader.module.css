@@ -1,8 +1,9 @@
 /* Borderless edit-in-place fields in the builder header. */
 .headerField {
-  border: 0;
+  border: 1px solid transparent;
   outline: none;
   background: transparent;
+  border-radius: var(--bui-radius-2);
   padding: var(--bui-space-1) var(--bui-space-2);
   margin: 0;
   width: 100%;
@@ -10,9 +11,15 @@
   font: inherit;
 }
 
+/* Hover shows only a quiet border box (no fill). */
+.headerField:hover {
+  border-color: var(--bui-border-2);
+}
+
+.headerField:focus,
 .headerField:focus-visible {
-  outline: 1px solid var(--bui-bg-solid);
-  outline-offset: 0;
+  border-color: var(--bui-bg-solid);
+  outline: none;
 }
 
 .nameField {
@@ -21,4 +28,8 @@
 
 .descriptionField {
   color: inherit;
+}
+
+.headerAction {
+  padding: 0 !important;
 }

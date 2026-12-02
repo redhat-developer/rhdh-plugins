@@ -134,10 +134,12 @@ export const isStepConfigured = (step: WorkflowBuilderStep): boolean => {
         ) || hasMeaningfulInjectJson(step.injectDataJson)
       );
     case 'switch':
-      return (step.switchConditions ?? []).some(
-        condition =>
-          condition.expression.trim() !== '' &&
-          Boolean(condition.transitionStepId),
+      return (
+        (step.switchConditions ?? []).some(
+          condition =>
+            condition.expression.trim() !== '' &&
+            Boolean(condition.transitionStepId),
+        ) || Boolean(step.switchDefaultTransitionStepId)
       );
     case 'event':
       return (step.eventRefName ?? '').trim() !== '';
@@ -292,7 +294,6 @@ export const createDefaultStartStep = (label = 'Start'): WorkflowBuilderStep =>
     type: 'operation',
     configured: false,
     isStart: true,
-    end: true,
     actions: [],
   });
 
@@ -305,7 +306,6 @@ export const createStep = (
     name,
     type,
     configured: false,
-    end: true,
     ...typeDefaults(type),
   });
 
@@ -376,6 +376,68 @@ export const dataFieldsToInjectJson = (
         : `\${ .${field.key.trim()} }`;
   }
   return JSON.stringify(data);
+};
+
+const clearStepId = (
+  value: string | undefined,
+  removedId: string,
+): string | undefined => (value === removedId ? undefined : value);
+
+/**
+ * Remove a step and clear any transitions / error-handler / branch links that
+ * pointed at it. If the deleted step was Start, the first remaining step becomes
+ * Start.
+ */
+export const removeStep = (
+  steps: WorkflowBuilderStep[],
+  stepId: string,
+): WorkflowBuilderStep[] => {
+  const removed = steps.find(step => step.id === stepId);
+  if (!removed) {
+    return steps;
+  }
+
+  const remaining = steps
+    .filter(step => step.id !== stepId)
+    .map(step =>
+      withConfiguredFlag({
+        ...step,
+        transitionStepId: clearStepId(step.transitionStepId, stepId),
+        switchDefaultTransitionStepId: clearStepId(
+          step.switchDefaultTransitionStepId,
+          stepId,
+        ),
+        switchConditions: step.switchConditions?.map(condition => ({
+          ...condition,
+          transitionStepId: clearStepId(condition.transitionStepId, stepId),
+        })),
+        parallelBranches: step.parallelBranches?.map(branch => ({
+          ...branch,
+          transitionStepId: clearStepId(branch.transitionStepId, stepId),
+        })),
+        errorHandlers: step.errorHandlers?.map(handler => ({
+          ...handler,
+          transitionStepId: clearStepId(handler.transitionStepId, stepId),
+          ...(handler.transitionStepId === stepId
+            ? { action: 'end' as const }
+            : {}),
+        })),
+      }),
+    );
+
+  if (remaining.length === 0) {
+    // Keep a valid workflow with at least one Start step.
+    return [createDefaultStartStep()];
+  }
+
+  if (removed.isStart && !remaining.some(s => s.isStart)) {
+    return remaining.map((step, index) => ({
+      ...step,
+      isStart: index === 0,
+    }));
+  }
+
+  return remaining;
 };
 
 /** Rewrite or clear functionRefName fields when a function is renamed/deleted. */

@@ -21,7 +21,7 @@ import styles from './StepTypeIcon.module.css';
 
 export type StepTypeIconProps = {
   shape: StepTypeIconShape;
-  /** Stroke color — uses PatternFly status/brand tokens. */
+  /** Stroke color. */
   color: string;
   /** Accessible name (type label). */
   label: string;

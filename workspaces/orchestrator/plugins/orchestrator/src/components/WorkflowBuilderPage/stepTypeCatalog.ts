@@ -59,19 +59,17 @@ export type StepTypeCatalogEntry = {
     | 'builder.canvas.types.sleep'
     | 'builder.canvas.types.switch';
   icon: StepTypeIconShape;
-  /**
-   * Stroke color — PatternFly tokens with hex fallbacks.
-   */
+  /** Stroke color. */
   color: string;
 };
 
 /** Stroke colors: PF tokens when present, bright hex fallbacks otherwise. */
 const STROKE_SUCCESS =
-  'var(--pf-t--global--text--color--status--success--default, var(--bui-fg-success, #1aaf4f))';
+  'var(--pf-t--global--text--color--status--success--default, var(--bui-fg-positive, #1aaf4f))';
 const STROKE_BRAND = 'var(--pf-t--global--color--brand--default, #0066cc)';
-/** Info/status stroke; violet fallback for foreach / inject / operation. */
+/** Info/status stroke for foreach / inject / operation. */
 const STROKE_INFO =
-  'var(--pf-t--global--text--color--status--info--default, #5752d1)';
+  'var(--pf-t--global--text--color--status--info--default, #b6a6e9)';
 const STROKE_WARNING =
   'var(--pf-t--global--text--color--status--warning--default, #f0ab00)';
 

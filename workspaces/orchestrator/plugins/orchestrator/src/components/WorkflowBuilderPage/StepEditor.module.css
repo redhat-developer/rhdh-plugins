@@ -9,9 +9,98 @@
   padding: var(--bui-space-4);
 }
 
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bui-space-3);
+}
+
+.deleteStepButton {
+  border-radius: calc(0.25rem) !important;
+  font-size: var(--bui-font-size-3) !important;
+}
+
 .banner {
   margin: var(--bui-space-4) 0;
-  border-radius: 8px;
+}
+
+:global(.bui-DialogOverlay[data-testid='builder-delete-step-dialog']) {
+  top: 0 !important;
+  height: 100% !important;
+  z-index: 2000 !important;
+  background: #242424cc !important;
+}
+
+.deleteDialog {
+  --dialog-border-radius: 0.5rem;
+  --questions-surface: var(--bui-bg-surface-1, var(--bui-bg-neutral-1));
+  background: var(--questions-surface) !important;
+  border-radius: 0.5rem !important;
+  font-size: var(--bui-font-size-3);
+}
+
+:global([data-theme-mode='dark']) .deleteDialog {
+  --questions-surface: var(
+    --bui-bg-surface-1,
+    var(--bui-redhat-theme-bg-primary, #292929)
+  );
+}
+
+.deleteDialog :global(.bui-DialogContent) {
+  background: var(--questions-surface) !important;
+  border-radius: 0.5rem !important;
+}
+
+.deleteDialogHeader {
+  background: var(--questions-surface) !important;
+  border-bottom: 1px solid var(--bui-border-1) !important;
+  padding-inline: var(--bui-space-4) !important;
+  padding-block: var(--bui-space-3) !important;
+}
+
+.deleteDialogHeader :global(.bui-DialogHeaderTitle) {
+  font-size: var(--bui-font-size-3) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+}
+
+.deleteDialogBody {
+  padding: var(--bui-space-4) !important;
+  font-size: var(--bui-font-size-3);
+}
+
+.deleteDialogFooter {
+  background: var(--questions-surface) !important;
+  border-top: 1px solid var(--bui-border-1) !important;
+  flex-direction: row !important;
+  justify-content: flex-end !important;
+  padding: var(--bui-space-3) var(--bui-space-4) !important;
+}
+
+.deleteDialogBtn {
+  border-radius: calc(0.25rem) !important;
+  font-family: var(--bui-font-regular) !important;
+  font-size: var(--bui-font-size-3) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.deleteDialogBtnCancel {
+  --bg: transparent !important;
+  --bg-hover: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 8%,
+    transparent
+  ) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: transparent !important;
+  border: none !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.deleteDialogBtnDanger {
+  border: none !important;
 }
 
 /*
@@ -32,7 +121,6 @@
   border-bottom: 1px solid var(--bui-border-1);
 }
 
-/* No gap: the theme's own margin on .bui-Tab separates the tabs. */
 .tabs [role='tablist'] {
   flex-shrink: 0;
   padding-inline: var(--bui-space-4);
@@ -43,8 +131,6 @@
 }
 
 .tabs [role='tab'] {
-  /* Pinned: --bui-font-size-1 is 10px in base BUI but 12px in the RHDH theme,
-     and the tab strip width depends on it. */
   font-size: 0.75rem;
   font-weight: var(--bui-font-weight-bold);
   line-height: 1.2;
@@ -133,7 +219,6 @@
 }
 
 .sectionTitle {
-  /* Pinned so the heading matches in both base BUI and the RHDH theme. */
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -211,23 +296,37 @@
   color: var(--bui-fg-secondary);
 }
 
-/* BUI secondary is white in our theme; empty CTAs need a visible fill. */
-/*
- * Quiet filled CTA. The fill is derived locally rather than read from
- * --bui-bg-neutral-2, which the field containers remap for input fills.
- * --bg is the RHDH theme's own fill hook; background-color covers plain BUI.
- */
 .emptyButton {
-  --empty-button-bg: color-mix(in srgb, var(--bui-fg-primary) 6%, transparent);
+  --empty-button-bg: var(--builder-recessed);
   --bg: var(--empty-button-bg) !important;
   --fg: var(--bui-fg-primary) !important;
   background-color: var(--empty-button-bg) !important;
   border: none !important;
-  border-radius: var(--bui-radius-2) !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: calc(0.25rem) !important;
+  font-family: var(--bui-font-regular) !important;
+  font-size: var(--bui-font-size-3) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+  color: var(--bui-fg-primary) !important;
 }
 
 .emptyButton:hover {
-  --empty-button-bg: color-mix(in srgb, var(--bui-fg-primary) 12%, transparent);
+  --empty-button-bg: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  );
+  --bg: var(--empty-button-bg) !important;
+  --bg-hover: var(--empty-button-bg) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: var(--empty-button-bg) !important;
+  border: none !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: var(--bui-fg-primary) !important;
 }
 
 .checkboxRow {
@@ -300,7 +399,6 @@
   align-items: flex-start;
 }
 
-/* --bui-gray-1 is light-theme-only; dark needs its own recessed fill. */
 .typeRadio:before {
   border-color: var(--bui-border-1);
   background: var(--bui-gray-1);

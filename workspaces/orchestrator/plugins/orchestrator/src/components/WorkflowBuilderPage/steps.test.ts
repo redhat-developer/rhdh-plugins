@@ -18,8 +18,82 @@ import {
   createDefaultAction,
   createDefaultBranch,
   createStep,
+  isStepConfigured,
+  removeStep,
   rewriteFunctionRefsInSteps,
 } from './steps';
+
+describe('removeStep', () => {
+  it('recreates a Start step when the last step is deleted', () => {
+    const only = {
+      ...createStep('operation', 'Only'),
+      id: 's1',
+      isStart: true,
+    };
+
+    const next = removeStep([only], 's1');
+
+    expect(next).toHaveLength(1);
+    expect(next[0].isStart).toBe(true);
+    expect(next[0].id).not.toBe('s1');
+  });
+
+  it('removes the step and clears inbound transitions', () => {
+    const start = {
+      ...createStep('operation', 'Start'),
+      id: 's1',
+      isStart: true,
+      transitionStepId: 's2',
+    };
+    const middle = {
+      ...createStep('operation', 'Middle'),
+      id: 's2',
+      transitionStepId: 's3',
+    };
+    const end = {
+      ...createStep('operation', 'End'),
+      id: 's3',
+      end: true,
+    };
+
+    const next = removeStep([start, middle, end], 's2');
+
+    expect(next.map(step => step.id)).toEqual(['s1', 's3']);
+    expect(next[0].transitionStepId).toBeUndefined();
+    expect(next[0].isStart).toBe(true);
+  });
+
+  it('promotes the first remaining step when Start is deleted', () => {
+    const start = {
+      ...createStep('operation', 'Start'),
+      id: 's1',
+      isStart: true,
+      transitionStepId: 's2',
+    };
+    const nextStep = {
+      ...createStep('operation', 'Next'),
+      id: 's2',
+    };
+
+    const next = removeStep([start, nextStep], 's1');
+
+    expect(next).toHaveLength(1);
+    expect(next[0].id).toBe('s2');
+    expect(next[0].isStart).toBe(true);
+  });
+});
+
+describe('isStepConfigured', () => {
+  it('treats a switch with only Otherwise as configured', () => {
+    const step = {
+      ...createStep('switch', 'Choose'),
+      switchDefaultTransitionStepId: 'next',
+      switchConditions: [],
+    };
+
+    expect(isStepConfigured(step)).toBe(true);
+  });
+});
 
 describe('rewriteFunctionRefsInSteps', () => {
   it('renames callbackFunctionRefName when the function is renamed', () => {

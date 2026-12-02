@@ -26,6 +26,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 
 import { useTranslation } from '../../hooks/useTranslation';
 import { workflowBuilderRouteRef } from '../../routes';
+import styles from './CreateWorkflowMenu.module.css';
 
 export type CreateWorkflowMenuProps = {
   /** Optional; Story 2 will wire Import Local Files. */
@@ -54,6 +55,7 @@ export const CreateWorkflowMenu = ({
     <MenuTrigger>
       <Button
         variant="primary"
+        className={styles.createButton}
         iconEnd={<ExpandMoreIcon fontSize="small" />}
         data-testid="create-workflow-menu-button"
       >

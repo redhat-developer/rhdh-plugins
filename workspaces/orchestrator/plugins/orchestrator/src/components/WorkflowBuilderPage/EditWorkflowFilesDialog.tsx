@@ -24,18 +24,16 @@ import {
   DialogBody,
   DialogFooter,
   DialogHeader,
-  Flex,
   List,
   ListRow,
   Tooltip,
   TooltipTrigger,
 } from '@backstage/ui';
 
-import CodeIcon from '@mui/icons-material/Code';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import DownloadIcon from '@mui/icons-material/Download';
+import { RiCodeLine, RiDownloadLine, RiFileCopyLine } from '@remixicon/react';
 
 import { useTranslation } from '../../hooks/useTranslation';
+import inlineAlertStyles from './builderInlineAlert.module.css';
 import styles from './EditWorkflowFilesDialog.module.css';
 import { getBuilderFileName } from './starterFiles';
 import type { WorkflowBuilderFiles } from './types';
@@ -70,6 +68,7 @@ export const EditWorkflowFilesDialog = ({
 }: EditWorkflowFilesDialogProps) => {
   const { t } = useTranslation();
   const [activeFile, setActiveFile] = useState<FileTabKey>('workflowYaml');
+  const [draftContent, setDraftContent] = useState('');
   const [copied, setCopied] = useState(false);
   const [copyTooltipOpen, setCopyTooltipOpen] = useState(false);
   const copiedResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -84,9 +83,16 @@ export const EditWorkflowFilesDialog = ({
     [t],
   );
 
-  const activeContent =
-    files[activeFile] || t('builder.files.emptyOutputSchema');
   const activeFileName = getBuilderFileName(activeFile, workflowId);
+  const sourceContent = files[activeFile];
+  const emptyOutputPlaceholder =
+    activeFile === 'outputSchemaJson' && !draftContent.trim()
+      ? t('builder.files.emptyOutputSchema')
+      : undefined;
+
+  useEffect(() => {
+    setDraftContent(sourceContent);
+  }, [sourceContent, activeFile]);
 
   const clearCopiedTimer = useCallback(() => {
     if (copiedResetRef.current) {
@@ -105,7 +111,7 @@ export const EditWorkflowFilesDialog = ({
 
   const handleCopy = useCallback(async () => {
     try {
-      await window.navigator.clipboard.writeText(activeContent);
+      await window.navigator.clipboard.writeText(draftContent);
     } catch {
       return;
     }
@@ -117,11 +123,10 @@ export const EditWorkflowFilesDialog = ({
       setCopyTooltipOpen(false);
       copiedResetRef.current = null;
     }, COPIED_TOOLTIP_MS);
-  }, [activeContent, clearCopiedTimer]);
+  }, [draftContent, clearCopiedTimer]);
 
   const handleCopyTooltipOpenChange = useCallback(
     (isTooltipOpen: boolean) => {
-      // Keep "Copied" visible for the full duration; ignore hover-out closes.
       if (copied) {
         setCopyTooltipOpen(true);
         return;
@@ -132,7 +137,7 @@ export const EditWorkflowFilesDialog = ({
   );
 
   const handleDownload = useCallback(() => {
-    const blob = new Blob([activeContent], {
+    const blob = new Blob([draftContent], {
       type: 'text/plain;charset=utf-8',
     });
     const url = URL.createObjectURL(blob);
@@ -141,7 +146,7 @@ export const EditWorkflowFilesDialog = ({
     anchor.download = activeFileName;
     anchor.click();
     URL.revokeObjectURL(url);
-  }, [activeContent, activeFileName]);
+  }, [draftContent, activeFileName]);
 
   if (!open) {
     return null;
@@ -156,11 +161,14 @@ export const EditWorkflowFilesDialog = ({
         }
       }}
       width="min(800px, calc(100vw - 32px))"
-      height="min(750px, calc(100vh - 64px))"
+      height="min(720px, calc(100vh - 96px))"
+      className={styles.dialog}
       data-testid="builder-edit-files-dialog"
     >
-      <DialogHeader>{t('builder.files.dialogTitle')}</DialogHeader>
-      <DialogBody>
+      <DialogHeader className={styles.dialogHeader}>
+        {t('builder.files.dialogTitle')}
+      </DialogHeader>
+      <DialogBody className={styles.dialogBody}>
         <div className={styles.body}>
           <div className={styles.fileList}>
             <List
@@ -192,72 +200,83 @@ export const EditWorkflowFilesDialog = ({
               status="warning"
               icon
               title={t('builder.files.starterWarning')}
+              className={inlineAlertStyles.inlineAlert}
               data-testid="builder-files-starter-warning"
             />
             <div className={styles.previewBox}>
-              <div className={styles.previewActions}>
-                <TooltipTrigger
-                  delay={0}
-                  isOpen={copyTooltipOpen}
-                  onOpenChange={handleCopyTooltipOpenChange}
-                >
-                  <ButtonIcon
-                    variant="tertiary"
-                    size="small"
-                    icon={<ContentCopyIcon fontSize="small" />}
-                    aria-label={
-                      copied
+              <div className={styles.previewToolbar}>
+                <div className={styles.previewActions}>
+                  <TooltipTrigger
+                    delay={0}
+                    isOpen={copyTooltipOpen}
+                    onOpenChange={handleCopyTooltipOpenChange}
+                  >
+                    <ButtonIcon
+                      variant="tertiary"
+                      size="small"
+                      className={styles.previewActionIcon}
+                      icon={<RiFileCopyLine size={16} />}
+                      aria-label={
+                        copied
+                          ? t('builder.files.copied')
+                          : t('builder.files.copy')
+                      }
+                      onClick={handleCopy}
+                      data-testid="builder-files-copy"
+                    />
+                    <Tooltip>
+                      {copied
                         ? t('builder.files.copied')
-                        : t('builder.files.copy')
-                    }
-                    onClick={handleCopy}
-                    data-testid="builder-files-copy"
-                  />
-                  <Tooltip>
-                    {copied
-                      ? t('builder.files.copied')
-                      : t('builder.files.copy')}
-                  </Tooltip>
-                </TooltipTrigger>
-                <TooltipTrigger>
-                  <ButtonIcon
-                    variant="tertiary"
-                    size="small"
-                    icon={<DownloadIcon fontSize="small" />}
-                    aria-label={t('builder.files.download')}
-                    onClick={handleDownload}
-                    data-testid="builder-files-download"
-                  />
-                  <Tooltip>{t('builder.files.download')}</Tooltip>
-                </TooltipTrigger>
+                        : t('builder.files.copy')}
+                    </Tooltip>
+                  </TooltipTrigger>
+                  <TooltipTrigger>
+                    <ButtonIcon
+                      variant="tertiary"
+                      size="small"
+                      className={styles.previewActionIcon}
+                      icon={<RiDownloadLine size={16} />}
+                      aria-label={t('builder.files.download')}
+                      onClick={handleDownload}
+                      data-testid="builder-files-download"
+                    />
+                    <Tooltip>{t('builder.files.download')}</Tooltip>
+                  </TooltipTrigger>
+                </div>
               </div>
-              <pre
+              <textarea
                 className={styles.previewContent}
                 data-testid="builder-file-content"
-              >
-                {activeContent}
-              </pre>
+                aria-label={t('builder.files.editFileAriaLabel').replace(
+                  '{{fileName}}',
+                  activeFileName,
+                )}
+                rows={18}
+                value={draftContent}
+                placeholder={emptyOutputPlaceholder}
+                onChange={event => setDraftContent(event.target.value)}
+                spellCheck={false}
+              />
             </div>
           </div>
         </div>
       </DialogBody>
-      <DialogFooter>
-        <Flex
-          style={{ width: '100%' }}
-          align="center"
-          justify="between"
-          gap="2"
-        >
+      <DialogFooter className={styles.dialogFooter}>
+        <div className={styles.footer}>
           <Button
             variant="secondary"
+            size="small"
+            className={`${styles.dialogBtn} ${styles.dialogBtnSecondary}`}
             isDisabled
             data-testid="builder-files-download-zip"
           >
             {t('builder.files.downloadZip')}
           </Button>
-          <Flex gap="2">
+          <div className={styles.footerActions}>
             <Button
               variant="secondary"
+              size="small"
+              className={`${styles.dialogBtn} ${styles.dialogBtnSecondary}`}
               onClick={onClose}
               data-testid="builder-files-close"
             >
@@ -265,14 +284,16 @@ export const EditWorkflowFilesDialog = ({
             </Button>
             <Button
               variant="primary"
+              size="small"
+              className={`${styles.dialogBtn} ${styles.dialogBtnPrimary}`}
               isDisabled
-              iconStart={<CodeIcon fontSize="small" />}
+              iconStart={<RiCodeLine size={16} />}
               data-testid="builder-files-apply"
             >
               {t('builder.files.applyChanges')}
             </Button>
-          </Flex>
-        </Flex>
+          </div>
+        </div>
       </DialogFooter>
     </Dialog>
   );

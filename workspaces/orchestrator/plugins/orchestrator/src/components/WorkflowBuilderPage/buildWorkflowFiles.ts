@@ -365,12 +365,22 @@ const serializeConstantValue = (
 const serializeConstants = (
   advanced: WorkflowBuilderAdvancedSettings,
 ): string[] => {
-  const entries = advanced.constants.filter(c => c.name.trim() !== '');
-  if (entries.length === 0) {
+  // Last definition wins when names collide (avoid duplicate YAML keys).
+  const byName = new Map<
+    string,
+    WorkflowBuilderAdvancedSettings['constants'][number]
+  >();
+  for (const entry of advanced.constants) {
+    const name = entry.name.trim();
+    if (name) {
+      byName.set(name, entry);
+    }
+  }
+  if (byName.size === 0) {
     return [];
   }
   const lines = ['constants:'];
-  for (const entry of entries) {
+  for (const entry of byName.values()) {
     const key = yamlDoubleQuoted(entry.name.trim());
     const serialized = serializeConstantValue(entry.value);
     if ('inline' in serialized) {
@@ -387,9 +397,11 @@ const serializeConstants = (
 const serializeSecrets = (
   advanced: WorkflowBuilderAdvancedSettings,
 ): string[] => {
-  const names = advanced.secrets
-    .map(secret => secret.name.trim())
-    .filter(Boolean);
+  const names = [
+    ...new Set(
+      advanced.secrets.map(secret => secret.name.trim()).filter(Boolean),
+    ),
+  ];
   if (names.length === 0) {
     return [];
   }
@@ -1005,10 +1017,12 @@ const buildQuestionSchemaParts = (
     const stepIndex = questionSteps.findIndex(
       step => step.id === question.stepId,
     );
-    const customWidget =
-      question.answerType === 'custom'
-        ? question.widget?.trim() || DEFAULT_CUSTOM_WIDGET
-        : undefined;
+    let customWidget: string | undefined;
+    if (question.answerType === 'dynamic') {
+      customWidget = 'SchemaUpdater';
+    } else if (question.answerType === 'custom') {
+      customWidget = question.widget?.trim() || DEFAULT_CUSTOM_WIDGET;
+    }
 
     let schemaType: 'integer' | 'boolean' | 'array' | 'string' = 'string';
     if (question.answerType === 'integer') {
@@ -1036,18 +1050,24 @@ const buildQuestionSchemaParts = (
 
     const uiOptions: Record<string, unknown> = {};
 
-    if (question.answerType === 'entity') {
+    // RJSF prefers ui:field over ui:widget, so skip EntityPicker / custom
+    // fields when rendering a plain hidden input.
+    const useHiddenWidget = Boolean(question.hiddenWidget);
+
+    if (question.answerType === 'entity' && !useHiddenWidget) {
       property['ui:field'] = 'EntityPicker';
       uiOptions.catalogFilter = {
         kind: question.entityKind?.trim() || 'Component',
       };
     }
 
-    // RJSF hidden input replaces any custom widget/field — skip Active*/pickers.
-    const useHiddenWidget = Boolean(question.hiddenWidget);
     if (useHiddenWidget) {
       property['ui:widget'] = 'hidden';
-    } else if (question.answerType === 'custom' && customWidget) {
+      delete property['ui:field'];
+    } else if (
+      (question.answerType === 'custom' || question.answerType === 'dynamic') &&
+      customWidget
+    ) {
       // Backstage pickers are fields; Orchestrator Active* are widgets.
       if (isBackstagePickerWidget(customWidget)) {
         property['ui:field'] = customWidget;
@@ -1089,7 +1109,15 @@ const buildQuestionSchemaParts = (
       }
 
       if (ACTIVE_FETCH_WIDGETS_FOR_SCHEMA.has(customWidget)) {
-        const uiProps = buildUiPropsForWidget(question, customWidget);
+        // Dynamic section: prefer the authored ui:props JSON textarea.
+        const fromJson =
+          customWidget === 'SchemaUpdater'
+            ? parseJsonObject(question.uiPropsJson)
+            : undefined;
+        const uiProps =
+          fromJson && Object.keys(fromJson).length > 0
+            ? fromJson
+            : buildUiPropsForWidget(question, customWidget);
         if (Object.keys(uiProps).length > 0) {
           property['ui:props'] = uiProps;
         }

@@ -21,6 +21,10 @@ import {
   Button,
   ButtonIcon,
   Checkbox,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
   Flex,
   Radio,
   RadioGroup,
@@ -36,12 +40,16 @@ import {
   TooltipTrigger,
 } from '@backstage/ui';
 
-import AddIcon from '@mui/icons-material/Add';
-import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import {
+  RiAddCircleLine,
+  RiAddLine,
+  RiDeleteBinLine,
+  RiQuestionLine,
+} from '@remixicon/react';
 
 import { useTranslation } from '../../hooks/useTranslation';
+import inlineAlertStyles from './builderInlineAlert.module.css';
+import quietActionStyles from './builderQuietAction.module.css';
 import styles from './StepEditor.module.css';
 import {
   changeStepType,
@@ -77,6 +85,7 @@ export type StepEditorProps = {
   functions: WorkflowBuilderFunction[];
   onStepChange: (next: WorkflowBuilderStep) => void;
   onSetStartStep: (stepId: string) => void;
+  onDeleteStep: (stepId: string) => void;
   /** Deselect step and open the workflow Functions tab (empty-functions hint). */
   onOpenFunctionsTab: () => void;
 };
@@ -128,16 +137,19 @@ export const StepEditor = ({
   functions,
   onStepChange,
   onSetStartStep,
+  onDeleteStep,
   onOpenFunctionsTab,
 }: StepEditorProps) => {
   const { t } = useTranslation();
   const [selectedTab, setSelectedTab] = useState('details');
   /** Show required error only after the name field was blurred. */
   const [nameTouched, setNameTouched] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   useEffect(() => {
     setSelectedTab('details');
     setNameTouched(false);
+    setDeleteConfirmOpen(false);
   }, [step.id]);
 
   // Keep latest step for sync multi-field patches (avoid closed-over clobber).
@@ -333,22 +345,33 @@ export const StepEditor = ({
     },
   ];
 
-  const emptyIcon = (
-    <AddCircleOutlineIcon className={styles.emptyIcon} fontSize="inherit" />
-  );
+  const emptyIcon = <RiAddCircleLine className={styles.emptyIcon} size="1em" />;
+  const stepDisplayName = step.name.trim() || t('builder.step.title');
 
   return (
     <div className={styles.root} data-testid="builder-step-editor">
-      <Text variant="body-medium" weight="bold">
-        {t('builder.step.title')}
-      </Text>
+      <div className={styles.header}>
+        <Text variant="body-medium" weight="bold">
+          {t('builder.step.title')}
+        </Text>
+        <Button
+          variant="secondary"
+          size="small"
+          className={`${quietActionStyles.quietAction} ${quietActionStyles.quietActionFilled} ${styles.deleteStepButton}`}
+          iconStart={<RiDeleteBinLine size={16} />}
+          onClick={() => setDeleteConfirmOpen(true)}
+          data-testid="builder-delete-step"
+        >
+          {t('builder.step.deleteStep')}
+        </Button>
+      </div>
 
       {needsSetupBanner ? (
         <Alert
           status="warning"
           icon
           title={needsSetupBanner}
-          className={styles.banner}
+          className={`${inlineAlertStyles.inlineAlert} ${styles.banner}`}
           data-testid="builder-step-needs-setup-banner"
         />
       ) : null}
@@ -473,10 +496,7 @@ export const StepEditor = ({
                   variant="tertiary"
                   size="small"
                   icon={
-                    <HelpOutlineIcon
-                      className={styles.helpIcon}
-                      fontSize="inherit"
-                    />
+                    <RiQuestionLine className={styles.helpIcon} size="1em" />
                   }
                   aria-label={t('builder.step.isFirstHelper')}
                 />
@@ -505,10 +525,7 @@ export const StepEditor = ({
                   variant="tertiary"
                   size="small"
                   icon={
-                    <HelpOutlineIcon
-                      className={styles.helpIcon}
-                      fontSize="inherit"
-                    />
+                    <RiQuestionLine className={styles.helpIcon} size="1em" />
                   }
                   aria-label={t('builder.step.isLastHelper')}
                 />
@@ -580,7 +597,8 @@ export const StepEditor = ({
                   <Button
                     variant="tertiary"
                     size="small"
-                    iconStart={<AddIcon fontSize="small" />}
+                    className={quietActionStyles.quietAction}
+                    iconStart={<RiAddLine size={16} />}
                     onClick={() =>
                       update({
                         actions: [
@@ -647,7 +665,7 @@ export const StepEditor = ({
                         <ButtonIcon
                           variant="tertiary"
                           size="small"
-                          icon={<DeleteOutlineIcon fontSize="small" />}
+                          icon={<RiDeleteBinLine size={16} />}
                           aria-label={t('builder.step.removeAction').replace(
                             '{{count}}',
                             String(index + 1),
@@ -728,7 +746,8 @@ export const StepEditor = ({
                           <Button
                             variant="tertiary"
                             size="small"
-                            iconStart={<AddIcon fontSize="small" />}
+                            className={quietActionStyles.quietAction}
+                            iconStart={<RiAddLine size={16} />}
                             onClick={() =>
                               update({
                                 actions: (stepRef.current.actions ?? []).map(
@@ -762,7 +781,7 @@ export const StepEditor = ({
                               <ButtonIcon
                                 variant="tertiary"
                                 size="small"
-                                icon={<DeleteOutlineIcon fontSize="small" />}
+                                icon={<RiDeleteBinLine size={16} />}
                                 aria-label={t(
                                   'builder.step.removeArgument',
                                 ).replace('{{count}}', String(argIndex + 1))}
@@ -890,7 +909,8 @@ export const StepEditor = ({
                 <Button
                   variant="tertiary"
                   size="small"
-                  iconStart={<AddIcon fontSize="small" />}
+                  className={quietActionStyles.quietAction}
+                  iconStart={<RiAddLine size={16} />}
                   onClick={() =>
                     update({
                       switchConditions: [
@@ -919,7 +939,7 @@ export const StepEditor = ({
                     <ButtonIcon
                       variant="tertiary"
                       size="small"
-                      icon={<DeleteOutlineIcon fontSize="small" />}
+                      icon={<RiDeleteBinLine size={16} />}
                       aria-label={t('builder.step.removeCondition').replace(
                         '{{count}}',
                         String(index + 1),
@@ -1110,7 +1130,8 @@ export const StepEditor = ({
                     <Button
                       variant="tertiary"
                       size="small"
-                      iconStart={<AddIcon fontSize="small" />}
+                      className={quietActionStyles.quietAction}
+                      iconStart={<RiAddLine size={16} />}
                       onClick={() => {
                         const currentFields = stepRef.current.dataFields ?? [];
                         const nextFields = [
@@ -1216,7 +1237,7 @@ export const StepEditor = ({
                           <ButtonIcon
                             variant="tertiary"
                             size="small"
-                            icon={<DeleteOutlineIcon fontSize="small" />}
+                            icon={<RiDeleteBinLine size={16} />}
                             aria-label={t(
                               'builder.step.removeDataField',
                             ).replace('{{count}}', String(fieldIndex + 1))}
@@ -1382,7 +1403,8 @@ export const StepEditor = ({
                 <Button
                   variant="tertiary"
                   size="small"
-                  iconStart={<AddIcon fontSize="small" />}
+                  className={quietActionStyles.quietAction}
+                  iconStart={<RiAddLine size={16} />}
                   onClick={() =>
                     update({
                       parallelBranches: [
@@ -1411,7 +1433,7 @@ export const StepEditor = ({
                     <Button
                       variant="tertiary"
                       size="small"
-                      iconStart={<DeleteOutlineIcon fontSize="small" />}
+                      iconStart={<RiDeleteBinLine size={16} />}
                       aria-label={t('builder.step.removeBranch').replace(
                         '{{count}}',
                         String(index + 1),
@@ -1568,7 +1590,8 @@ export const StepEditor = ({
                   <Button
                     variant="tertiary"
                     size="small"
-                    iconStart={<AddIcon fontSize="small" />}
+                    className={quietActionStyles.quietAction}
+                    iconStart={<RiAddLine size={16} />}
                     onClick={() =>
                       update({
                         errorHandlers: [
@@ -1597,7 +1620,7 @@ export const StepEditor = ({
                       <ButtonIcon
                         variant="tertiary"
                         size="small"
-                        icon={<DeleteOutlineIcon fontSize="small" />}
+                        icon={<RiDeleteBinLine size={16} />}
                         aria-label={t(
                           'builder.step.removeErrorHandler',
                         ).replace('{{count}}', String(index + 1))}
@@ -1712,6 +1735,59 @@ export const StepEditor = ({
           </TabPanel>
         ) : null}
       </Tabs>
+
+      {deleteConfirmOpen ? (
+        <Dialog
+          isOpen
+          onOpenChange={isOpen => {
+            if (!isOpen) {
+              setDeleteConfirmOpen(false);
+            }
+          }}
+          width="min(480px, calc(100vw - 32px))"
+          height="auto"
+          className={styles.deleteDialog}
+          data-testid="builder-delete-step-dialog"
+        >
+          <DialogHeader className={styles.deleteDialogHeader}>
+            {t('builder.step.deleteConfirmTitle')}
+          </DialogHeader>
+          <DialogBody className={styles.deleteDialogBody}>
+            <Text variant="body-medium" color="secondary">
+              {t('builder.step.deleteConfirmBody').replace(
+                '{{name}}',
+                stepDisplayName,
+              )}
+            </Text>
+          </DialogBody>
+          <DialogFooter className={styles.deleteDialogFooter}>
+            <Flex gap="2" justify="end">
+              <Button
+                variant="tertiary"
+                size="small"
+                className={`${styles.deleteDialogBtn} ${styles.deleteDialogBtnCancel}`}
+                onClick={() => setDeleteConfirmOpen(false)}
+                data-testid="builder-delete-step-cancel"
+              >
+                {t('builder.step.deleteConfirmCancel')}
+              </Button>
+              <Button
+                variant="primary"
+                size="small"
+                destructive
+                className={`${styles.deleteDialogBtn} ${styles.deleteDialogBtnDanger}`}
+                onClick={() => {
+                  setDeleteConfirmOpen(false);
+                  onDeleteStep(step.id);
+                }}
+                data-testid="builder-delete-step-confirm"
+              >
+                {t('builder.step.deleteConfirmDelete')}
+              </Button>
+            </Flex>
+          </DialogFooter>
+        </Dialog>
+      ) : null}
     </div>
   );
 };

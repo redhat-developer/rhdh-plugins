@@ -34,11 +34,23 @@ import type {
   WorkflowBuilderFunctionType,
 } from './types';
 
+/** First unused `functionN` name (skips gaps left by deletions). */
+export const nextFunctionName = (existingNames: string[]): string => {
+  const used = new Set(existingNames.map(name => name.trim()).filter(Boolean));
+  let n = 1;
+  while (used.has(`function${n}`)) {
+    n += 1;
+  }
+  return `function${n}`;
+};
+
 export type AddFunctionDialogProps = {
   open: boolean;
   /** When set, dialog edits this function (Save). Otherwise creates one (Add). */
   initialFunction?: WorkflowBuilderFunction | null;
   nextName: string;
+  /** Names already taken by other functions (exclude the one being edited). */
+  existingNames?: string[];
   onSave: (fn: WorkflowBuilderFunction) => void;
   onClose: () => void;
 };
@@ -50,6 +62,7 @@ export const AddFunctionDialog = ({
   open,
   initialFunction,
   nextName,
+  existingNames = [],
   onSave,
   onClose,
 }: AddFunctionDialogProps) => {
@@ -60,12 +73,14 @@ export const AddFunctionDialog = ({
   const [operation, setOperation] = useState('');
   const [description, setDescription] = useState('');
   const [showOperationError, setShowOperationError] = useState(false);
+  const [showNameError, setShowNameError] = useState(false);
 
   useEffect(() => {
     if (!open) {
       return;
     }
     setShowOperationError(false);
+    setShowNameError(false);
     if (initialFunction) {
       setName(initialFunction.name);
       setFnType(initialFunction.type === 'rest' ? 'rest' : 'custom');
@@ -85,15 +100,23 @@ export const AddFunctionDialog = ({
 
   const operationValue = operation.trim();
   const canSave = operationValue.length > 0;
+  const takenNames = new Set(
+    existingNames.map(existing => existing.trim()).filter(Boolean),
+  );
 
   const handleSave = () => {
     if (!canSave) {
       setShowOperationError(true);
       return;
     }
+    const resolvedName = name.trim() || nextName;
+    if (takenNames.has(resolvedName)) {
+      setShowNameError(true);
+      return;
+    }
     onSave({
       id: initialFunction?.id ?? `fn-${window.crypto.randomUUID()}`,
-      name: name.trim() || nextName,
+      name: resolvedName,
       type: fnType,
       operation: operationValue,
       description: description.trim(),
@@ -111,9 +134,10 @@ export const AddFunctionDialog = ({
       }}
       width="min(640px, calc(100vw - 32px))"
       height="auto"
+      className={styles.dialog}
       data-testid="add-function-dialog"
     >
-      <DialogHeader>
+      <DialogHeader className={styles.dialogHeader}>
         {isEdit
           ? t('builder.functions.editTitle')
           : t('builder.functions.addTitle')}
@@ -122,9 +146,18 @@ export const AddFunctionDialog = ({
         <div className={styles.body}>
           <TextField
             label={t('builder.functions.name')}
-            description={t('builder.functions.nameHelper')}
+            description={
+              showNameError
+                ? t('builder.functions.nameDuplicate')
+                : t('builder.functions.nameHelper')
+            }
             value={name}
-            onChange={setName}
+            onChange={value => {
+              setName(value);
+              if (showNameError) {
+                setShowNameError(false);
+              }
+            }}
             size="small"
             data-testid="builder-function-name"
           />
@@ -171,14 +204,20 @@ export const AddFunctionDialog = ({
           />
         </div>
       </DialogBody>
-      <DialogFooter>
+      <DialogFooter className={styles.dialogFooter}>
         <div className={styles.footer}>
-          <Button variant="tertiary" size="small" onClick={onClose}>
+          <Button
+            variant="tertiary"
+            size="small"
+            className={`${styles.dialogBtn} ${styles.dialogBtnCancel}`}
+            onClick={onClose}
+          >
             {t('builder.functions.cancel')}
           </Button>
           <Button
             variant="primary"
             size="small"
+            className={`${styles.dialogBtn} ${styles.dialogBtnPrimary}`}
             onClick={handleSave}
             isDisabled={!canSave}
             data-testid="builder-function-save"

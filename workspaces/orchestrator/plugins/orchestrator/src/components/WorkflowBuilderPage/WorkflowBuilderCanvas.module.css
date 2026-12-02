@@ -3,7 +3,13 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
   background: var(--bui-white);
+}
+
+/* Avoid a visible top-left → center jump before the initial fitView. */
+.canvasPending {
+  opacity: 0;
 }
 
 .addStepWrap {
@@ -28,7 +34,11 @@
   gap: 10px;
 }
 
-/* Beat React Flow defaults without !important (unlayered module CSS). */
+.canvas :global(.react-flow) {
+  width: 100%;
+  height: 100%;
+}
+
 .canvas :global(.react-flow),
 .canvas :global(.react-flow__renderer),
 .canvas :global(.react-flow__background),
@@ -38,37 +48,43 @@
 }
 
 :global([data-theme-mode='dark']) .canvas {
-  background: var(--bui-bg-app);
+  background: var(
+    --builder-surface,
+    var(--bui-redhat-theme-bg-primary, #292929)
+  );
 }
 
-/*
- * neutral-1 is a translucent overlay in the RHDH theme, so it lifts the
- * controls off the canvas in both themes. A darker fill would match the
- * canvas exactly in dark, where --bui-bg-app is also #151515.
- */
+.canvas :global(.react-flow__controls) {
+  margin: 12px !important;
+}
+
 .canvas :global(.react-flow__controls),
 .canvas :global(.react-flow__controls-button) {
-  background: var(--bui-bg-neutral-1);
-}
-
-:global([data-theme-mode='dark']) .canvas :global(.react-flow__controls) {
+  background: var(--builder-recessed) !important;
   border-color: var(--bui-border-1);
   box-shadow: none;
-}
-
-:global([data-theme-mode='dark'])
-  .canvas
-  :global(.react-flow__controls-button) {
-  border-color: var(--bui-border-1);
   fill: var(--bui-fg-primary);
 }
 
+.canvas :global(.react-flow__controls-button:hover) {
+  background: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  ) !important;
+}
+
 .stepNode {
+  --step-type-color: var(
+    --pf-t--global--text--color--status--info--default,
+    #b6a6e9
+  );
+  --step-selected-ring: #0066cc;
   width: 176px;
   min-height: 72px;
   padding: var(--bui-space-2) 10px;
   /* Keep border width stable so selection doesn't resize the node (RF measure thrash). */
-  border: 2px solid #7c3aed;
+  border: 2px solid var(--step-type-color);
   border-radius: 6px;
   background: var(--bui-white);
   box-sizing: border-box;
@@ -79,23 +95,24 @@
     box-shadow 120ms ease;
 }
 
+/*
+ * Selection adds a blue ring outside the type-colored border — both stay
+ * visible (blue on top of the type color, not a replace).
+ */
 .stepNodeSelected {
-  /* selected step uses a stronger blue outline. */
-  border-color: #0066cc;
   box-shadow:
-    0 0 0 1px #0066cc,
+    0 0 0 2px var(--step-selected-ring),
     0 2px 6px rgb(0 102 204 / 20%);
 }
 
 :global([data-theme-mode='dark']) .stepNode {
-  border-color: #a78bfa;
+  --step-selected-ring: #60a5fa;
   background: var(--bui-bg-neutral-1);
   box-shadow: none;
 }
 
 :global([data-theme-mode='dark']) .stepNodeSelected {
-  border-color: #60a5fa;
-  box-shadow: 0 0 0 1px #60a5fa;
+  box-shadow: 0 0 0 2px var(--step-selected-ring);
 }
 
 /* React Flow selection ring is redundant; we style the card itself. */
@@ -118,8 +135,8 @@
   height: 18px;
   padding: 0 6px;
   border-radius: 999px;
-  font-size: 10px;
-  font-weight: 500;
+  font-size: 0.625rem;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
 }
@@ -130,10 +147,6 @@
   line-height: 1;
 }
 
-/*
- * Tint the badge from its own foreground rather than --bui-bg-*: those stay
- * light in RHDH's dark theme, which washes the label out.
- */
 .needsSetupBadge {
   color: var(--bui-fg-danger);
   background: color-mix(in srgb, var(--bui-fg-danger) 12%, transparent);
@@ -142,6 +155,19 @@
 .startBadge {
   color: var(--bui-fg-success);
   background: color-mix(in srgb, var(--bui-fg-success) 12%, transparent);
+}
+
+/* End chip: info status tint over the surface. */
+.endBadge {
+  color: var(--pf-t--global--text--color--status--info--default, #b6a6e9);
+  background: color-mix(
+    in srgb,
+    var(--pf-t--global--color--status--info--default, #b6a6e9) 14%,
+    var(
+      --bui-bg-surface-0,
+      var(--pf-t--global--background--color--primary--default, transparent)
+    )
+  );
 }
 
 .stepLabel {
@@ -155,10 +181,5 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: #7c3aed;
-}
-
-:global([data-theme-mode='dark']) .stepType {
-  color: #a78bfa;
+  color: var(--step-type-color);
 }

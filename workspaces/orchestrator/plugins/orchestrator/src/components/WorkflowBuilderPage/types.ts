@@ -205,7 +205,13 @@ export type WorkflowBuilderQuestionStep = {
 
 /** Matches Answer type select values. */
 export type WorkflowBuilderAnswerType =
-  'entity' | 'custom' | 'string' | 'integer' | 'boolean';
+  | 'entity'
+  | 'custom'
+  /** SchemaUpdater — no run-form field; patches schema via fetch before show. */
+  | 'dynamic'
+  | 'string'
+  | 'integer'
+  | 'boolean';
 
 /** Catalog kinds for entity / EntityPicker-style widgets. */
 export const CATALOG_ENTITY_KINDS = [
@@ -330,6 +336,12 @@ export const isBackstagePickerWidget = (widget?: string): boolean =>
 export const isActiveFetchWidget = (widget?: string): boolean =>
   !!widget && (ACTIVE_FETCH_WIDGETS as readonly string[]).includes(widget);
 
+/** Widgets that load selectable options via `fetch:*` at run time. */
+export const OPTION_FETCH_WIDGETS = [
+  'ActiveDropdown',
+  'ActiveMultiSelect',
+] as const;
+
 /** Split a comma-separated authoring string into trimmed non-empty tokens. */
 export const splitCommaList = (raw: string | undefined): string[] =>
   (raw ?? '')
@@ -394,10 +406,37 @@ export type WorkflowBuilderQuestion = {
    */
   fetch?: WorkflowBuilderQuestionFetch;
   /**
+   * Dynamic section (SchemaUpdater): raw `ui:props` JSON object authored in
+   * the “Dynamic update configuration” textarea.
+   */
+  uiPropsJson?: string;
+  /**
    * ActiveTextInput / ActiveDropdown / ActiveMultiSelect:
    * serialized to schema `ui:props` (`validate:*`).
    */
   validate?: WorkflowBuilderQuestionValidate;
+};
+
+/**
+ * Questions-tab “Dynamic” column: Yes when the run form loads options (or a
+ * no-field SchemaUpdater section) via runtime fetch — not static dropdown text.
+ */
+export const questionIsDynamic = (
+  question: Pick<
+    WorkflowBuilderQuestion,
+    'answerType' | 'widget' | 'fetch' | 'uiPropsJson'
+  >,
+): boolean => {
+  if (
+    question.answerType === 'dynamic' ||
+    (question.answerType === 'custom' && question.widget === 'SchemaUpdater')
+  ) {
+    return true;
+  }
+  const widget = question.widget;
+  const loadsOptions =
+    !!widget && (OPTION_FETCH_WIDGETS as readonly string[]).includes(widget);
+  return loadsOptions && Boolean(question.fetch?.url?.trim());
 };
 
 export type WorkflowBuilderFunctionType = 'custom' | 'rest';
