@@ -18,7 +18,7 @@ concurrency:
 jobs:
   remind:
     name: Trusted publishing validation
-    if: github.repository == 'redhat-developer/rhdh-plugins' && github.event.pull_request.user.login == 'rhdh-bot'
+    if: github.repository == 'redhat-developer/rhdh-plugins' && github.event.pull_request.user.login == 'rhdh-bot' && startsWith(github.event.pull_request.title, 'Version Packages (')
     runs-on: ubuntu-latest
     steps:
       # pull_request_target runs from the trusted base; never check out the PR head.
