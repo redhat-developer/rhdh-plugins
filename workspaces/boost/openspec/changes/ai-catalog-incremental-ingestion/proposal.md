@@ -23,6 +23,9 @@ v0.9.1, subject to complete dependency/host/runtime qualification.
 ai-integrations remains on 1.54.6 / catalog-node 2.x and requires a separate
 compatibility/adoption decision.
 
+See [Design Decision 2](design.md#decision-2-ingestion-lifecycle-phases) for
+the authoritative five-phase lifecycle structure.
+
 This change specifies the ingestion lifecycle contract — responsibility
 boundaries between Backstage, the SDK, and source adapters — so that the later
 SDK API design (RHIDP-18847) and provider adoption profiles
