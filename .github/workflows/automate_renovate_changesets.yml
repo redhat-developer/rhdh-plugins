@@ -28,12 +28,12 @@ jobs:
           ref: ${{ github.head_ref }}
           token: ${{ secrets.RHDH_BOT_TOKEN }}
 
-      # Code runs from the default branch, not the PR branch. Must follow the
-      # checkout above, which cleans the workspace.
-      - name: Checkout CI scripts from the default branch
+      # Must follow the checkout above, which cleans the workspace. base.sha
+      # rather than a branch name so this file is correct when backported.
+      - name: Checkout CI scripts from the base branch
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: main
+          ref: ${{ github.event.pull_request.base.sha }}
           path: ci-scripts
           persist-credentials: false
           sparse-checkout: scripts/ci
