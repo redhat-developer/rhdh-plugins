@@ -14,38 +14,23 @@
  * limitations under the License.
  */
 
-import type { LoggerService } from '@backstage/backend-plugin-api';
-import type { Config } from '@backstage/config';
 import { getEntitySourceLocation, type Entity } from '@backstage/catalog-model';
 import { CATALOG_FILTER_EXISTS } from '@backstage/catalog-client';
+import { Metric } from '@red-hat-developer-hub/backstage-plugin-scorecard-common';
 import {
-  Metric,
-  ThresholdConfig,
-} from '@red-hat-developer-hub/backstage-plugin-scorecard-common';
-import { MetricProvider } from '@red-hat-developer-hub/backstage-plugin-scorecard-node';
+  DateHelper,
+  isTimestampInWindow,
+  MetricProvider,
+} from '@red-hat-developer-hub/backstage-plugin-scorecard-node';
 import { GithubClient } from '../github/GithubClient';
 import { getRepositoryInformationFromEntity } from '../github/utils';
-import { PullRequestCommitStatus } from '../github/types';
-
-const RATIO_THRESHOLDS: ThresholdConfig = {
-  rules: [
-    { key: 'success', expression: '>=80' },
-    { key: 'warning', expression: '>=50' },
-    { key: 'error', expression: '<50' },
-  ],
-};
-
-function computePassRate(statuses: PullRequestCommitStatus[]): number {
-  // Only consider PRs that have CI checks
-  const withCI = statuses.filter(s => s.firstPushLastCommitState !== null);
-  if (withCI.length === 0) {
-    return 100;
-  }
-  const passed = withCI.filter(
-    s => s.firstPushLastCommitState === 'SUCCESS',
-  ).length;
-  return Math.round((passed / withCI.length) * 1000) / 10;
-}
+import {
+  GITHUB_METRIC,
+  GITHUB_PERCENTAGE_THRESHOLDS,
+  GITHUB_PROVIDER_IDS,
+  GITHUB_PR_PASS_RATE_METRIC_IDS,
+} from './GithubConfig';
+import { computePassRate } from './utils/computePassRate';
 
 export class GithubPRPassRateProvider implements MetricProvider<'number'> {
   private readonly githubClient: GithubClient;
@@ -54,32 +39,38 @@ export class GithubPRPassRateProvider implements MetricProvider<'number'> {
     this.githubClient = githubClient;
   }
 
+  static create(githubClient: GithubClient): GithubPRPassRateProvider {
+    return new GithubPRPassRateProvider(githubClient);
+  }
+
   getProviderDatasourceId(): string {
-    return 'github';
+    return GITHUB_METRIC;
   }
 
   getProviderId() {
-    return 'github.prPassRate';
+    return GITHUB_PROVIDER_IDS.PR_PASS_RATE;
   }
 
   getMetrics(): Metric<'number'>[] {
     return [
       {
-        id: 'github.prCiFirstTimePassRate7d',
+        id: GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_7D,
         title: 'GitHub PR CI first time pass rate (7d)',
         description:
-          'First time pass rate (FTPR): percentage of PRs opened in the last 7 days where all CI statuses passed on the first push (percentage). PRs without CI checks are excluded.',
+          'First time pass rate: percentage of PRs opened in the last 7 days where all CI statuses passed on the first push (percentage). PRs without CI checks are excluded. Omitted when no PRs with CI exist in the window.',
         type: 'number',
-        thresholds: RATIO_THRESHOLDS,
+        thresholds: GITHUB_PERCENTAGE_THRESHOLDS,
+        unit: '%',
         history: true,
       },
       {
-        id: 'github.prCiFirstTimePassRate24h',
+        id: GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_24H,
         title: 'GitHub PR CI first time pass rate (24h)',
         description:
-          'First time pass rate (FTPR): percentage of PRs opened in the last 24 hours where all CI statuses passed on the first push (percentage). PRs without CI checks are excluded.',
+          'First time pass rate: percentage of PRs opened in the last 24 hours where all CI statuses passed on the first push (percentage). PRs without CI checks are excluded. Omitted when no PRs with CI exist in the window.',
         type: 'number',
-        thresholds: RATIO_THRESHOLDS,
+        thresholds: GITHUB_PERCENTAGE_THRESHOLDS,
+        unit: '%',
         history: true,
       },
     ];
@@ -91,42 +82,39 @@ export class GithubPRPassRateProvider implements MetricProvider<'number'> {
     };
   }
 
-  static fromConfig(
-    config: Config,
-    options: { logger: LoggerService },
-  ): GithubPRPassRateProvider {
-    return new GithubPRPassRateProvider(
-      new GithubClient(config, options.logger),
-    );
-  }
-
   async calculateMetrics(entity: Entity): Promise<Map<string, number>> {
     const repository = getRepositoryInformationFromEntity(entity);
     const { target } = getEntitySourceLocation(entity);
 
-    const since7d = new Date();
-    since7d.setDate(since7d.getDate() - 7);
-    const sinceStr7d = since7d.toISOString().split('T')[0];
+    const today = new DateHelper();
+    const since1d = today.getNthDaysAgo(1).toISOStringWithoutTime();
+    const since7d = today.getNthDaysAgo(7).toISOStringWithoutTime();
 
-    const statuses7d =
-      await this.githubClient.getPullRequestsWithCommitStatuses(
-        target,
-        repository,
-        sinceStr7d,
-      );
+    const prsWithCI = await this.githubClient.getPullRequestsWithCommitStatuses(
+      target,
+      repository,
+      `created:>${since7d}`,
+    );
 
-    const cutoff24h = new Date();
-    cutoff24h.setHours(cutoff24h.getHours() - 24);
-    const statuses24h = statuses7d.filter(
-      s => new Date(s.createdAt) >= cutoff24h,
+    const statuses7d = prsWithCI.filter(
+      s => s.firstPushLastCommitState !== null,
     );
 
     const results = new Map<string, number>();
-    results.set('github.prCiFirstTimePassRate7d', computePassRate(statuses7d));
-    results.set(
-      'github.prCiFirstTimePassRate24h',
-      computePassRate(statuses24h),
-    );
+
+    if (statuses7d.length !== 0) {
+      const rate7d = computePassRate(statuses7d);
+      results.set(GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_7D, rate7d);
+
+      const statuses24h = statuses7d.filter(s =>
+        isTimestampInWindow(s.createdAt, since1d),
+      );
+
+      if (statuses24h.length !== 0) {
+        const rate24h = computePassRate(statuses24h);
+        results.set(GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_24H, rate24h);
+      }
+    }
 
     return results;
   }

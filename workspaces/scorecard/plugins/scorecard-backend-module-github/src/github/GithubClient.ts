@@ -33,6 +33,7 @@ import {
   PullRequestWithReviews,
   WorkflowRun,
   PullRequestCommitStatus,
+  WorkflowRunOptions,
 } from './types';
 import {
   DEFAULT_DEPLOYMENT_FETCH_ITEMS_LIMIT,
@@ -41,7 +42,36 @@ import {
   MAX_DEPLOYMENT_STATUS_PAGES,
 } from './constants';
 import { buildCommitsPullRequestsQuery } from './queries/buildCommitsPullRequestsQuery';
-import { mapCommitsPullRequests } from './mappers';
+import {
+  SEARCH_COUNT_QUERY,
+  type SearchCountResponse,
+} from './queries/searchCountQuery';
+import {
+  DEPLOYMENTS_QUERY,
+  type DeploymentsResponse,
+} from './queries/deploymentsQuery';
+import {
+  DEPLOYMENT_STATUSES_QUERY,
+  type DeploymentStatusesResponse,
+} from './queries/deploymentStatusesQuery';
+import {
+  OPEN_ISSUES_COUNT_QUERY,
+  type OpenIssuesCountResponse,
+} from './queries/openIssuesCountQuery';
+import {
+  OPEN_PRS_COUNT_QUERY,
+  type OpenPRsCountResponse,
+} from './queries/openPRsCountQuery';
+import {
+  PULL_REQUESTS_WITH_COMMIT_STATUSES_QUERY,
+  type PullRequestWithCommitsNode,
+  type PullRequestsWithCommitStatusesResponse,
+} from './queries/pullRequestsWithCommitStatusesQuery';
+import {
+  PULL_REQUESTS_WITH_REVIEWS_QUERY,
+  type PullRequestsWithReviewsResponse,
+} from './queries/pullRequestsWithReviewsQuery';
+import { mapCommitsPullRequests, toWorkflowRun } from './mappers';
 
 export class GithubClient {
   private readonly integrations: ScmIntegrations;
@@ -73,6 +103,7 @@ export class GithubClient {
 
   private async getOctokitRestClient(url: string): Promise<Octokit> {
     const githubIntegration = this.integrations.github.byUrl(url);
+
     if (!githubIntegration) {
       throw new Error(`Missing GitHub integration for '${url}'`);
     }
@@ -87,26 +118,11 @@ export class GithubClient {
     });
   }
 
-  private async getRestConfig(
-    url: string,
-  ): Promise<{ headers: Record<string, string>; apiBaseUrl: string }> {
-    const githubIntegration = this.integrations.github.byUrl(url);
-    if (!githubIntegration) {
-      throw new Error(`Missing GitHub integration for '${url}'`);
-    }
-
-    const { headers } = await this.credentialsProvider.getCredentials({
-      url,
-    });
-
-    return {
-      headers: {
-        ...headers,
-        Accept: 'application/vnd.github+json',
-      } as Record<string, string>,
-      apiBaseUrl:
-        githubIntegration.config.apiBaseUrl ?? 'https://api.github.com',
-    };
+  private getFullGraphqlQuery(
+    repository: GithubRepository,
+    searchQuery: string,
+  ): string {
+    return `repo:${repository.owner}/${repository.repo} ${searchQuery}`;
   }
 
   async getOpenPullRequestsCount(
@@ -115,23 +131,7 @@ export class GithubClient {
   ): Promise<number> {
     const octokit = await this.getOctokitClient(url);
 
-    const query = `
-      query getOpenPRsCount($owner: String!, $repo: String!) {
-        repository(owner: $owner, name: $repo) {
-          pullRequests(states: OPEN) {
-            totalCount
-          }
-        }
-      }
-    `;
-
-    const response = await octokit<{
-      repository: {
-        pullRequests: {
-          totalCount: number;
-        };
-      } | null;
-    }>(query, {
+    const response = await octokit<OpenPRsCountResponse>(OPEN_PRS_COUNT_QUERY, {
       owner: repository.owner,
       repo: repository.repo,
     });
@@ -151,26 +151,19 @@ export class GithubClient {
   ): Promise<number> {
     const octokit = await this.getOctokitClient(url);
 
-    const query = `
-      query getOpenIssuesCount($owner: String!, $repo: String!) {
-        repository(owner: $owner, name: $repo) {
-          issues(states: OPEN) {
-            totalCount
-          }
-        }
-      }
-    `;
+    const response = await octokit<OpenIssuesCountResponse>(
+      OPEN_ISSUES_COUNT_QUERY,
+      {
+        owner: repository.owner,
+        repo: repository.repo,
+      },
+    );
 
-    const response = await octokit<{
-      repository: {
-        issues: {
-          totalCount: number;
-        };
-      };
-    }>(query, {
-      owner: repository.owner,
-      repo: repository.repo,
-    });
+    if (!response.repository) {
+      throw new Error(
+        `GitHub repository '${repository.owner}/${repository.repo}' was not found or is inaccessible`,
+      );
+    }
 
     return response.repository.issues.totalCount;
   }
@@ -182,21 +175,9 @@ export class GithubClient {
   ): Promise<number> {
     const octokit = await this.getOctokitClient(url);
 
-    const fullQuery = `repo:${repository.owner}/${repository.repo} ${searchQuery}`;
+    const fullQuery = this.getFullGraphqlQuery(repository, searchQuery);
 
-    const query = `
-      query getSearchCount($q: String!) {
-        search(query: $q, type: ISSUE) {
-          issueCount
-        }
-      }
-    `;
-
-    const response = await octokit<{
-      search: {
-        issueCount: number;
-      };
-    }>(query, {
+    const response = await octokit<SearchCountResponse>(SEARCH_COUNT_QUERY, {
       q: fullQuery,
     });
 
@@ -206,59 +187,43 @@ export class GithubClient {
   async getPullRequestsWithReviews(
     url: string,
     repository: GithubRepository,
-    since: string,
+    searchQuery: string,
   ): Promise<PullRequestWithReviews[]> {
     const octokit = await this.getOctokitClient(url);
 
-    const searchQuery = `repo:${repository.owner}/${repository.repo} is:pr updated:>${since}`;
-
-    const query = `
-      query getPRsWithReviews($q: String!, $cursor: String) {
-        search(query: $q, type: ISSUE, first: 100, after: $cursor) {
-          nodes {
-            ... on PullRequest {
-              createdAt
-              mergedAt
-              reviews(first: 100) {
-                nodes {
-                  createdAt
-                  state
-                }
-              }
-            }
-          }
-          pageInfo {
-            hasNextPage
-            endCursor
-          }
-        }
-      }
-    `;
+    const fullQuery = this.getFullGraphqlQuery(
+      repository,
+      `is:pr ${searchQuery}`,
+    );
 
     const allPRs: PullRequestWithReviews[] = [];
+
     let cursor: string | null = null;
+
     const maxPages = 10;
 
     for (let page = 0; page < maxPages; page++) {
-      const response: {
-        search: {
-          nodes: PullRequestWithReviews[];
-          pageInfo: {
-            hasNextPage: boolean;
-            endCursor: string | null;
-          };
-        };
-      } = await octokit(query, {
-        q: searchQuery,
-        cursor,
-      });
+      const response: PullRequestsWithReviewsResponse = await octokit(
+        PULL_REQUESTS_WITH_REVIEWS_QUERY,
+        {
+          q: fullQuery,
+          cursor,
+        },
+      );
 
       allPRs.push(...response.search.nodes);
 
       if (!response.search.pageInfo.hasNextPage) {
         break;
       }
+
       cursor = response.search.pageInfo.endCursor;
+
+      if (page === maxPages - 1) {
+        this.logger.warn(
+          `GitHub PR lifecycle fetch truncated at ${allPRs.length} PRs for '${repository.owner}/${repository.repo}'`,
+        );
+      }
     }
 
     return allPRs;
@@ -275,42 +240,6 @@ export class GithubClient {
       options?.fetchItemsLimit ?? DEFAULT_DEPLOYMENT_FETCH_ITEMS_LIMIT;
     const octokit = await this.getOctokitClient(url);
     const deployments: GithubDeployment[] = [];
-    const query = `
-      query getDeployments($owner: String!, $repo: String!, $after: String) {
-        repository(owner: $owner, name: $repo) {
-          deployments(
-            first: ${GITHUB_BATCH_SIZE}
-            orderBy: { field: CREATED_AT, direction: DESC }
-            after: $after
-          ) {
-            nodes {
-              id
-              databaseId
-              commitOid
-              createdAt
-              environment
-              latestStatus {
-                state
-              }
-              statuses(first: ${GITHUB_DEPLOYMENT_STATUSES_PAGE_SIZE}) {
-                nodes {
-                  state
-                  createdAt
-                }
-                pageInfo {
-                  hasNextPage
-                  endCursor
-                }
-              }
-            }
-            pageInfo {
-              hasNextPage
-              endCursor
-            }
-          }
-        }
-      }
-    `;
     const fromTimestamp = from.getTime();
     const toTimestamp = to.getTime();
     let after: string | null = null;
@@ -318,10 +247,12 @@ export class GithubClient {
     let reachedOlderThanWindow = false;
 
     while (hasMorePages && deployments.length < fetchItemsLimit) {
-      const response: GithubDeploymentsQueryResponse = await octokit(query, {
+      const response: DeploymentsResponse = await octokit(DEPLOYMENTS_QUERY, {
         owner: repository.owner,
         repo: repository.repo,
-        after: after,
+        after,
+        first: GITHUB_BATCH_SIZE,
+        statusesFirst: GITHUB_DEPLOYMENT_STATUSES_PAGE_SIZE,
       });
 
       if (!response.repository) {
@@ -437,30 +368,14 @@ export class GithubClient {
     deploymentId: string,
     after: string,
   ): Promise<GithubDeploymentStatusConnection | null> {
-    const query = `
-      query getDeploymentStatuses($id: ID!, $after: String!) {
-        node(id: $id) {
-          ... on Deployment {
-            statuses(first: ${GITHUB_DEPLOYMENT_STATUSES_PAGE_SIZE}, after: $after) {
-              nodes {
-                state
-                createdAt
-              }
-              pageInfo {
-                hasNextPage
-                endCursor
-              }
-            }
-          }
-        }
-      }
-    `;
-    const response = await octokit<{
-      node?: { statuses?: GithubDeploymentStatusConnection | null } | null;
-    }>(query, {
-      id: deploymentId,
-      after,
-    });
+    const response = await octokit<DeploymentStatusesResponse>(
+      DEPLOYMENT_STATUSES_QUERY,
+      {
+        id: deploymentId,
+        after,
+        first: GITHUB_DEPLOYMENT_STATUSES_PAGE_SIZE,
+      },
+    );
 
     return response.node?.statuses ?? null;
   }
@@ -641,45 +556,52 @@ export class GithubClient {
     return workflowRuns.reverse();
   }
 
-  async getRecentWorkflowRuns(
+  async getWorkflowRunsSince(
     url: string,
     repository: GithubRepository,
-    since: string,
+    options: WorkflowRunOptions,
   ): Promise<WorkflowRun[]> {
-    const { headers, apiBaseUrl } = await this.getRestConfig(url);
+    const octokit = await this.getOctokitRestClient(url);
+
+    const fetchItemsLimit = DEFAULT_DEPLOYMENT_FETCH_ITEMS_LIMIT;
 
     const allRuns: WorkflowRun[] = [];
-    let page = 1;
-    const perPage = 100;
-    let hasMore = true;
-    const maxPages = 10;
 
-    while (hasMore && page <= maxPages) {
-      const restUrl = `${apiBaseUrl}/repos/${encodeURIComponent(
-        repository.owner,
-      )}/${encodeURIComponent(
-        repository.repo,
-      )}/actions/runs?created=>${since}&per_page=${perPage}&page=${page}`;
-      const response = await fetch(restUrl, { headers });
+    await octokit.paginate(
+      octokit.actions.listWorkflowRunsForRepo,
+      {
+        owner: repository.owner,
+        repo: repository.repo,
+        created: `>${options.created}`,
+        per_page: GITHUB_BATCH_SIZE,
+      },
+      (response, done) => {
+        const remaining = fetchItemsLimit - allRuns.length;
 
-      if (!response.ok) {
-        throw new Error(
-          `GitHub API error: ${response.status} ${response.statusText}`,
-        );
-      }
+        const pageRuns =
+          response.data.length > remaining
+            ? response.data.slice(0, remaining)
+            : response.data;
 
-      const data = (await response.json()) as {
-        workflow_runs: WorkflowRun[];
-        total_count: number;
-      };
+        const mapped = pageRuns.map(toWorkflowRun);
 
-      allRuns.push(...data.workflow_runs);
+        allRuns.push(...mapped);
 
-      hasMore =
-        allRuns.length < data.total_count &&
-        data.workflow_runs.length >= perPage;
-      page++;
-    }
+        if (allRuns.length === fetchItemsLimit) {
+          if (
+            response.data.length > remaining ||
+            response.data.length >= GITHUB_BATCH_SIZE
+          ) {
+            this.logger.warn(
+              `GitHub Actions fetch truncated at ${allRuns.length} runs for '${repository.owner}/${repository.repo}' (created since ${options.created})`,
+            );
+          }
+
+          done();
+        }
+        return mapped;
+      },
+    );
 
     return allRuns;
   }
@@ -687,69 +609,28 @@ export class GithubClient {
   async getPullRequestsWithCommitStatuses(
     url: string,
     repository: GithubRepository,
-    since: string,
+    searchQuery: string,
   ): Promise<PullRequestCommitStatus[]> {
     const octokit = await this.getOctokitClient(url);
 
-    const searchQuery = `repo:${repository.owner}/${repository.repo} is:pr created:>${since}`;
+    const fullQuery = this.getFullGraphqlQuery(
+      repository,
+      `is:pr ${searchQuery}`,
+    );
 
-    type PRWithCommits = {
-      createdAt: string;
-      commits: {
-        nodes: Array<{
-          commit: {
-            committedDate: string;
-            statusCheckRollup: {
-              state: string;
-            } | null;
-          };
-        }>;
-      };
-    };
-
-    const query = `
-      query getPRsWithStatuses($q: String!, $cursor: String) {
-        search(query: $q, type: ISSUE, first: 100, after: $cursor) {
-          nodes {
-            ... on PullRequest {
-              createdAt
-              commits(first: 100) {
-                nodes {
-                  commit {
-                    committedDate
-                    statusCheckRollup {
-                      state
-                    }
-                  }
-                }
-              }
-            }
-          }
-          pageInfo {
-            hasNextPage
-            endCursor
-          }
-        }
-      }
-    `;
-
-    const allPRs: PRWithCommits[] = [];
-    let cursor: string | null = null;
     const maxPages = 10;
+    const allPRs: PullRequestWithCommitsNode[] = [];
+
+    let cursor: string | null = null;
 
     for (let page = 0; page < maxPages; page++) {
-      const response: {
-        search: {
-          nodes: PRWithCommits[];
-          pageInfo: {
-            hasNextPage: boolean;
-            endCursor: string | null;
-          };
-        };
-      } = await octokit(query, {
-        q: searchQuery,
-        cursor,
-      });
+      const response: PullRequestsWithCommitStatusesResponse = await octokit(
+        PULL_REQUESTS_WITH_COMMIT_STATUSES_QUERY,
+        {
+          q: fullQuery,
+          cursor,
+        },
+      );
 
       allPRs.push(...response.search.nodes);
 

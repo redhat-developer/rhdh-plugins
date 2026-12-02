@@ -14,10 +14,14 @@
  * limitations under the License.
  */
 
-import { ConfigReader } from '@backstage/config';
 import type { Entity } from '@backstage/catalog-model';
+import { DateHelper } from '@red-hat-developer-hub/backstage-plugin-scorecard-node';
 import { GithubPRLifecycleProvider } from './GithubPRLifecycleProvider';
 import { GithubClient } from '../github/GithubClient';
+import {
+  GITHUB_PROVIDER_IDS,
+  GITHUB_PR_LIFECYCLE_METRIC_IDS,
+} from './GithubConfig';
 
 jest.mock('@backstage/catalog-model', () => ({
   ...jest.requireActual('@backstage/catalog-model'),
@@ -26,7 +30,6 @@ jest.mock('@backstage/catalog-model', () => ({
     target: 'https://github.com/org/orgRepo/tree/main/',
   }),
 }));
-jest.mock('../github/GithubClient');
 
 const mockEntity: Entity = {
   apiVersion: 'backstage.io/v1alpha1',
@@ -39,69 +42,63 @@ const mockEntity: Entity = {
   },
 };
 
+/** Timestamps aligned with DateHelper (avoids Jest fake-timer + Date subclass issues). */
+function daysAgoAt(days: number, time: string): string {
+  return `${new DateHelper()
+    .getNthDaysAgo(days)
+    .toISOStringWithoutTime()}T${time}`;
+}
+
 describe('GithubPRLifecycleProvider', () => {
-  const mockedGithubClient = GithubClient as jest.MockedClass<
-    typeof GithubClient
-  >;
-  const mockedGithubClientInstance = {
+  const githubClient = {
     getPullRequestsWithReviews: jest.fn(),
-  } as any;
-  mockedGithubClient.mockImplementation(() => mockedGithubClientInstance);
+  } as unknown as GithubClient;
 
   let provider: GithubPRLifecycleProvider;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    provider = GithubPRLifecycleProvider.fromConfig(new ConfigReader({}), {
-      logger: {
-        warn: jest.fn(),
-        info: jest.fn(),
-        error: jest.fn(),
-        debug: jest.fn(),
-        child: jest.fn(),
-      } as any,
-    });
+    provider = GithubPRLifecycleProvider.create(githubClient);
   });
 
-  it('should return all metrics with thresholds', () => {
+  it('should return metrics with day unit', () => {
     const metrics = provider.getMetrics();
-    expect(metrics).toHaveLength(3);
+    expect(provider.getProviderId()).toBe(GITHUB_PROVIDER_IDS.PR_LIFECYCLE);
     expect(metrics.map(m => m.id)).toEqual([
-      'github.timeToReview',
-      'github.timeToApprove',
-      'github.timeToMerge',
+      GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_REVIEW,
+      GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_APPROVE,
+      GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_MERGE,
     ]);
     for (const metric of metrics) {
-      expect(metric.thresholds).toBeDefined();
+      expect(metric.unit).toBe('d');
     }
   });
 
-  it('should calculate all lifecycle metrics in days', async () => {
-    const baseTime = new Date('2024-01-15T10:00:00Z').getTime();
-    mockedGithubClientInstance.getPullRequestsWithReviews.mockResolvedValue([
+  it('should average only PRs whose event falls in the 7d window', async () => {
+    (githubClient.getPullRequestsWithReviews as jest.Mock).mockResolvedValue([
       {
-        createdAt: new Date(baseTime).toISOString(),
-        mergedAt: new Date(baseTime + 48 * 60 * 60 * 1000).toISOString(),
+        createdAt: daysAgoAt(3, '10:00:00.000Z'),
+        mergedAt: daysAgoAt(1, '10:00:00.000Z'),
         reviews: {
           nodes: [
             {
-              createdAt: new Date(baseTime + 12 * 60 * 60 * 1000).toISOString(),
+              createdAt: daysAgoAt(2, '10:00:00.000Z'),
               state: 'COMMENTED',
             },
             {
-              createdAt: new Date(baseTime + 24 * 60 * 60 * 1000).toISOString(),
+              createdAt: daysAgoAt(2, '22:00:00.000Z'),
               state: 'APPROVED',
             },
           ],
         },
       },
       {
-        createdAt: new Date(baseTime).toISOString(),
-        mergedAt: new Date(baseTime + 72 * 60 * 60 * 1000).toISOString(),
+        createdAt: daysAgoAt(20, '10:00:00.000Z'),
+        mergedAt: null,
         reviews: {
           nodes: [
             {
-              createdAt: new Date(baseTime + 24 * 60 * 60 * 1000).toISOString(),
+              createdAt: daysAgoAt(19, '10:00:00.000Z'),
               state: 'APPROVED',
             },
           ],
@@ -111,18 +108,22 @@ describe('GithubPRLifecycleProvider', () => {
 
     const results = await provider.calculateMetrics(mockEntity);
 
-    // Time to review: avg of 12h and 24h = 18h = 0.8 days
-    expect(results.get('github.timeToReview')).toBe(0.8);
-    // Time to approve: avg of 24h and 24h = 24h = 1 day
-    expect(results.get('github.timeToApprove')).toBe(1);
-    // Time to merge: avg of 48h and 72h = 60h = 2.5 days
-    expect(results.get('github.timeToMerge')).toBe(2.5);
+    expect(results.get(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_REVIEW)).toBe(1);
+    expect(results.get(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_APPROVE)).toBe(
+      1.5,
+    );
+    expect(results.get(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_MERGE)).toBe(2);
+    expect(githubClient.getPullRequestsWithReviews).toHaveBeenCalledWith(
+      'https://github.com/org/orgRepo/tree/main/',
+      { owner: 'org', repo: 'orgRepo' },
+      expect.stringMatching(/^updated:>\d{4}-\d{2}-\d{2}$/),
+    );
   });
 
-  it('should return 0 when no PRs have reviews', async () => {
-    mockedGithubClientInstance.getPullRequestsWithReviews.mockResolvedValue([
+  it('should return 0 when no events fall in the window', async () => {
+    (githubClient.getPullRequestsWithReviews as jest.Mock).mockResolvedValue([
       {
-        createdAt: '2024-01-15T10:00:00Z',
+        createdAt: daysAgoAt(20, '10:00:00.000Z'),
         mergedAt: null,
         reviews: { nodes: [] },
       },
@@ -130,33 +131,8 @@ describe('GithubPRLifecycleProvider', () => {
 
     const results = await provider.calculateMetrics(mockEntity);
 
-    expect(results.get('github.timeToReview')).toBe(0);
-    expect(results.get('github.timeToApprove')).toBe(0);
-  });
-
-  it('should skip unmerged PRs for time to merge', async () => {
-    mockedGithubClientInstance.getPullRequestsWithReviews.mockResolvedValue([
-      {
-        createdAt: '2024-01-15T10:00:00Z',
-        mergedAt: null,
-        reviews: {
-          nodes: [{ createdAt: '2024-01-15T22:00:00Z', state: 'APPROVED' }],
-        },
-      },
-    ]);
-
-    const results = await provider.calculateMetrics(mockEntity);
-
-    expect(results.get('github.timeToMerge')).toBe(0);
-  });
-
-  it('should return 0 for empty results', async () => {
-    mockedGithubClientInstance.getPullRequestsWithReviews.mockResolvedValue([]);
-
-    const results = await provider.calculateMetrics(mockEntity);
-
-    expect(results.get('github.timeToReview')).toBe(0);
-    expect(results.get('github.timeToApprove')).toBe(0);
-    expect(results.get('github.timeToMerge')).toBe(0);
+    expect(results.get(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_REVIEW)).toBe(0);
+    expect(results.get(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_APPROVE)).toBe(0);
+    expect(results.get(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_MERGE)).toBe(0);
   });
 });

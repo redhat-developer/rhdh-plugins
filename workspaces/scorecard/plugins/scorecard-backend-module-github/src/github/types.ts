@@ -107,10 +107,29 @@ export type PullRequestWithReviews = {
   };
 };
 
+/**
+ * Wire subset of Octokit `listWorkflowRunsForRepo` items (REST / snake_case).
+ * Keep API nullability here; normalize in the mapper before use as {@link WorkflowRun}.
+ */
+export type WorkflowRunRestDto = {
+  status: string | null;
+  conclusion: string | null;
+  created_at: string;
+  run_started_at?: string | null;
+  updated_at: string;
+};
+
+export type WorkflowRunOptions = {
+  created: string;
+};
+
 export type WorkflowRun = {
   status: string;
   conclusion: string | null;
-  created_at: string;
+  createdAt: string;
+  runStartedAt: string | null;
+  /** Completion proxy when status === 'completed' (GitHub has no finished_at). */
+  updatedAt: string;
 };
 
 export type PullRequestCommitStatus = {

@@ -14,40 +14,69 @@
  * limitations under the License.
  */
 
-import type { LoggerService } from '@backstage/backend-plugin-api';
-import type { Config } from '@backstage/config';
 import { getEntitySourceLocation, type Entity } from '@backstage/catalog-model';
 import { CATALOG_FILTER_EXISTS } from '@backstage/catalog-client';
 import {
+  DEFAULT_NUMBER_THRESHOLDS,
   INFORMATIONAL_NUMBER_THRESHOLD,
   Metric,
 } from '@red-hat-developer-hub/backstage-plugin-scorecard-common';
-import { MetricProvider } from '@red-hat-developer-hub/backstage-plugin-scorecard-node';
+import {
+  MetricProvider,
+  DateHelper,
+} from '@red-hat-developer-hub/backstage-plugin-scorecard-node';
 import { GithubClient } from '../github/GithubClient';
 import { getRepositoryInformationFromEntity } from '../github/utils';
+import {
+  GITHUB_ISSUES_METRIC_IDS,
+  GITHUB_METRIC,
+  GITHUB_PROVIDER_IDS,
+} from './GithubConfig';
 
-export class GithubOpenedIssuesProvider implements MetricProvider<'number'> {
+export class GithubIssuesProvider implements MetricProvider<'number'> {
   private readonly githubClient: GithubClient;
 
   private constructor(githubClient: GithubClient) {
     this.githubClient = githubClient;
   }
 
+  static create(githubClient: GithubClient): GithubIssuesProvider {
+    return new GithubIssuesProvider(githubClient);
+  }
+
   getProviderDatasourceId(): string {
-    return 'github';
+    return GITHUB_METRIC;
   }
 
   getProviderId() {
-    return 'github.openedIssues';
+    return GITHUB_PROVIDER_IDS.ISSUES;
   }
 
   getMetrics(): Metric<'number'>[] {
     return [
       {
-        id: 'github.openedIssues7d',
+        id: GITHUB_ISSUES_METRIC_IDS.OPEN_ISSUES,
+        title: 'GitHub open issues',
+        description:
+          'Current count of open issues (not PRs) for a given GitHub repository.',
+        type: 'number',
+        thresholds: DEFAULT_NUMBER_THRESHOLDS,
+        history: true,
+      },
+      {
+        id: GITHUB_ISSUES_METRIC_IDS.OPENED_ISSUES_7D,
         title: 'GitHub opened issues (7d)',
         description:
           'Number of issues opened in the last 7 days for a given GitHub repository.',
+        type: 'number',
+        thresholds: INFORMATIONAL_NUMBER_THRESHOLD,
+        history: true,
+      },
+      {
+        id: GITHUB_ISSUES_METRIC_IDS.CLOSED_ISSUES_7D,
+        title: 'GitHub closed issues (7d)',
+        description:
+          'Number of issues closed in the last 7 days for a given GitHub repository.',
         type: 'number',
         thresholds: INFORMATIONAL_NUMBER_THRESHOLD,
         history: true,
@@ -61,31 +90,31 @@ export class GithubOpenedIssuesProvider implements MetricProvider<'number'> {
     };
   }
 
-  static fromConfig(
-    config: Config,
-    options: { logger: LoggerService },
-  ): GithubOpenedIssuesProvider {
-    return new GithubOpenedIssuesProvider(
-      new GithubClient(config, options.logger),
-    );
-  }
-
   async calculateMetrics(entity: Entity): Promise<Map<string, number>> {
     const repository = getRepositoryInformationFromEntity(entity);
     const { target } = getEntitySourceLocation(entity);
 
-    const since = new Date();
-    since.setDate(since.getDate() - 7);
-    const sinceStr = since.toISOString().split('T')[0];
+    const today = new DateHelper();
+    const since7d = today.getNthDaysAgo(7).toISOStringWithoutTime();
 
-    const result = await this.githubClient.getSearchCount(
-      target,
-      repository,
-      `is:issue created:>${sinceStr}`,
-    );
+    const [openIssues, openedIssues, closedIssues] = await Promise.all([
+      this.githubClient.getOpenIssuesCount(target, repository),
+      this.githubClient.getSearchCount(
+        target,
+        repository,
+        `is:issue created:>${since7d}`,
+      ),
+      this.githubClient.getSearchCount(
+        target,
+        repository,
+        `is:issue is:closed closed:>${since7d}`,
+      ),
+    ]);
 
-    const results = new Map<string, number>();
-    results.set('github.openedIssues7d', result);
-    return results;
+    return new Map([
+      [GITHUB_ISSUES_METRIC_IDS.OPEN_ISSUES, openIssues],
+      [GITHUB_ISSUES_METRIC_IDS.OPENED_ISSUES_7D, openedIssues],
+      [GITHUB_ISSUES_METRIC_IDS.CLOSED_ISSUES_7D, closedIssues],
+    ]);
   }
 }

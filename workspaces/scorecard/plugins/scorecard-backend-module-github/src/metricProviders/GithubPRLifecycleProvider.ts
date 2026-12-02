@@ -14,80 +14,27 @@
  * limitations under the License.
  */
 
-import type { LoggerService } from '@backstage/backend-plugin-api';
-import type { Config } from '@backstage/config';
 import { getEntitySourceLocation, type Entity } from '@backstage/catalog-model';
 import { CATALOG_FILTER_EXISTS } from '@backstage/catalog-client';
+import { Metric } from '@red-hat-developer-hub/backstage-plugin-scorecard-common';
 import {
-  Metric,
-  ThresholdConfig,
-} from '@red-hat-developer-hub/backstage-plugin-scorecard-common';
-import { MetricProvider } from '@red-hat-developer-hub/backstage-plugin-scorecard-node';
+  DateHelper,
+  MetricProvider,
+} from '@red-hat-developer-hub/backstage-plugin-scorecard-node';
 import { GithubClient } from '../github/GithubClient';
 import { getRepositoryInformationFromEntity } from '../github/utils';
-import { PullRequestWithReviews } from '../github/types';
-
-const DURATION_THRESHOLDS: ThresholdConfig = {
-  rules: [
-    { key: 'success', expression: '<7' },
-    { key: 'warning', expression: '7-14' },
-    { key: 'error', expression: '>14' },
-  ],
-};
-
-function computeAverageDays(durations: number[]): number {
-  if (durations.length === 0) {
-    return 0;
-  }
-  const totalMs = durations.reduce((sum, d) => sum + d, 0);
-  return (
-    Math.round((totalMs / durations.length / (1000 * 60 * 60 * 24)) * 10) / 10
-  );
-}
-
-function getTimeToFirstReview(prs: PullRequestWithReviews[]): number {
-  const durations: number[] = [];
-  for (const pr of prs) {
-    if (pr.reviews.nodes.length === 0) {
-      continue;
-    }
-    const prCreated = new Date(pr.createdAt).getTime();
-    const firstReview = Math.min(
-      ...pr.reviews.nodes.map(r => new Date(r.createdAt).getTime()),
-    );
-    durations.push(firstReview - prCreated);
-  }
-  return computeAverageDays(durations);
-}
-
-function getTimeToFirstApproval(prs: PullRequestWithReviews[]): number {
-  const durations: number[] = [];
-  for (const pr of prs) {
-    const approvals = pr.reviews.nodes.filter(r => r.state === 'APPROVED');
-    if (approvals.length === 0) {
-      continue;
-    }
-    const prCreated = new Date(pr.createdAt).getTime();
-    const firstApproval = Math.min(
-      ...approvals.map(r => new Date(r.createdAt).getTime()),
-    );
-    durations.push(firstApproval - prCreated);
-  }
-  return computeAverageDays(durations);
-}
-
-function getTimeToMerge(prs: PullRequestWithReviews[]): number {
-  const durations: number[] = [];
-  for (const pr of prs) {
-    if (!pr.mergedAt) {
-      continue;
-    }
-    const prCreated = new Date(pr.createdAt).getTime();
-    const merged = new Date(pr.mergedAt).getTime();
-    durations.push(merged - prCreated);
-  }
-  return computeAverageDays(durations);
-}
+import {
+  GITHUB_DURATION_THRESHOLDS,
+  GITHUB_METRIC,
+  GITHUB_PROVIDER_IDS,
+  GITHUB_PR_LIFECYCLE_METRIC_IDS,
+} from './GithubConfig';
+import {
+  getAverageTimeToFirstReview,
+  getTimeToFirstApproval,
+  getTimeToMerge,
+} from './utils/getAveragePrDuration';
+import { FETCH_LOOKBACK_DAYS } from './constants';
 
 export class GithubPRLifecycleProvider implements MetricProvider<'number'> {
   private readonly githubClient: GithubClient;
@@ -96,41 +43,48 @@ export class GithubPRLifecycleProvider implements MetricProvider<'number'> {
     this.githubClient = githubClient;
   }
 
+  static create(githubClient: GithubClient): GithubPRLifecycleProvider {
+    return new GithubPRLifecycleProvider(githubClient);
+  }
+
   getProviderDatasourceId(): string {
-    return 'github';
+    return GITHUB_METRIC;
   }
 
   getProviderId() {
-    return 'github.prLifecycle';
+    return GITHUB_PROVIDER_IDS.PR_LIFECYCLE;
   }
 
   getMetrics(): Metric<'number'>[] {
     return [
       {
-        id: 'github.timeToReview',
+        id: GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_REVIEW,
         title: 'GitHub PR time to review (7d)',
         description:
-          'Average days from PR creation to first review for PRs updated in the last 7 days.',
+          'Average days from PR creation to first review for PRs whose first review occurred in the last 7 days.',
         type: 'number',
-        thresholds: DURATION_THRESHOLDS,
+        thresholds: GITHUB_DURATION_THRESHOLDS,
+        unit: 'd',
         history: true,
       },
       {
-        id: 'github.timeToApprove',
+        id: GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_APPROVE,
         title: 'GitHub PR time to approve (7d)',
         description:
-          'Average days from PR creation to first approval for PRs updated in the last 7 days.',
+          'Average days from PR creation to first approval for PRs whose first approval occurred in the last 7 days.',
         type: 'number',
-        thresholds: DURATION_THRESHOLDS,
+        thresholds: GITHUB_DURATION_THRESHOLDS,
+        unit: 'd',
         history: true,
       },
       {
-        id: 'github.timeToMerge',
+        id: GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_MERGE,
         title: 'GitHub PR time to merge (7d)',
         description:
-          'Average days from PR creation to merge for merged PRs updated in the last 7 days.',
+          'Average days from PR creation to merge for PRs merged in the last 7 days.',
         type: 'number',
-        thresholds: DURATION_THRESHOLDS,
+        thresholds: GITHUB_DURATION_THRESHOLDS,
+        unit: 'd',
         history: true,
       },
     ];
@@ -142,33 +96,36 @@ export class GithubPRLifecycleProvider implements MetricProvider<'number'> {
     };
   }
 
-  static fromConfig(
-    config: Config,
-    options: { logger: LoggerService },
-  ): GithubPRLifecycleProvider {
-    return new GithubPRLifecycleProvider(
-      new GithubClient(config, options.logger),
-    );
-  }
-
   async calculateMetrics(entity: Entity): Promise<Map<string, number>> {
     const repository = getRepositoryInformationFromEntity(entity);
     const { target } = getEntitySourceLocation(entity);
 
-    const since = new Date();
-    since.setDate(since.getDate() - 7);
-    const sinceStr = since.toISOString().split('T')[0];
+    const today = new DateHelper();
+    const since7d = today.getNthDaysAgo(7).toISOStringWithoutTime();
+    const lookbackSince = today
+      .getNthDaysAgo(FETCH_LOOKBACK_DAYS)
+      .toISOStringWithoutTime();
 
     const prs = await this.githubClient.getPullRequestsWithReviews(
       target,
       repository,
-      sinceStr,
+      `updated:>${lookbackSince}`,
     );
 
     const results = new Map<string, number>();
-    results.set('github.timeToReview', getTimeToFirstReview(prs));
-    results.set('github.timeToApprove', getTimeToFirstApproval(prs));
-    results.set('github.timeToMerge', getTimeToMerge(prs));
+
+    results.set(
+      GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_REVIEW,
+      getAverageTimeToFirstReview(prs, since7d),
+    );
+    results.set(
+      GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_APPROVE,
+      getTimeToFirstApproval(prs, since7d),
+    );
+    results.set(
+      GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_MERGE,
+      getTimeToMerge(prs, since7d),
+    );
 
     return results;
   }

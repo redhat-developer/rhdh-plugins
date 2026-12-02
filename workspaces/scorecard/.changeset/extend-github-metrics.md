@@ -1,26 +1,28 @@
 ---
 '@red-hat-developer-hub/backstage-plugin-scorecard-backend-module-github': minor
+'@red-hat-developer-hub/backstage-plugin-scorecard': minor
 ---
 
-Add 13 new GitHub metrics across four domains:
+Add GitHub scorecard metrics with rolling 7d/24h windows and omitted empty ratios:
 
-**Issue and PR counts (5 metrics):**
+**Issue counts** (`github.issues`; shipped `github.openPRs` unchanged):
 
-- Currently open issues
+- Currently open issues (not PRs)
 - Issues opened in the last 7 days
-- PRs opened in the last 7 days
 - Issues closed in the last 7 days
+
+**PR counts** (`github.pullRequests`):
+
+- PRs opened in the last 7 days
 - PRs closed in the last 7 days
 
-**PR lifecycle timing (3 metrics):**
+**PR lifecycle** (`github.prLifecycle`): average days from PR creation to first review, first approval, and merge, for PRs whose corresponding event occurred in the last 7 days.
 
 - Average time to first review (days)
 - Average time to first approval (days)
 - Average time to merge (days)
 
-Computed from PRs updated in the last 7 days.
-
-**GitHub Actions (5 metrics):**
+**GitHub Actions** (`github.actions`): started (`run_started_at`), successful/failed completions (`updated_at`), and success ratios (7d / 24h). Cancelled and skipped runs are excluded from ratios; empty ratios are omitted.
 
 - Workflow runs started in the last 7 days
 - Successfully completed runs in the last 7 days
@@ -28,13 +30,7 @@ Computed from PRs updated in the last 7 days.
 - Success ratio for 7 days (percentage)
 - Success ratio for 24 hours (percentage)
 
-Non-terminal runs (pending, running, cancelled) are excluded from success/failure counts and ratio calculations.
-
-**CI pass rate (2 metrics, batch provider):**
+**CI pass rate** (`github.prPassRate`): first-push CI pass rate for PRs opened in 7d / 24h (all statuses passed on the first push). PRs without CI are excluded; omitted when no PRs with CI exist in the window.
 
 - First-time CI pass rate for 7 days (percentage)
 - First-time CI pass rate for 24 hours (percentage)
-
-Checks CI status on the last commit of the first push to each PR. PRs without CI checks are excluded.
-
-All new providers follow the existing `MetricProvider` pattern with `github.`-prefixed provider IDs and use GraphQL for issue/PR queries and REST API for workflow runs.

@@ -14,10 +14,14 @@
  * limitations under the License.
  */
 
-import { ConfigReader } from '@backstage/config';
 import type { Entity } from '@backstage/catalog-model';
+import { DateHelper } from '@red-hat-developer-hub/backstage-plugin-scorecard-node';
 import { GithubPRPassRateProvider } from './GithubPRPassRateProvider';
 import { GithubClient } from '../github/GithubClient';
+import {
+  GITHUB_PROVIDER_IDS,
+  GITHUB_PR_PASS_RATE_METRIC_IDS,
+} from './GithubConfig';
 
 jest.mock('@backstage/catalog-model', () => ({
   ...jest.requireActual('@backstage/catalog-model'),
@@ -26,7 +30,6 @@ jest.mock('@backstage/catalog-model', () => ({
     target: 'https://github.com/org/orgRepo/tree/main/',
   }),
 }));
-jest.mock('../github/GithubClient');
 
 const mockEntity: Entity = {
   apiVersion: 'backstage.io/v1alpha1',
@@ -39,134 +42,89 @@ const mockEntity: Entity = {
   },
 };
 
+/** Timestamps aligned with DateHelper (avoids Jest fake-timer + Date subclass issues). */
+function daysAgoAt(days: number, time: string): string {
+  return `${new DateHelper()
+    .getNthDaysAgo(days)
+    .toISOStringWithoutTime()}T${time}`;
+}
+
 describe('GithubPRPassRateProvider', () => {
-  const mockedGithubClient = GithubClient as jest.MockedClass<
-    typeof GithubClient
-  >;
-  const mockedGithubClientInstance = {
+  const githubClient = {
     getPullRequestsWithCommitStatuses: jest.fn(),
-  } as any;
-  mockedGithubClient.mockImplementation(() => mockedGithubClientInstance);
+  } as unknown as GithubClient;
 
   let provider: GithubPRPassRateProvider;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    provider = GithubPRPassRateProvider.fromConfig(new ConfigReader({}), {
-      logger: {
-        warn: jest.fn(),
-        info: jest.fn(),
-        error: jest.fn(),
-        debug: jest.fn(),
-        child: jest.fn(),
-      } as any,
-    });
+    provider = GithubPRPassRateProvider.create(githubClient);
   });
 
-  it('should return all metrics with thresholds', () => {
+  it('should return provider ID', () => {
+    expect(provider.getProviderId()).toBe(GITHUB_PROVIDER_IDS.PR_PASS_RATE);
+  });
+
+  it('should return metrics with percent unit', () => {
     const metrics = provider.getMetrics();
-    expect(metrics).toHaveLength(2);
     expect(metrics.map(m => m.id)).toEqual([
-      'github.prCiFirstTimePassRate7d',
-      'github.prCiFirstTimePassRate24h',
+      GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_7D,
+      GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_24H,
     ]);
+
     for (const metric of metrics) {
-      expect(metric.thresholds).toBeDefined();
+      expect(metric.unit).toBe('%');
     }
   });
 
-  it('should calculate PR CI first time pass rates', async () => {
-    const now = new Date();
-    const hoursAgo = (h: number) =>
-      new Date(now.getTime() - h * 60 * 60 * 1000).toISOString();
-
-    mockedGithubClientInstance.getPullRequestsWithCommitStatuses.mockResolvedValue(
-      [
-        // 7d window, success
-        {
-          createdAt: hoursAgo(72),
-          firstPushLastCommitState: 'SUCCESS',
-        },
-        // 7d window, failure
-        {
-          createdAt: hoursAgo(48),
-          firstPushLastCommitState: 'FAILURE',
-        },
-        // 24h window, success
-        {
-          createdAt: hoursAgo(5),
-          firstPushLastCommitState: 'SUCCESS',
-        },
-        // 24h window, success
-        {
-          createdAt: hoursAgo(2),
-          firstPushLastCommitState: 'SUCCESS',
-        },
-      ],
-    );
+  it('calculates pass rates and omits empty windows', async () => {
+    (
+      githubClient.getPullRequestsWithCommitStatuses as jest.Mock
+    ).mockResolvedValue([
+      {
+        createdAt: daysAgoAt(3, '12:00:00.000Z'),
+        firstPushLastCommitState: 'SUCCESS',
+      },
+      {
+        createdAt: daysAgoAt(2, '12:00:00.000Z'),
+        firstPushLastCommitState: 'FAILURE',
+      },
+      {
+        createdAt: daysAgoAt(0, '10:00:00.000Z'),
+        firstPushLastCommitState: 'SUCCESS',
+      },
+      {
+        createdAt: daysAgoAt(0, '11:00:00.000Z'),
+        firstPushLastCommitState: null,
+      },
+    ]);
 
     const results = await provider.calculateMetrics(mockEntity);
 
-    // 7d: 3 success out of 4 with CI = 75%
-    expect(results.get('github.prCiFirstTimePassRate7d')).toBe(75);
-    // 24h: 2 success out of 2 with CI = 100%
-    expect(results.get('github.prCiFirstTimePassRate24h')).toBe(100);
+    // 7d with CI: 2 success / 3 = 67
+    expect(results.get(GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_7D)).toBe(67);
+    // 1d calendar window: only today's SUCCESS with CI
+    expect(results.get(GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_24H)).toBe(100);
+    expect(githubClient.getPullRequestsWithCommitStatuses).toHaveBeenCalledWith(
+      'https://github.com/org/orgRepo/tree/main/',
+      { owner: 'org', repo: 'orgRepo' },
+      expect.stringMatching(/^created:>\d{4}-\d{2}-\d{2}$/),
+    );
   });
 
-  it('should skip PRs without CI checks', async () => {
-    mockedGithubClientInstance.getPullRequestsWithCommitStatuses.mockResolvedValue(
-      [
-        {
-          createdAt: new Date().toISOString(),
-          firstPushLastCommitState: null,
-        },
-      ],
-    );
+  it('omits metrics when no PRs have CI checks', async () => {
+    (
+      githubClient.getPullRequestsWithCommitStatuses as jest.Mock
+    ).mockResolvedValue([
+      {
+        createdAt: daysAgoAt(0, '11:00:00.000Z'),
+        firstPushLastCommitState: null,
+      },
+    ]);
 
     const results = await provider.calculateMetrics(mockEntity);
 
-    expect(results.get('github.prCiFirstTimePassRate7d')).toBe(100);
-  });
-
-  it('should return 100% when no PRs exist', async () => {
-    mockedGithubClientInstance.getPullRequestsWithCommitStatuses.mockResolvedValue(
-      [],
-    );
-
-    const results = await provider.calculateMetrics(mockEntity);
-
-    expect(results.get('github.prCiFirstTimePassRate7d')).toBe(100);
-    expect(results.get('github.prCiFirstTimePassRate24h')).toBe(100);
-  });
-
-  it('should handle mixed CI states', async () => {
-    const hoursAgo = (h: number) =>
-      new Date(Date.now() - h * 60 * 60 * 1000).toISOString();
-
-    mockedGithubClientInstance.getPullRequestsWithCommitStatuses.mockResolvedValue(
-      [
-        {
-          createdAt: hoursAgo(48),
-          firstPushLastCommitState: 'SUCCESS',
-        },
-        {
-          createdAt: hoursAgo(48),
-          firstPushLastCommitState: 'FAILURE',
-        },
-        {
-          createdAt: hoursAgo(48),
-          firstPushLastCommitState: 'PENDING',
-        },
-        {
-          createdAt: hoursAgo(48),
-          firstPushLastCommitState: null,
-        },
-      ],
-    );
-
-    const results = await provider.calculateMetrics(mockEntity);
-
-    // 1 success out of 3 with CI (null excluded) = 33.3%
-    expect(results.get('github.prCiFirstTimePassRate7d')).toBe(33.3);
+    expect(results.has(GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_7D)).toBe(false);
+    expect(results.has(GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_24H)).toBe(false);
   });
 });

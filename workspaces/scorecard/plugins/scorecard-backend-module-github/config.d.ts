@@ -24,11 +24,63 @@ export interface Config {
     metricProviders?: {
       /** Github datasource configuration */
       github?: {
+        /** Shipped open PRs provider (`github.openPRs`) — keep config path stable */
         openPRs?: {
           /** How often github.openPRs metrics will be calculated */
           schedule?: SchedulerServiceTaskScheduleDefinitionConfig;
           /** How github.openPRs metric values are categorized */
           thresholds?: ThresholdConfig;
+        };
+        /** Issues metrics provider (`github.issues`) */
+        issues?: {
+          schedule?: SchedulerServiceTaskScheduleDefinitionConfig;
+          thresholds?: ThresholdConfig;
+          /** Per-metric configuration. Keys are local metric names (no datasource prefix). */
+          metrics?: {
+            [metricName: string]: {
+              thresholds?: ThresholdConfig;
+            };
+          };
+        };
+        /** Windowed pull request count provider (`github.pullRequests`) */
+        pullRequests?: {
+          schedule?: SchedulerServiceTaskScheduleDefinitionConfig;
+          thresholds?: ThresholdConfig;
+          metrics?: {
+            [metricName: string]: {
+              thresholds?: ThresholdConfig;
+            };
+          };
+        };
+        /** GitHub Actions metrics provider (`github.actions`) */
+        actions?: {
+          schedule?: SchedulerServiceTaskScheduleDefinitionConfig;
+          thresholds?: ThresholdConfig;
+          metrics?: {
+            [metricName: string]: {
+              thresholds?: ThresholdConfig;
+            };
+          };
+        };
+        /** PR lifecycle timing provider (`github.prLifecycle`) */
+        prLifecycle?: {
+          schedule?: SchedulerServiceTaskScheduleDefinitionConfig;
+          thresholds?: ThresholdConfig;
+          metrics?: {
+            [metricName: string]: {
+              thresholds?: ThresholdConfig;
+            };
+          };
+        };
+        /** PR CI first-time pass rate provider (`github.prPassRate`) */
+        prPassRate?: {
+          schedule?: SchedulerServiceTaskScheduleDefinitionConfig;
+          thresholds?: ThresholdConfig;
+          metrics?: {
+            [metricName: string]: {
+              thresholds?: ThresholdConfig;
+            };
+          };
         };
       };
     };

@@ -14,40 +14,59 @@
  * limitations under the License.
  */
 
-import type { LoggerService } from '@backstage/backend-plugin-api';
-import type { Config } from '@backstage/config';
 import { getEntitySourceLocation, type Entity } from '@backstage/catalog-model';
 import { CATALOG_FILTER_EXISTS } from '@backstage/catalog-client';
 import {
   INFORMATIONAL_NUMBER_THRESHOLD,
   Metric,
 } from '@red-hat-developer-hub/backstage-plugin-scorecard-common';
-import { MetricProvider } from '@red-hat-developer-hub/backstage-plugin-scorecard-node';
+import {
+  DateHelper,
+  MetricProvider,
+} from '@red-hat-developer-hub/backstage-plugin-scorecard-node';
 import { GithubClient } from '../github/GithubClient';
 import { getRepositoryInformationFromEntity } from '../github/utils';
+import {
+  GITHUB_METRIC,
+  GITHUB_PROVIDER_IDS,
+  GITHUB_PULL_REQUESTS_METRIC_IDS,
+} from './GithubConfig';
 
-export class GithubClosedIssuesProvider implements MetricProvider<'number'> {
+export class GithubPullRequestsProvider implements MetricProvider<'number'> {
   private readonly githubClient: GithubClient;
 
   private constructor(githubClient: GithubClient) {
     this.githubClient = githubClient;
   }
 
+  static create(githubClient: GithubClient): GithubPullRequestsProvider {
+    return new GithubPullRequestsProvider(githubClient);
+  }
+
   getProviderDatasourceId(): string {
-    return 'github';
+    return GITHUB_METRIC;
   }
 
   getProviderId() {
-    return 'github.closedIssues';
+    return GITHUB_PROVIDER_IDS.PULL_REQUESTS;
   }
 
   getMetrics(): Metric<'number'>[] {
     return [
       {
-        id: 'github.closedIssues7d',
-        title: 'GitHub closed issues (7d)',
+        id: GITHUB_PULL_REQUESTS_METRIC_IDS.OPENED_PRS_7D,
+        title: 'GitHub opened PRs (7d)',
         description:
-          'Number of issues closed in the last 7 days for a given GitHub repository.',
+          'Number of pull requests opened in the last 7 days for a given GitHub repository.',
+        type: 'number',
+        thresholds: INFORMATIONAL_NUMBER_THRESHOLD,
+        history: true,
+      },
+      {
+        id: GITHUB_PULL_REQUESTS_METRIC_IDS.CLOSED_PRS_7D,
+        title: 'GitHub closed PRs (7d)',
+        description:
+          'Number of pull requests closed in the last 7 days for a given GitHub repository.',
         type: 'number',
         thresholds: INFORMATIONAL_NUMBER_THRESHOLD,
         history: true,
@@ -61,31 +80,27 @@ export class GithubClosedIssuesProvider implements MetricProvider<'number'> {
     };
   }
 
-  static fromConfig(
-    config: Config,
-    options: { logger: LoggerService },
-  ): GithubClosedIssuesProvider {
-    return new GithubClosedIssuesProvider(
-      new GithubClient(config, options.logger),
-    );
-  }
-
   async calculateMetrics(entity: Entity): Promise<Map<string, number>> {
     const repository = getRepositoryInformationFromEntity(entity);
     const { target } = getEntitySourceLocation(entity);
+    const since7d = new DateHelper().getNthDaysAgo(7).toISOStringWithoutTime();
 
-    const since = new Date();
-    since.setDate(since.getDate() - 7);
-    const sinceStr = since.toISOString().split('T')[0];
+    const [openedPRs, closedPRs] = await Promise.all([
+      this.githubClient.getSearchCount(
+        target,
+        repository,
+        `is:pr created:>${since7d}`,
+      ),
+      this.githubClient.getSearchCount(
+        target,
+        repository,
+        `is:pr is:closed closed:>${since7d}`,
+      ),
+    ]);
 
-    const result = await this.githubClient.getSearchCount(
-      target,
-      repository,
-      `is:issue is:closed closed:>${sinceStr}`,
-    );
-
-    const results = new Map<string, number>();
-    results.set('github.closedIssues7d', result);
-    return results;
+    return new Map([
+      [GITHUB_PULL_REQUESTS_METRIC_IDS.OPENED_PRS_7D, openedPRs],
+      [GITHUB_PULL_REQUESTS_METRIC_IDS.CLOSED_PRS_7D, closedPRs],
+    ]);
   }
 }
