@@ -124,16 +124,18 @@ upstream change feed. An HTTP validator alone does not imply record deltas.
 
 - **GIVEN** a source returns all current records through a paginated API
 - **AND** the pagination cursor advances page position but does not filter to changed records
+- **AND** the source contains both changed and unchanged records relative to the previous committed state
 - **WHEN** the provider paginates through all pages
-- **THEN** the resulting entity set represents a complete enumeration, not a changed-only delta
-- **AND** reconciliation (mark/sweep or snapshot comparison) is required to detect removals
+- **THEN** the collected source records include both changed and unchanged current records
+- **AND** comparison of mapped entities with prior committed or marked state identifies entities absent from the complete enumeration as removal candidates
 
 #### Scenario: Skills snapshot diff is local change detection
 
 - **GIVEN** the current skills source returns a complete snapshot without a server-side changed-record query
-- **WHEN** the provider compares that snapshot with its committed entity set
-- **THEN** changed entities may be submitted as catalog delta mutations
-- **AND** this does not classify the source request as changed-only fetching
+- **AND** that snapshot contains changed and unchanged assets relative to the committed entity set
+- **WHEN** the provider fetches the snapshot and compares it with the committed entity set
+- **THEN** the fetched snapshot includes both changed and unchanged assets
+- **AND** the catalog delta's asset upserts include changed assets and omit unchanged assets
 
 ### Requirement: Incremental polling for sources without change feeds
 
@@ -431,16 +433,15 @@ longer has the former catalog-node 2.x objection; ai-integrations Backstage
 1.54.6 remains a separate compatibility decision. Matching declarations MUST
 NOT be reported as completed host, database or runtime qualification.
 
+Before ai-integrations adopts native ingestion, its adoption plan MUST establish
+a compatible module version or prerequisite workspace upgrade against its own
+baseline. Boost's version alignment MUST NOT be used as ai-integrations runtime
+qualification. These are adoption prerequisites, not runtime version-gating
+logic introduced by this change.
+
 #### Scenario: Boost uses the native module contract
 
 - **GIVEN** a Boost adapter adopts the qualified native incremental integration
 - **WHEN** it returns a non-final page through `next(context, cursor)`
 - **THEN** the result contains `done: false`, entities and the next `cursor`
 - **AND** only authoritative enumeration completion is reported as `done: true`
-
-#### Scenario: ai-integrations adoption respects its own baseline
-
-- **GIVEN** ai-integrations still targets Backstage 1.54.6 and catalog-node 2.x
-- **WHEN** its native ingestion adoption is prepared
-- **THEN** a compatible module version or prerequisite upgrade is evidenced before installation
-- **AND** Boost's version alignment is not used as ai-integrations runtime qualification
