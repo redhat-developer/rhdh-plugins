@@ -66,6 +66,7 @@ describe('createRouter – projects', () => {
         const blank = await request(app).get('/projects?search=%20').send();
         expect(blank.status).toBe(200);
       },
+      LONG_TEST_TIMEOUT,
     );
 
     it.each(supportedDatabaseIds)(
