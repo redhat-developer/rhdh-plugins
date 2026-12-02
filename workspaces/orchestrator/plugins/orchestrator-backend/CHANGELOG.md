@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-orchestrator-backend
 
+## 8.15.1
+
+### Patch Changes
+
+- 8881eb1: Updated dependency `isomorphic-git` to `^1.38.6`.
+
 ## 8.15.0
 
 ### Minor Changes

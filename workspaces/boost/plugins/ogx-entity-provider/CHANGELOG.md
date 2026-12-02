@@ -1,5 +1,14 @@
 # @red-hat-developer-hub/backstage-plugin-llamastack-entity-provider
 
+## 1.2.3
+
+### Patch Changes
+
+- b997608: Update the Boost workspace to Backstage 1.57.4.
+- Updated dependencies [b997608]
+  - @red-hat-developer-hub/backstage-plugin-ai-catalog-connector-utils@1.2.2
+  - @red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk@2.0.1
+
 ## 1.2.2
 
 ### Patch Changes
