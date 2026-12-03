@@ -257,6 +257,8 @@ const intelligentAssistantTranslationDe = createTranslationMessages({
     'notebook.create.modal.createButton': 'Erstellen',
     'notebook.create.modal.createButtonWithCount': 'Erstellen ({{count}})',
     'notebook.create.modal.clearName': 'Notizbuchname löschen',
+    'notebook.create.error.generic':
+      'Notizbuch konnte nicht erstellt werden. Bitte versuchen Sie es erneut.',
     'notebook.upload.modal.title': 'Ressourcen hinzufügen',
     'notebook.view.close': 'Notizbuch schließen',
     'notebook.view.documents.add': 'Hinzufügen',

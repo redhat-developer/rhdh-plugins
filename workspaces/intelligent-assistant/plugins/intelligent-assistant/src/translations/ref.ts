@@ -87,6 +87,8 @@ export const intelligentAssistantMessages = {
   'notebook.create.modal.createButton': 'Create',
   'notebook.create.modal.createButtonWithCount': 'Create ({{count}})',
   'notebook.create.modal.clearName': 'Clear notebook name',
+  'notebook.create.error.generic':
+    'Failed to create notebook. Please try again.',
 
   // Notebook upload modal
   'notebook.upload.modal.title': 'Add resources',

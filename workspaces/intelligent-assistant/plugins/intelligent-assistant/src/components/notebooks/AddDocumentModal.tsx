@@ -27,6 +27,7 @@ import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import CloseIcon from '@mui/icons-material/Close';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -181,13 +182,16 @@ export type CreateNotebookPayload = {
   files: File[];
 };
 
-type AddDocumentModalProps = {
+type AddDocumentModalSharedProps = {
   isOpen: boolean;
   onClose: () => void;
-  mode?: 'upload' | 'create';
-  sessionId?: string;
-  existingDocumentNames?: string[];
-  onCreate?: (payload: CreateNotebookPayload) => void;
+  isCompact?: boolean;
+};
+
+type AddDocumentModalUploadProps = AddDocumentModalSharedProps & {
+  mode?: 'upload';
+  sessionId: string;
+  existingDocumentNames: string[];
   hasUploadsInProgress?: boolean;
   onFilesUploading?: (files: File[]) => void;
   onUploadStarted?: (info: { fileName: string; documentId: string }) => void;
@@ -195,36 +199,44 @@ type AddDocumentModalProps = {
   onDuplicatesFound?: (duplicateFiles: File[], allFiles: File[]) => void;
   filesToAdd?: File[];
   onFilesAdded?: () => void;
-  isCompact?: boolean;
 };
 
-export const AddDocumentModal = ({
-  isOpen,
-  onClose,
-  mode = 'upload',
-  sessionId = '',
-  existingDocumentNames = [],
-  onCreate,
-  hasUploadsInProgress,
-  onFilesUploading,
-  onUploadStarted,
-  onUploadFailed,
-  onDuplicatesFound,
-  filesToAdd,
-  onFilesAdded,
-  isCompact = false,
-}: AddDocumentModalProps) => {
+type AddDocumentModalCreateProps = AddDocumentModalSharedProps & {
+  mode: 'create';
+  onCreate: (payload: CreateNotebookPayload) => void | Promise<void>;
+};
+
+export type AddDocumentModalProps =
+  AddDocumentModalUploadProps | AddDocumentModalCreateProps;
+
+export const AddDocumentModal = (props: AddDocumentModalProps) => {
+  const { isOpen, onClose, isCompact = false } = props;
+  const isCreateMode = props.mode === 'create';
+  const sessionId = isCreateMode ? '' : props.sessionId;
+  const existingDocumentNames = isCreateMode ? [] : props.existingDocumentNames;
+  const hasUploadsInProgress = isCreateMode
+    ? undefined
+    : props.hasUploadsInProgress;
+  const onFilesUploading = isCreateMode ? undefined : props.onFilesUploading;
+  const onUploadStarted = isCreateMode ? undefined : props.onUploadStarted;
+  const onUploadFailed = isCreateMode ? undefined : props.onUploadFailed;
+  const onDuplicatesFound = isCreateMode ? undefined : props.onDuplicatesFound;
+  const filesToAdd = isCreateMode ? undefined : props.filesToAdd;
+  const onFilesAdded = isCreateMode ? undefined : props.onFilesAdded;
+  const onCreate = isCreateMode ? props.onCreate : undefined;
+
   const { t } = useTranslation();
   const uploadMutation = useUploadDocument();
-  const isCreateMode = mode === 'create';
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [notebookName, setNotebookName] = useState(UNTITLED_NOTEBOOK_NAME);
+  const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const totalExistingAndSelected =
     existingDocumentNames.length + selectedFiles.length;
   const remainingSlots = NOTEBOOK_MAX_FILES - totalExistingAndSelected;
   const trimmedName = notebookName.trim();
-  const isCreateDisabled = trimmedName.length === 0;
+  const isCreateDisabled = trimmedName.length === 0 || isCreating;
   const titleId = isCreateMode
     ? 'create-notebook-modal-title'
     : 'add-document-modal-title';
@@ -234,6 +246,8 @@ export const AddDocumentModal = ({
       setSelectedFiles([]);
       setValidationErrors([]);
       setNotebookName(UNTITLED_NOTEBOOK_NAME);
+      setIsCreating(false);
+      setCreateError(null);
     }
   }, [isOpen]);
 
@@ -245,6 +259,7 @@ export const AddDocumentModal = ({
   }, [filesToAdd, onFilesAdded]);
 
   const handleFileDrop = (_event: unknown, files: File[]) => {
+    if (isCreating) return;
     setValidationErrors([]);
 
     const { valid, errors } = validateFiles(files, totalExistingAndSelected);
@@ -265,6 +280,7 @@ export const AddDocumentModal = ({
   };
 
   const handleRemoveFile = (index: number) => {
+    if (isCreating) return;
     setSelectedFiles(prev => prev.filter((_, i) => i !== index));
   };
 
@@ -291,13 +307,23 @@ export const AddDocumentModal = ({
     onClose();
   };
 
-  const handleCreate = () => {
-    if (isCreateDisabled) return;
-    onCreate?.({ name: trimmedName, files: selectedFiles });
-    setSelectedFiles([]);
-    setValidationErrors([]);
-    setNotebookName(UNTITLED_NOTEBOOK_NAME);
-    onClose();
+  const handleCreate = async () => {
+    if (!isCreateMode || isCreateDisabled || !onCreate) return;
+
+    setIsCreating(true);
+    setCreateError(null);
+
+    try {
+      await onCreate({ name: trimmedName, files: selectedFiles });
+      setSelectedFiles([]);
+      setValidationErrors([]);
+      setNotebookName(UNTITLED_NOTEBOOK_NAME);
+      onClose();
+    } catch {
+      setCreateError(t('notebook.create.error.generic'));
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   const handleDropRejected = (rejections: FileRejection[]) => {
@@ -310,9 +336,11 @@ export const AddDocumentModal = ({
   };
 
   const handleClose = () => {
+    if (isCreating) return;
     setSelectedFiles([]);
     setValidationErrors([]);
     setNotebookName(UNTITLED_NOTEBOOK_NAME);
+    setCreateError(null);
     onClose();
   };
 
@@ -320,6 +348,9 @@ export const AddDocumentModal = ({
     const next = event.target.value;
     if (next.length <= NOTEBOOK_MAX_TITLE_LENGTH) {
       setNotebookName(next);
+      if (createError) {
+        setCreateError(null);
+      }
     }
   };
 
@@ -329,7 +360,15 @@ export const AddDocumentModal = ({
   return (
     <Dialog
       open={isOpen}
-      onClose={handleClose}
+      onClose={(_event, reason) => {
+        if (
+          isCreating &&
+          (reason === 'backdropClick' || reason === 'escapeKeyDown')
+        ) {
+          return;
+        }
+        handleClose();
+      }}
       aria-labelledby={titleId}
       {...scopedProps}
       PaperProps={{
@@ -354,6 +393,7 @@ export const AddDocumentModal = ({
           onClick={handleClose}
           sx={notebookDialogCloseButtonSx}
           size="small"
+          disabled={isCreating}
         >
           <CloseIcon />
         </IconButton>
@@ -370,6 +410,7 @@ export const AddDocumentModal = ({
             sx={{ mt: 1, mb: 2 }}
             variant="outlined"
             required
+            disabled={isCreating}
             inputProps={{
               maxLength: NOTEBOOK_MAX_TITLE_LENGTH,
               'aria-required': true,
@@ -379,15 +420,23 @@ export const AddDocumentModal = ({
               endAdornment: (
                 <IconButton
                   aria-label={t('notebook.create.modal.clearName')}
-                  onClick={() => setNotebookName('')}
+                  onClick={() => {
+                    setNotebookName('');
+                    setCreateError(null);
+                  }}
                   edge="end"
                   size="small"
+                  disabled={isCreating}
                 >
                   <CancelOutlinedIcon />
                 </IconButton>
               ),
             }}
           />
+        )}
+
+        {createError && (
+          <ErrorAlert variant="danger" isInline title={createError} />
         )}
 
         {validationErrors.length > 0 && (
@@ -414,7 +463,7 @@ export const AddDocumentModal = ({
         )}
 
         {(() => {
-          const isDropzoneDisabled = remainingSlots <= 0;
+          const isDropzoneDisabled = remainingSlots <= 0 || isCreating;
           const dropzoneContent = (
             <Dropzone isDropzoneDisabled={isDropzoneDisabled}>
               <MultipleFileUpload
@@ -529,6 +578,9 @@ export const AddDocumentModal = ({
             variant="contained"
             color="primary"
             disabled={isCreateDisabled}
+            startIcon={
+              isCreating ? <CircularProgress size={16} color="inherit" /> : null
+            }
           >
             {selectedFiles.length > 0
               ? (t as Function)('notebook.create.modal.createButtonWithCount', {
@@ -555,6 +607,7 @@ export const AddDocumentModal = ({
           onClick={handleClose}
           sx={{ textTransform: 'none' }}
           color="inherit"
+          disabled={isCreating}
         >
           {t('common.cancel')}
         </Button>

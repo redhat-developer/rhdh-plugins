@@ -257,6 +257,8 @@ const intelligentAssistantTranslationFr = createTranslationMessages({
     'notebook.create.modal.createButton': 'Créer',
     'notebook.create.modal.createButtonWithCount': 'Créer ({{count}})',
     'notebook.create.modal.clearName': 'Effacer le nom du notebook',
+    'notebook.create.error.generic':
+      'Échec de la création du notebook. Veuillez réessayer.',
     'notebook.upload.modal.title': 'Ajouter des ressources',
     'notebook.view.close': 'Fermer le carnet',
     'notebook.view.documents.add': 'Ajouter',

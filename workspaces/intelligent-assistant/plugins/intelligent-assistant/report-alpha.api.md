@@ -87,6 +87,7 @@ export const intelligentAssistantTranslationRef: TranslationRef<
     readonly 'notebook.create.modal.createButton': string;
     readonly 'notebook.create.modal.createButtonWithCount': string;
     readonly 'notebook.create.modal.clearName': string;
+    readonly 'notebook.create.error.generic': string;
     readonly 'notebook.upload.modal.title': string;
     readonly 'notebook.upload.modal.dragDropTitle': string;
     readonly 'notebook.upload.modal.browseButton': string;

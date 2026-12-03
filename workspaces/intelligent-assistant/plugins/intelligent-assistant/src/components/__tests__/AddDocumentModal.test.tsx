@@ -336,6 +336,7 @@ describe('AddDocumentModal', () => {
 
     beforeEach(() => {
       jest.clearAllMocks();
+      onCreate.mockResolvedValue(undefined);
     });
 
     const nameField = () =>
@@ -368,7 +369,7 @@ describe('AddDocumentModal', () => {
       expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
     });
 
-    it('should call onCreate with name and files', async () => {
+    it('should call onCreate with name and files and close on success', async () => {
       renderWithTheme(<AddDocumentModal {...createProps} />);
 
       fireEvent.change(nameField(), {
@@ -395,11 +396,64 @@ describe('AddDocumentModal', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Create (1)' }));
 
-      expect(onCreate).toHaveBeenCalledWith({
-        name: 'My Notebook',
-        files: [file],
+      await waitFor(() => {
+        expect(onCreate).toHaveBeenCalledWith({
+          name: 'My Notebook',
+          files: [file],
+        });
+        expect(createProps.onClose).toHaveBeenCalled();
       });
-      expect(createProps.onClose).toHaveBeenCalled();
+    });
+
+    it('should keep the modal open and show an error when create fails', async () => {
+      onCreate.mockRejectedValueOnce(new Error('create failed'));
+      renderWithTheme(<AddDocumentModal {...createProps} />);
+
+      fireEvent.change(nameField(), {
+        target: { value: 'My Notebook' },
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+
+      await waitFor(() => {
+        expect(
+          screen.getByText('Failed to create notebook. Please try again.'),
+        ).toBeInTheDocument();
+      });
+
+      expect(createProps.onClose).not.toHaveBeenCalled();
+      expect(nameField()).toHaveValue('My Notebook');
+      expect(screen.getByRole('button', { name: 'Create' })).not.toBeDisabled();
+    });
+
+    it('should keep the modal open while create is pending', async () => {
+      let resolveCreate: (() => void) | undefined;
+      onCreate.mockImplementation(
+        () =>
+          new Promise<void>(resolve => {
+            resolveCreate = resolve;
+          }),
+      );
+
+      renderWithTheme(<AddDocumentModal {...createProps} />);
+
+      fireEvent.change(nameField(), {
+        target: { value: 'My Notebook' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+
+      await waitFor(() => {
+        expect(onCreate).toHaveBeenCalled();
+        expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+      });
+      expect(createProps.onClose).not.toHaveBeenCalled();
+
+      resolveCreate?.();
+
+      await waitFor(() => {
+        expect(createProps.onClose).toHaveBeenCalled();
+      });
     });
 
     it('should not call onCreate when Cancel is clicked', () => {

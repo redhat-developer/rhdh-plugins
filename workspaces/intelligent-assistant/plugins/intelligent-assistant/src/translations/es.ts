@@ -254,6 +254,8 @@ const intelligentAssistantTranslationEs = createTranslationMessages({
     'notebook.create.modal.createButton': 'Crear',
     'notebook.create.modal.createButtonWithCount': 'Crear ({{count}})',
     'notebook.create.modal.clearName': 'Borrar nombre del notebook',
+    'notebook.create.error.generic':
+      'No se pudo crear el notebook. Inténtelo de nuevo.',
     'notebook.upload.modal.title': 'Agregar recursos',
     'notebook.view.close': 'Cerrar cuaderno',
     'notebook.view.documents.add': 'Agregar',

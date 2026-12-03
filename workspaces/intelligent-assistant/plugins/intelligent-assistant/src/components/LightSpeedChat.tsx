@@ -1148,21 +1148,15 @@ export const LightspeedChat = ({
   }, []);
 
   const handleCreateNotebookSubmit = useCallback(
-    ({ name, files }: CreateNotebookPayload) => {
-      createNotebookMutation.mutate(
-        { name },
-        {
-          onSuccess: (session: NotebookSession) => {
-            if (files.length > 0) {
-              setPendingNotebookUploadFiles(files);
-            }
-            setActiveNotebookId(session.session_id);
-            if (isFullscreenMode) {
-              navigate(`${LIGHTSPEED_PATH}/notebooks/${session.session_id}`);
-            }
-          },
-        },
-      );
+    async ({ name, files }: CreateNotebookPayload) => {
+      const session = await createNotebookMutation.mutateAsync({ name });
+      if (files.length > 0) {
+        setPendingNotebookUploadFiles(files);
+      }
+      setActiveNotebookId(session.session_id);
+      if (isFullscreenMode) {
+        navigate(`${LIGHTSPEED_PATH}/notebooks/${session.session_id}`);
+      }
     },
     [createNotebookMutation, isFullscreenMode, navigate, setActiveNotebookId],
   );
