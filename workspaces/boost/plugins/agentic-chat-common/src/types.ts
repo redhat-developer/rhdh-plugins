@@ -49,4 +49,5 @@ export interface AgentExecutionInput {
   tools?: string[];
   output_schema?: Record<string, unknown>;
   conversation_id?: string;
+  streaming: true;
 }

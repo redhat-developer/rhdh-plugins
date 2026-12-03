@@ -67,6 +67,19 @@ it('rejects caller-supplied identity, credentials and capability overrides', () 
   }
 });
 
+it.each([true, false])(
+  'rejects the backend-owned streaming field %j',
+  streaming => {
+    expect(
+      runAgentRequestSchema.safeParse({
+        ...selection,
+        query: 'Hello',
+        streaming,
+      }).success,
+    ).toBe(false);
+  },
+);
+
 it('rejects empty and whitespace-only queries', () => {
   for (const query of ['', '  ']) {
     expect(

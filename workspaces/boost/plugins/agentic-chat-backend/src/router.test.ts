@@ -15,6 +15,7 @@
  */
 
 import express, { type Response } from 'express';
+import { once } from 'node:events';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import request from 'supertest';
@@ -60,6 +61,9 @@ const selection = {
 };
 const testConversationId = '550e8400-e29b-41d4-a716-446655440000';
 
+const startedEvent =
+  'data: {"event":"workflow.started","data":{"workflow_id":"wf-1"}}\n\n';
+
 let server: Server;
 let port: number;
 let calls: Array<{
@@ -90,7 +94,7 @@ beforeAll(async () => {
       return;
     }
     if (url.pathname === '/v1/agent/run') {
-      res.status(202).json({ workflow_id: 'wf-1', status: 'running' });
+      res.type('text/event-stream').send(startedEvent);
       return;
     }
     if (req.method === 'DELETE') {
@@ -174,7 +178,7 @@ async function app(
   return express().use(router);
 }
 
-it('submits one mapped workflow with trusted identity and preserves upstream acceptance', async () => {
+it('submits one mapped workflow with trusted identity and returns the upstream event stream', async () => {
   const response = await request(await app())
     .post('/v1/agent/run')
     .send({
@@ -182,8 +186,8 @@ it('submits one mapped workflow with trusted identity and preserves upstream acc
       query: 'Hello',
       conversation_id: testConversationId,
     });
-  expect(response.status).toBe(202);
-  expect(response.body).toEqual({ workflow_id: 'wf-1', status: 'running' });
+  expect(response.status).toBe(200);
+  expect(response.text).toBe(startedEvent);
   expect(calls).toEqual([
     {
       path: '/v1/agent/run',
@@ -193,6 +197,7 @@ it('submits one mapped workflow with trusted identity and preserves upstream acc
       body: {
         agent: 'support',
         prompt: 'Hello',
+        streaming: true,
         instructions: 'Support instructions',
         spawn: 'none',
         tools: ['search'],
@@ -201,6 +206,73 @@ it('submits one mapped workflow with trusted identity and preserves upstream acc
       },
     },
   ]);
+});
+
+it('delivers a live event before the run finishes and closes the upstream on disconnect', async () => {
+  const first =
+    'data: {"event":"workflow.started","data":{"workflow_id":"wf-1"}}\n\n';
+  const next = 'data: {"event":"response.delta","data":{"delta":"hello"}}\n\n';
+  let upstream!: Response;
+  let disconnected!: Promise<unknown>;
+  respondUpstream = res => {
+    upstream = res;
+    disconnected = once(res, 'close');
+    res.type('text/event-stream').write(first);
+  };
+  const proxy = (await app()).listen(0, '127.0.0.1');
+  const controller = new AbortController();
+  try {
+    await once(proxy, 'listening');
+    const proxyPort = (proxy.address() as AddressInfo).port;
+    const response = await fetch(`http://127.0.0.1:${proxyPort}/v1/agent/run`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...selection, query: 'Hello' }),
+      signal: controller.signal,
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/event-stream');
+    expect(response.headers.get('cache-control')).toContain('no-transform');
+    expect(response.headers.get('x-accel-buffering')).toBe('no');
+    expect(calls).toMatchObject([
+      {
+        owner: 'user:default/alice',
+        authorization: undefined,
+        body: { streaming: true },
+      },
+    ]);
+    const reader = response.body!.getReader();
+    expect(Buffer.from((await reader.read()).value!).toString()).toBe(first);
+    upstream.write(next);
+    expect(Buffer.from((await reader.read()).value!).toString()).toBe(next);
+    controller.abort();
+    await disconnected;
+  } finally {
+    controller.abort();
+    upstream?.destroy();
+    proxy.closeAllConnections();
+    await new Promise<void>(resolve => proxy.close(() => resolve()));
+  }
+});
+
+it.each([true, false])(
+  'rejects a client-supplied streaming flag (%s)',
+  async streaming => {
+    const response = await request(await app())
+      .post('/v1/agent/run')
+      .send({ ...selection, query: 'Hello', streaming });
+    expect(response.status).toBe(400);
+    expect(calls).toHaveLength(0);
+  },
+);
+
+it('returns a sanitized failure when an agent run receives JSON', async () => {
+  respondUpstream = res => res.status(202).json({ workflow_id: 'wf-1' });
+  const response = await request(await app())
+    .post('/v1/agent/run')
+    .send({ ...selection, query: 'Hello' });
+  expect(response.status).toBe(502);
+  expect(response.body).toEqual({ error: 'Chat runtime unavailable' });
 });
 
 it.each([
@@ -486,7 +558,7 @@ it('captures the supplied Legal agent request at the new upstream agent endpoint
     .post('/api/agentic-chat/v1/agent/run')
     .set('Authorization', mockCredentials.user.header('user:default/alice'))
     .send(legalRunRequest);
-  expect(response.status).toBe(202);
+  expect(response.status).toBe(200);
   expect(calls).toEqual([
     {
       path: '/v1/agent/run',
@@ -527,7 +599,7 @@ it.each(['support', 'legal-chat'])(
         agentRef,
         query: 'Hello',
       });
-    expect(response.status).toBe(202);
+    expect(response.status).toBe(200);
     expect(catalogLookups).toEqual([
       { ref: agentRef, owner: 'user:default/alice' },
     ]);
@@ -556,7 +628,7 @@ it('canonicalizes frontend references before Catalog lookup', async () => {
       agentRef: 'AiResource:DEFAULT/LEGAL-CHAT',
       query: 'Hello',
     });
-  expect(response.status).toBe(202);
+  expect(response.status).toBe(200);
   expect(catalogLookups).toEqual([
     { ref: 'airesource:default/legal-chat', owner: 'user:default/alice' },
   ]);

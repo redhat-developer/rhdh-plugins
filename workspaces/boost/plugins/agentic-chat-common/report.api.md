@@ -30,6 +30,8 @@ export interface AgentExecutionInput {
   // (undocumented)
   spawn?: 'none' | 'local' | 'ephemeral';
   // (undocumented)
+  streaming: true;
+  // (undocumented)
   tools?: string[];
 }
 
