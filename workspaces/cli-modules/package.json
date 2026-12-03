@@ -44,10 +44,16 @@
     "@backstage/repo-tools": "^0.19.3",
     "@changesets/cli": "^2.27.1",
 <<<<<<< HEAD
+<<<<<<< HEAD
     "@jest/environment-jsdom-abstract": "^30.3.0",
     "@types/jest": "^30.0.0",
 =======
+=======
+    "@jest/environment-jsdom-abstract": "^30.3.0",
+>>>>>>> 0ada9184f (rebased and addressed fullsend review comments)
     "@red-hat-developer-hub/cli-module-rsdoctor": "workspace:^",
+    "@types/jest": "^30.0.0",
+    "@types/jsdom": "^27.0.0",
     "@types/react": "^18",
     "@types/react-dom": "^18",
 >>>>>>> 275f00878 (fixed typechecks & wired rsdoctor CLI into the workspace)

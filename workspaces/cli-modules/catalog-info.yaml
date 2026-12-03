@@ -1,11 +1,34 @@
+# https://backstage.io/docs/features/software-catalog/descriptor-format#kind-component
 apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: cli-modules
+<<<<<<< HEAD
   title: CLI Modules
   description: CLI modules and developer CLI tools for Red Hat Developer Hub.
 spec:
   type: backstage-cli
   owner: rhdh-plugins
   lifecycle: experimental
+=======
+  title: RHDH CLI Modules
+  description: Backstage CLI modules for Red Hat Developer Hub, including Rsdoctor bundle analysis commands and size budgets.
+  annotations:
+    backstage.io/techdocs-ref: dir:.
+    github.com/project-slug: redhat-developer/rhdh-plugins
+    github.com/team-slug: redhat-developer/rhdh-plugins-contributers
+  tags:
+    - rhdh
+    - cli
+    - rsdoctor
+  links:
+    - url: https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/cli-modules
+      title: GitHub Source
+      icon: source
+      type: source
+spec:
+  type: backstage-plugin
+  lifecycle: active
+  owner: rhdh-ui-team
+>>>>>>> 0ada9184f (rebased and addressed fullsend review comments)
   subcomponentOf: rhdh-plugins
