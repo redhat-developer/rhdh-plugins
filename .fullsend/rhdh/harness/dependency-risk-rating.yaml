@@ -2,12 +2,7 @@
 # Reuses the code sandbox (image, yarn, node→GitHub/npm) and the review mint
 # role so the post-script can comment. Does not inherit review/code pre/post
 # scripts or skills (those assume a different job).
-#
-# Skill: redhat-developer/rhdh-skills dependency-risk-rating at
-# 57551aebd490d24d8bb70ac49df71313ec87a621 (ComputeTreeHash of
-# skills/security/dependency-risk-rating). The fork
-# (Omar-AlJaljuli/rhdh-skills) has been merged upstream; pin the official
-# repository instead.
+
 agent: rhdh/agents/dependency-risk-rating.md
 model: claude-sonnet-5-5
 image: ghcr.io/fullsend-ai/fullsend-code:0.57.1
@@ -68,6 +63,20 @@ host_files:
 
 pre_script: rhdh/scripts/pre-dependency-risk-rating.sh
 post_script: rhdh/scripts/post-dependency-risk-rating.sh
+
+# Enforce the result contract before the post-script comments. Without it 
+# a `complete` payload could omit risk/score/versions and still be posted.
+validation_loop:
+  script: rhdh/scripts/validate-output-schema.sh
+  schema: rhdh/schemas/dependency-risk-rating-result.schema.json
+  max_iterations: 2
+  # Host-side probe: the validator runs on the runner, not in the sandbox.
+  # The fullsend action installs jsonschema>=4.18.0, so this only catches a
+  # runner that skipped that step — and fails before the sandbox is created.
+  preflight_check: 'python3 -c "import jsonschema"'
+  # Without feedback the retry re-rolls blind. Append the failure so the
+  # second iteration knows which field the schema rejected.
+  feedback_mode: append
 
 timeout_minutes: 20
 
