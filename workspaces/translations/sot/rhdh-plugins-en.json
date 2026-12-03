@@ -1259,7 +1259,7 @@
       "starredEntities.title": "Starred Catalog Entities",
       "recentlyVisited.title": "Recently Visited",
       "recentlyVisited.description": "Quick access to recently viewed entities and pages",
-      "topVisited.title": "Top Visited",
+      "topVisited.title": "My Most Visited",
       "topVisited.description": "Your most frequently accessed entities and services",
       "templates.title": "Explore Templates",
       "templates.fetchError": "Could not fetch data.",

@@ -57,7 +57,7 @@ describe('TranslatedUpstreamHomePageCards', () => {
   it('renders TopVisitedCard with translated title', () => {
     render(<TopVisitedCard kind="top" />);
 
-    expect(screen.getByTestId('top')).toHaveTextContent('Top Visited');
+    expect(screen.getByTestId('top')).toHaveTextContent('My Most Visited');
   });
 
   it('uses a non-default titleKey override when provided', () => {
