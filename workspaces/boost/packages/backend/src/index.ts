@@ -15,94 +15,58 @@
  */
 
 import { createBackend } from '@backstage/backend-defaults';
-import {
-  coreServices,
-  createServiceFactory,
-} from '@backstage/backend-plugin-api';
-
-/*
- * Metrics compatibility shim.
- *
- * The catalog-backend plugin depends on `coreServices.metrics`, but
- * `backend-defaults` does not yet provide an implementation (as of
- * Backstage 1.52). Register a no-op factory so the backend starts
- * without errors.
- *
- * This import uses the `/alpha` entrypoint because metrics is still
- * in the alpha API surface.
- */
-const metricsServiceRef = (() => {
-  try {
-    // Dynamic import to avoid hard dependency on alpha API
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const alpha = require('@backstage/backend-plugin-api/alpha');
-    return alpha.coreServices?.metrics;
-  } catch {
-    return undefined;
-  }
-})();
+import appBackend from '@backstage/plugin-app-backend';
+import authBackend from '@backstage/plugin-auth-backend';
+import guestAuthProvider from '@backstage/plugin-auth-backend-module-guest-provider';
+import catalogBackend from '@backstage/plugin-catalog-backend';
+import aiModelCatalogModule from '@backstage/plugin-catalog-backend-module-ai-model';
+import catalogLogsModule from '@backstage/plugin-catalog-backend-module-logs';
+import scaffolderEntityModel from '@backstage/plugin-catalog-backend-module-scaffolder-entity-model';
+import permissionBackend from '@backstage/plugin-permission-backend';
+import allowAllPermissionPolicy from '@backstage/plugin-permission-backend-module-allow-all-policy';
+import searchBackend from '@backstage/plugin-search-backend';
+import catalogSearchModule from '@backstage/plugin-search-backend-module-catalog';
+import techdocsSearchModule from '@backstage/plugin-search-backend-module-techdocs';
+import techdocsBackend from '@backstage/plugin-techdocs-backend';
+import agenticChatBackend from '@red-hat-developer-hub/backstage-plugin-agentic-chat-backend';
+import aiModelServerCatalogModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-model-server';
+import aiResourceAgentCatalogModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-resource-agent';
+import aiResourceExtensionsCatalogModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-resource-extensions';
+import ogxEntityProvider from '@red-hat-developer-hub/backstage-plugin-ogx-entity-provider';
 
 const backend = createBackend();
 
-// No-op metrics factory if the service ref is available
-if (metricsServiceRef) {
-  backend.add(
-    createServiceFactory({
-      service: metricsServiceRef,
-      deps: { logger: coreServices.logger },
-      factory({ logger }) {
-        logger.info('Using no-op metrics shim (backend-defaults gap)');
-        return {};
-      },
-    }),
-  );
-}
-
-backend.add(import('@backstage/plugin-app-backend'));
+backend.add(appBackend);
 
 // auth
-backend.add(import('@backstage/plugin-auth-backend'));
-backend.add(import('@backstage/plugin-auth-backend-module-guest-provider'));
+backend.add(authBackend);
+backend.add(guestAuthProvider);
 
 // catalog
-backend.add(import('@backstage/plugin-catalog-backend'));
-backend.add(
-  import('@backstage/plugin-catalog-backend-module-scaffolder-entity-model'),
-);
-backend.add(import('@backstage/plugin-catalog-backend-module-ai-model'));
-backend.add(
-  import('@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-model-server'),
-);
-backend.add(
-  import('@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-resource-agent'),
-);
-backend.add(
-  import('@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-resource-extensions'),
-);
-backend.add(import('@backstage/plugin-catalog-backend-module-logs'));
+backend.add(catalogBackend);
+backend.add(scaffolderEntityModel);
+backend.add(aiModelCatalogModule);
+backend.add(aiModelServerCatalogModule);
+backend.add(aiResourceAgentCatalogModule);
+backend.add(aiResourceExtensionsCatalogModule);
+backend.add(catalogLogsModule);
 
 // techdocs
-backend.add(import('@backstage/plugin-techdocs-backend'));
+backend.add(techdocsBackend);
 
 // permission (allow-all for dev)
-backend.add(import('@backstage/plugin-permission-backend'));
-backend.add(
-  import('@backstage/plugin-permission-backend-module-allow-all-policy'),
-);
+backend.add(permissionBackend);
+backend.add(allowAllPermissionPolicy);
 
 // search
-backend.add(import('@backstage/plugin-search-backend'));
-backend.add(import('@backstage/plugin-search-backend-module-catalog'));
-backend.add(import('@backstage/plugin-search-backend-module-techdocs'));
+backend.add(searchBackend);
+backend.add(catalogSearchModule);
+backend.add(techdocsSearchModule);
 
 // Boost catalog entity provider
-backend.add(
-  import('@red-hat-developer-hub/backstage-plugin-ogx-entity-provider'),
-);
+backend.add(ogxEntityProvider);
 
 // Agentic chat
-backend.add(
-  import('@red-hat-developer-hub/backstage-plugin-agentic-chat-backend'),
-);
+backend.add(agenticChatBackend);
 
 backend.start();

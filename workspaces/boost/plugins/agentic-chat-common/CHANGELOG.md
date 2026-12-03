@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-agentic-chat-common
 
+## 0.2.1
+
+### Patch Changes
+
+- b997608: Update the Boost workspace to Backstage 1.57.4.
+
 ## 0.2.0
 
 ### Minor Changes

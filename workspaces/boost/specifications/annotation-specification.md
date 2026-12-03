@@ -72,16 +72,29 @@ metadata:
 **Purpose:** Records the version of the AI asset as reported by the source
 registry. Used for display, sorting, and change detection.
 
-**Format:** Free-form string. The SDK normalizes values to semver-compatible
-format using the following rules (applied in order):
+**Format:** Free-form string. The current SDK helper
+`normalizeAIAssetVersion()` trims its string input, then applies the following
+rules in order:
 
-1. **Semver pass-through** — valid semver strings (e.g., `1.2.3`,
-   `2.0.0-beta.1`) are stored unchanged.
+1. **SDK regex pass-through** — strings matching the helper's version regex
+   (e.g., `1.2.3`, `2.0.0-beta.1`) are returned unchanged after trimming.
+   This is not full SemVer validation: valid SemVer strings with build metadata
+   (`1.2.3+build.1`) or a hyphenated prerelease (`1.2.3-alpha-1`) fall through
+   to the fallback, as does a leading-`v` value such as `v1.2.3`.
 2. **Date-based** — `YYYYMMDD` or `YYYY-MM-DD` is normalized to
    `0.0.0-YYYYMMDD` (compact form, dashes removed).
 3. **Commit hash** — 7–12 character lowercase hex is normalized to
    `0.0.0-<hash>`.
 4. **Fallback** — anything else becomes `0.0.0-unknown` with a warning.
+
+These rules describe the SDK helper, not every provider's version handling.
+The skills `resolveVersion()` helper preserves supported SemVer values after
+removing one leading lowercase `v`, and otherwise uses a verified-artifact-digest
+fallback of `0.0.0+<12 hex>`. See the
+[observed-output matrix](../openspec/changes/ai-catalog-version-semantics/design.md#version-example-matrix)
+for helper-specific examples; the skills helper requires a valid artifact digest in `record.digest`
+for every call. The agreed scheme/original-value design and
+future alignment remain planning work, not implemented annotation requirements.
 
 **Example:**
 
@@ -315,11 +328,19 @@ entities need no casing migration.
   transformations will be designed after upstream kinds stabilize.
 - **Mapping updates** — this document will be updated as upstream RFCs evolve
   and confidence levels change.
-- **Version fallback — resolved.** `0.0.0-unknown` is the single
-  fallback for missing or unrecognized version formats, produced by
-  `normalizeAIAssetVersion()` (SDK). All connector OpenSpecs are
-  aligned; connectors MUST NOT use a local `"unknown"` fallback.
-  See [#4531](https://github.com/redhat-developer/rhdh-plugins/issues/4531).
+- **Version fallback — helper-specific; alignment pending.**
+  `normalizeAIAssetVersion()` (SDK) returns `0.0.0-unknown` for unrecognized
+  string inputs; it does not accept a missing value directly. The skills
+  `resolveVersion()` helper instead uses `0.0.0+<12 hex>` derived from the
+  verified artifact digest in `record.digest` when the declared version is
+  missing or unsupported. OCI uses the manifest digest; NPX uses its verified
+  artifact-byte digest. This field is not a hash of normalized record metadata.
+  These fallback forms differ in SemVer precedence and are not a single
+  shared fallback. See
+  [Decision 7](../openspec/changes/ai-catalog-version-semantics/design.md#decision-7-fallback-divergence-is-documented-not-reconciled);
+  alignment remains an RHIDP-18847 decision. The earlier
+  [#4531](https://github.com/redhat-developer/rhdh-plugins/issues/4531) SDK
+  fallback decision does not establish universal behavior across providers.
 
 ---
 

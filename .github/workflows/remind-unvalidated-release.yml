@@ -18,7 +18,7 @@ concurrency:
 jobs:
   remind:
     name: Trusted publishing validation
-    if: github.repository == 'redhat-developer/rhdh-plugins' && github.event.pull_request.user.login == 'rhdh-bot'
+    if: github.repository == 'redhat-developer/rhdh-plugins' && github.event.pull_request.user.login == 'rhdh-bot' && startsWith(github.event.pull_request.title, 'Version Packages (')
     runs-on: ubuntu-latest
     steps:
       # pull_request_target runs from the trusted base; never check out the PR head.
@@ -44,7 +44,7 @@ jobs:
               return;
             }
             const { remind } = await import(`file://${process.env.GITHUB_WORKSPACE}/scripts/ci/remind-unvalidated-release.js`);
-            const missing = await remind({
+            const { missing, unpublished } = await remind({
               github,
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -52,5 +52,6 @@ jobs:
               cutoff,
             });
             if (missing.length) {
-              core.setFailed(`No npm publish since trusted publishing was enabled: ${missing.join(', ')}. An initial release will require an explicit decision to merge despite this non-required check.`);
+              const bootstrap = unpublished.length ? `First bootstrap publish required for: ${unpublished.join(', ')}. Ping release maintainers and see the PR comment. ` : '';
+              core.setFailed(`${bootstrap}No confirmed publish through the configured workflow for: ${missing.join(', ')}. This check remains non-required; review the release plan explicitly.`);
             }

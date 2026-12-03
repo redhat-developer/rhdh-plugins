@@ -1,6 +1,6 @@
 {
   "name": "@red-hat-developer-hub/backstage-plugin-agentic-chat-common",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "license": "Apache-2.0",
   "description": "Agentic chat shared contracts and permissions",
   "main": "src/index.ts",
@@ -34,10 +34,10 @@
     "directory": "workspaces/boost/plugins/agentic-chat-common"
   },
   "dependencies": {
-    "@backstage/plugin-permission-common": "^0.9.10",
+    "@backstage/plugin-permission-common": "^0.9.13",
     "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@backstage/cli": "^0.36.5"
+    "@backstage/cli": "^0.36.8"
   }
 }
