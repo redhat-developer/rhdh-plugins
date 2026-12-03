@@ -28,6 +28,7 @@ import {
   createFrontendModule,
   createFrontendPlugin,
   PageBlueprint,
+  type OverridableExtensionDefinition,
 } from '@backstage/frontend-plugin-api';
 import { TranslationBlueprint } from '@backstage/plugin-app-react';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
@@ -73,6 +74,11 @@ export const orchestratorPage = PageBlueprint.make({
 
 /**
  * Orchestrator page extension for the new frontend system.
+ *
+ * The cast keeps the emitted declaration portable while
+ * `@red-hat-developer-hub/backstage-plugin-app-react` still ships a nested
+ * `@backstage/frontend-plugin-api` 0.18 copy. Drop it once app-react releases
+ * with `@backstage/frontend-plugin-api` 1.0 (see rhdh-plugins#5781).
  * @public
  */
 export const orchestratorSidebarItem = SidebarItemBlueprint.make({
@@ -82,7 +88,7 @@ export const orchestratorSidebarItem = SidebarItemBlueprint.make({
     group: 'admin',
     requiresRoute: true,
   },
-});
+}) as OverridableExtensionDefinition;
 
 /**
  * Orchestrator API extension for the new frontend system.
