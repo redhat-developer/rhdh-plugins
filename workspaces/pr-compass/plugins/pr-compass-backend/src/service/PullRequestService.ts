@@ -121,9 +121,26 @@ export class PullRequestService {
       }),
     );
 
+    // Handle duplicates
+    const seenIds = new Set<string>();
+    const uniquePRs = gatheredPRs.filter(pr => {
+      if (seenIds.has(pr.id)) {
+        return false;
+      }
+      seenIds.add(pr.id);
+      return true;
+    });
+    if (uniquePRs.length < gatheredPRs.length) {
+      this.logger.warn(
+        `Discarded ${
+          gatheredPRs.length - uniquePRs.length
+        } duplicate pull request(s)`,
+      );
+    }
+
     const filteredPRs = filters.badge
-      ? gatheredPRs.filter(pr => pr.badge === filters.badge)
-      : gatheredPRs;
+      ? uniquePRs.filter(pr => pr.badge === filters.badge)
+      : uniquePRs;
     const sortedPRs = sortPullRequests(filteredPRs);
     const start = (page - 1) * pageSize;
 

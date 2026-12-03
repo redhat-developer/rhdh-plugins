@@ -51,6 +51,9 @@ The PR Compass backend registers the following permission:
 > [!NOTE]
 > SCM integrations are resolved once, when the backend starts. Adding, removing or updating integrations requires a backend restart.
 
+> [!NOTE]
+> PR Compass uses the SCM hostname to uniquely identify an SCM instance.
+
 ## API
 
 ### `GET /health`

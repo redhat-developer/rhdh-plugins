@@ -422,6 +422,35 @@ describe('PullRequestService', () => {
     expect(logger.warn.mock.calls[0][0]).not.toContain('ghu_secret');
   });
 
+  it('removes duplicates', async () => {
+    github.listPullRequests.mockResolvedValue({
+      items: [
+        pr({ number: 1, updatedAt: '2026-01-02T00:00:00Z' }),
+        pr({ number: 1, updatedAt: '2026-01-02T00:00:00Z' }),
+        pr({ number: 2, updatedAt: '2026-01-01T00:00:00Z' }),
+      ],
+      truncated: false,
+    });
+    gitlab.listPullRequests.mockResolvedValue({ items: [], truncated: false });
+
+    const result = await service.list({
+      ...options,
+      scmTokens: {
+        'github:github.com': 'github-token',
+        'gitlab:gitlab.com': 'gitlab-token',
+      },
+    });
+
+    expect(result.items.map(item => item.id)).toEqual([
+      'github.com/acme/repo#1',
+      'github.com/acme/repo#2',
+    ]);
+    expect(result.total).toBe(2);
+    expect(logger.warn).toHaveBeenCalledWith(
+      'Discarded 1 duplicate pull request(s)',
+    );
+  });
+
   it('reports a provider failure alongside another source success', async () => {
     const error = new Error('fetch failed');
     gitlab.listPullRequests.mockRejectedValue(error);
