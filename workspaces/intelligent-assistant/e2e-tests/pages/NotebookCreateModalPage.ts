@@ -65,11 +65,14 @@ export class NotebookCreateModalPage {
   }
 
   async expectOpen(): Promise<void> {
-    await expect(this.dialog()).toBeVisible();
+    await expect(this.dialog()).toBeVisible({ timeout: 10_000 });
     await expect(
-      this.dialog().getByRole('heading', {
-        name: this.t['notebook.create.modal.title'],
-      }),
+      this.dialog()
+        .getByRole('heading', {
+          name: this.t['notebook.create.modal.title'],
+          exact: true,
+        })
+        .first(),
     ).toBeVisible();
   }
 

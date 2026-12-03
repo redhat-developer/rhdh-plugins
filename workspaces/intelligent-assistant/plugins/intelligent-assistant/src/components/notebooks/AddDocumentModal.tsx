@@ -379,8 +379,12 @@ export const AddDocumentModal = (props: AddDocumentModalProps) => {
         ],
       }}
     >
-      <DialogTitle id={titleId} sx={notebookDialogTitleSx(isCompact)}>
-        <Typography component="span" sx={notebookDialogTitleTextSx(isCompact)}>
+      <DialogTitle component="div" sx={notebookDialogTitleSx(isCompact)}>
+        <Typography
+          id={titleId}
+          component="h2"
+          sx={notebookDialogTitleTextSx(isCompact)}
+        >
           {isCreateMode
             ? t('notebook.create.modal.title')
             : t('notebook.upload.modal.title')}

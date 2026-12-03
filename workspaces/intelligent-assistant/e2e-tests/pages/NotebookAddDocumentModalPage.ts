@@ -143,7 +143,8 @@ export class NotebookAddDocumentModalPage {
 
   async expectModalTitleBarMatchesAriaSnapshot(): Promise<void> {
     await expect(this.modalTitleAccessibilityRegion()).toBeVisible();
-    await expect(this.dialog()).toMatchAriaSnapshot(`
+    const titleBar = this.dialog().locator('[class*="MuiDialogTitle-root"]');
+    await expect(titleBar).toMatchAriaSnapshot(`
       - heading "${this.t['notebook.upload.modal.title']}"
       - button "${this.t['common.close']}"
       `);
