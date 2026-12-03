@@ -15,6 +15,9 @@ fixtures).
 | `@red-hat-developer-hub/backstage-plugin-mui5-test`          | Material UI v5 fixture pages               |
 | `@red-hat-developer-hub/backstage-plugin-qe-theme`           | QE dynamic theme loading fixture           |
 
+`packages/app` + `packages/backend` host the fixture plugins together for
+local demos (`app-config.yaml` uses `packages: all`).
+
 ## Development
 
 ```bash
