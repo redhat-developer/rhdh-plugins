@@ -47,7 +47,7 @@ export is required by this contract.
 
 #### Scenario: Native adapter type uses the platform contract
 
-- **GIVEN** a class implementing getProviderName, next(context, cursor) and around(burst)
+- **GIVEN** a class implementing getProviderName, next(context, cursor?) and around(burst)
 - **WHEN** it is type-checked as AIAssetIncrementalEntityProvider
 - **THEN** it satisfies the native type without a required refresh or legacy entities method
 
