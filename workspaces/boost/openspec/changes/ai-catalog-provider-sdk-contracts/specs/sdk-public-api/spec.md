@@ -27,8 +27,9 @@ an SDK import side effect.
 The SDK SHALL preserve the v2.0.1 public entry-point exports, including
 `AI_ASSET_CATEGORIES`, `AIAssetCategory`, `AIAssetEntityProvider`, `DeltaResult`,
 `DeltaSyncManager`, `InMemoryCursorStore`, `CursorState`, `CursorStore`,
-`ApplyDeltaOptions`, `DeltaSyncManagerOptions`, validators, the normalizer and
-the three existing annotation constants.
+`ApplyDeltaOptions`, `DeltaSyncManagerOptions`, `validateAIAssetEntity`,
+`AIAssetValidator`, `normalizeAIAssetVersion`, `AI_ASSET_CATEGORY_ANNOTATION`,
+`AI_ASSET_VERSION_ANNOTATION` and `AI_ASSET_SOURCE_ANNOTATION`.
 
 Add `AIAssetVersionScheme`, `VersionSourceOptions`, `classifyVersionScheme`,
 `buildVersionAnnotations`, `compareVersions`, `validateSourceLocation`,

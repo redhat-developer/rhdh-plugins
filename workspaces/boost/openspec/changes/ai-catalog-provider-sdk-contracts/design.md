@@ -131,6 +131,8 @@ verified server-side change feed, export `SourceChangeStateStore` with
 `get(key)`, `set(key, state)`, `delete(key)`. The key is
 `{ providerName, sourceRef }`, where sourceRef is the canonical configured
 Location entity reference; state is `{ token, lastSyncTimestamp }`.
+`lastSyncTimestamp` is an ISO-8601 string for the last successful source sync,
+following the existing `CursorState.lastSyncTimestamp` format convention.
 Get resolves to the stored state or undefined; set/delete resolve to void.
 Tokens are JSON-serializable strings with documented changed-record semantics.
 An ETag alone does not establish such a feed.

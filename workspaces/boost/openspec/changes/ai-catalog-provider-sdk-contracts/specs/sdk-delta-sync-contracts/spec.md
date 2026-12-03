@@ -78,7 +78,9 @@ change tokens, with asynchronous `get(key)`, `set(key, state)`, `delete(key)`.
 The key is `{ providerName: string, sourceRef: string }`; sourceRef is a full
 configured Location entity reference. State is
 `{ token: string, lastSyncTimestamp: string }`. `get` resolves to that state or
-`undefined`; `set` and `delete` resolve to void. Native pagination state remains
+`undefined`; `set` and `delete` resolve to void. `lastSyncTimestamp` SHALL be an
+ISO-8601 string recording the last successful source sync, matching the existing
+`CursorState.lastSyncTimestamp` format convention. Native pagination state remains
 module-owned and MUST NOT be duplicated in this store. Durable implementations
 and acknowledgment/replay timing follow the accepted adoption/RHIDP-18848
 contracts. No production durability is inferred from a generic cache or the
@@ -87,8 +89,9 @@ development-only `InMemoryCursorStore`.
 #### Scenario: Source tokens are isolated
 
 - **GIVEN** sources A and B share a registered provider
-- **WHEN** the additional state store sets A's token
+- **WHEN** the additional state store sets A's token with lastSyncTimestamp `2026-12-03T18:30:00.000Z`
 - **THEN** reading B's key does not return A's token
+- **AND** reading A's key returns its token and ISO-8601 timestamp unchanged
 
 #### Scenario: Native pagination bypasses the additional token store
 

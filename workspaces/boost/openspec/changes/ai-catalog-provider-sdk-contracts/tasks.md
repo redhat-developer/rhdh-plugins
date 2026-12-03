@@ -43,7 +43,7 @@ temporary OGX readiness observations are not promoted to canonical specs.
 ## 4. `CursorStore` and delta-sync adaptations
 
 - [ ] 4.1 Implement the additional `SourceChangeStateStore` contract keyed by `providerName` and canonical `sourceRef`; keep native pagination state module-owned and legacy `CursorStore` signatures/opaque semantics unchanged.
-- [ ] 4.2 Add source-state isolation and serialization contract tests using test stores, and preserve `InMemoryCursorStore` legacy behavior tests without claiming production durability.
+- [ ] 4.2 Add source-state isolation and serialization contract tests using test stores, including ISO-8601 `lastSyncTimestamp` round trips, and preserve `InMemoryCursorStore` legacy behavior tests without claiming production durability.
 - [ ] 4.3 Expose the type-only native incremental provider/page-result boundary using the selected compatible upstream package declarations; test that SDK imports do not register a module or start scheduling/database work.
 - [ ] 4.4 Add regression tests proving `DeltaSyncManager.getCursor()`/`clearCursor()` retain manager-scoped retrieval/deletion and start no source refresh, full mutation or sweep.
 - [ ] 4.5 Retain `ApplyDeltaOptions` `added`/`updated`/`removed`/optional-string-`nextCursor` behavior and add legacy consumer fixtures, including omitted-`cursor` preservation; do not silently relabel legacy cursors as source change tokens.
