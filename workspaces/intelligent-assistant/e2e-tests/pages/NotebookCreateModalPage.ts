@@ -21,6 +21,10 @@ import { substituteNotebookTemplate } from '../utils/notebookTranslation';
 
 /**
  * “Create a new notebook” modal (shared shell with Add resources; create mode).
+ *
+ * Prefer DOM locators over getByRole: compact/scoped MUI dialogs
+ * (`disablePortal`) put parts of the dialog outside Playwright’s a11y tree
+ * (same pattern as {@link NotebookAddDocumentModalPage}).
  */
 export class NotebookCreateModalPage {
   constructor(
@@ -29,9 +33,9 @@ export class NotebookCreateModalPage {
   ) {}
 
   dialog(): Locator {
-    return this.page.locator(
-      '[role="dialog"][aria-labelledby="create-notebook-modal-title"]',
-    );
+    return this.page
+      .locator('[role="dialog"][aria-labelledby="create-notebook-modal-title"]')
+      .filter({ hasText: this.t['notebook.create.modal.title'] });
   }
 
   private dialogActions(): Locator {
@@ -43,10 +47,12 @@ export class NotebookCreateModalPage {
     return this.dialogActions().locator(`button:text-is("${escapedLabel}")`);
   }
 
+  title(): Locator {
+    return this.dialog().locator('#create-notebook-modal-title');
+  }
+
   nameInput(): Locator {
-    return this.dialog().getByRole('textbox', {
-      name: new RegExp(this.t['notebook.create.modal.nameLabel'], 'i'),
-    });
+    return this.dialog().locator('#create-notebook-name-input');
   }
 
   createButton(stagedCount = 0): Locator {
@@ -66,14 +72,10 @@ export class NotebookCreateModalPage {
 
   async expectOpen(): Promise<void> {
     await expect(this.dialog()).toBeVisible({ timeout: 10_000 });
-    await expect(
-      this.dialog()
-        .getByRole('heading', {
-          name: this.t['notebook.create.modal.title'],
-          exact: true,
-        })
-        .first(),
-    ).toBeVisible();
+    await expect(this.title()).toHaveText(
+      this.t['notebook.create.modal.title'],
+    );
+    await expect(this.nameInput()).toBeVisible();
   }
 
   async fillName(name: string): Promise<void> {
