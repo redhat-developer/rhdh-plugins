@@ -19,6 +19,85 @@ The following read-only actions are provided:
 - `list-condition-rules` — lists the conditional rules exposed by each plugin,
   with their resource type and parameter schema.
 
+## Action names, inputs and outputs
+
+Actions are registered under the `rbac-mcp-extras` plugin ID. The actions
+registry identifies them as `rbac-mcp-extras:<name>`. With the default
+`mcpActions.namespacedToolNames: true` setting, MCP clients see them as
+`rbac-mcp-extras.<name>`; with `namespacedToolNames: false`, they see the short
+name only.
+
+| MCP tool name                          | Actions registry ID                    | Input                                      | Output                                                                                                    |
+| -------------------------------------- | -------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `rbac-mcp-extras.list-roles`           | `rbac-mcp-extras:list-roles`           | none (`{}`)                                | `roles`: array of `{ name, memberReferences, metadata? }`                                                 |
+| `rbac-mcp-extras.get-role`             | `rbac-mcp-extras:get-role`             | `roleEntityRef`, e.g. `role:default/admin` | `role`, `permissions` (assigned permission rules), `conditionalPolicies` (conditional policies with `id`) |
+| `rbac-mcp-extras.list-permissions`     | `rbac-mcp-extras:list-permissions`     | none (`{}`)                                | `plugins`: array of `{ pluginId, policies: [{ name, policy, resourceType? }] }`                           |
+| `rbac-mcp-extras.list-condition-rules` | `rbac-mcp-extras:list-condition-rules` | none (`{}`)                                | `plugins`: array of `{ pluginId, rules: [{ name, description, resourceType, paramsSchema? }] }`           |
+
+Role `metadata` fields (`description`, `source`, `author`, `modifiedBy`,
+`owner`, `createdAt`, `lastModified`, `isDefault`) are returned as the RBAC
+backend reports them. They may be missing or `null`, for example `owner` on
+migrated roles.
+
+Example `get-role` input:
+
+```json
+{ "roleEntityRef": "role:default/developers" }
+```
+
+Example `get-role` output:
+
+```json
+{
+  "role": {
+    "name": "role:default/developers",
+    "memberReferences": ["group:default/dev-team"],
+    "metadata": { "source": "rest" }
+  },
+  "permissions": [
+    {
+      "entityReference": "role:default/developers",
+      "permission": "catalog-entity",
+      "policy": "read",
+      "effect": "allow",
+      "metadata": { "source": "rest" }
+    }
+  ],
+  "conditionalPolicies": [
+    {
+      "id": 1,
+      "roleEntityRef": "role:default/developers",
+      "result": "CONDITIONAL",
+      "pluginId": "catalog",
+      "resourceType": "catalog-entity",
+      "permissionMapping": ["delete"],
+      "conditions": {
+        "rule": "IS_ENTITY_OWNER",
+        "resourceType": "catalog-entity",
+        "params": { "claims": ["group:default/dev-team"] }
+      }
+    }
+  ]
+}
+```
+
+Example `list-roles` output (the input is `{}`):
+
+```json
+{
+  "roles": [
+    {
+      "name": "role:default/developers",
+      "memberReferences": ["group:default/dev-team"],
+      "metadata": { "source": "rest", "description": "Developer access" }
+    }
+  ]
+}
+```
+
+Each action also publishes these examples, and its JSON input and output
+schemas, through the actions registry.
+
 ## Authorization
 
 Every action calls the RBAC backend with a plugin request token issued on
@@ -81,3 +160,10 @@ package with `yarn start`. It is a limited setup that is most convenient when
 developing the plugin backend itself.
 
 If you want to run the entire project, including the frontend, run `yarn start` from the root directory.
+
+Unlike the other `*-mcp-extras` plugins, this plugin is deliberately not added
+to the workspace dev backend in `packages/backend`. That backend does not run
+the RBAC backend plugin (`@backstage-community/plugin-rbac-backend`), so every
+action would fail with a `ServiceUnavailableError`. To try the actions, add
+the plugin to a backend that also runs the RBAC backend, as described in
+[Installation](#installation).

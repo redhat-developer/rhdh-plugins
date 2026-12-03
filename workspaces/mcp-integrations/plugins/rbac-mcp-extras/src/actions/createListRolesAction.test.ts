@@ -20,6 +20,7 @@ import {
   createMockServices,
   csvRole,
   developersRole,
+  migratedRole,
   MockResponse,
   mockFetch,
 } from './testUtils';
@@ -55,6 +56,19 @@ describe('createListRolesAction', () => {
     const result = await invoke();
 
     expect(result).toEqual({ output: { roles: [developersRole, csvRole] } });
+  });
+
+  it('accepts roles whose metadata the backend returns as null', async () => {
+    const { invoke } = setup({
+      status: 200,
+      body: [developersRole, migratedRole],
+    });
+
+    const result = await invoke();
+
+    expect(result).toEqual({
+      output: { roles: [developersRole, migratedRole] },
+    });
   });
 
   it('returns an empty list as a successful result', async () => {

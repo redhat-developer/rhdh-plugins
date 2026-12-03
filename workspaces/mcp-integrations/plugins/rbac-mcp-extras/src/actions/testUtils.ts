@@ -27,6 +27,8 @@ export type MockResponse = {
   status: number;
   body?: unknown;
   rawBody?: string;
+  /** Makes reading the body fail after the headers arrived. */
+  bodyError?: Error;
 };
 
 export function createMockServices() {
@@ -71,7 +73,12 @@ export function mockFetch(routes: Record<string, MockResponse | Error>) {
       ok: route.status >= 200 && route.status < 300,
       status: route.status,
       statusText: '',
-      text: async () => text,
+      text: async () => {
+        if (route.bodyError) {
+          throw route.bodyError;
+        }
+        return text;
+      },
     };
   });
 }
@@ -94,6 +101,21 @@ export const csvRole = {
   memberReferences: ['user:default/bob'],
   name: 'role:default/csv-admins',
   metadata: { source: 'csv-file' },
+};
+
+/** A migrated role, for which the RBAC backend returns unset metadata as `null`. */
+export const migratedRole = {
+  memberReferences: ['group:default/ops'],
+  name: 'role:default/migrated',
+  metadata: {
+    source: 'rest',
+    description: null,
+    author: null,
+    modifiedBy: null,
+    owner: null,
+    createdAt: null,
+    lastModified: null,
+  },
 };
 
 export const developersPolicies = [

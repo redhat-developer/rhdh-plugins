@@ -53,27 +53,32 @@ export function parseRoleEntityRef(roleEntityRef: string): {
   return { kind: 'role', namespace: match[1], name: match[2] };
 }
 
+// The RBAC backend stores role metadata in nullable columns and returns
+// `null` for unset values, e.g. `owner` for migrated roles, so every metadata
+// field accepts `null` as well as being omitted.
 export const roleMetadataSchema = (z: Zod) =>
   z
     .object({
-      description: z.string().optional(),
+      description: z.string().nullish(),
       source: z
         .string()
-        .optional()
+        .nullish()
         .describe(
           'Where the role is managed, e.g. rest, csv-file, configuration or legacy.',
         ),
-      author: z.string().optional(),
-      modifiedBy: z.string().optional(),
-      owner: z.string().optional(),
-      createdAt: z.string().optional(),
-      lastModified: z.string().optional(),
+      author: z.string().nullish(),
+      modifiedBy: z.string().nullish(),
+      owner: z.string().nullish(),
+      createdAt: z.string().nullish(),
+      lastModified: z.string().nullish(),
       isDefault: z
         .boolean()
-        .optional()
+        .nullish()
         .describe('Whether this is the default role applied to all users.'),
     })
-    .describe('Role metadata returned by the RBAC backend, where available.');
+    .describe(
+      'Role metadata returned by the RBAC backend, where available. Unset values may be null.',
+    );
 
 export const roleSchema = (z: Zod) =>
   z.object({

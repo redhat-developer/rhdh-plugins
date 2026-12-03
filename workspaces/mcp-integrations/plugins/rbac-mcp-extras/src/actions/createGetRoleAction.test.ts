@@ -16,11 +16,13 @@
 import { mockCredentials } from '@backstage/backend-test-utils';
 import { actionsRegistryServiceMock } from '@backstage/backend-test-utils/alpha';
 import { createGetRoleAction } from './createGetRoleAction';
+import { NOT_FOUND_OR_NOT_VISIBLE } from './rbacRequest';
 import {
   createMockServices,
   developersConditions,
   developersPolicies,
   developersRole,
+  migratedRole,
   MockResponse,
   mockFetch,
 } from './testUtils';
@@ -110,6 +112,26 @@ describe('createGetRoleAction', () => {
     );
   });
 
+  it('accepts a role whose metadata the backend returns as null', async () => {
+    const migratedRef = encodeURIComponent('role:default/migrated');
+    const { invoke } = setup({
+      '/roles/role/default/migrated': { status: 200, body: [migratedRole] },
+      [`/policies?entityRef=${migratedRef}`]: { status: 200, body: [] },
+      [`/roles/conditions?roleEntityRef=${migratedRef}`]: {
+        status: 200,
+        body: [],
+      },
+    });
+
+    await expect(invoke('role:default/migrated')).resolves.toEqual({
+      output: {
+        role: migratedRole,
+        permissions: [],
+        conditionalPolicies: [],
+      },
+    });
+  });
+
   it('fails without leaking data when the role is hidden or missing', async () => {
     const { fetchApi, invoke } = setup({
       [ROLE_URL]: { status: 404, body: { error: { name: 'NotFoundError' } } },
@@ -134,7 +156,10 @@ describe('createGetRoleAction', () => {
       },
     });
 
-    await expect(invoke()).rejects.toMatchObject({ name: 'NotFoundError' });
+    await expect(invoke()).rejects.toMatchObject({
+      name: 'NotFoundError',
+      message: NOT_FOUND_OR_NOT_VISIBLE,
+    });
   });
 
   it.each([

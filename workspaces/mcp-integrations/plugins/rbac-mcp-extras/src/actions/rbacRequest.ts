@@ -38,6 +38,13 @@ const MAX_DETAIL_LENGTH = 300;
 const UNKNOWN_OUTCOME =
   'The outcome is unknown: the change may already have taken effect. Inspect the current state before deciding whether to retry.';
 
+/**
+ * Message for a missing RBAC resource. Hidden resources are reported the same
+ * way so that their existence is not disclosed.
+ */
+export const NOT_FOUND_OR_NOT_VISIBLE =
+  'The requested RBAC resource was not found or is not visible to the caller.';
+
 export type RbacActionOptions = {
   actionsRegistry: ActionsRegistryService;
   auth: AuthService;
@@ -51,6 +58,12 @@ export type RbacRequestOptions = {
   fetchApi?: FetchApi;
   /** Credentials of the action caller. Never substituted with service credentials. */
   credentials: BackstageCredentials;
+  /**
+   * The current actions are read-only and only use `GET`. The write methods,
+   * JSON bodies, no-content acknowledgements, 409 mapping and unknown-outcome
+   * reporting are groundwork for the follow-up RBAC write actions
+   * (RHIDP-19361, RHIDP-19362 and RHIDP-19363).
+   */
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   /** Path segments relative to the RBAC backend base URL; each one is URL-encoded. */
   path: string[];
@@ -128,9 +141,7 @@ async function toActionError(
         'The caller is not permitted to perform this RBAC operation.',
       );
     case 404:
-      return new NotFoundError(
-        'The requested RBAC resource was not found or is not visible to the caller.',
-      );
+      return new NotFoundError(NOT_FOUND_OR_NOT_VISIBLE);
     case 409: {
       const detail = await readSafeDetail(response);
       return new ConflictError(
@@ -203,7 +214,18 @@ export async function rbacRequest(
     return { status: response.status, body: undefined };
   }
 
-  const text = await response.text();
+  // The connection can still drop while the body is read after the headers
+  // arrived. For mutations, the backend has already responded, so the change
+  // may have taken effect.
+  let text: string;
+  try {
+    text = await response.text();
+  } catch {
+    const message = 'The RBAC backend response could not be read.';
+    throw new ServiceUnavailableError(
+      method === 'GET' ? message : `${message} ${UNKNOWN_OUTCOME}`,
+    );
+  }
   if (!text) {
     return { status: response.status, body: undefined };
   }

@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 import { NotFoundError } from '@backstage/errors';
-import { RbacActionOptions, rbacRequest } from './rbacRequest';
+import {
+  NOT_FOUND_OR_NOT_VISIBLE,
+  RbacActionOptions,
+  rbacRequest,
+} from './rbacRequest';
 import {
   conditionalPolicySchema,
   parseBackendResponse,
@@ -100,18 +104,20 @@ Fails if the role is not visible or any of the underlying reads fails. The resul
       const { kind, namespace, name } = parseRoleEntityRef(roleEntityRef);
       logger.info(`Fetching RBAC role ${roleEntityRef}`);
 
-      const request = (
+      const request = async (
         path: string[],
         query?: Record<string, string>,
-      ): Promise<unknown> =>
-        rbacRequest({
+      ): Promise<unknown> => {
+        const { body } = await rbacRequest({
           auth,
           discovery,
           fetchApi,
           credentials,
           path,
           query,
-        }).then(response => response.body);
+        });
+        return body;
+      };
 
       // The role read establishes that the role exists and is visible to the
       // caller. A hidden or missing role fails the whole action.
@@ -121,9 +127,7 @@ Fails if the role is not visible or any of the underlying reads fails. The resul
         roleBody,
       ).find(r => r.name === roleEntityRef);
       if (!role) {
-        throw new NotFoundError(
-          'The requested RBAC resource was not found or is not visible to the caller.',
-        );
+        throw new NotFoundError(NOT_FOUND_OR_NOT_VISIBLE);
       }
 
       // The role-specific policies endpoint responds 404 both for a role

@@ -244,6 +244,71 @@ describe('rbacRequest', () => {
     expect(error.message).toContain('may already have taken effect');
   });
 
+  it('reports a read whose response body cannot be read as unavailable', async () => {
+    const { auth, discovery } = createMockServices();
+    const fetchApi = mockFetch({
+      '/roles': { status: 200, bodyError: new Error('aborted by peer') },
+    });
+
+    const error = await rbacRequest({
+      auth,
+      discovery,
+      fetchApi: fetchApi as any,
+      credentials,
+      path: ['roles'],
+    }).catch(e => e);
+
+    expect(error.name).toBe('ServiceUnavailableError');
+    expect(error.message).toBe('The RBAC backend response could not be read.');
+    expect(error.message).not.toContain('aborted by peer');
+    expect(fetchApi).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports an unknown outcome when a mutation response body cannot be read', async () => {
+    const { auth, discovery } = createMockServices();
+    const fetchApi = mockFetch({
+      '/roles': { status: 201, bodyError: new Error('aborted by peer') },
+    });
+
+    const error = await rbacRequest({
+      auth,
+      discovery,
+      fetchApi: fetchApi as any,
+      credentials,
+      method: 'POST',
+      path: ['roles'],
+      body: {},
+    }).catch(e => e);
+
+    expect(error.name).toBe('ServiceUnavailableError');
+    expect(error.message).toContain(
+      'The RBAC backend response could not be read.',
+    );
+    expect(error.message).toContain('may already have taken effect');
+    expect(error.message).not.toContain('aborted by peer');
+    expect(fetchApi).toHaveBeenCalledTimes(1);
+  });
+
+  it('maps an error status whose body cannot be read without forwarding details', async () => {
+    const { auth, discovery } = createMockServices();
+    const fetchApi = mockFetch({
+      '/roles': { status: 400, bodyError: new Error('aborted by peer') },
+    });
+
+    const error = await rbacRequest({
+      auth,
+      discovery,
+      fetchApi: fetchApi as any,
+      credentials,
+      path: ['roles'],
+    }).catch(e => e);
+
+    expect(error.name).toBe('InputError');
+    expect(error.message).toBe(
+      'The RBAC backend rejected the request as invalid.',
+    );
+  });
+
   it('rejects responses that are not JSON', async () => {
     const { auth, discovery } = createMockServices();
     const fetchApi = mockFetch({
