@@ -52,8 +52,8 @@ export const HeaderIcon = ({
     return null;
   }
 
-  // Prefer IconElement from iconsApi; then IconComponent (getIcon / getSystemIcon)
-  // so size/fontSize still applies for MUI IconComponent registrations.
+  // Prefer IconElement from iconsApi; then legacy getSystemIcon so size/fontSize
+  // still applies for MUI IconComponent registrations.
   const iconElement = iconsApi?.icon(icon);
   if (iconElement) {
     return (
@@ -63,7 +63,7 @@ export const HeaderIcon = ({
     );
   }
 
-  const SystemIcon = iconsApi?.getIcon(icon) ?? app.getSystemIcon(icon);
+  const SystemIcon = app.getSystemIcon(icon);
   if (SystemIcon) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', ...layout }}>

@@ -37,7 +37,7 @@ import {
   iconsApiRef,
   useApi,
 } from '@backstage/frontend-plugin-api';
-import type { IconComponent } from '@backstage/frontend-plugin-api';
+import type { IconComponent } from '@backstage/core-plugin-api';
 import type { NavContentNavItems } from '@backstage/plugin-app-react';
 import { usePermission } from '@backstage/plugin-permission-react';
 import { policyEntityCreatePermission } from '@backstage-community/plugin-rbac-common';
