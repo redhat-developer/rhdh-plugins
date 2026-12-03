@@ -32,7 +32,7 @@ export interface PullRequestServiceOptions {
   sourceResolver: SourceResolver;
   providersRegistry: PullRequestProvidersRegistry;
   logger: LoggerService;
-  /** Maximum number of pull requests requested from each source. */
+  /** Maximum number of pull requests fetched across all sources. */
   maxPullRequests: number;
 }
 
@@ -63,46 +63,62 @@ export class PullRequestService {
     const { scmTokens, filters, page, pageSize } = options;
     const gatheredPRs: PullRequest[] = [];
 
+    const sources = this.sourceResolver.listSources();
+    const fetchableSources = sources.filter(
+      source =>
+        this.providersRegistry.getProvider(source.type) !== undefined &&
+        scmTokens[source.id] !== undefined,
+    );
+    let perSourceLimit = this.maxPullRequests;
+    if (fetchableSources.length > 0) {
+      perSourceLimit = Math.floor(
+        this.maxPullRequests / fetchableSources.length,
+      );
+      if (perSourceLimit < 1) {
+        const message = `Invalid 'prCompass.maxPullRequests' configuration: must be at least the number of sources being queried (${fetchableSources.length}), got ${this.maxPullRequests}.`;
+        this.logger.error(message);
+        throw new Error(message);
+      }
+    }
+
     const sourceStatuses = await Promise.all(
-      this.sourceResolver
-        .listSources()
-        .map(async (source): Promise<SourceStatus | undefined> => {
-          const { id: sourceId } = source;
-          const provider = this.providersRegistry.getProvider(source.type);
-          if (!provider) {
-            return undefined;
-          }
+      sources.map(async (source): Promise<SourceStatus | undefined> => {
+        const { id: sourceId } = source;
+        const provider = this.providersRegistry.getProvider(source.type);
+        if (!provider) {
+          return undefined;
+        }
 
-          const token = scmTokens[sourceId];
-          if (!token) {
-            return { sourceId, error: SourceErrorCodes.SCM_SESSION_REQUIRED };
-          }
+        const token = scmTokens[sourceId];
+        if (!token) {
+          return { sourceId, error: SourceErrorCodes.SCM_SESSION_REQUIRED };
+        }
 
-          try {
-            const result = await provider.listPullRequests({
-              host: source.host,
-              token,
-              limit: this.maxPullRequests,
-            });
-            const { valid, invalidCount } = validatePullRequests(result.items);
-            if (invalidCount > 0) {
-              this.logger.warn(
-                `Discarded ${invalidCount} invalid pull request(s) from source '${sourceId}'`,
-              );
-            }
-            gatheredPRs.push(...valid);
-            return { sourceId, truncated: result.truncated };
-          } catch (error) {
-            const code = PullRequestProviderError.is(error)
-              ? error.code
-              : SourceErrorCodes.FETCH_FAILED;
-            this.logger.error('Failed to list pull requests', {
-              source: sourceId,
-              code,
-            });
-            return { sourceId, error: code };
+        try {
+          const result = await provider.listPullRequests({
+            host: source.host,
+            token,
+            limit: perSourceLimit,
+          });
+          const { valid, invalidCount } = validatePullRequests(result.items);
+          if (invalidCount > 0) {
+            this.logger.warn(
+              `Discarded ${invalidCount} invalid pull request(s) from source '${sourceId}'`,
+            );
           }
-        }),
+          gatheredPRs.push(...valid);
+          return { sourceId, truncated: result.truncated };
+        } catch (error) {
+          const code = PullRequestProviderError.is(error)
+            ? error.code
+            : SourceErrorCodes.FETCH_FAILED;
+          this.logger.error('Failed to list pull requests', {
+            source: sourceId,
+            code,
+          });
+          return { sourceId, error: code };
+        }
+      }),
     );
 
     const filteredPRs = filters.badge

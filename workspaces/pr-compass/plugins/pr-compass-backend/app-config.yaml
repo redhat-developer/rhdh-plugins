@@ -16,4 +16,4 @@ integrations:
     - host: gitlab.com
 
 prCompass:
-  maxPullRequests: 5
+  maxPullRequests: 10

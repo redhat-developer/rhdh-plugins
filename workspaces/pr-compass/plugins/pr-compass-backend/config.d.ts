@@ -18,8 +18,9 @@ export interface Config {
   /** Configuration for the PR Compass plugin. */
   prCompass?: {
     /**
-     * Maximum number of pull requests requested from each source.
-     * Must be an integer of at least 1. Defaults to 100.
+     * Maximum number of pull requests fetched across all sources. The maximum
+     * is divided equally, rounding down, across the sources being queried. Must be an integer
+     * of at least 1. Defaults to 100.
      */
     maxPullRequests?: number;
   };

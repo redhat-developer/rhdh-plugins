@@ -36,6 +36,7 @@ const options = { filters: {}, page: 1, pageSize: 20 };
 describe('PullRequestService', () => {
   let service: PullRequestService;
   let registry: PullRequestProvidersRegistry;
+  let sourceResolver: SourceResolver;
   let github: jest.Mocked<PullRequestProvider>;
   let gitlab: jest.Mocked<PullRequestProvider>;
   let logger: ReturnType<typeof mockServices.logger.mock>;
@@ -46,7 +47,7 @@ describe('PullRequestService', () => {
     gitlab = createMockPullRequestProvider('gitlab');
     registry.register(github);
     registry.register(gitlab);
-    const sourceResolver = SourceResolver.fromConfig(new ConfigReader({}), {
+    sourceResolver = SourceResolver.fromConfig(new ConfigReader({}), {
       providersRegistry: registry,
     });
     logger = mockServices.logger.mock();
@@ -158,8 +159,102 @@ describe('PullRequestService', () => {
     expect(github.listPullRequests).toHaveBeenCalledWith({
       host: 'github.com',
       token: 'github-token',
-      limit: 100,
+      limit: 50,
     });
+    expect(gitlab.listPullRequests).toHaveBeenCalledWith({
+      host: 'gitlab.com',
+      token: 'gitlab-token',
+      limit: 50,
+    });
+  });
+
+  it('divides the maximum number of pull requests equally across the sources queried', async () => {
+    github.listPullRequests.mockResolvedValue({ items: [], truncated: false });
+    gitlab.listPullRequests.mockResolvedValue({ items: [], truncated: false });
+
+    await service.list({
+      ...options,
+      scmTokens: {
+        'github:github.com': 'github-token',
+        'gitlab:gitlab.com': 'gitlab-token',
+      },
+    });
+
+    expect(github.listPullRequests).toHaveBeenCalledWith(
+      expect.objectContaining({ limit: 50 }),
+    );
+    expect(gitlab.listPullRequests).toHaveBeenCalledWith(
+      expect.objectContaining({ limit: 50 }),
+    );
+  });
+
+  it('gives the full limit to the only source that can be queried', async () => {
+    github.listPullRequests.mockResolvedValue({ items: [], truncated: false });
+
+    await service.list({
+      ...options,
+      scmTokens: { 'github:github.com': 'github-token' },
+    });
+
+    // gitlab has no token
+    expect(github.listPullRequests).toHaveBeenCalledWith(
+      expect.objectContaining({ limit: 100 }),
+    );
+    expect(gitlab.listPullRequests).not.toHaveBeenCalled();
+  });
+
+  it('rounds the per-source limit down', async () => {
+    service = new PullRequestService({
+      sourceResolver,
+      providersRegistry: registry,
+      logger,
+      maxPullRequests: 3,
+    });
+    github.listPullRequests.mockResolvedValue({ items: [], truncated: false });
+    gitlab.listPullRequests.mockResolvedValue({ items: [], truncated: false });
+
+    await service.list({
+      ...options,
+      scmTokens: {
+        'github:github.com': 'github-token',
+        'gitlab:gitlab.com': 'gitlab-token',
+      },
+    });
+
+    expect(github.listPullRequests).toHaveBeenCalledWith(
+      expect.objectContaining({ limit: 1 }),
+    );
+    expect(gitlab.listPullRequests).toHaveBeenCalledWith(
+      expect.objectContaining({ limit: 1 }),
+    );
+  });
+
+  it('throws when the maximum is below the number of sources being queried', async () => {
+    service = new PullRequestService({
+      sourceResolver,
+      providersRegistry: registry,
+      logger,
+      maxPullRequests: 1,
+    });
+    github.listPullRequests.mockResolvedValue({ items: [], truncated: false });
+    gitlab.listPullRequests.mockResolvedValue({ items: [], truncated: false });
+
+    await expect(
+      service.list({
+        ...options,
+        scmTokens: {
+          'github:github.com': 'github-token',
+          'gitlab:gitlab.com': 'gitlab-token',
+        },
+      }),
+    ).rejects.toThrow(
+      "Invalid 'prCompass.maxPullRequests' configuration: must be at least the number of sources being queried (2), got 1.",
+    );
+    expect(logger.error).toHaveBeenCalledWith(
+      "Invalid 'prCompass.maxPullRequests' configuration: must be at least the number of sources being queried (2), got 1.",
+    );
+    expect(github.listPullRequests).not.toHaveBeenCalled();
+    expect(gitlab.listPullRequests).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -257,11 +352,14 @@ describe('PullRequestService', () => {
 
   it('returns no source statuses when no providers are registered', async () => {
     const emptyRegistry = new PullRequestProvidersRegistry();
-    const sourceResolver = SourceResolver.fromConfig(new ConfigReader({}), {
-      providersRegistry: emptyRegistry,
-    });
+    const emptySourceResolver = SourceResolver.fromConfig(
+      new ConfigReader({}),
+      {
+        providersRegistry: emptyRegistry,
+      },
+    );
     service = new PullRequestService({
-      sourceResolver,
+      sourceResolver: emptySourceResolver,
       providersRegistry: emptyRegistry,
       logger,
       maxPullRequests: 100,

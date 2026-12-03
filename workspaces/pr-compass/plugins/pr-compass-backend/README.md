@@ -26,7 +26,7 @@ backend.add(
 
 ## Configuration
 
-`prCompass.maxPullRequests` is the maximum number of pull requests each provider will return per source and request. It must be an integer between `1` and `1000`. The default is `100`. Sources are queried in parallel, so the combined result can contain up to this limit for each source. Providers are responsible for honoring the limit and reporting whether their results were truncated.
+`prCompass.maxPullRequests` is the maximum number of pull requests fetched across all sources. It must be an integer between `1` and `1000`. The default is `100`. The maximum is divided equally, rounding down, across the sources that will be queried. Providers are responsible for honoring the limit and reporting whether their results were truncated.
 
 ```yaml
 prCompass:
