@@ -33,8 +33,17 @@ jobs:
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
+          set -euo pipefail
           git fetch origin "pull/$PR_NUMBER/head:pr-head"
           git checkout pr-head -- .github/CODEOWNERS
+
+          # The pull request controls this path and git preserves symlinks
+          # (mode 120000), so a symlink here would make the validator read an
+          # arbitrary file on the runner. Only validate a regular file.
+          if [ -L .github/CODEOWNERS ] || [ ! -f .github/CODEOWNERS ]; then
+            echo "::error::.github/CODEOWNERS must be a regular file, not a symlink."
+            exit 1
+          fi
 
       - name: Generate GitHub App Token
         id: generate-token
@@ -43,6 +52,11 @@ jobs:
           app-id: ${{ secrets.RHDH_GH_APP_ID }}
           private-key: ${{ secrets.RHDH_GH_APP_PRIVATE_KEY }}
           owner: redhat-developer
+          # Without this the token is valid for every repository the app is
+          # installed on org-wide. Team membership is read through the app's
+          # org-level members permission, which repository scoping does not
+          # affect, so narrowing here does not break the validator.
+          repositories: rhdh-plugins
 
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
