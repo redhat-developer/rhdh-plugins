@@ -82,6 +82,11 @@ export const intelligentAssistantTranslationRef: TranslationRef<
     readonly 'notebook.view.documents.maxReached': string;
     readonly 'notebook.view.documents.uploadsInProgress': string;
     readonly 'notebook.upload.failed': string;
+    readonly 'notebook.create.modal.title': string;
+    readonly 'notebook.create.modal.nameLabel': string;
+    readonly 'notebook.create.modal.createButton': string;
+    readonly 'notebook.create.modal.createButtonWithCount': string;
+    readonly 'notebook.create.modal.clearName': string;
     readonly 'notebook.upload.modal.title': string;
     readonly 'notebook.upload.modal.dragDropTitle': string;
     readonly 'notebook.upload.modal.browseButton': string;
