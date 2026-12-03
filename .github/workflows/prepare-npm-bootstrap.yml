@@ -1,0 +1,131 @@
+name: Prepare npm bootstrap packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      workspace:
+        description: Workspace with unpublished packages
+        required: true
+        type: string
+      pr_number:
+        description: Open bot Version Packages PR number (before merge)
+        required: false
+        type: string
+      release_sha:
+        description: Merged bot Version Packages commit SHA (failed release recovery)
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      workspace:
+        required: true
+        type: string
+      pr_number:
+        required: false
+        type: string
+      release_sha:
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate source is a bot Version Packages release
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKSPACE: ${{ inputs.workspace }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$WORKSPACE" =~ ^[a-z][a-z0-9-]*$ ]] || { echo 'Invalid workspace'; exit 1; }
+          if [[ -n "$PR_NUMBER" && -z "$RELEASE_SHA" ]]; then
+            [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo 'Invalid PR number'; exit 1; }
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > "$RUNNER_TEMP/pr.json"
+            jq -e --arg workspace "$WORKSPACE" --arg repo "$GITHUB_REPOSITORY" '
+              .state == "open" and .base.ref == "main" and
+              .base.repo.full_name == $repo and .head.repo.full_name == $repo and
+              .user.login == "rhdh-bot" and
+              .head.ref == ("changesets-release/" + $workspace + "/main") and
+              .title == ("Version Packages (" + $workspace + ")")
+            ' "$RUNNER_TEMP/pr.json" > /dev/null || { echo 'Not an approved Version Packages PR'; exit 1; }
+            sha=$(jq -r '.head.sha' "$RUNNER_TEMP/pr.json")
+            kind=open
+            pr=$PR_NUMBER
+          elif [[ -z "$PR_NUMBER" && "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/commits/$RELEASE_SHA/pulls?per_page=100" > "$RUNNER_TEMP/prs.json"
+            jq -e --arg sha "$RELEASE_SHA" --arg workspace "$WORKSPACE" --arg repo "$GITHUB_REPOSITORY" '
+              any(.[];
+                .merged_at != null and .merge_commit_sha == $sha and
+                .base.ref == "main" and .base.repo.full_name == $repo and
+                .head.repo.full_name == $repo and .user.login == "rhdh-bot" and
+                .head.ref == ("changesets-release/" + $workspace + "/main") and
+                .title == ("Version Packages (" + $workspace + ")")
+              )
+            ' "$RUNNER_TEMP/prs.json" > /dev/null || { echo 'Not a merged Version Packages release commit'; exit 1; }
+            pr=$(jq -r --arg sha "$RELEASE_SHA" '.[] | select(.merge_commit_sha == $sha) | .number' "$RUNNER_TEMP/prs.json" | head -1)
+            sha=$RELEASE_SHA
+            kind=merged
+          else
+            echo 'Provide exactly one of pr_number or release_sha'; exit 1
+          fi
+          printf 'sha=%s\npr=%s\nkind=%s\n' "$sha" "$pr" "$kind" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout trusted bootstrap tools from main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Checkout exact approved source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ steps.source.outputs.sha }}
+          path: source
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+
+      - name: Install root dependencies without lifecycle scripts
+        working-directory: source
+        env:
+          YARN_ENABLE_SCRIPTS: 'false'
+        run: yarn install --immutable
+
+      - name: Install workspace dependencies without lifecycle scripts
+        working-directory: source/workspaces/${{ inputs.workspace }}
+        env:
+          YARN_ENABLE_SCRIPTS: 'false'
+        run: yarn install --immutable
+
+      - name: Build and pack unpublished prereleases without npm credentials
+        env:
+          CI: 'true'
+          NODE_OPTIONS: --max-old-space-size=4096
+          WORKSPACE: ${{ inputs.workspace }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          SOURCE_PR: ${{ steps.source.outputs.pr }}
+          SOURCE_KIND: ${{ steps.source.outputs.kind }}
+        run: |
+          node scripts/ci/prepare-npm-bootstrap.js \
+            --root "$GITHUB_WORKSPACE/source" \
+            --workspace "$WORKSPACE" --sha "$SOURCE_SHA" \
+            --pr "$SOURCE_PR" --source-kind "$SOURCE_KIND" \
+            --out "$RUNNER_TEMP/npm-bootstrap"
+
+      - name: Upload tarballs and reviewed manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-bootstrap-${{ inputs.workspace }}
+          path: ${{ runner.temp }}/npm-bootstrap/
+          if-no-files-found: error
+          retention-days: 7

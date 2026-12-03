@@ -2,12 +2,12 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: app-defaults
-  description: An example of a Backstage application.
-  # Example for optional annotations
-  # annotations:
-  #   github.com/project-slug: backstage/backstage
-  #   backstage.io/techdocs-ref: dir:.
+  title: RHDH App Defaults
+  description: RHDH frontend app defaults for the New Frontend System.
+  annotations:
+    backstage.io/techdocs-ref: dir:.
+    github.com/project-slug: redhat-developer/rhdh-plugins
 spec:
-  type: website
-  owner: john@example.com
+  type: backstage-plugin
+  owner: rhdh-ui-team
   lifecycle: experimental

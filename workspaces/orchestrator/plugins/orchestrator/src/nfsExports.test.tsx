@@ -51,7 +51,7 @@ describe('orchestrator NFS plugin', () => {
   });
 
   it('should have the correct plugin id', () => {
-    expect(plugin.id).toBe('orchestrator');
+    expect(plugin.pluginId).toBe('orchestrator');
   });
 
   it('should have routes defined', () => {

@@ -1,0 +1,47 @@
+{"ts":"2026-11-17T22:58:29Z","phase":"proposal","event":"change.created"}
+{"ts":"2026-11-17T22:58:29Z","phase":"any","event":"turn.start","input":"User agreed to exclude backend configuration operations from the initial MCP feature; capture the settled scope."}
+{"ts":"2026-11-17T22:58:29Z","phase":"any","event":"decision","input":"Capture refinement decisions agreed in this conversation; prior draft lifecycle proposals were superseded.","output":"Scope: 13 separate RBAC actions and 2 report actions over existing backends; exclude new product capabilities and configuration operations."}
+{"ts":"2026-11-17T22:59:45Z","phase":"authoring","event":"artifact.added","ref":"proposal.md"}
+{"ts":"2026-11-17T22:59:45Z","phase":"authoring","event":"artifact.added","ref":"feature-description.md"}
+{"ts":"2026-11-17T22:59:45Z","phase":"any","event":"turn.end","output":"Saved a local proposal and feature-description draft for 15 existing-capability actions; confirmed action count and proposal word limit. Jira unchanged."}
+{"ts":"2026-11-17T22:59:45Z","phase":"any","event":"handoff","input":"Feature scope agreed; local refinement capture complete.","output":"Next: verify target-version contracts, package action sources, define schemas, and author capability specs/design. See feature-description.md."}
+{"ts":"2026-11-17T23:09:56Z","phase":"any","event":"handoff","input":"Resume the agreed refinement to open a PR.","output":"Copied this change into an isolated worktree based on current origin/main; unrelated source changes remain untouched."}
+{"ts":"2026-11-17T23:09:56Z","phase":"any","event":"turn.start","input":"User requested a PR in agentic-feature-refinement with a concise, clear description."}
+{"ts":"2026-11-17T23:09:56Z","phase":"any","event":"turn.end","output":"Prepared and checked the refinement-only PR changes on codex/refine-rhdhplan-1979; proceeding to commit, push, and open the PR."}
+{"ts":"2026-11-18T22:27:40Z","phase":"any","event":"handoff","input":"Resume refinement after PR creation.","output":"Generate design, both capability specs, and implementation tasks from the agreed existing-backend scope."}
+{"ts":"2026-11-18T22:27:40Z","phase":"any","event":"turn.start","input":"User requested generation of the missing specs, design, and tasks."}
+{"ts":"2026-11-18T22:31:50Z","phase":"authoring","event":"artifact.added","ref":"design.md"}
+{"ts":"2026-11-18T22:33:50Z","phase":"authoring","event":"artifact.added","ref":"specs/rbac-actions/spec.md"}
+{"ts":"2026-11-18T22:33:50Z","phase":"authoring","event":"artifact.added","ref":"specs/adoption-insights-actions/spec.md"}
+{"ts":"2026-11-18T22:34:52Z","phase":"authoring","event":"artifact.added","ref":"tasks.md"}
+{"ts":"2026-11-18T22:35:25Z","phase":"any","event":"turn.end","output":"Generated design, two capability specs and 46 implementation tasks. Strict OpenSpec and coverage checks passed; adding the artifacts to PR 67."}
+{"ts":"2026-11-18T22:37:10Z","phase":"any","event":"turn.start","input":"User requested a grill-me session on the generated refinement artifacts."}
+{"ts":"2026-11-18T22:37:10Z","phase":"any","event":"skill.invoked","name":"grill-me"}
+{"ts":"2026-11-18T22:37:10Z","phase":"any","event":"turn.end","output":"Reviewed design assumptions. First decision: accept discoverable action metadata where existing registry visibility cannot express resource-scoped authorization; execution remains enforced."}
+{"ts":"2026-11-18T22:38:04Z","phase":"any","event":"turn.start","input":"Keep permissions within the existing Backstage MCP framework."}
+{"ts":"2026-11-18T22:38:04Z","phase":"any","event":"decision","input":"How should action discovery and execution handle permissions?","output":"Use existing Backstage MCP permission controls and domain-backend authorization; do not add a separate MCP permission mechanism."}
+{"ts":"2026-11-18T22:38:04Z","phase":"any","event":"turn.end","output":"Recorded the permission boundary. Next question concerns whether get-role should fail or return explicitly partial data when a constituent read fails."}
+{"ts":"2026-11-18T22:38:27Z","phase":"any","event":"turn.start","input":"Confirmed that get-role should fail when a required constituent read fails."}
+{"ts":"2026-11-18T22:38:27Z","phase":"any","event":"decision","input":"Fail get-role or return partial data when a required read fails?","output":"Fail the action with a clear error; do not return a falsely complete role or substitute empty assignments for failed reads."}
+{"ts":"2026-11-18T22:38:27Z","phase":"any","event":"turn.end","output":"Recorded get-role failure behavior. Next decision: write acknowledgements versus automatic read-back of updated configuration."}
+{"ts":"2026-11-18T22:39:10Z","phase":"any","event":"turn.start","input":"Confirmed backend write results without automatic read-back."}
+{"ts":"2026-11-18T22:39:10Z","phase":"any","event":"decision","input":"Return the backend write result or automatically fetch updated configuration?","output":"Return the backend result and any created identifier; clients explicitly request subsequent reads."}
+{"ts":"2026-11-18T22:39:10Z","phase":"any","event":"turn.end","output":"Recorded write-response behavior. Next decision: report uncertain mutation outcomes without automatic retries."}
+{"ts":"2026-11-18T22:40:14Z","phase":"any","event":"turn.start","input":"Agreed that uncertain write outcomes must not trigger automatic retries."}
+{"ts":"2026-11-18T22:40:14Z","phase":"any","event":"decision","input":"Retry a mutation automatically after its response is lost?","output":"Do not retry automatically. Report that the outcome is unknown and the mutation may have taken effect; clients can inspect state before retrying."}
+{"ts":"2026-11-18T22:40:14Z","phase":"any","event":"turn.end","output":"Recorded uncertain-write behavior. Next decision: independently enable the RBAC and Adoption Insights companion integrations."}
+{"ts":"2026-11-18T22:41:14Z","phase":"any","event":"turn.start","input":"Confirmed independent plugin packaging; defer integration behavior to the Backstage MCP framework."}
+{"ts":"2026-11-18T22:41:15Z","phase":"any","event":"decision","input":"How should RBAC and Adoption Insights integrations be separated?","output":"Package them as independent plugins. Use the existing Backstage MCP framework for registration, discovery, invocation and permissions."}
+{"ts":"2026-11-18T22:41:15Z","phase":"any","event":"turn.end","output":"Grilling decisions recorded. Presenting the consolidated understanding for confirmation before reconciling the specs and PR."}
+{"ts":"2026-11-18T22:41:32Z","phase":"any","event":"turn.start","input":"Confirmed shared understanding; reconcile the refinement artifacts and update PR 67."}
+{"ts":"2026-11-18T22:43:54Z","phase":"authoring","event":"artifact.revised","ref":"proposal.md","input":"User confirmed the consolidated grilling decisions.","output":"Captured independent plugin packaging and agreed read/write behavior; refreshed artifact status."}
+{"ts":"2026-11-18T22:43:54Z","phase":"authoring","event":"artifact.revised","ref":"design.md","input":"User confirmed the consolidated grilling decisions.","output":"Deferred permission behavior to Backstage MCP; clarified independent packages, no automatic read-back and uncertain write outcomes."}
+{"ts":"2026-11-18T22:43:54Z","phase":"authoring","event":"artifact.revised","ref":"feature-description.md","input":"User confirmed the consolidated grilling decisions.","output":"Aligned acceptance criteria and remaining engineering checks with the confirmed grilling decisions."}
+{"ts":"2026-11-18T22:43:54Z","phase":"authoring","event":"artifact.revised","ref":"specs/rbac-actions/spec.md","input":"User confirmed the consolidated grilling decisions.","output":"Added independent-package and framework-permission scenarios; clarified whole-action read failure and write responses."}
+{"ts":"2026-11-18T22:43:54Z","phase":"authoring","event":"artifact.revised","ref":"specs/adoption-insights-actions/spec.md","input":"User confirmed the consolidated grilling decisions.","output":"Required an independent plugin package using existing Backstage MCP permission mechanisms."}
+{"ts":"2026-11-18T22:43:54Z","phase":"authoring","event":"artifact.revised","ref":"tasks.md","input":"User confirmed the consolidated grilling decisions.","output":"Aligned packaging, permission and read/write verification tasks with confirmed decisions; retained 46 outstanding tasks."}
+{"ts":"2026-11-18T22:43:54Z","phase":"any","event":"turn.end","output":"Reconciled proposal, feature draft, design, specs and tasks. Strict validation and consistency checks passed; committing and updating PR 67."}
+{"ts":"2026-12-01T21:30:02Z","phase":"any","event":"handoff","input":"Resume the complete RHDHPLAN-1979 OpenSpec in the mcp-integrations workspace.","output":"Preserve both capabilities and all tasks; adapt the schema name to match sibling workspaces."}
+{"ts":"2026-12-01T21:30:02Z","phase":"any","event":"turn.start","input":"Match the ai-integrations/boost OpenSpec layout and open a concise PR."}
+{"ts":"2026-12-01T21:30:02Z","phase":"any","event":"decision","input":"Compare the sibling workspace layouts.","output":"Use openspec/changes/mcp-rbac-adoption-insights with schema spec-driven; retain all artifacts and add source provenance."}
+{"ts":"2026-12-01T21:30:02Z","phase":"any","event":"turn.end","output":"Prepared the full change for an isolated docs-only PR; implementation tasks remain outstanding."}
