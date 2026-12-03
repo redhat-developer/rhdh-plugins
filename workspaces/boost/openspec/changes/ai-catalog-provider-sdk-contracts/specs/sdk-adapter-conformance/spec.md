@@ -10,11 +10,16 @@ remain explicit: AiResource agent/skill/rule, AiModelServerAPI ai-model-server,
 and API mcp-server. AI category annotation values are not interchangeable with
 these spec.type values. SDK annotation validation supplements applicable
 upstream catalog schemas; it does not replace them or invent RHIDP-16557 fields.
+Adopters explicitly call `validateAIAssetMetadata` for assets, passing the same
+`sourceOptions` used by the builder and a required `warn` callback bound to
+their existing Backstage logger. They call `validateSourceLocation` for passive
+source records. Legacy `validateAIAssetEntity` and default processor asset
+checks remain available; passing them alone does not prove target conformance.
 
 #### Scenario: Shared metadata is independent of kind
 
-- **GIVEN** valid AiResource, AiModelServerAPI and API fixtures carrying the accepted metadata
-- **WHEN** shared annotation validation is applied
+- **GIVEN** valid AiResource, AiModelServerAPI and API fixtures carrying the accepted target metadata
+- **WHEN** validateAIAssetMetadata is applied with each source's context and a warn callback
 - **THEN** each passes the common metadata rules
 
 #### Scenario: Upstream structural validation remains active
@@ -31,6 +36,10 @@ full Location reference. Each configured logical source has a passive Location
 whose ai-source-ref equals its own full entity reference and the correlated
 asset source value. Passive Locations remain outside AI asset version rules
 and are retained while configured, including empty-source observations.
+Builder inputs are the actual source token or absence, not a pre-filled
+normalized fallback. Providers retain the declared source context for their
+explicit target validation without adding date-format annotations or using
+synchronous catalog lookups to reconstruct that context.
 
 #### Scenario: Asset resolves its configured source record
 
@@ -70,6 +79,8 @@ The SDK SHALL retain the existing AIAssetEntityProvider connect(),
 AsyncGenerator entities(), getProviderName(), getProviderId() and optional delta()
 signatures. Native AIAssetIncrementalEntityProvider is a separate type-only
 platform alias, not a required refresh() extension of that legacy interface.
+The new target metadata validator does not replace the legacy asset validator
+or tighten its defaults for existing providers in the same catalog.
 
 #### Scenario: Legacy implementation still compiles
 

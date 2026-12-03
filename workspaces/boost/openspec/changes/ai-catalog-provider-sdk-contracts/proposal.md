@@ -12,10 +12,15 @@ incremental-ingestion lifecycle.
 
 - Specify shared AI annotation/version validation and per-kind schema/mapping
   responsibilities, preserving `AiResource`, `AiModelServerAPI` and `API`.
+- Add explicit target metadata validation for adopting providers, with shared
+  source context and caller-owned warnings; retain legacy asset validation
+  behavior for existing consumers and mixed catalogs.
 - Define public exports, dependency direction and compatibility against the
   actual SDK v2.0.1 entry point and `ai-catalog-common` taxonomy package.
 - Specify version helper APIs and complete normalization rules while preserving
   the RHIDP-18845 classification/original-value contract.
+  Comparison interprets each operand using its own source context and the
+  accepted whitespace/single-leading-`v` cleanup rules.
 - Define a native provider type boundary over Backstage's incremental provider,
   leaving native scheduling, pagination state, marks, pacing and mutations to
   the installed module. Additional source change-token state has a separate

@@ -18,6 +18,20 @@ Runtime readers may warn and preserve external unknown scheme values without
 making the TS known-value union an unrestricted string or automatically
 promising compatibility for future union expansions.
 
+The SDK SHALL also export `AIAssetVersionInput`:
+
+```ts
+type AIAssetVersionInput = {
+  rawVersion: string | undefined;
+  scheme: AIAssetVersionScheme;
+  sourceOptions?: VersionSourceOptions;
+};
+```
+
+Each comparison operand supplies its own declared scheme and source options.
+Source options have the same interpretation/defaults as in classification and
+annotation building; one operand's context MUST NOT be used for the other.
+
 #### Scenario: Context supplies a supported date format
 
 - **WHEN** a consumer supplies `{ dateFormat: 'YYYY-DD-MM' }`
@@ -152,6 +166,10 @@ cleaned token differs from the normalized value. It is absent for unknown
 input or equal original/normalized values. A selected digest version and a
 locally compared artifact digest may use the same full value in distinct roles.
 The builder is for AI assets, never passive source Locations.
+It uses the selected target-normalization rules even when published separately
+from the future major change to the existing normalizer. Adopters supply the
+actual source token or `undefined`, without first replacing absence with a
+synthetic `0.0.0-unknown` source token.
 
 #### Scenario: Decorated SemVer original survives prefix removal
 
@@ -180,7 +198,13 @@ The builder is for AI assets, never passive source Locations.
 
 ### Requirement: Comparison within scheme
 
-The SDK SHALL export `compareVersions(a: string, b: string, scheme: AIAssetVersionScheme, options?: VersionSourceOptions): -1 | 0 | 1 | undefined`.
+The SDK SHALL export `compareVersions(a: AIAssetVersionInput, b: AIAssetVersionInput): -1 | 0 | 1 | undefined`.
+It trims each source token using the documented cleanup rules and removes
+exactly one leading lowercase `v` when that leaves valid SemVer. It validates
+each operand against its declared scheme and its own `sourceOptions` before
+ordering. Invalid operands, missing required date format, or different schemes
+return `undefined`; no cross-scheme ordering is established. Date operands may
+use different declared formats and compare their interpreted calendar values.
 Compare valid SemVer by SemVer precedence and dates by their interpreted
 calendar values. Invalid inputs and unordered schemes (`semver-like`, `commit`,
 `digest`, `opaque`, `unknown`) return `undefined`. Normalization of two-segment
@@ -190,15 +214,48 @@ for no ordering.
 Inputs are source tokens/context, not lossy fallback strings. No cross-scheme
 ordering API is defined.
 
+Each value in the following scenarios is a separate `AIAssetVersionInput`
+operand; a common scheme/format description means each operand supplies it.
+
 #### Scenario: Compare ordered versions
 
 - **WHEN** comparison receives `1.2.3`, `1.3.0`, scheme `semver`
 - **THEN** it returns `-1`
 
+#### Scenario: Comparator owns accepted SemVer cleanup
+
+- **WHEN** comparison receives operands with rawVersion `' v1.2.3 '` and `'1.3.0'`, each declaring scheme `semver`
+- **THEN** it returns `-1`
+
+#### Scenario: Repeated leading v is not repaired by comparison
+
+- **WHEN** comparison receives operands with rawVersion `'vv1.2.3'` and `'1.3.0'`, each declaring scheme `semver`
+- **THEN** it returns `undefined`
+
 #### Scenario: Compare dates using the declared format
 
 - **WHEN** comparison receives `2026-13-01`, `2026-12-01`, scheme `date`, format `YYYY-DD-MM`
 - **THEN** it returns `1` because January 13 follows January 12
+
+#### Scenario: Dates use independent source formats
+
+- **WHEN** operand A has rawVersion `2026-13-01`, scheme `date`, and sourceOptions.dateFormat `YYYY-DD-MM`, and operand B has rawVersion `2026-02-01`, scheme `date`, and sourceOptions.dateFormat `YYYY-MM-DD`
+- **THEN** comparison returns `-1` because January 13 precedes February 1
+
+#### Scenario: One operand cannot supply the other's missing date format
+
+- **WHEN** operand A declares scheme `date` and format `YYYY-DD-MM` for `2026-13-01`, and operand B declares scheme `date` for `2026-02-01` without a date format
+- **THEN** comparison returns `undefined`
+
+#### Scenario: Different schemes are unordered
+
+- **WHEN** comparison receives one operand declaring `semver` for `1.2.3` and another declaring `date` for `2026-02-01` with format `YYYY-MM-DD`
+- **THEN** it returns `undefined`
+
+#### Scenario: Absent or invalid source tokens are unordered
+
+- **WHEN** either operand has rawVersion `undefined` or an invalid calendar date under its declared format
+- **THEN** comparison returns `undefined`
 
 #### Scenario: Unordered values do not imply equality
 

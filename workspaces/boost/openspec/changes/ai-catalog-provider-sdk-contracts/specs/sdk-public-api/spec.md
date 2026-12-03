@@ -31,8 +31,9 @@ The SDK SHALL preserve the v2.0.1 public entry-point exports, including
 `AIAssetValidator`, `normalizeAIAssetVersion`, `AI_ASSET_CATEGORY_ANNOTATION`,
 `AI_ASSET_VERSION_ANNOTATION` and `AI_ASSET_SOURCE_ANNOTATION`.
 
-Add `AIAssetVersionScheme`, `VersionSourceOptions`, `classifyVersionScheme`,
-`buildVersionAnnotations`, `compareVersions`, `validateSourceLocation`,
+Add `AIAssetVersionScheme`, `VersionSourceOptions`, `AIAssetVersionInput`,
+`AIAssetMetadataValidationOptions`, `classifyVersionScheme`,
+`buildVersionAnnotations`, `compareVersions`, `validateAIAssetMetadata`, `validateSourceLocation`,
 `AIAssetIncrementalEntityProvider`, `EntityIteratorResult`, and
 `SourceChangeStateStore`. Re-export the existing `AI_ASSET_SPEC_TYPES` from
 ai-catalog-common; do not invent a second taxonomy or a nonexistent common
@@ -40,11 +41,29 @@ AIAssetCategory export. Internal schemas, regex constants and diagnostic
 utilities remain unexported. No completeScan, refresh, PacingPolicy or ScanSignal
 export is required by this contract.
 
+`validateAIAssetMetadata` is a separate opt-in target metadata API. Existing
+`validateAIAssetEntity` and `AIAssetValidator` asset validation defaults remain
+compatible. `AIAssetVersionInput` carries each comparison operand's raw value,
+scheme and source options; comparison has no shared source-context parameter.
+
 #### Scenario: Legacy consumer imports remain valid
 
 - **GIVEN** a compile fixture importing the v2.0.1 entry-point symbols
 - **WHEN** compiled against the additive compatibility surface
 - **THEN** all existing imports and signatures still compile
+
+#### Scenario: Target validation has an explicit public entry point
+
+- **GIVEN** a consumer importing validateAIAssetMetadata and AIAssetMetadataValidationOptions
+- **WHEN** it supplies an Entity and options containing a warn callback
+- **THEN** the call compiles with return type void
+- **AND** a compile fixture omitting the required warn callback is rejected
+
+#### Scenario: Comparison operands retain independent context
+
+- **GIVEN** two AIAssetVersionInput values with different supported date formats
+- **WHEN** a consumer calls compareVersions with those two operands
+- **THEN** the call compiles without a shared date-format argument
 
 #### Scenario: Native adapter type uses the platform contract
 

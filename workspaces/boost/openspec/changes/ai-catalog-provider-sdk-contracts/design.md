@@ -50,6 +50,26 @@ The three required AI asset annotations use common validation independent of
 kind. Kind-specific structural validation remains with the catalog's applicable
 upstream schemas/processors, rather than a duplicated SDK kind validator.
 
+Retain `validateAIAssetEntity(entity)` and `AIAssetValidator`'s existing asset
+validation behavior: the current annotation/category checks do not start
+rejecting legacy source strings or requiring version-scheme annotations.
+Adopting providers explicitly call the new
+`validateAIAssetMetadata(entity: Entity, options: AIAssetMetadataValidationOptions): void`.
+This separate export enforces target metadata before emission; adding it does
+not globally switch a mixed catalog to target asset validation.
+
+`AIAssetMetadataValidationOptions` has optional
+`sourceOptions?: VersionSourceOptions` and required
+`warn: (message: string) => void`. Providers pass the same source options used
+by `buildVersionAnnotations`, including declared date format and digest
+selection. Strict date validation fails with `Error` if the required format is
+missing. It does not infer formats, query the catalog or add another annotation.
+Invalid target metadata throws `Error`; valid metadata returns normally.
+Recoverable warnings, including unfamiliar external schemes, are delivered
+through the supplied callback with entity context and preserve the input.
+Providers bind it to their existing Backstage logger. The new validator does
+not construct a logger, write directly to the console or silently drop warnings.
+
 | Mapping                                 | Kind-specific responsibility                                                                           |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `AiResource` / `agent`, `skill`, `rule` | Source mapping and applicable upstream resource schema; coordinate agent evolution with RHIDP-16557.   |
@@ -113,7 +133,22 @@ in this PR. Digest truncation is display normalization, never an identity,
 integrity or deduplication key. Preserve the full supported digest/original;
 local digest content comparison remains permitted under RHIDP-18846.
 
-`compareVersions(a, b, scheme, options?)` returns `-1 | 0 | 1 | undefined`:
+New builder/validator helpers may share private target-normalization rules;
+they must not silently change the existing public normalizer before its planned
+major release. Adopters pass the actual source token or absence to the builder,
+not a pre-filled fallback that would disguise absence as a declared SemVer.
+
+Export `AIAssetVersionInput` with `rawVersion: string | undefined`,
+`scheme: AIAssetVersionScheme` and optional `sourceOptions?: VersionSourceOptions`.
+`compareVersions(a: AIAssetVersionInput, b: AIAssetVersionInput)` returns
+`-1 | 0 | 1 | undefined`. Each operand uses its own source context; two date
+operands may use different declared supported formats. Missing required date
+context, invalid inputs, a declared scheme inconsistent with its source token,
+or different schemes return `undefined`. Neither operand lends its format to
+the other. Comparison applies the same documented surrounding-whitespace
+cleanup and exactly-one-lowercase-`v` handling as classification; for example,
+`' v1.2.3 '` precedes `'1.3.0'`, while `'vv1.2.3'` is invalid for SemVer ordering.
+
 SemVer uses SemVer precedence, and dates compare interpreted calendar dates.
 Invalid inputs or unordered schemes (`semver-like`, `commit`, `digest`,
 `opaque`, `unknown`) return `undefined`, not a false assertion that different
@@ -220,6 +255,10 @@ Do not promote it into the implemented OGX specification.
 
 The existing package entry point is the compatibility baseline. Keep its actual
 exports, including `AI_ASSET_CATEGORIES` and existing option/state types.
+New public types include `AIAssetVersionInput` and
+`AIAssetMetadataValidationOptions`; the new target metadata validator is
+`validateAIAssetMetadata`. Its stricter rules do not change the existing asset
+validator exports or their defaults.
 Internal schemas/regex/diagnostic utilities are already absent from that entry
 point; do not call their hypothetical removal a performed compatibility change.
 The active taxonomy dependency is `ai-catalog-common`; SDK consumers can use
