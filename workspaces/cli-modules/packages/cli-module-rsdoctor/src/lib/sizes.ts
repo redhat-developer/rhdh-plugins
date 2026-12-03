@@ -159,7 +159,13 @@ export function collectSizes(
       continue;
     }
     const content = readContent(asset.name);
-    const gzip = content ? zlib.gzipSync(content).length : 0;
+    if (!content) {
+      console.warn(
+        `Rsdoctor: skipping asset "${asset.name}" — content could not be read for gzip measurement`,
+      );
+      continue;
+    }
+    const gzip = zlib.gzipSync(content).length;
     const chunk = chunkByFile.get(asset.name);
     const names = [...new Set(chunk?.names ?? [])];
     assets.push({
