@@ -35,9 +35,16 @@ import {
 } from './entityOverviewLayout';
 
 /**
- * Replaces stock `entity-content:catalog/overview` so plugins can contribute
- * `entity-alert` extensions into the Overview warning area (after system
- * warnings). Same ID as upstream.
+ * Replaces stock `entity-content:catalog/overview` (same extension id /
+ * `name: 'overview'`) so plugins can contribute `entity-alert` extensions
+ * into the Overview warning area after system warnings.
+ *
+ * Relies on matching the upstream catalog overview extension id. If Backstage
+ * renames that extension, this override must be updated to keep the same ID.
+ *
+ * Custom layouts from `EntityContentLayoutBlueprint` should accept the
+ * optional `alerts` prop (see {@link EntityOverviewLayoutProps}); unknown
+ * layouts still receive it and typically ignore extra props.
  *
  * @internal
  */
@@ -104,7 +111,6 @@ export const entityOverviewContentExtension =
           }));
 
           const alerts = inputs.alerts.map(alert => ({
-            id: alert.node.spec.id,
             element: alert.get(coreExtensionData.reactElement),
             filter: buildEntityFilterFn(
               alert.get(EntityAlertBlueprint.dataRefs.filterFunction),
@@ -123,7 +129,7 @@ export const entityOverviewContentExtension =
             return (
               <layout.Component
                 cards={cards.filter(card => card.filter(entity))}
-                alerts={matchedAlerts.map(({ element }) => ({ element }))}
+                alerts={matchedAlerts}
               />
             );
           };

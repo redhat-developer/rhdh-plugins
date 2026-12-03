@@ -83,4 +83,19 @@ describe('EntityAlertBlueprint', () => {
       ).get(EntityAlertBlueprint.dataRefs.filterExpression),
     ).toBe('kind:api');
   });
+
+  it('lets app-config filter take priority over params.filter string', () => {
+    expect(
+      createExtensionTester(
+        EntityAlertBlueprint.make({
+          name: 'test',
+          params: {
+            filter: 'kind:component',
+            loader: emptyAlert,
+          },
+        }),
+        { config: { filter: 'kind:api' } },
+      ).get(EntityAlertBlueprint.dataRefs.filterExpression),
+    ).toBe('kind:api');
+  });
 });

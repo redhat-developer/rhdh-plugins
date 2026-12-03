@@ -31,6 +31,11 @@ import { z } from 'zod';
  * Prefer returning {@link EntityAlert} from `loader` so plugin alerts match
  * catalog system warnings. Return `null` when the alert should not show.
  *
+ * Filter resolution priority (config overrides params):
+ * 1. `app-config` `filter` string (`config.filter`)
+ * 2. `params.filter` function
+ * 3. `params.filter` string
+ *
  * Alerts attach to `entity-content:catalog/overview` `alerts` and are rendered
  * **after** built-in system warnings (orphan, relation, processing), when the
  * RHDH catalog overview override from
