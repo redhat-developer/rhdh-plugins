@@ -167,6 +167,15 @@ revision uniqueness or runtime compatibility evidence.
 
 ### Decision 4: Native pagination and additional source state are separate
 
+This resolves the SDK handoff from RHIDP-18846's
+[five-concept cursor/state taxonomy](../ai-catalog-incremental-ingestion/design.md#decision-1-five-concept-cursorstate-taxonomy).
+`SourceChangeStateStore` addresses concept 2, the cross-scan source change token,
+only when an accepted change feed requires additional state. Native pagination
+(concept 1) and mark/sweep state (concept 5) remain platform-owned. Artifact
+digests (concept 3) and observation revisions (concept 4) retain their distinct
+roles; neither is relabeled as a change-feed token without verified semantics.
+Native-only enumeration does not require a second source-token store.
+
 Native pagination cursors and marks belong to the installed incremental module.
 The SDK must not copy them into a second CursorStore. If an adapter consumes a
 verified server-side change feed, export `SourceChangeStateStore` with
@@ -183,7 +192,9 @@ Retain the existing `CursorStore.get/set/delete(locationKey)` and legacy
 `CursorState` unchanged. Legacy opaque cursors are not silently relabeled as
 change tokens. Migration must establish their actual meaning before transferring
 state; serialization, acknowledgment and commit/replay boundaries are qualified
-under RHIDP-18848. No new required `CursorStore.clear` method is introduced.
+under RHIDP-18848; concrete legacy-consumer interpretation, storage and migration
+wiring remain in RHIDP-18849/RHIDP-18850 before state is transferred. No new
+required `CursorStore.clear` method is introduced.
 
 ### Decision 5: Native incremental adapter boundary
 

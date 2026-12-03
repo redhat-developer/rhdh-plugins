@@ -91,23 +91,14 @@ major release; no package version is changed by this planning PR. Legacy provide
 and store methods remain unchanged rather than acquiring required refresh/clear
 methods. Documentation and verified behavior-preserving fixes may be patch.
 
-#### Scenario: Required method is classified as breaking
-
-- **WHEN** a proposed API change requires existing provider or store implementers to add a method
-- **THEN** the compatibility assessment records a major change and an explicit migration
+Compatibility assessment records required implementer methods as major changes
+with an explicit migration. Changed normalizer outputs require before/after
+fixtures in that major-release migration. Proposed returned-union expansions
+require exhaustive-consumer compile fixtures and an assessment of any resulting
+incompatibility; the string-union representation is not evidence of a minor change.
+These are release/review rules, separate from the executable fixture below.
 
 #### Scenario: Independent helper preserves legacy callers
 
 - **WHEN** a new helper export is added without altering existing signatures or behavior
-- **THEN** legacy compile and behavior fixtures continue to pass before a minor release is selected
-
-#### Scenario: Normalizer output changes are not called additive
-
-- **WHEN** the existing normalizer adopts changed short-hash or opaque-version output rules
-- **THEN** the change is recorded in the major-release migration with before/after fixtures
-
-#### Scenario: Exhaustive union consumers are assessed
-
-- **GIVEN** an exhaustive consumer using the known version-scheme union
-- **WHEN** a proposed release adds a returned scheme value
-- **THEN** its compile fixture is checked and any incompatibility is recorded rather than automatically declared minor
+- **THEN** legacy compile and behavior fixtures continue to pass

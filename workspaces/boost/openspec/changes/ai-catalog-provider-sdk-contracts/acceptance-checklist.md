@@ -73,7 +73,7 @@ installation/host compatibility remains a qualification gate, not a result.
 - [x] OpenSpec validation and full workspace Prettier pass: `yarn openspec:validate`
       passed 20/20 changes; `yarn prettier:check` passed.
 - [x] Relative links/heading fragments and capability/delta paths resolve:
-      all 24 local Markdown links/fragments in this change were checked.
+      all 25 local Markdown links/fragments in this change were checked.
 - [x] Scenario steps are verifiable assertions; planning governance stays prose.
 - [x] Original x.y future task IDs are preserved and all remain unchecked:
       all 36 match the pre-grill revision; wording now includes the accepted
