@@ -13,7 +13,11 @@ import { HeaderNavTabItem } from '@backstage/ui';
 import { IconComponent } from '@backstage/core-plugin-api';
 import { JSX as JSX_2 } from 'react';
 import { JSX as JSX_3 } from 'react/jsx-runtime';
-import type { ReactElement } from 'react';
+import { ReactElement } from 'react';
+import type { ReactNode } from 'react';
+
+// @public
+export function EntityAlert(props: EntityAlertProps): ReactElement;
 
 // @public
 export const EntityAlertBlueprint: ExtensionBlueprint<{
@@ -58,6 +62,17 @@ export const EntityAlertBlueprint: ExtensionBlueprint<{
     >;
   };
 }>;
+
+// @public
+export type EntityAlertProps = {
+  plugin: string;
+  title: string;
+  type: EntityAlertType;
+  description?: ReactNode;
+};
+
+// @public
+export type EntityAlertType = 'critical' | 'warning' | 'info';
 
 // @alpha
 export function EntityContextMenu(props: {

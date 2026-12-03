@@ -19,7 +19,11 @@ import { appAuthModule } from '@red-hat-developer-hub/backstage-plugin-app-auth'
 import appDefaultsFeatureLoader from '@red-hat-developer-hub/backstage-plugin-app-defaults';
 import { appIntegrationsModule } from '@red-hat-developer-hub/backstage-plugin-app-integrations';
 import { drawerDemoModule } from './modules/drawer-demo';
-import { entityAlertsDemoModule } from './modules/entity-alerts-demo';
+import {
+  kubernetesAlertsDemoModule,
+  scorecardAlertsDemoModule,
+  topologyAlertsDemoModule,
+} from './modules/entity-alerts-demo';
 import { sidebarDemoModule } from './modules/sidebar-demo';
 import { templateCardDemoModule } from './modules/template-card-demo';
 
@@ -33,7 +37,9 @@ export default createApp({
     appAuthModule,
     appIntegrationsModule,
     drawerDemoModule,
-    entityAlertsDemoModule,
+    scorecardAlertsDemoModule,
+    topologyAlertsDemoModule,
+    kubernetesAlertsDemoModule,
     sidebarDemoModule,
     templateCardDemoModule,
   ],

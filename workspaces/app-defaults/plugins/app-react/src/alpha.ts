@@ -21,8 +21,13 @@
  */
 
 export {
+  EntityAlert,
   EntityAlertBlueprint,
   EntityHeaderBui,
   EntityContextMenu,
 } from './catalog';
-export type { EntityContextMenuItemDataWithNode } from './catalog';
+export type {
+  EntityAlertProps,
+  EntityAlertType,
+  EntityContextMenuItemDataWithNode,
+} from './catalog';

@@ -40,7 +40,8 @@ export type {
   TemplateCardBadgeData,
 } from './templateCard';
 
-export { EntityAlertBlueprint } from './catalog';
+export { EntityAlert, EntityAlertBlueprint } from './catalog';
+export type { EntityAlertProps, EntityAlertType } from './catalog';
 
 export { appReactTranslations, appReactTranslationRef } from './translations';
 

@@ -18,44 +18,57 @@ import { createFrontendModule } from '@backstage/frontend-plugin-api';
 import { EntityAlertBlueprint } from '@red-hat-developer-hub/backstage-plugin-app-react';
 
 /**
- * Demo Overview entity alerts for the local app-defaults app. Exercises the
- * `EntityAlertBlueprint` / `alerts` mount next to built-in system warnings —
- * same pattern as drawer / sidebar / template-card demos.
+ * Local NFS overlays that attach Overview `entity-alert`s onto the Scorecard,
+ * Topology, and Kubernetes plugins (same pattern real plugins would use).
  */
-const scorecardAlert = EntityAlertBlueprint.make({
-  name: 'demo-scorecard',
-  params: {
-    filter: 'kind:component',
-    loader: async () => {
-      const { ScorecardDemoAlert } = await import('./DemoEntityAlerts');
-      return <ScorecardDemoAlert />;
-    },
-  },
+
+/** `entity-alert:scorecard/demo-failing-metrics` */
+export const scorecardAlertsDemoModule = createFrontendModule({
+  pluginId: 'scorecard',
+  extensions: [
+    EntityAlertBlueprint.make({
+      name: 'demo-failing-metrics',
+      params: {
+        filter: 'kind:component',
+        loader: async () => {
+          const { ScorecardDemoAlert } = await import('./DemoEntityAlerts');
+          return <ScorecardDemoAlert />;
+        },
+      },
+    }),
+  ],
 });
 
-const topologyAlert = EntityAlertBlueprint.make({
-  name: 'demo-topology',
-  params: {
-    filter: 'kind:component',
-    loader: async () => {
-      const { TopologyDemoAlert } = await import('./DemoEntityAlerts');
-      return <TopologyDemoAlert />;
-    },
-  },
+/** `entity-alert:topology/demo-workload-warning` */
+export const topologyAlertsDemoModule = createFrontendModule({
+  pluginId: 'topology',
+  extensions: [
+    EntityAlertBlueprint.make({
+      name: 'demo-workload-warning',
+      params: {
+        filter: 'kind:component',
+        loader: async () => {
+          const { TopologyDemoAlert } = await import('./DemoEntityAlerts');
+          return <TopologyDemoAlert />;
+        },
+      },
+    }),
+  ],
 });
 
-const kubernetesAlert = EntityAlertBlueprint.make({
-  name: 'demo-kubernetes',
-  params: {
-    filter: 'kind:component',
-    loader: async () => {
-      const { KubernetesDemoAlert } = await import('./DemoEntityAlerts');
-      return <KubernetesDemoAlert />;
-    },
-  },
-});
-
-export const entityAlertsDemoModule = createFrontendModule({
-  pluginId: 'app',
-  extensions: [scorecardAlert, topologyAlert, kubernetesAlert],
+/** `entity-alert:kubernetes/demo-cluster-info` */
+export const kubernetesAlertsDemoModule = createFrontendModule({
+  pluginId: 'kubernetes',
+  extensions: [
+    EntityAlertBlueprint.make({
+      name: 'demo-cluster-info',
+      params: {
+        filter: 'kind:component',
+        loader: async () => {
+          const { KubernetesDemoAlert } = await import('./DemoEntityAlerts');
+          return <KubernetesDemoAlert />;
+        },
+      },
+    }),
+  ],
 });

@@ -198,23 +198,30 @@ export default createFrontendPlugin({
 
 ### Contributing Overview Entity Alerts
 
-Use `EntityAlertBlueprint` so plugins can mount their own alert UI in the
-Catalog entity Overview warning band. Prefer `@backstage/ui` `Alert` so
-contributions match catalog system warnings (`EntityRelationWarning`,
-`EntityOrphanWarning`). Return `null` when inactive:
+Use `EntityAlertBlueprint` with the shared `EntityAlert` component so plugin
+alerts match catalog system warnings (`EntityRelationWarning`,
+`EntityOrphanWarning`). Title renders as `{plugin}: {title}`. Return `null`
+when inactive:
 
 ```tsx
 import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
-import { EntityAlertBlueprint } from '@red-hat-developer-hub/backstage-plugin-app-react';
+import {
+  EntityAlert,
+  EntityAlertBlueprint,
+} from '@red-hat-developer-hub/backstage-plugin-app-react';
 
 const failingMetricsAlert = EntityAlertBlueprint.make({
   name: 'failing-metrics',
   params: {
     filter: 'kind:component',
-    loader: async () => {
-      const { EntityScorecardAlert } = await import('./EntityScorecardAlert');
-      return <EntityScorecardAlert />;
-    },
+    loader: async () => (
+      <EntityAlert
+        plugin="Scorecard"
+        type="critical" // 'critical' | 'warning' | 'info'
+        title="2 metrics failing"
+        description="GitHub open PRs and code coverage are below threshold."
+      />
+    ),
   },
 });
 
@@ -396,7 +403,8 @@ import {
 - `TemplateCardActionData` / `TemplateCardActionProps` / `TemplateCardBadgeData` types
 - `SidebarIcon` / `SidebarItemData` / `SidebarItemGroupData` / `SidebarElementData` types
 - `GlobalHeaderComponentData` / `GlobalHeaderMenuItemData` / `GlobalHeaderMenuItemParams` / `GlobalHeaderComponentParams` types
-- `EntityAlertBlueprint` -- Overview entity alerts (plugins supply their own alert element)
+- `EntityAlertBlueprint` / `EntityAlert` -- Overview entity alerts (shared BUI-matched UI)
+- `EntityAlertProps` / `EntityAlertType` types
 
 ### Legacy entry (`@red-hat-developer-hub/backstage-plugin-app-react/legacy`)
 
