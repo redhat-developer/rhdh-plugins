@@ -42,8 +42,13 @@ even when its normalized version uses the unknown fallback.
 
 ### Requirement: Passive Location validation separation
 
+The SDK SHALL export `validateSourceLocation(entity: Entity): void`, with `Entity`
+from `@backstage/catalog-model`. It returns normally for valid passive source
+metadata and throws `Error` for invalid source metadata, following the existing
+`validateAIAssetEntity` void/throw convention.
+
 The SDK SHALL route passive source Locations with rhdh.io/ai-source-ref to
-validateSourceLocation, separately from validateAIAssetEntity. The source ref
+`validateSourceLocation`, separately from `validateAIAssetEntity`. The source ref
 must equal the Location's canonical full entity reference; spec is an object
 without active type/target/targets reader fields, as required by RHIDP-18844.
 AI asset/version annotations MUST NOT be added merely to satisfy asset validation.
@@ -60,12 +65,12 @@ normal Location behavior before conformance is claimed.
 #### Scenario: Mismatched Location source ref is rejected
 
 - **WHEN** dedicated source validation receives a source ref unequal to that Location's full entity reference
-- **THEN** it reports the mismatch
+- **THEN** it throws an Error reporting the mismatch
 
 #### Scenario: Active reader fields are not passive source metadata
 
 - **WHEN** a source-marker Location includes spec.target, spec.targets or spec.type
-- **THEN** dedicated passive-source validation reports the invalid field
+- **THEN** dedicated passive-source validation throws an Error reporting the invalid field
 
 #### Scenario: Ordinary Location is not intercepted as an AI source
 

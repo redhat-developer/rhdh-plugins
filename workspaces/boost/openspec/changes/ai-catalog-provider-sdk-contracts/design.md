@@ -24,6 +24,8 @@ Evidence: [SDK entry point](../../../plugins/ai-catalog-entity-provider-sdk/src/
 and [current taxonomy](../../../plugins/ai-catalog-common/src/aiAssetTaxonomy.ts).
 `boost-common` is a stale package reference for this checkout; the active
 taxonomy package is `ai-catalog-common`.
+Inherited workspace guidance cleanup is tracked in
+[#5806](https://github.com/redhat-developer/rhdh-plugins/issues/5806).
 
 Backstage baselines are Boost **1.57.4** and ai-integrations **1.54.6**, verified
 against their [Boost](../../../backstage.json) and
@@ -59,6 +61,11 @@ Category annotation values such as `ai-model` and `model-server` are not
 alternative `spec.type` spellings for `AiModelServerAPI`. Schema evolution and
 provider-specific required fields need explicit compatibility evidence; this
 story does not invent a grace-period schema override.
+
+Dedicated source validation exports `validateSourceLocation(entity: Entity): void`,
+using `Entity` from `@backstage/catalog-model`. It returns normally for valid
+passive source metadata and throws `Error` for invalid source metadata, matching
+the existing `validateAIAssetEntity` convention.
 
 ### Decision 2: Classification preserves the accepted version taxonomy
 

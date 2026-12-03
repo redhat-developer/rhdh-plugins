@@ -171,12 +171,12 @@ The builder is for AI assets, never passive source Locations.
 #### Scenario: Blank input does not invent an original
 
 - **WHEN** the builder receives `undefined`, empty or whitespace-only input
-- **THEN** scheme is `unknown` and original is absent
+- **THEN** version is `0.0.0-unknown`, scheme is `unknown`, and original is absent
 
 #### Scenario: Digest original survives display truncation
 
 - **WHEN** the builder receives a full valid supported algorithm-qualified digest version
-- **THEN** scheme is `digest` and original preserves the full cleaned digest token
+- **THEN** version is `0.0.0-digest.<first12 lowercase hex>`, scheme is `digest`, and original preserves the full cleaned digest token
 
 ### Requirement: Comparison within scheme
 

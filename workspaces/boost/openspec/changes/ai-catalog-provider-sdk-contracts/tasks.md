@@ -35,7 +35,7 @@ temporary OGX readiness observations are not promoted to canonical specs.
 ## 3. Validation contracts
 
 - [ ] 3.1 Implement version scheme/original annotation validation with target-versus-legacy compatibility fixtures, warning/preservation for unfamiliar external schemes and explicit major-release assessment for changed existing validation behavior.
-- [ ] 3.2 Implement `validateSourceLocation` for canonical self-reference equality, passive spec shape and exclusion from AI asset/version requirements; add positive, mismatched-ref and active-reader-field tests.
+- [ ] 3.2 Implement `validateSourceLocation(entity: Entity): void` with Error throws for invalid source metadata, canonical self-reference equality, passive spec shape and exclusion from AI asset/version requirements; add public-signature, positive, mismatched-ref and active-reader-field tests.
 - [ ] 3.3 Wire dedicated passive-source Location validation separately from AI asset and ordinary Location processing; add target-host catalog integration fixtures covering valid passive Locations and unchanged normal Location behavior.
 - [ ] 3.4 Add `entityRef`/`kind`/`spec.type` to validation diagnostics where available and verify error output while preserving shared annotation rules and upstream `kind` validation.
 - [ ] 3.5 Add entity-scoped processor and provider-loop validation tests for mixed valid/invalid inputs; do not invent a batch `CatalogProcessor` API or treat isolated invalid records as safe-deletion evidence (RHIDP-18848).
