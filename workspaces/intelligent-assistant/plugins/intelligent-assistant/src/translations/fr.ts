@@ -252,6 +252,11 @@ const intelligentAssistantTranslationFr = createTranslationMessages({
     'notebook.upload.modal.selectedFiles':
       '{{count}} des {{max}} fichiers sélectionnés',
     'notebook.upload.modal.separator': 'ou',
+    'notebook.create.modal.title': 'Créer un nouveau notebook',
+    'notebook.create.modal.nameLabel': 'Nom du notebook',
+    'notebook.create.modal.createButton': 'Créer',
+    'notebook.create.modal.createButtonWithCount': 'Créer ({{count}})',
+    'notebook.create.modal.clearName': 'Effacer le nom du notebook',
     'notebook.upload.modal.title': 'Ajouter des ressources',
     'notebook.view.close': 'Fermer le carnet',
     'notebook.view.documents.add': 'Ajouter',

@@ -252,6 +252,11 @@ const intelligentAssistantTranslationDe = createTranslationMessages({
     'notebook.upload.modal.selectedFiles':
       '{{count}} von {{max}} Dateien ausgewählt',
     'notebook.upload.modal.separator': 'oder',
+    'notebook.create.modal.title': 'Neues Notizbuch erstellen',
+    'notebook.create.modal.nameLabel': 'Notizbuchname',
+    'notebook.create.modal.createButton': 'Erstellen',
+    'notebook.create.modal.createButtonWithCount': 'Erstellen ({{count}})',
+    'notebook.create.modal.clearName': 'Notizbuchname löschen',
     'notebook.upload.modal.title': 'Ressourcen hinzufügen',
     'notebook.view.close': 'Notizbuch schließen',
     'notebook.view.documents.add': 'Hinzufügen',

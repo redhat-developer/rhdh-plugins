@@ -21,6 +21,7 @@ import { substituteNotebookTemplate } from '../utils/notebookTranslation';
 import { openLightspeed } from '../utils/testHelper';
 
 import { NotebookAddDocumentModalPage } from './NotebookAddDocumentModalPage';
+import { NotebookCreateModalPage } from './NotebookCreateModalPage';
 import { NotebookDeleteDialogPage } from './NotebookDeleteDialogPage';
 import { NotebookOverwriteConfirmModalPage } from './NotebookOverwriteConfirmModalPage';
 
@@ -55,9 +56,7 @@ export class NotebookSurfacePage {
   async gotoFullscreenNotebooksTab(): Promise<void> {
     await openLightspeed(this.page);
 
-    // Fullscreen is persisted. Re-clicking the menu item still sets the
-    // notebook mode-switch flag even when display mode does not change, which
-    // makes the next editor close skip auto-delete of empty untitled notebooks.
+    // Fullscreen is persisted; avoid re-opening the options menu when already fullscreen.
     const fullscreenTitle = this.page.getByRole('heading', {
       name: this.t['chatbox.header.title'],
     });
@@ -113,8 +112,21 @@ export class NotebookSurfacePage {
     `);
   }
 
-  async clickCreateNotebookFromEmptyList(): Promise<void> {
+  createNotebookModal(): NotebookCreateModalPage {
+    return new NotebookCreateModalPage(this.page, this.t);
+  }
+
+  /** Opens create modal only (does not submit). */
+  async openCreateNotebookModalFromEmptyList(): Promise<NotebookCreateModalPage> {
     await this.createNotebookFromEmptyStateButton().click();
+    const modal = this.createNotebookModal();
+    await modal.expectOpen();
+    return modal;
+  }
+
+  async clickCreateNotebookFromEmptyList(): Promise<void> {
+    const modal = await this.openCreateNotebookModalFromEmptyList();
+    await modal.confirmDefaultCreate();
   }
 
   /** Same label as empty-state create; first match is header when the grid is non-empty. */
@@ -123,6 +135,8 @@ export class NotebookSurfacePage {
       .getByRole('button', { name: this.t['notebooks.empty.action'] })
       .first()
       .click();
+    const modal = this.createNotebookModal();
+    await modal.confirmDefaultCreate();
   }
 
   closeNotebookButton(): Locator {

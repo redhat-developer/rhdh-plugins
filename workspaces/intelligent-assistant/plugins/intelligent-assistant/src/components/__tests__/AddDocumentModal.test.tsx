@@ -324,4 +324,91 @@ describe('AddDocumentModal', () => {
       );
     });
   });
+
+  describe('create mode', () => {
+    const onCreate = jest.fn();
+    const createProps = {
+      isOpen: true,
+      onClose: jest.fn(),
+      mode: 'create' as const,
+      onCreate,
+    };
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+    });
+
+    const nameField = () =>
+      screen.getByRole('textbox', { name: /Notebook name/i });
+
+    it('should render create title and name field', () => {
+      renderWithTheme(<AddDocumentModal {...createProps} />);
+
+      expect(screen.getByText('Create a new notebook')).toBeInTheDocument();
+      expect(nameField()).toBeInTheDocument();
+      expect(nameField()).toHaveValue('Untitled Notebook');
+      expect(
+        screen.getByRole('button', { name: 'Create' }),
+      ).toBeInTheDocument();
+    });
+
+    it('should autofocus the name field', () => {
+      renderWithTheme(<AddDocumentModal {...createProps} />);
+
+      expect(nameField()).toHaveFocus();
+    });
+
+    it('should disable Create when name is empty', () => {
+      renderWithTheme(<AddDocumentModal {...createProps} />);
+
+      fireEvent.change(nameField(), {
+        target: { value: '   ' },
+      });
+
+      expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
+    });
+
+    it('should call onCreate with name and files', async () => {
+      renderWithTheme(<AddDocumentModal {...createProps} />);
+
+      fireEvent.change(nameField(), {
+        target: { value: 'My Notebook' },
+      });
+
+      const dropzone = screen
+        .getByText('Drag and drop files here, or click to browse')
+        .closest('div');
+      const file = new File(['content'], 'notes.txt', { type: 'text/plain' });
+
+      fireEvent.drop(dropzone!, {
+        dataTransfer: {
+          files: [file],
+          types: ['Files'],
+        },
+      });
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole('button', { name: 'Create (1)' }),
+        ).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Create (1)' }));
+
+      expect(onCreate).toHaveBeenCalledWith({
+        name: 'My Notebook',
+        files: [file],
+      });
+      expect(createProps.onClose).toHaveBeenCalled();
+    });
+
+    it('should not call onCreate when Cancel is clicked', () => {
+      renderWithTheme(<AddDocumentModal {...createProps} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      expect(onCreate).not.toHaveBeenCalled();
+      expect(createProps.onClose).toHaveBeenCalled();
+    });
+  });
 });
