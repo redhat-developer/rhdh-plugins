@@ -21,7 +21,7 @@ import {
 } from './FieldHelp';
 
 describe('FieldHelp', () => {
-  it('renders help icon and opens popover with markdown and link on hover', () => {
+  it('renders help icon and opens popover with markdown and link on hover', async () => {
     render(
       <FieldHelp
         fieldLabel="Component"
@@ -41,9 +41,9 @@ describe('FieldHelp', () => {
 
     fireEvent.mouseEnter(button);
 
-    expect(screen.getByTestId('field-help-popover')).toBeInTheDocument();
+    expect(await screen.findByTestId('field-help-popover')).toBeInTheDocument();
     expect(screen.getByText('Component')).toBeInTheDocument();
-    expect(screen.getByText(/catalog Component/i)).toBeInTheDocument();
+    expect(await screen.findByText(/catalog Component/i)).toBeInTheDocument();
 
     const link = screen.getByTestId('field-help-link');
     expect(link).toHaveAttribute('href', 'https://example.com/docs');

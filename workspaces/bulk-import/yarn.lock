@@ -10699,7 +10699,6 @@ __metadata:
     "@spotify/prettier-config": "npm:^15.0.0"
     "@types/express": "npm:4.17.25"
     "@types/git-url-parse": "npm:^9.0.0"
-    "@types/knex": "npm:^0.16.1"
     "@types/supertest": "npm:2.0.16"
     ajv-formats: "npm:^3.0.1"
     eventsource-client: "npm:^1.2.0"
@@ -10763,7 +10762,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.0.0"
     "@testing-library/jest-dom": "npm:^6.0.0"
     "@testing-library/react": "npm:^15.0.0"
-    "@testing-library/user-event": "npm:14.6.8"
+    "@testing-library/user-event": "npm:14.6.13"
     "@types/js-yaml": "npm:^4.0.9"
     "@types/lodash": "npm:^4.14.151"
     "@types/react": "npm:^18.2.58"
@@ -13698,12 +13697,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@testing-library/user-event@npm:14.6.8":
-  version: 14.6.8
-  resolution: "@testing-library/user-event@npm:14.6.8"
+"@testing-library/user-event@npm:14.6.13":
+  version: 14.6.13
+  resolution: "@testing-library/user-event@npm:14.6.13"
   peerDependencies:
     "@testing-library/dom": ">=7.21.4"
-  checksum: 10c0/374bbf9f477fdc278f4bf56d6a27f88b1801c90cce9dffc414777dbf33fb1e421efc7341ee169cb286435bb742076a7899bb463c9927d2acca95aafaa5324820
+  checksum: 10c0/29cb1c17275ac8b0be3800fbcbcfd3b87c2fc7134aa91df4dc404e3962c4204e720c2286d654d15669eb9e0ee9428a9e246e162149ef9704ea6082b5e303ba85
   languageName: node
   linkType: hard
 
@@ -14562,15 +14561,6 @@ __metadata:
   dependencies:
     keyv: "npm:*"
   checksum: 10c0/ad626918f1843035b732b582263890a67d73dc3ff80da97e51fbe0ae3f2fe7a1ada2eef1bd89605c5fb739444110e696c0e0703d9b49a842a2f924c6e9164faa
-  languageName: node
-  linkType: hard
-
-"@types/knex@npm:^0.16.1":
-  version: 0.16.1
-  resolution: "@types/knex@npm:0.16.1"
-  dependencies:
-    knex: "npm:*"
-  checksum: 10c0/3b0b396b311a2c3cd4af9d9be946bb9f3445b2b8702f387bac2b40cbf3a2394930453ef665ce4752a21292b43b327efbb40e0b8d5ad9459110e18259ab864df4
   languageName: node
   linkType: hard
 
@@ -16168,7 +16158,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.0.0"
     "@testing-library/jest-dom": "npm:^6.0.0"
     "@testing-library/react": "npm:^15.0.0"
-    "@testing-library/user-event": "npm:14.6.8"
+    "@testing-library/user-event": "npm:14.6.13"
     "@types/js-yaml": "npm:^4.0.9"
     "@types/lodash": "npm:^4.14.151"
     "@types/react": "npm:^18.2.58"
@@ -16929,7 +16919,6 @@ __metadata:
     "@types/express": "npm:^4.17.6"
     "@types/express-serve-static-core": "npm:^4.17.5"
     "@types/git-url-parse": "npm:^9.0.0"
-    "@types/knex": "npm:^0.16.1"
     "@types/luxon": "npm:^2.0.4"
     "@types/supertest": "npm:2.0.16"
     ajv-formats: "npm:^3.0.1"
@@ -26508,7 +26497,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"knex@npm:*, knex@npm:3, knex@npm:^3.0.0":
+"knex@npm:3, knex@npm:^3.0.0":
   version: 3.2.8
   resolution: "knex@npm:3.2.8"
   dependencies:

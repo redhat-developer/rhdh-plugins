@@ -17,6 +17,13 @@ are from that newer baseline. Both workspaces declare Backstage `1.54.6` in
 `backstage.json`; this is not verification of RHDH 2.2 runtime or incremental
 package compatibility.
 
+**Baseline update, 2026-12-01:** The versions above describe the November
+inspection snapshot. At revision `5193facd008220f2b96f45910ba48d4cfc6440b8`,
+Boost declares Backstage **1.57.4**, while ai-integrations remains **1.54.6**.
+See the [incremental-ingestion compatibility matrix](../ai-catalog-incremental-ingestion/design.md#context)
+for current dependency evidence and the separate adoption/qualification gates.
+This note updates version context without revalidating the entire inventory.
+
 ## Evidence boundaries
 
 - **Observed:** behavior implemented in active local source, including requests,
