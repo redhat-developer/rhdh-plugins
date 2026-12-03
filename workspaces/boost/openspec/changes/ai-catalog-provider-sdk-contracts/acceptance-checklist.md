@@ -5,6 +5,14 @@ and five SDK capability specs. Final maintainer acceptance, an independent
 OpenSpec audit, runtime qualification and architect approval are separate.
 The [future tasks](tasks.md) remain unchecked and provisional for 1:1 coding
 stories under RHIDP-18842 after prerequisite contracts are accepted.
+Unchecked specification-acceptance items await the audit/grill-me pass; checked
+quality gates record only completed documentation verification.
+
+## Canonical Touchpoints
+
+Change type: **docs-only** planning. No PRD, ADR or implemented long-lived
+specification is modified. Sibling metadata/version/lifecycle/delta contracts
+are consumed as inputs, not silently rewritten.
 
 ## Specification acceptance
 
@@ -32,12 +40,6 @@ stories under RHIDP-18842 after prerequisite contracts are accepted.
 - [ ] Detailed safety stays RHIDP-18848; concrete adoption stays 18849/18850;
       architect/maintainer approvals remain pending unless evidenced.
 
-## Canonical Touchpoints
-
-Change type: **docs-only** planning. No PRD, ADR or implemented long-lived
-specification is modified. Sibling metadata/version/lifecycle/delta contracts
-are consumed as inputs, not silently rewritten.
-
 ## Review reconciliation
 
 The scaffold cleanup selects spec-driven/draft and adds only real journal
@@ -50,9 +52,14 @@ installation/host compatibility remains a qualification gate, not a result.
 
 ## Quality gates
 
-- [ ] OpenSpec validation and full workspace Prettier pass.
-- [ ] Relative links/heading fragments and capability/delta paths resolve.
+- [x] OpenSpec validation and full workspace Prettier pass: `yarn openspec:validate`
+      passed 20/20 changes; `yarn prettier:check` passed.
+- [x] Relative links/heading fragments and capability/delta paths resolve:
+      all 20 local Markdown links/fragments in this change were checked.
 - [ ] Scenario steps are verifiable assertions; planning governance stays prose.
-- [ ] Original x.y future task IDs are preserved and all remain unchecked.
-- [ ] No production code, runtime tests, package publication or coding Jira
-      creation is included in this PR.
+- [x] Original x.y future task IDs are preserved and all remain unchecked:
+      all 36 match the previous revision; removing inline-code backticks from
+      `tasks.md` produces identical text.
+- [x] No production code, runtime tests, package publication or coding Jira
+      creation is included in this PR: the PR diff contains only OpenSpec
+      planning artifacts and scaffold cleanup; no coding Jira was created.
