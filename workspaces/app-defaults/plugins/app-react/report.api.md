@@ -14,7 +14,7 @@ import type { IconComponent } from '@backstage/core-plugin-api';
 import { JSX as JSX_2 } from 'react/jsx-runtime';
 import { JSX as JSX_3 } from 'react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
-import { ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { ReactNode } from 'react';
 import { SwappableComponentRef } from '@backstage/frontend-plugin-api';
 import { TranslationRef } from '@backstage/frontend-plugin-api';
@@ -180,7 +180,7 @@ export interface DrawerPanelProps {
 }
 
 // @public
-export function EntityAlert(props: EntityAlertProps): ReactElement;
+export function EntityAlert(props: EntityAlertProps): JSX_2.Element;
 
 // @public
 export const EntityAlertBlueprint: ExtensionBlueprint<{

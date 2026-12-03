@@ -14,15 +14,29 @@
  * limitations under the License.
  */
 
-import { createElement, type ReactElement } from 'react';
 import { Alert } from '@backstage/ui';
 
 import type { EntityAlertProps, EntityAlertType } from './EntityAlertTypes';
 
 export type { EntityAlertProps, EntityAlertType } from './EntityAlertTypes';
 
-const toAlertStatus = (type: EntityAlertType): 'danger' | 'warning' | 'info' =>
-  type === 'critical' ? 'danger' : type;
+const toAlertStatus = (
+  type: EntityAlertType,
+): 'danger' | 'warning' | 'info' => {
+  switch (type) {
+    case 'critical':
+      return 'danger';
+    case 'warning':
+      return 'warning';
+    case 'info':
+      return 'info';
+    default: {
+      // EntityAlertType is a closed union; keep exhaustiveness checked.
+      const _exhaustive: never = type;
+      return _exhaustive;
+    }
+  }
+};
 
 /**
  * Shared Overview alert UI that matches catalog system warnings
@@ -43,12 +57,14 @@ const toAlertStatus = (type: EntityAlertType): 'danger' | 'warning' | 'info' =>
  *
  * @public
  */
-export function EntityAlert(props: EntityAlertProps): ReactElement {
+export function EntityAlert(props: EntityAlertProps) {
   const { plugin, title, type, description } = props;
-  return createElement(Alert, {
-    status: toAlertStatus(type),
-    icon: true,
-    title: `${plugin}: ${title}`,
-    description,
-  });
+  return (
+    <Alert
+      status={toAlertStatus(type)}
+      icon
+      title={`${plugin}: ${title}`}
+      description={description}
+    />
+  );
 }

@@ -37,6 +37,9 @@ export default createApp({
     appAuthModule,
     appIntegrationsModule,
     drawerDemoModule,
+    // Local harness demos (same pattern as drawer/sidebar/template-card demos).
+    // Not part of the published app-defaults package — replace with real plugin
+    // EntityAlertBlueprint contributions in production apps.
     scorecardAlertsDemoModule,
     topologyAlertsDemoModule,
     kubernetesAlertsDemoModule,

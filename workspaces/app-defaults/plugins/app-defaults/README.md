@@ -342,7 +342,7 @@ When this package’s **default feature loader** is enabled (`appDefaultsFeature
 
 #### Overview alerts (`EntityAlertBlueprint`)
 
-Plugins can surface Error / Warning / Info validation messages next to `EntityOrphanWarning` via `EntityAlertBlueprint` + shared `EntityAlert` from `@red-hat-developer-hub/backstage-plugin-app-react` (title format `{plugin}: {title}`), matching catalog system warning styling:
+Plugins can surface Critical / Warning / Info validation messages next to `EntityOrphanWarning` via `EntityAlertBlueprint` + shared `EntityAlert` from `@red-hat-developer-hub/backstage-plugin-app-react` (title format `{plugin}: {title}`), matching catalog system warning styling:
 
 ```tsx
 import {
@@ -353,10 +353,12 @@ import {
 export const failingMetricsAlert = EntityAlertBlueprint.make({
   name: 'failing-metrics',
   params: {
+    // Optional entity filter (string expression or predicate).
+    filter: 'kind:component',
     loader: async () => (
       <EntityAlert
         plugin="Scorecard"
-        type="critical"
+        type="critical" // 'critical' | 'warning' | 'info'
         title="2 metrics failing"
         description="GitHub open PRs and code coverage are below threshold."
       />
@@ -364,6 +366,12 @@ export const failingMetricsAlert = EntityAlertBlueprint.make({
   },
 });
 ```
+
+Filter resolution priority (highest first):
+
+1. `app-config` `config.filter` string (overrides params)
+2. `params.filter` as a function `(entity) => boolean`
+3. `params.filter` as a string expression
 
 Disable or narrow per install:
 

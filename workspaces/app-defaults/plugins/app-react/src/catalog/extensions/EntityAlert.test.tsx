@@ -20,7 +20,7 @@ import { screen } from '@testing-library/react';
 import { EntityAlert } from './EntityAlert';
 
 describe('EntityAlert', () => {
-  it('renders plugin-prefixed title, description, and critical severity', async () => {
+  it('renders plugin-prefixed title and maps critical to danger status', async () => {
     await renderInTestApp(
       <EntityAlert
         plugin="Scorecard"
@@ -34,5 +34,36 @@ describe('EntityAlert', () => {
       screen.getByText('Scorecard: 2 metrics failing'),
     ).toBeInTheDocument();
     expect(screen.getByText('Coverage below threshold')).toBeInTheDocument();
+    // BUI Alert exposes status via data attribute (critical → danger).
+    expect(
+      document.querySelector('[data-status="danger"]'),
+    ).toBeInTheDocument();
+  });
+
+  it('maps warning and info types to matching Alert statuses', async () => {
+    const { unmount } = await renderInTestApp(
+      <EntityAlert
+        plugin="Topology"
+        type="warning"
+        title="Missing Permission"
+        description="Need kubernetes read permissions"
+      />,
+    );
+
+    expect(
+      document.querySelector('[data-status="warning"]'),
+    ).toBeInTheDocument();
+    unmount();
+
+    await renderInTestApp(
+      <EntityAlert
+        plugin="Kubernetes"
+        type="info"
+        title="Cluster info"
+        description="Cluster status available"
+      />,
+    );
+
+    expect(document.querySelector('[data-status="info"]')).toBeInTheDocument();
   });
 });

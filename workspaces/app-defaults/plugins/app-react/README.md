@@ -201,7 +201,12 @@ export default createFrontendPlugin({
 Use `EntityAlertBlueprint` with the shared `EntityAlert` component so plugin
 alerts match catalog system warnings (`EntityRelationWarning`,
 `EntityOrphanWarning`). Title renders as `{plugin}: {title}`. Return `null`
-when inactive:
+when inactive.
+
+`EntityAlert` props: `plugin`, `type` (`critical` | `warning` | `info`),
+`title`, optional `description`. Filter resolution priority: app-config
+`config.filter` string, then `params.filter` function, then `params.filter`
+string.
 
 ```tsx
 import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
@@ -229,6 +234,17 @@ export default createFrontendPlugin({
   pluginId: 'scorecard',
   extensions: [failingMetricsAlert],
 });
+```
+
+Disable or override filter from `app-config.yaml`:
+
+```yaml
+app:
+  extensions:
+    - entity-alert:scorecard/failing-metrics: false
+    - entity-alert:scorecard/failing-metrics:
+        config:
+          filter: kind:component
 ```
 
 ### Contributing Custom Sidebar Elements
