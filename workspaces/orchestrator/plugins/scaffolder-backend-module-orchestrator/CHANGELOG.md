@@ -1,5 +1,16 @@
 # @red-hat-developer-hub/backstage-plugin-scaffolder-backend-module-orchestrator
 
+## 1.11.0
+
+### Minor Changes
+
+- fcf905c: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- Updated dependencies [fcf905c]
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-common@3.14.0
+
 ## 1.10.0
 
 ### Minor Changes

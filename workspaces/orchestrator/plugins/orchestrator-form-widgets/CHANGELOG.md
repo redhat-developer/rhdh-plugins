@@ -1,5 +1,19 @@
 # @red-hat-developer-hub/backstage-plugin-orchestrator-form-widgets
 
+## 2.6.0
+
+### Minor Changes
+
+- bea8938: Expose a public Active widget API (`./active`) with hooks, types, base UI components, and additive registration via `FormWidgetsApi({ additionalWidgets })`, plus a reference `ExampleActiveWidget` and docs for creating custom Active widgets.
+- fcf905c: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- Updated dependencies [fcf905c]
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-common@3.14.0
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-form-api@2.14.0
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-form-react@2.15.0
+
 ## 2.5.0
 
 ### Minor Changes
