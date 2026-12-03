@@ -181,10 +181,12 @@ The builder is for AI assets, never passive source Locations.
 ### Requirement: Comparison within scheme
 
 The SDK SHALL export `compareVersions(a: string, b: string, scheme: AIAssetVersionScheme, options?: VersionSourceOptions): -1 | 0 | 1 | undefined`.
-Compare valid SemVer by SemVer precedence, supported two-segment semver-like
-tokens after the specified conversion, and dates by their interpreted calendar
-values. Invalid inputs and unordered schemes return `undefined`. Never treat
-different opaque/commit/digest values as equal by returning zero for no ordering.
+Compare valid SemVer by SemVer precedence and dates by their interpreted
+calendar values. Invalid inputs and unordered schemes (`semver-like`, `commit`,
+`digest`, `opaque`, `unknown`) return `undefined`. Normalization of two-segment
+semver-like tokens does not establish ordering or reclassify their source scheme.
+Never treat different opaque/commit/digest values as equal by returning zero
+for no ordering.
 Inputs are source tokens/context, not lossy fallback strings. No cross-scheme
 ordering API is defined.
 
@@ -202,3 +204,9 @@ ordering API is defined.
 
 - **WHEN** comparison receives `nightly-1`, `nightly-2`, scheme `opaque`
 - **THEN** it returns `undefined`, not `0`
+
+#### Scenario: Convertible semver-like values remain unordered
+
+- **WHEN** comparison receives `2.1`, `2.2`, scheme `semver-like`
+- **THEN** it returns `undefined`
+- **AND** normalization still returns `2.1.0` and `2.2.0`, respectively

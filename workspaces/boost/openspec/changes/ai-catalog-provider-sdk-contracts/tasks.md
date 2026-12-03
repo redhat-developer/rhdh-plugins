@@ -30,7 +30,7 @@ temporary OGX readiness observations are not promoted to canonical specs.
 - [ ] 2.4 Implement the complete target normalization table in the SDK for a planned major release, retaining existing warning/entity-ref options and documenting legacy-versus-target output changes without altering provider identity inputs.
 - [ ] 2.5 Add normalizer tests for every table row: strict/decorated SemVer, supported and unsupported semver-like conversion, declared date formats/calendar validity, full commits, qualified digests, opaque and absent/blank inputs.
 - [ ] 2.6 Implement `buildVersionAnnotations` with the same source context; test meaningful-original preservation before lossy conversion, omission for blank/equal originals, opaque-versus-unknown metadata, and full digest retention.
-- [ ] 2.7 Implement `compareVersions` for validated ordered schemes and return `undefined` for unordered/invalid cases; test SemVer precedence, supported semver-like and interpreted dates without fallback-string ordering or false opaque equality.
+- [ ] 2.7 Implement `compareVersions` for validated ordered schemes and return `undefined` for unordered/invalid cases; test SemVer precedence and interpreted dates, plus unordered semver-like values including convertible two-segment tokens, without fallback-string ordering or false opaque equality.
 
 ## 3. Validation contracts
 

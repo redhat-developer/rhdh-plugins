@@ -21,7 +21,8 @@ are consumed as inputs, not silently rewritten.
 - [ ] Metadata/source Location rules preserve the accepted RHIDP-18844 contract.
 - [ ] Classification, originals and parser context preserve RHIDP-18845,
       including full hashes, qualified digests, real calendar dates,
-      leading-v and unknown/opaque distinctions (Decisions 2–3).
+      leading-v and unknown/opaque distinctions; semver-like values remain
+      unordered even when convertible for normalization (Decisions 2–3).
 - [ ] The normalization table covers every scheme; changed existing behavior
       has a major-release migration, not a blanket additive claim.
 - [ ] Native adapters use upstream page/context APIs and the incremental
@@ -55,11 +56,11 @@ installation/host compatibility remains a qualification gate, not a result.
 - [x] OpenSpec validation and full workspace Prettier pass: `yarn openspec:validate`
       passed 20/20 changes; `yarn prettier:check` passed.
 - [x] Relative links/heading fragments and capability/delta paths resolve:
-      all 20 local Markdown links/fragments in this change were checked.
+      all 22 local Markdown links/fragments in this change were checked.
 - [ ] Scenario steps are verifiable assertions; planning governance stays prose.
 - [x] Original x.y future task IDs are preserved and all remain unchecked:
-      all 36 match the previous revision; removing inline-code backticks from
-      `tasks.md` produces identical text.
+      all 36 match the previous revision; task 2.7 now explicitly tests the
+      accepted unordered behavior for semver-like values.
 - [x] No production code, runtime tests, package publication or coding Jira
       creation is included in this PR: the PR diff contains only OpenSpec
       planning artifacts and scaffold cleanup; no coding Jira was created.

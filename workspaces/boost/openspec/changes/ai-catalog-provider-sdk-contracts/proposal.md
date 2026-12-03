@@ -51,7 +51,11 @@ Change type: **docs-only** planning.
   [metadata/provenance](../ai-catalog-metadata-provenance/design.md),
   [versions](../ai-catalog-version-semantics/design.md),
   [incremental lifecycle](../ai-catalog-incremental-ingestion/design.md), and
-  [restored delta framework](../ai-catalog-entity-model/specs/delta-sync-framework/spec.md).
+  the restored [SDK baseline](../ai-catalog-entity-model/specs/entity-provider-sdk/spec.md)
+  and [delta framework](../ai-catalog-entity-model/specs/delta-sync-framework/spec.md).
+  The entity-model change owns the recovered SDK baseline; this change extends
+  the same package with the five named SDK capabilities while retaining its
+  existing public interfaces and exports.
 
 ## Non-Goals
 

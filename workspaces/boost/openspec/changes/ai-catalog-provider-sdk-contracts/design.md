@@ -107,10 +107,14 @@ integrity or deduplication key. Preserve the full supported digest/original;
 local digest content comparison remains permitted under RHIDP-18846.
 
 `compareVersions(a, b, scheme, options?)` returns `-1 | 0 | 1 | undefined`:
-SemVer uses SemVer precedence, supported two-segment semver-like values compare
-after the documented conversion, and dates compare interpreted calendar dates.
-Invalid inputs or unordered schemes (`commit`, `digest`, `opaque`, `unknown`)
-return `undefined`, not a false assertion that different values are equal.
+SemVer uses SemVer precedence, and dates compare interpreted calendar dates.
+Invalid inputs or unordered schemes (`semver-like`, `commit`, `digest`,
+`opaque`, `unknown`) return `undefined`, not a false assertion that different
+values are equal. This preserves RHIDP-18845's
+[comparison and ordering constraints](../ai-catalog-version-semantics/specs/ai-catalog-version-semantics/spec.md#requirement-comparison-and-ordering-constraints):
+even convertible two-segment semver-like tokens have no defined ordering.
+Appending `.0` is a normalization rule only; it does not change the source scheme
+or authorize comparison of the normalized fallback as SemVer.
 There is no cross-scheme comparator. Use original tokens/context, not fallback
 strings as an invented ordering domain.
 
