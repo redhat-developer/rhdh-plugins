@@ -54,16 +54,22 @@ const sharedProvider = createSharedThemeProvider({
 });
 
 /**
+ * Shared MUI theme provider used by the light AppTheme entry.
+ *
  * @public
  */
 export const lightThemeProvider = sharedProvider;
 
 /**
+ * Shared MUI theme provider used by the dark AppTheme entry.
+ *
  * @public
  */
 export const darkThemeProvider = sharedProvider;
 
 /**
+ * Returns every built-in AppTheme (RHDH, customized samples, and Backstage).
+ *
  * @public
  */
 export const getAllThemes = (): AppTheme[] => {
@@ -114,6 +120,8 @@ export const getAllThemes = (): AppTheme[] => {
 };
 
 /**
+ * React hook that memoizes {@link getAllThemes}.
+ *
  * @public
  */
 export const useAllThemes = (): AppTheme[] => {
@@ -121,6 +129,8 @@ export const useAllThemes = (): AppTheme[] => {
 };
 
 /**
+ * Returns the default RHDH Light and Dark AppThemes for OFS apps.
+ *
  * @public
  */
 export const getThemes = (): AppTheme[] => {
@@ -143,6 +153,8 @@ export const getThemes = (): AppTheme[] => {
 };
 
 /**
+ * React hook that memoizes {@link getThemes}.
+ *
  * @public
  */
 export const useThemes = (): AppTheme[] => {
@@ -150,6 +162,8 @@ export const useThemes = (): AppTheme[] => {
 };
 
 /**
+ * Builds a MUI theme for the initial app loader from the last selected theme.
+ *
  * @public
  */
 export const useLoaderTheme = () => {

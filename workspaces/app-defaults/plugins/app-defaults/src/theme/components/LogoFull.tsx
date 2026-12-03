@@ -16,6 +16,8 @@
 import { useTheme } from '@mui/material/styles';
 
 /**
+ * Full-width Red Hat Developer Hub logo SVG.
+ *
  * @public
  */
 export const LogoFull = (props: React.ComponentProps<'svg'>) => {

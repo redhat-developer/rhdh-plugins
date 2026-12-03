@@ -14,5 +14,11 @@
  * limitations under the License.
  */
 
-// Package-level Jest setup lives in ../setupTests.ts (src/setupTests.*).
-export {};
+/**
+ * Logo SVGs without theme side effects (no font injection / BUI CSS).
+ * Prefer this over importing from `./theme` or `./theme/components` when only
+ * logos are needed.
+ */
+
+export { LogoFull } from './components/LogoFull';
+export { LogoIcon } from './components/LogoIcon';

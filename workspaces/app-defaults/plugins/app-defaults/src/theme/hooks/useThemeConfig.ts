@@ -19,6 +19,8 @@ import { ConfigApi, configApiRef, useApi } from '@backstage/core-plugin-api';
 import { ThemeConfig } from '../types';
 
 /**
+ * Reads `app.branding.theme.<themeName>` and fills in a default light/dark mode.
+ *
  * @public
  */
 export const useThemeConfig = (themeName: string): ThemeConfig => {

@@ -19,6 +19,8 @@ import { ConfigApi, configApiRef, useApi } from '@backstage/core-plugin-api';
 import { Branding } from '../types';
 
 /**
+ * Reads optional `app.branding` from the config API.
+ *
  * @public
  */
 export const useBranding = (): Branding | undefined => {

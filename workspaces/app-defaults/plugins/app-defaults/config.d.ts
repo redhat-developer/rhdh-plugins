@@ -16,6 +16,10 @@
 
 export interface Config {
   app?: {
+    /**
+     * Branding for logos, theme customization, and the global header masthead.
+     * @visibility frontend
+     */
     branding?: {
       /**
        * Base64 URI for the full logo.
@@ -32,8 +36,10 @@ export interface Config {
        */
       iconLogo?: string | { [themeIdOrVariant: string]: string };
       /**
-       * Fallback width for the full logo.
+       * Fallback width for the full logo (sidebar and global header).
        * Accepts any valid CSS length (e.g. `'200px'`, `'12rem'`).
+       * Used by the global header when a `width` prop isn't supplied through
+       * the extension configuration.
        * @visibility frontend
        */
       fullLogoWidth?: string | number;
@@ -219,26 +225,6 @@ export interface Config {
        * @visibility frontend
        */
       customCSS?: string;
-    };
-    /**
-     * Branding options shared with the global header masthead.
-     * @visibility frontend
-     */
-    branding?: {
-      /**
-       * Base64 URI for the full logo.
-       * If the value is a string it is used as the logo for all themes.
-       * You can also specific a theme for each theme-id or variant (light/dark).
-       * @deepVisibility frontend
-       */
-      fullLogo?: string | { [themeIdOrVariant: string]: string };
-      /**
-       * Fallback width for the full logo in the global header.
-       * Accepts any valid CSS length (e.g. `'200px'`, `'12rem'`).
-       * Used only when a `width` prop isn't supplied through the extension configuration.
-       * @visibility frontend
-       */
-      fullLogoWidth?: string | number;
     };
 
     /**

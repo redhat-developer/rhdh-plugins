@@ -13,14 +13,13 @@ using the feature loader. See
 
 ## Register the theme module alone
 
-Standalone apps that do not use the feature loader can import the module from
-the package root or the `./theme-module` subpath:
+Standalone apps that do not use the feature loader should import the module
+from the `./theme-module` subpath (not the package root). The root barrel
+keeps logos only so other root imports do not inject Red Hat fonts / BUI CSS:
 
 ```tsx
 import { createApp } from '@backstage/frontend-defaults';
-import { rhdhThemeModule } from '@red-hat-developer-hub/backstage-plugin-app-defaults';
-// or:
-// import rhdhThemeModule from '@red-hat-developer-hub/backstage-plugin-app-defaults/theme-module';
+import rhdhThemeModule from '@red-hat-developer-hub/backstage-plugin-app-defaults/theme-module';
 
 export default createApp({
   features: [rhdhThemeModule /* ... */],

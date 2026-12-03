@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 /**
+ * Compact Red Hat Developer Hub logo SVG (icon mark).
+ *
  * @public
  */
 export const LogoIcon = (props: React.ComponentProps<'svg'>) => {

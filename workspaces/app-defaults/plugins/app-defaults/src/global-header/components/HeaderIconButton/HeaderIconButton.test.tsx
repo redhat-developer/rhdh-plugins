@@ -70,4 +70,12 @@ describe('HeaderIconButton', () => {
     await user.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  it('falls back to the icon id for aria-label when title is empty', async () => {
+    const { getByRole } = await renderWithApis(
+      <HeaderIconButton title="" icon="notifications" />,
+    );
+
+    expect(getByRole('button', { name: 'notifications' })).toBeInTheDocument();
+  });
 });

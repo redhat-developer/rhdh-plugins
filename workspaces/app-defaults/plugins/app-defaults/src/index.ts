@@ -37,7 +37,6 @@ import { learningPathsModule } from './learning-paths';
 import globalHeaderPlugin from './global-header/plugin';
 import { globalHeaderModule } from './global-header/extensions/globalHeaderModule';
 import { globalHeaderTranslationsModule } from './global-header/globalHeaderTranslationsModule';
-import rhdhThemeModule from './theme';
 
 export { appDefaultsModule };
 
@@ -82,23 +81,14 @@ export { globalHeaderTranslationRef } from './global-header/translations/ref';
 export { default as globalHeaderPlugin } from './global-header/plugin';
 
 /**
- * RHDH themes as New Frontend System (NFS) extensions (ThemeBlueprint).
+ * Full-width and compact Red Hat Developer Hub logo SVGs.
+ * Sourced from `./theme/logos` so the root barrel does not pull theme side
+ * effects (font injection / BUI CSS). For `rhdhThemeModule`, use
+ * `@red-hat-developer-hub/backstage-plugin-app-defaults/theme-module`.
  *
  * @public
  */
-export { default as rhdhThemeModule } from './theme';
-
-/**
- * Full-width Red Hat Developer Hub logo SVG.
- * @public
- */
-export { LogoFull } from './theme';
-
-/**
- * Compact Red Hat Developer Hub logo SVG.
- * @public
- */
-export { LogoIcon } from './theme';
+export { LogoFull, LogoIcon } from './theme/logos';
 
 /**
  * Feature loader that registers the RHDH app defaults module, the global
@@ -108,7 +98,8 @@ export { LogoIcon } from './theme';
  * scaffolder, API docs, TechDocs) that add empty-state pages when no entities
  * are available.
  *
- * Includes `rhdhThemeModule`. Do not also register
+ * Includes `rhdhThemeModule` (loaded lazily so importing other root exports
+ * does not inject fonts/BUI CSS). Do not also register
  * `@red-hat-developer-hub/backstage-plugin-theme`, or theme blueprints will
  * overlap — remove that package when adopting this loader.
  *
@@ -122,7 +113,8 @@ export default createFrontendFeatureLoader({
       globalHeaderModule,
       globalHeaderPlugin,
       globalHeaderTranslationsModule,
-      rhdhThemeModule,
+      // Lazy: side-effecting fonts / BUI CSS load only when this feature runs.
+      import('./theme'),
       learningPathsModule,
       catalogPluginOverride,
       catalogModule,

@@ -15,10 +15,14 @@
  */
 
 /**
+ * Default sun icon used by the light AppTheme entry.
+ *
  * @public
  */
 export { default as LightIcon } from '@mui/icons-material/WbSunnyRounded';
 /**
+ * Default moon icon used by the dark AppTheme entry.
+ *
  * @public
  */
 export { default as DarkIcon } from '@mui/icons-material/Brightness2Rounded';

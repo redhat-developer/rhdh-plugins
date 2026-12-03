@@ -2,8 +2,8 @@
 
 `@red-hat-developer-hub/backstage-plugin-theme` is soft-deprecated. Theme code
 now lives in `@red-hat-developer-hub/backstage-plugin-app-defaults`
-(`src/theme`, exported as `rhdhThemeModule` / `./theme-module` /
-`./theme-legacy`).
+(`src/theme`, exported as `./theme-module` / `./theme-legacy`, and via the
+feature loader).
 
 ## Why this matters
 
@@ -21,8 +21,7 @@ registrations**.
 3. Prefer the app-defaults feature loader so `rhdhThemeModule` is included
    automatically. If you do not use the feature loader, import
    `rhdhThemeModule` from
-   `@red-hat-developer-hub/backstage-plugin-app-defaults` (or
-   `./theme-module`) instead.
+   `@red-hat-developer-hub/backstage-plugin-app-defaults/theme-module`.
 4. Update OFS imports from
    `@red-hat-developer-hub/backstage-plugin-theme/legacy` to
    `@red-hat-developer-hub/backstage-plugin-app-defaults/theme-legacy`.
@@ -31,10 +30,10 @@ registrations**.
 
 ## Import map
 
-| Before                                                              | After                                                                      |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `@red-hat-developer-hub/backstage-plugin-theme` (`rhdhThemeModule`) | `@red-hat-developer-hub/backstage-plugin-app-defaults` or `…/theme-module` |
-| `@red-hat-developer-hub/backstage-plugin-theme/legacy`              | `@red-hat-developer-hub/backstage-plugin-app-defaults/theme-legacy`        |
+| Before                                                              | After                                                                                       |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `@red-hat-developer-hub/backstage-plugin-theme` (`rhdhThemeModule`) | `@red-hat-developer-hub/backstage-plugin-app-defaults/theme-module` (or the feature loader) |
+| `@red-hat-developer-hub/backstage-plugin-theme/legacy`              | `@red-hat-developer-hub/backstage-plugin-app-defaults/theme-legacy`                         |
 
 ## Related
 

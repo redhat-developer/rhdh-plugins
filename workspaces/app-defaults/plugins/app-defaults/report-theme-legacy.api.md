@@ -11,14 +11,12 @@ import { ReactNode } from 'react';
 import { Theme } from '@mui/material';
 import { UnifiedThemeOptions } from '@backstage/theme';
 
-// @public (undocumented)
+// @public
 export type BackstageThemePalette = UnifiedThemeOptions['palette'];
 
-// @public (undocumented)
+// @public
 export interface Branding {
-  // (undocumented)
   customCSS?: string;
-  // (undocumented)
   theme?: {
     [key: string]: ThemeConfig;
   };
@@ -26,39 +24,24 @@ export interface Branding {
 
 // @public
 export interface BUITokens {
-  // (undocumented)
   backgroundColor?: string;
-  // (undocumented)
   borderColor?: string;
-  // (undocumented)
   error?: string;
-  // (undocumented)
   focusRing?: string;
-  // (undocumented)
   fontFamily?: string;
-  // (undocumented)
   fontFamilyMonospace?: string;
-  // (undocumented)
   foregroundDisabled?: string;
-  // (undocumented)
   foregroundPrimary?: string;
-  // (undocumented)
   foregroundSecondary?: string;
-  // (undocumented)
   info?: string;
-  // (undocumented)
   primary?: string;
-  // (undocumented)
   shadow?: string;
-  // (undocumented)
   success?: string;
-  // (undocumented)
   warning?: string;
 }
 
-// @public (undocumented)
+// @public
 export interface Config {
-  // (undocumented)
   app: {
     branding?: Branding;
   };
@@ -66,39 +49,37 @@ export interface Config {
 
 export { DarkIcon };
 
-// @public (undocumented)
+// @public
 export const darkThemeProvider: (props: {
   children: ReactNode;
 }) => JSX.Element | null;
 
-// @public (undocumented)
+// @public
 export const getAllThemes: () => AppTheme[];
 
-// @public (undocumented)
+// @public
 export const getThemes: () => AppTheme[];
 
 export { LightIcon };
 
-// @public (undocumented)
+// @public
 export const lightThemeProvider: (props: {
   children: ReactNode;
 }) => JSX.Element | null;
 
-// @public (undocumented)
+// @public
 export const LogoFull: (props: React.ComponentProps<'svg'>) => JSX_2.Element;
 
-// @public (undocumented)
+// @public
 export const LogoIcon: (props: React.ComponentProps<'svg'>) => JSX_2.Element;
 
-// @public (undocumented)
+// @public
 export interface RHDHThemePalette {
-  // (undocumented)
   cards?: {
     headerTextColor: string;
     headerBackgroundColor: string;
     headerBackgroundImage: string;
   };
-  // (undocumented)
   general: {
     pageInset: string;
     pageInsetBackgroundColor: string;
@@ -128,115 +109,83 @@ export interface RHDHThemePalette {
     appBarBackgroundImage: string;
     starredItemsColor: string;
   };
-  // (undocumented)
   primary: {
     main: string;
     focusVisibleBorder: string;
   };
-  // (undocumented)
   secondary: {
     main: string;
     focusVisibleBorder: string;
   };
 }
 
-// @public (undocumented)
+// @public
 export interface ThemeConfig {
-  // (undocumented)
   bui?: {
     tokens?: BUITokens;
   };
-  // (undocumented)
   defaultPageTheme?: string;
-  // (undocumented)
   fontFamily?: UnifiedThemeOptions['fontFamily'];
-  // (undocumented)
   htmlFontSize?: UnifiedThemeOptions['htmlFontSize'];
   mode?: 'light' | 'dark';
-  // (undocumented)
   options?: ThemeConfigOptions;
-  // (undocumented)
   pageTheme?: Record<string, ThemeConfigPageTheme>;
-  // (undocumented)
   palette?: ThemeConfigPalette;
-  // (undocumented)
   typography?: UnifiedThemeOptions['typography'];
   variant?: 'rhdh' | 'backstage';
 }
 
-// @public (undocumented)
+// @public
 export interface ThemeConfigOptions {
-  // (undocumented)
   accordions?: 'patternfly' | 'mui';
-  // (undocumented)
   appBar?: 'patternfly' | 'mui';
-  // (undocumented)
   breadcrumbs?: 'patternfly' | 'mui';
-  // (undocumented)
   buttons?: 'patternfly' | 'mui';
-  // (undocumented)
   cards?: 'patternfly' | 'mui';
-  // (undocumented)
   checkbox?: 'patternfly' | 'mui';
-  // (undocumented)
   components?: 'rhdh' | 'backstage' | 'mui';
-  // (undocumented)
   dialogs?: 'patternfly' | 'mui';
-  // (undocumented)
   headers?: 'patternfly' | 'mui';
-  // (undocumented)
   inputs?: 'patternfly' | 'mui';
-  // (undocumented)
   pages?: 'patternfly' | 'mui';
-  // (undocumented)
   paper?: 'patternfly' | 'mui';
-  // (undocumented)
   rippleEffect?: 'on' | 'off';
-  // (undocumented)
   sidebars?: 'patternfly' | 'mui';
-  // (undocumented)
   tables?: 'patternfly' | 'mui';
-  // (undocumented)
   tabs?: 'patternfly' | 'mui';
-  // (undocumented)
   toolbars?: 'patternfly' | 'mui';
 }
 
-// @public (undocumented)
+// @public
 export interface ThemeConfigPageTheme {
-  // (undocumented)
   backgroundColor?: string | string[];
-  // (undocumented)
   backgroundImage?: string;
-  // (undocumented)
   colors?: string | string[];
-  // (undocumented)
   fontColor?: string;
-  // (undocumented)
   shape?: string;
 }
 
-// @public (undocumented)
+// @public
 export type ThemeConfigPalette = BackstageThemePalette & {
   rhdh?: RHDHThemePalette;
 };
 
-// @public (undocumented)
+// @public
 export const useAllThemes: () => AppTheme[];
 
-// @public (undocumented)
+// @public
 export const useBranding: () => Branding | undefined;
 
-// @public (undocumented)
+// @public
 export const useLoaderTheme: () => Theme;
 
-// @public (undocumented)
+// @public
 export const useThemeConfig: (themeName: string) => ThemeConfig;
 
 // @public
 export const useThemeOptions: (themeConfig: ThemeConfig) => UnifiedThemeOptions;
 
-// @public (undocumented)
+// @public
 export const useThemes: () => AppTheme[];
 
 // (No @packageDocumentation comment for this package)

@@ -79,28 +79,24 @@ export const HeaderIconButton = ({
     console.warn('HeaderIconButton has no title:', { icon, to });
   }
 
-  const sharedProps = {
-    color,
-    size,
-    'aria-label': ariaLabel ?? displayTitle,
-    onClick,
-  };
+  // WCAG 4.1.2: icon-only buttons need a non-empty accessible name.
+  const accessibleName = (ariaLabel ?? displayTitle) || icon;
 
   // MUI IconButton types `href`, not react-router `to`; cast keeps LinkComponent wiring.
-  const linkProps = to ? ({ to } as IconButtonProps) : undefined;
+  const buttonProps = {
+    color,
+    size,
+    'aria-label': accessibleName,
+    onClick,
+    ...(to ? { LinkComponent: Link, to } : {}),
+  } as IconButtonProps;
 
   return (
     <Tooltip title={tooltip ?? displayTitle}>
       <div>
-        {to ? (
-          <IconButton LinkComponent={Link} {...sharedProps} {...linkProps}>
-            <HeaderIcon icon={icon} size={size} />
-          </IconButton>
-        ) : (
-          <IconButton {...sharedProps}>
-            <HeaderIcon icon={icon} size={size} />
-          </IconButton>
-        )}
+        <IconButton {...buttonProps}>
+          <HeaderIcon icon={icon} size={size} />
+        </IconButton>
       </div>
     </Tooltip>
   );

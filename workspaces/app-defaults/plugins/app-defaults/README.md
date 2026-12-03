@@ -40,11 +40,12 @@ migration from `@red-hat-developer-hub/backstage-plugin-theme`:
 - [New Frontend System](../../docs/theme/new-frontend-system.md)
 - [Migration](../../docs/theme/migration.md)
 
-Quick NFS import when not using the feature loader:
+Quick NFS import when not using the feature loader (use `./theme-module` so
+other root imports do not pull theme side effects):
 
 ```tsx
 import { createApp } from '@backstage/frontend-defaults';
-import { rhdhThemeModule } from '@red-hat-developer-hub/backstage-plugin-app-defaults';
+import rhdhThemeModule from '@red-hat-developer-hub/backstage-plugin-app-defaults/theme-module';
 
 export default createApp({
   features: [rhdhThemeModule /* ... */],
