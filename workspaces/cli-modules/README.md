@@ -1,12 +1,14 @@
-# [Backstage](https://backstage.io)
-
-This is your newly scaffolded Backstage App, Good Luck!
-
-> [!IMPORTANT] > **TODO**: Consider updating your README text with relevant documentation for your plugin. See some suggested text below.
-
 # cli-modules
 
-This workspace contains plugins for \[brief description of purpose, e.g. exposing data from a service].
+This workspace hosts Backstage CLI modules. The first
+module adds [Rsdoctor](https://rsdoctor.rs) bundle analysis and gzip size-budget
+checks to `backstage-cli`.
+
+## Packages
+
+- [`cli-module-rsdoctor`](./packages/cli-module-rsdoctor/README.md) — CLI module
+  that registers `backstage-cli rsdoctor` (`build`, `start`, `analyze`,
+  `check`, `diff`).
 
 ## Plugins
 
@@ -26,3 +28,6 @@ To generate knip reports for this app, run:
 ```sh
 yarn backstage-repo-tools knip-reports
 ```
+
+See the [cli-module-rsdoctor README](./packages/cli-module-rsdoctor/README.md)
+for the full command reference and budget configuration.

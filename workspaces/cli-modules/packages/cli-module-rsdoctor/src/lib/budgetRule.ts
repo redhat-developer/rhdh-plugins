@@ -50,6 +50,12 @@ export function createBudgetRule(
         if (!type) {
           continue;
         }
+        if (asset.gzipSize === undefined) {
+          console.warn(
+            `Rsdoctor: skipping asset "${asset.path}" — gzipSize is unavailable`,
+          );
+          continue;
+        }
         const names = [
           ...new Set(asset.chunks.map(c => c.name).filter(Boolean)),
         ];
@@ -60,7 +66,7 @@ export function createBudgetRule(
           initial: asset.chunks.some(c => c.initial),
           type,
           size: asset.size,
-          gzip: asset.gzipSize ?? asset.size,
+          gzip: asset.gzipSize,
         });
       }
       const { violations } = evaluateBudgets(
