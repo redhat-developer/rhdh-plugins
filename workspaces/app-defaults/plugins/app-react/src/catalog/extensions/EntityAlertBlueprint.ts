@@ -28,7 +28,8 @@ import { z } from 'zod';
  * Blueprint for plugins to contribute entity-scoped alerts on the Catalog
  * Entity Overview tab.
  *
- * Plugins own the alert UI. Return `null` when the alert should not show.
+ * Prefer returning {@link EntityAlert} from `loader` so plugin alerts match
+ * catalog system warnings. Return `null` when the alert should not show.
  *
  * Alerts attach to `entity-content:catalog/overview` `alerts` and are rendered
  * **after** built-in system warnings (orphan, relation, processing), when the
@@ -37,14 +38,20 @@ import { z } from 'zod';
  *
  * @example
  * ```tsx
+ * import { EntityAlert, EntityAlertBlueprint } from '@red-hat-developer-hub/backstage-plugin-app-react';
+ *
  * export const failingMetricsAlert = EntityAlertBlueprint.make({
  *   name: 'failing-metrics',
  *   params: {
  *     filter: 'kind:component',
- *     loader: async () => {
- *       const { EntityScorecardAlert } = await import('./EntityScorecardAlert');
- *       return <EntityScorecardAlert />;
- *     },
+ *     loader: async () => (
+ *       <EntityAlert
+ *         plugin="Scorecard"
+ *         type="critical"
+ *         title="2 metrics failing"
+ *         description="Coverage below threshold."
+ *       />
+ *     ),
  *   },
  * });
  * ```
