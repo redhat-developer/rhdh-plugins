@@ -11,8 +11,7 @@
     "orchestrator",
     "quickstart",
     "scorecard",
-    "theme",
-    "translations"
+    "theme"
   ],
   "allowedPackageJsonPaths": [
     "workspaces/app-defaults/plugins/app-react/package.json",
