@@ -16,7 +16,9 @@ fixtures).
 | `@red-hat-developer-hub/backstage-plugin-qe-theme`           | QE dynamic theme loading fixture           |
 
 `packages/app` + `packages/backend` host the fixture plugins together for
-local demos (`app-config.yaml` uses `packages: all`).
+local demos (`app-config.yaml` uses `packages: all`). Theme Light/Dark
+accessibility e2e runs in **app-defaults** (`e2e-tests/custom-theme.spec.ts`),
+not here.
 
 ## Development
 

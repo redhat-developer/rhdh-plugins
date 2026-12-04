@@ -635,17 +635,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@axe-core/playwright@npm:^4.13.0":
-  version: 4.14.1
-  resolution: "@axe-core/playwright@npm:4.14.1"
-  dependencies:
-    axe-core: "npm:~4.14.1"
-  peerDependencies:
-    playwright-core: ">= 1.0.0"
-  checksum: 10c0/9a9b8ed241f9e96bb5b3bef6d2946b77feb8e7b2efb2ec9cf91ae76e27bae4184de15c7771ee3e86baa1ae9a8789c27d16e6b736b1429083fb662e749cabaf3c
-  languageName: node
-  linkType: hard
-
 "@azure/abort-controller@npm:^2.0.0, @azure/abort-controller@npm:^2.1.2":
   version: 2.2.0
   resolution: "@azure/abort-controller@npm:2.2.0"
@@ -2205,21 +2194,6 @@ __metadata:
     "@types/react":
       optional: true
   checksum: 10c0/5345eaca2820298ae942f1c9955cb5e179b2023266ba677ab36825903b5adb754a72b13673088f682fd542da3dbf498fe3d81d0716f393dc25f7328a2191ca75
-  languageName: node
-  linkType: hard
-
-"@backstage/e2e-test-utils@npm:^0.1.2":
-  version: 0.1.2
-  resolution: "@backstage/e2e-test-utils@npm:0.1.2"
-  dependencies:
-    "@manypkg/get-packages": "npm:^1.1.3"
-    fs-extra: "npm:^11.0.0"
-  peerDependencies:
-    "@playwright/test": ^1.32.3
-  peerDependenciesMeta:
-    "@playwright/test":
-      optional: true
-  checksum: 10c0/ed923163c0b5dfbee870cf76cadf919708662119089816ce0bf30b59b7e6742c0e94287ebf081ee549a74225cd0d8558dc93d1f53dc3f1504ded39cd2a0546bf
   languageName: node
   linkType: hard
 
@@ -5613,14 +5587,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@internal/test-plugins@workspace:."
   dependencies:
-    "@axe-core/playwright": "npm:^4.13.0"
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/cli-defaults": "npm:^0.1.8"
-    "@backstage/e2e-test-utils": "npm:^0.1.2"
     "@backstage/repo-tools": "npm:^0.19.3"
     "@changesets/cli": "npm:^2.27.1"
     "@jest/environment-jsdom-abstract": "npm:^30.3.0"
-    "@playwright/test": "npm:1.65.1"
     "@types/jest": "npm:^30.0.0"
     jest: "npm:^30.3.0"
     jsdom: "npm:^27.1.0"
@@ -8654,17 +8625,6 @@ __metadata:
   version: 0.3.6
   resolution: "@pkgr/core@npm:0.3.6"
   checksum: 10c0/153f0f4563f505faeba13c733efa0e05e467ce1c6b941055a5fd3b4560da60fbf1dff4b11da0075f034ddda11f2842b90395f60895dde5825875b616edccc11c
-  languageName: node
-  linkType: hard
-
-"@playwright/test@npm:1.65.1":
-  version: 1.65.1
-  resolution: "@playwright/test@npm:1.65.1"
-  dependencies:
-    playwright: "npm:1.65.1"
-  bin:
-    playwright: cli.js
-  checksum: 10c0/f3c0c6ce1d426c84c2ee370e7b7a81fcd4a7a8eaa9d51a880ec853e98ce437482772a09c58c7fbb4444002b127068f076458bec99cecca60c3b51e9ba93e2cc6
   languageName: node
   linkType: hard
 
@@ -13757,7 +13717,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "app@workspace:packages/app"
   dependencies:
-    "@axe-core/playwright": "npm:^4.13.0"
     "@backstage/cli": "backstage:^"
     "@backstage/core-components": "backstage:^"
     "@backstage/core-plugin-api": "backstage:^"
@@ -13783,7 +13742,6 @@ __metadata:
     "@backstage/ui": "backstage:^"
     "@mui/icons-material": "npm:5.18.0"
     "@mui/material": "npm:5.18.0"
-    "@playwright/test": "npm:1.65.1"
     "@red-hat-developer-hub/backstage-plugin-bcc-test": "workspace:^"
     "@red-hat-developer-hub/backstage-plugin-bui-test": "workspace:^"
     "@red-hat-developer-hub/backstage-plugin-mui4-test": "workspace:^"
@@ -14237,7 +14195,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"axe-core@npm:^4.10.0, axe-core@npm:~4.14.1":
+"axe-core@npm:^4.10.0":
   version: 4.14.1
   resolution: "axe-core@npm:4.14.1"
   checksum: 10c0/6b36ab43136ee603ff56f2f3d8a983b67a6d1e973d59ff61c62be4a3d855641f918595ce8b6d2a52c97dee9a80a3925a35d7a812f3ab3bd48d474fb6ad9080ca
@@ -19182,7 +19140,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fs-extra@npm:^11.0.0, fs-extra@npm:^11.2.0, fs-extra@npm:^11.4.1":
+"fs-extra@npm:^11.2.0, fs-extra@npm:^11.4.1":
   version: 11.4.1
   resolution: "fs-extra@npm:11.4.1"
   dependencies:
@@ -26578,26 +26536,6 @@ __metadata:
     pvutils: "npm:^1.1.3"
     tslib: "npm:^2.8.1"
   checksum: 10c0/918c84e6b2cd3e963a8d98aaa688b155973b10ca686995b55e829810004a0c31a158dd41074f57568b2a5e86f61e5f35cab19d86a2ff9aa9b83ed21d36803fbf
-  languageName: node
-  linkType: hard
-
-"playwright-core@npm:1.65.1":
-  version: 1.65.1
-  resolution: "playwright-core@npm:1.65.1"
-  bin:
-    playwright-core: cli.js
-  checksum: 10c0/4406d4f8eff668a93aaada8382d25fcce8da5f679e9f31311888178d631ed0270eb40c0288129e41e15709c957a31932cac9753fdb332547a19bc3541d317e44
-  languageName: node
-  linkType: hard
-
-"playwright@npm:1.65.1":
-  version: 1.65.1
-  resolution: "playwright@npm:1.65.1"
-  dependencies:
-    playwright-core: "npm:1.65.1"
-  bin:
-    playwright: cli.js
-  checksum: 10c0/30ce029c9fb2a6e88cf81b150b978fd60edb59b8af5a6460f5576f0fe6e2bb739454109f0ce4904eac63cb2cf10390518d7d71d335fd695b5897734a5af7250d
   languageName: node
   linkType: hard
 
