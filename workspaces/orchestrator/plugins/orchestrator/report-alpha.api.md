@@ -61,6 +61,7 @@ export const orchestratorTranslationRef: TranslationRef<
     readonly 'common.next': string;
     readonly 'common.review': string;
     readonly 'common.goBack': string;
+    readonly 'common.requiredField': string;
     readonly 'duration.aFewSeconds': string;
     readonly 'duration.aSecond': string;
     readonly 'duration.seconds': string;
@@ -98,6 +99,7 @@ export const orchestratorTranslationRef: TranslationRef<
     readonly 'builder.functions.emptyTitle': string;
     readonly 'builder.functions.emptyDescription': string;
     readonly 'builder.functions.nameHelper': string;
+    readonly 'builder.functions.nameRequired': string;
     readonly 'builder.functions.deleteConfirmTitle': string;
     readonly 'builder.functions.deleteConfirmBody': string;
     readonly 'builder.functions.searchPlaceholder': string;

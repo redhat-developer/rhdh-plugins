@@ -232,6 +232,7 @@ export const orchestratorMessages = {
     review: 'Review',
     unavailable: '---',
     goBack: 'Go back',
+    requiredField: 'Please fill in this field.',
   },
   permissions: {
     accessDenied: 'Access Denied',
@@ -838,6 +839,7 @@ export const orchestratorMessages = {
       name: 'Function name',
       nameHelper: 'Referenced by steps as functionRef',
       nameDuplicate: 'A function with this name already exists.',
+      nameRequired: 'Function name is required.',
       type: 'Type',
       typeCustom: 'Custom',
       typeRest: 'REST',

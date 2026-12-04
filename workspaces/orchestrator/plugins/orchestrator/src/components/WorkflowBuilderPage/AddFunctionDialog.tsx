@@ -72,15 +72,19 @@ export const AddFunctionDialog = ({
   const [fnType, setFnType] = useState<WorkflowBuilderFunctionType>('custom');
   const [operation, setOperation] = useState('');
   const [description, setDescription] = useState('');
-  const [showOperationError, setShowOperationError] = useState(false);
-  const [showNameError, setShowNameError] = useState(false);
+  const [showDuplicateNameError, setShowDuplicateNameError] = useState(false);
+  const [nameTouched, setNameTouched] = useState(false);
+  const [operationTouched, setOperationTouched] = useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
 
   useEffect(() => {
     if (!open) {
       return;
     }
-    setShowOperationError(false);
-    setShowNameError(false);
+    setShowDuplicateNameError(false);
+    setNameTouched(false);
+    setOperationTouched(false);
+    setSubmitAttempted(false);
     if (initialFunction) {
       setName(initialFunction.name);
       setFnType(initialFunction.type === 'rest' ? 'rest' : 'custom');
@@ -99,24 +103,23 @@ export const AddFunctionDialog = ({
   }
 
   const operationValue = operation.trim();
-  const canSave = operationValue.length > 0;
+  const nameValue = name.trim();
   const takenNames = new Set(
     existingNames.map(existing => existing.trim()).filter(Boolean),
   );
 
   const handleSave = () => {
-    if (!canSave) {
-      setShowOperationError(true);
+    setSubmitAttempted(true);
+    if (operationValue.length === 0 || nameValue.length === 0) {
       return;
     }
-    const resolvedName = name.trim() || nextName;
-    if (takenNames.has(resolvedName)) {
-      setShowNameError(true);
+    if (takenNames.has(nameValue)) {
+      setShowDuplicateNameError(true);
       return;
     }
     onSave({
       id: initialFunction?.id ?? `fn-${window.crypto.randomUUID()}`,
-      name: resolvedName,
+      name: nameValue,
       type: fnType,
       operation: operationValue,
       description: description.trim(),
@@ -146,19 +149,27 @@ export const AddFunctionDialog = ({
         <div className={styles.body}>
           <TextField
             label={t('builder.functions.name')}
-            description={
-              showNameError
-                ? t('builder.functions.nameDuplicate')
-                : t('builder.functions.nameHelper')
-            }
+            description={t('builder.functions.nameHelper')}
             value={name}
             onChange={value => {
               setName(value);
-              if (showNameError) {
-                setShowNameError(false);
+              if (showDuplicateNameError) {
+                setShowDuplicateNameError(false);
               }
             }}
             size="small"
+            isRequired
+            validationBehavior="aria"
+            onBlur={() => setNameTouched(true)}
+            validate={value => {
+              if (showDuplicateNameError && takenNames.has(value.trim())) {
+                return t('builder.functions.nameDuplicate');
+              }
+              if (!nameTouched && !submitAttempted) {
+                return null;
+              }
+              return value.trim() ? null : t('builder.functions.nameRequired');
+            }}
             data-testid="builder-function-name"
           />
           <Select
@@ -178,19 +189,21 @@ export const AddFunctionDialog = ({
           />
           <TextField
             label={t('builder.functions.operation')}
-            description={
-              showOperationError
-                ? t('builder.functions.operationRequired')
-                : t('builder.functions.operationHelper')
-            }
+            description={t('builder.functions.operationHelper')}
             value={operation}
-            onChange={value => {
-              setOperation(value);
-              if (value.trim()) {
-                setShowOperationError(false);
-              }
-            }}
+            onChange={setOperation}
             size="small"
+            isRequired
+            validationBehavior="aria"
+            onBlur={() => setOperationTouched(true)}
+            validate={value => {
+              if (!operationTouched && !submitAttempted) {
+                return null;
+              }
+              return value.trim()
+                ? null
+                : t('builder.functions.operationRequired');
+            }}
             placeholder={t('builder.functions.operationPlaceholder')}
             data-testid="builder-function-operation"
           />
@@ -219,7 +232,6 @@ export const AddFunctionDialog = ({
             size="small"
             className={`${styles.dialogBtn} ${styles.dialogBtnPrimary}`}
             onClick={handleSave}
-            isDisabled={!canSave}
             data-testid="builder-function-save"
           >
             {isEdit

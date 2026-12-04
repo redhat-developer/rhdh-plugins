@@ -160,6 +160,7 @@ const orchestratorTranslationJa = createTranslationMessages({
     'builder.functions.nameHelper': 'Referenced by steps as functionRef',
     'builder.functions.nameDuplicate':
       'A function with this name already exists.',
+    'builder.functions.nameRequired': 'Function name is required.',
     'builder.functions.noSearchMatch': 'No functions match your search.',
     'builder.functions.notSet': 'Not set',
     'builder.functions.operation': 'Operation',
@@ -700,6 +701,7 @@ const orchestratorTranslationJa = createTranslationMessages({
     'common.details': '詳細',
     'common.execute': '実行',
     'common.goBack': '戻る',
+    'common.requiredField': 'Please fill in this field.',
     'common.links': 'リンク',
     'common.next': '次へ',
     'common.review': 'レビュー',

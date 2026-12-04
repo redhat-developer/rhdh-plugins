@@ -308,6 +308,24 @@ export const WorkflowBuilderSidePanel = ({
   const functionsRef = useRef(functions);
   functionsRef.current = functions;
   const [selectedTab, setSelectedTab] = useState('identity');
+  const [touchedRequiredFields, setTouchedRequiredFields] = useState<
+    Set<string>
+  >(() => new Set());
+
+  const markIdentityFieldTouched = (field: string) =>
+    setTouchedRequiredFields(previous => {
+      if (previous.has(field)) {
+        return previous;
+      }
+      const next = new Set(previous);
+      next.add(field);
+      return next;
+    });
+
+  const validateRequiredIdentityField = (field: string) => (value: string) =>
+    touchedRequiredFields.has(field) && !value.trim()
+      ? t('common.requiredField')
+      : null;
   const [questionsDialogOpen, setQuestionsDialogOpen] = useState(false);
   /** Row click focuses this question; Edit questions leaves it null. */
   const [focusQuestionId, setFocusQuestionId] = useState<string | null>(null);
@@ -328,12 +346,18 @@ export const WorkflowBuilderSidePanel = ({
   const { items: componentItems } = useEntityFilterItems({
     kinds: CATALOG_COMPONENT_KINDS,
     defaultKind: 'component',
+    enabled: selectedTab === 'catalog',
   });
   const { items: ownerItems } = useEntityFilterItems({
     kinds: CATALOG_OWNER_KINDS,
     defaultKind: 'group',
+    enabled: selectedTab === 'catalog',
   });
-  const { overviews: workflowOverviews } = useAllWorkflowOverviews();
+  // Suggestions are only shown on the Output schema tab; don't poll for the
+  // whole builder session.
+  const { overviews: workflowOverviews } = useAllWorkflowOverviews({
+    enabled: selectedTab === 'outputSchema',
+  });
 
   const availableNextWorkflows = useMemo(() => {
     const currentId = identity.workflowId.trim();
@@ -955,6 +979,10 @@ export const WorkflowBuilderSidePanel = ({
                   value={identity.name}
                   onChange={value => updateIdentity({ name: value })}
                   size="small"
+                  isRequired
+                  validationBehavior="aria"
+                  onBlur={() => markIdentityFieldTouched('name')}
+                  validate={validateRequiredIdentityField('name')}
                   name="builder-identity-name"
                   aria-label={t('builder.identity.name')}
                   data-testid="builder-identity-name"
@@ -976,6 +1004,10 @@ export const WorkflowBuilderSidePanel = ({
                   value={identity.workflowId}
                   onChange={value => updateIdentity({ workflowId: value })}
                   size="small"
+                  isRequired
+                  validationBehavior="aria"
+                  onBlur={() => markIdentityFieldTouched('workflowId')}
+                  validate={validateRequiredIdentityField('workflowId')}
                   name="builder-identity-workflow-id"
                   aria-label={t('builder.identity.workflowId')}
                   data-testid="builder-identity-workflow-id"
@@ -986,6 +1018,10 @@ export const WorkflowBuilderSidePanel = ({
                   value={identity.version}
                   onChange={value => updateIdentity({ version: value })}
                   size="small"
+                  isRequired
+                  validationBehavior="aria"
+                  onBlur={() => markIdentityFieldTouched('version')}
+                  validate={validateRequiredIdentityField('version')}
                   name="builder-identity-version"
                   aria-label={t('builder.identity.version')}
                   data-testid="builder-identity-version"

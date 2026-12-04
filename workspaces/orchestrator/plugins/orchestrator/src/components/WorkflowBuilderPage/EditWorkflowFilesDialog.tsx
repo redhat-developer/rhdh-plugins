@@ -161,7 +161,6 @@ export const EditWorkflowFilesDialog = ({
         }
       }}
       width="min(800px, calc(100vw - 32px))"
-      height="min(720px, calc(100vh - 96px))"
       className={styles.dialog}
       data-testid="builder-edit-files-dialog"
     >
