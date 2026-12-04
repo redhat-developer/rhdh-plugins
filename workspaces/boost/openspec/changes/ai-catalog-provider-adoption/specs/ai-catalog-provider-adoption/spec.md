@@ -124,8 +124,12 @@ failure/deletion behavior or qualification for migration.
 
 The inventory MUST record observed full/delta mutation, persistence, retry,
 restart, incomplete-enumeration, and deletion behavior for each provider. It MUST
-identify existing safety limitations as inputs to RHIDP-18848 and the provider
-profiles, not as fixes delivered by this story or accepted future behavior.
+identify existing safety limitations as inputs to the provider profiles under
+the RHIDP-18848 minimum, not as fixes delivered by this story. Failed collection
+reads cannot authorize sweeping. Valid complete empty enumeration and individual
+record omission follow normal catalog reconciliation; no SDK last-good store or
+universal empty-source veto is required. Profiles select supported recovery
+through existing facilities, with all scheduling/coordination Backstage-owned.
 
 #### Scenario: Preserve differences between current recovery mechanisms
 

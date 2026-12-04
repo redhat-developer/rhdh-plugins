@@ -86,8 +86,19 @@ implementation readiness.
 
 ### Modified Capabilities
 
-None. This change specifies new lifecycle contracts; it does not modify
-implemented behavior or existing specification requirements.
+None under `openspec/specs/`. This change specifies new lifecycle contracts;
+it does not modify implemented behavior or canonical requirements.
+
+## RHIDP-18848 Planning Revision
+
+The later [minimum safety contract](../ai-catalog-ingestion-safety/proposal.md#sibling-planning-contract-revisions)
+revises this change's completed-scan, burst-pacing, restart-recovery, and
+stateless-context requirements and their associated scenarios/future tasks.
+Valid complete empty enumeration may remove assets; failed/incomplete reads
+cannot sweep. Individually rejected records follow normal catalog outcomes.
+Recovery uses supported trustworthy resume or fresh enumeration through
+existing facilities. Backstage owns polling/backoff and all replica
+coordination; no provider retry loop or SDK last-good/replay subsystem is added.
 
 ## Non-Goals
 
@@ -96,8 +107,10 @@ implemented behavior or existing specification requirements.
 - Creating coding Jira stories or invoking the apply workflow.
 - Shared and per-kind provider SDK API surface — deferred to
   [RHIDP-18847](https://redhat.atlassian.net/browse/RHIDP-18847).
-- Recovery and safe-removal behavior — deferred to
-  [RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848).
+- Defining a separate recovery/deletion policy: apply the
+  [RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848) minimum above.
+  Additional existing platform guards and source-specific protocols are
+  adoption choices, not mandatory shared SDK machinery.
 - Concrete provider adoption and upgrade/rollback profiles — deferred to
   [RHIDP-18849](https://redhat.atlassian.net/browse/RHIDP-18849) /
   [RHIDP-18850](https://redhat.atlassian.net/browse/RHIDP-18850).

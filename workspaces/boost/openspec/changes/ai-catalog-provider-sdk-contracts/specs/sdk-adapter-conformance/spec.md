@@ -92,8 +92,11 @@ or tighten its defaults for existing providers in the same catalog.
 
 Provider emission/validation MUST isolate an invalid entity from valid peers.
 The catalog processor validates one entity per call, not an invented batch API.
-Emission isolation alone MUST NOT turn skipped/invalid records into proof of
-authoritative absence; completion/removal policy remains RHIDP-18848.
+Individually rejected records follow normal Backstage outcomes: omission from
+a completed native/full scan can remove a prior entry, while admitted-entity
+processing errors may retain prior processed output. No SDK last-good store or
+provider-wide completion veto is required. Failed/incomplete collection reads
+remain distinct and cannot authorize sweeping under RHIDP-18848.
 
 #### Scenario: Validation failure does not prevent valid peers
 

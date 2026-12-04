@@ -1,0 +1,53 @@
+# Acceptance Checklist — RHIDP-18848
+
+Planning evidence for the [proposal](proposal.md), [design](design.md), six
+capability specs, and [future tasks](tasks.md). Checked scope decisions record
+the maintainer's grill-me answers. They do not mark runtime work implemented.
+
+## Confirmed mandatory scope
+
+- [x] Every mandatory obligation traces to a minimum RHDHPLAN-1507 criterion or
+      necessary correctness; reference implementations do not expand it alone.
+- [x] Valid complete enumeration or supported explicit deletions can remove all
+      assets. Additional existing platform guards are optional profile policy.
+- [x] Failed/incomplete collection reads do not authorize destructive
+      reconciliation; normal recovery waits for a later Backstage invocation.
+- [x] Providers/SDK add no retry loops, sleeps, retry budgets, jitter, or second
+      scheduler. Backstage owns scheduling and native backoff.
+- [x] Individual malformed records are logged/skipped while valid peers
+      continue. Normal Backstage outcomes, including possible removal of a
+      skipped prior entry, are accepted without an SDK last-good store.
+- [x] Supported recovery uses existing facilities; source-specific replay/ack
+      protocols remain conditional, not universal SDK machinery.
+- [x] Replica coordination belongs entirely to Backstage, including when
+      platform gaps are discovered. No provider leader election, custom
+      locking/fencing, replica transfer, or parallel lifecycle engine.
+
+## Artifact acceptance
+
+- [x] The six specs, design, and active future tasks consistently express the
+      confirmed smaller contract, including the malformed-record/failed-read
+      distinction and configured passive Location retention.
+- [x] Affected lifecycle/SDK references agree; metadata, version, and public
+      signatures are not silently redesigned.
+- [x] Canceled obligations/IDs are struck through and excluded from active
+      coding checkboxes; all remaining future tasks are unchecked.
+- [x] Native module evidence and actual limitations remain recorded without
+      claiming unprovided APIs, delivery guarantees, or runtime qualification.
+- [x] No runtime code, package publication, new configuration/schema scaffolding,
+      canonical-spec promotion, or coding Jira creation is included.
+
+## Local quality gates
+
+- [x] Workspace OpenSpec validation passes: `yarn openspec:validate`.
+- [x] Prettier passes: `yarn prettier:check`.
+- [x] Relative links and heading fragments resolve in all changed artifacts.
+- [x] Scenario steps are testable assertions and journal history is append-only.
+- [x] Active/canceled task counts and references match the revised artifacts.
+
+## Later acceptance
+
+- [ ] Fullsend review cycle has no further findings warranting changes after
+      the scope adjustment.
+- [ ] Independent OpenSpec audit after grill-me and review is complete.
+- [ ] Maintainer accepts the final revised artifacts for merge.

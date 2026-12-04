@@ -46,6 +46,17 @@ incremental-ingestion lifecycle.
 
 None. No implemented provider specification is changed by this planning PR.
 
+## RHIDP-18848 Planning Revision
+
+The later [minimum safety contract](../ai-catalog-ingestion-safety/proposal.md#sibling-planning-contract-revisions)
+revises this change's per-entity isolation, complete ownership scope/source
+Locations, and separate source-token state requirements, corresponding design
+text, and future task 3.5. Individual record rejection follows normal catalog
+outcomes; complete valid enumeration permits legitimate removals, including all
+assets. Failed/incomplete collection reads cannot authorize sweeping.
+Additional platform guards remain optional, source-specific acknowledgment
+protocols conditional, and no universal SDK replay or last-good store is added.
+
 ## Canonical Touchpoints
 
 Change type: **docs-only** planning.
@@ -66,7 +77,9 @@ Change type: **docs-only** planning.
 
 - Production code, workspace upgrades, publication or coding Jira creation.
 - Apply/archive or promotion of temporary conformance gaps to canonical specs.
-- Detailed recovery/replay/deletion policy, owned by RHIDP-18848.
+- Defining a separate recovery/replay/deletion policy: consume the RHIDP-18848
+  minimum above, with normal per-record outcomes and optional extra guards;
+  do not introduce a universal SDK replay, acknowledgment, or last-good store.
 - Concrete adoption/rollback profiles, owned by RHIDP-18849/RHIDP-18850.
 - Template, configuration or build scaffolding.
 

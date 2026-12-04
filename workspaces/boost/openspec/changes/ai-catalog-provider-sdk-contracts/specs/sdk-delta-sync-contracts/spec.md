@@ -55,8 +55,10 @@ module input; authoritative-completion and deletion qualification is RHIDP-18848
 Native completion MUST cover the entire registered provider ownership scope.
 All configured passive source Locations MUST be marked in every completed scan,
 even for empty sources. A telemetry event does not itself submit mutations or
-authorize removal. RHIDP-18848 qualifies failures, invalid-entity handling,
-empty-asset/removal guards, event ordering and replay with Locations present.
+authorize removal. RHIDP-18848 distinguishes failed collection reads from
+individual record rejection, permits normal complete-scan/explicit deletions
+including all assets, and leaves extra platform guards optional. Source-specific
+recovery protocols remain conditional on concrete adoption needs.
 
 #### Scenario: One logical source is not the whole shared provider
 
@@ -82,8 +84,9 @@ configured Location entity reference. State is
 ISO-8601 string recording the last successful source sync, matching the existing
 `CursorState.lastSyncTimestamp` format convention. Native pagination state remains
 module-owned and MUST NOT be duplicated in this store. Durable implementations
-and acknowledgment/replay timing follow the accepted adoption/RHIDP-18848
-contracts. No production durability is inferred from a generic cache or the
+follow the accepted adoption/RHIDP-18848 contracts. Source-specific
+acknowledgment/replay obligations apply only where that source needs them; no
+universal SDK acknowledgment store is required. No production durability is inferred from a generic cache or the
 development-only `InMemoryCursorStore`.
 
 #### Scenario: Source tokens are isolated

@@ -48,21 +48,21 @@ Change type: **docs-only** planning. No implementation tasks are executed here.
 
 - [ ] 3.1 Integrate complete-enumeration reconciliation for sources without change feeds, reusing the accepted Backstage/SDK integration; identify removal candidates without selecting a duplicate reconciliation engine here.
 - [ ] 3.2 Require positive authoritative scan-completion evidence across the native provider's entire ownership scope before removal eligibility, using APIs from RHIDP-18847 and safety rules from RHIDP-18848; one completed source or a partial scan must not authorize provider-wide sweeping.
-- [ ] 3.3 Add reconciliation tests for local digest comparisons and complete, partial, and empty observations under the accepted RHIDP-18848 policy; configured source Locations remain represented for empty sources, and neither an empty response nor Location presence alone authorizes asset removals.
+- [ ] 3.3 Add reconciliation tests for local digest comparisons and complete, partial, valid empty, and individually rejected-record observations under RHIDP-18848. Configured Locations remain represented; valid empty results may remove all assets and no mandatory SDK veto or last-good store is added.
 - [ ] 3.4 Add database-backed reconciliation tests for the restart and checkpoint behavior selected by RHIDP-18847/RHIDP-18848.
 
 ## 4. Burst pacing
 
 - [ ] 4.1 Wire native bounded-burst scheduling through the accepted RHIDP-18847 integration; any non-native path requires an explicit evidenced justification rather than a parallel SDK pacing engine.
 - [ ] 4.2 Implement the burst-pacing configuration selected by RHIDP-18847 with documented defaults and workspace configuration conventions; new SDK key names and schema shape are not fixed by this task.
-- [ ] 4.3 Write pacing integration tests for the native time budget, inter-burst scheduling, post-scan rest and independent source rate-limit handling; do not require a pause between every page.
+- [ ] 4.3 Write pacing integration tests for native time budgets/inter-burst scheduling/rest and failed-request handoff to Backstage; no provider-managed retry, sleep, or second scheduler is introduced.
 
 ## 5. Recovery and checkpoint integration
 
-- [ ] 5.1 Implement durable recovery checkpoints and any pending-mutation storage required by the accepted RHIDP-18847 integration and RHIDP-18848 recovery policy; do not assume one pending-delta algorithm for all providers.
-- [ ] 5.2 Implement the accepted startup recovery/replay ordering from RHIDP-18848 through the RHIDP-18847 integration before admitting conflicting new source work.
-- [ ] 5.3 Add tests for recovery checkpointing and replay/commit boundaries selected by RHIDP-18848; preserve existing provider safeguards during adoption.
-- [ ] 5.4 Add real-database recovery tests for crash/restart windows and replay outcomes specified by RHIDP-18848, rather than selecting those mechanics in this lifecycle story.
+- [ ] 5.1 Wire the supported platform recovery path using module-owned state; implement additional accepted source-token storage only for a concrete profile that needs it. Do not add generic SDK pending-mutation, last-good, or replica-transfer stores.
+- [ ] 5.2 Wire adapter re-entry on a later Backstage-scheduled invocation, using trustworthy resume or supported fresh enumeration under RHIDP-18848; reset of adapter-owned tokens starts no immediate fetch or retry loop.
+- [ ] 5.3 Add tests for the actual adopted recovery outcome and incomplete-scan preservation, without assuming a universal replay algorithm or retesting every platform crash/replica failure window.
+- [ ] 5.4 Add real-database integration coverage for the actual accepted recovery/state path; preserve existing source-specific safeguards without making them shared SDK machinery.
 
 ## 6. DeltaSyncManager adaptations
 
@@ -81,7 +81,7 @@ Change type: **docs-only** planning. No implementation tasks are executed here.
 
 - [ ] 8.1 Wire the native module and incremental provider extension point for accepted adopters, preserving stable ownership and effective global SchedulerService execution without a duplicate adapter scheduler.
 - [ ] 8.2 Add target-host integration checks for compatible resolved dependencies, required module services, packaged migrations and independently deployable dynamic adapters; keep ai-integrations gated on its selected compatibility path.
-- [ ] 8.3 Write integration tests for multi-replica locking: simulate concurrent scheduler invocations, verify single-instance execution.
+- [ ] 8.3 Add integration tests that provider registration uses stable identity and effective global platform scheduling without a duplicate loop; rely on Backstage coordination rather than implementing or retesting its lock algorithm.
 
 ## 9. Code documentation
 
