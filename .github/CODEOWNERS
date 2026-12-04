@@ -20,7 +20,7 @@
 /workspaces/app-defaults                            @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-ui @rohitkrai03 @christoph-jerolimov
 /workspaces/boost                                   @redhat-developer/rhdh-plugins-maintainers @durandom @gabemontero @mareklibra @rohitkrai03 @johnmcollier @jordigilh
 /workspaces/bulk-import                             @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-plugins @rm3l   @redhat-developer/rhdh-ui @debsmita1 @its-mitesh-kumar
-/workspaces/cli-modules                             @redhat-developer/rhdh-plugins-maintainers @davidfestal @redhat-developer/rhdh-plugins @gashcrumb   @redhat-developer/rhdh-ui @christoph-jerolimov
+/workspaces/cli-modules                             @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-plugins @gashcrumb   @redhat-developer/rhdh-ui @christoph-jerolimov
 /workspaces/cost-management                         @redhat-developer/rhdh-plugins-maintainers @ydayagi @mareklibra @batzionb @PreetiW @asmasarw @Aurobinda55 @r14chandra @kgaikwad
 /workspaces/dcm                                     @redhat-developer/rhdh-plugins-maintainers @asmasarw @mareklibra
 /workspaces/extensions                              @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-plugins @redhat-developer/rhdh-ui @christoph-jerolimov @karthikjeeyar
