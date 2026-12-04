@@ -5,13 +5,16 @@
 ```ts
 import { ComponentType } from 'react';
 import { ConfigurableExtensionDataRef } from '@backstage/frontend-plugin-api';
+import type { Entity } from '@backstage/catalog-model';
 import { ExtensionBlueprint } from '@backstage/frontend-plugin-api';
 import { ExtensionDataRef } from '@backstage/frontend-plugin-api';
 import { ExtensionInput } from '@backstage/frontend-plugin-api';
 import { FrontendModule } from '@backstage/frontend-plugin-api';
 import type { IconComponent } from '@backstage/core-plugin-api';
 import { JSX as JSX_2 } from 'react/jsx-runtime';
+import { JSX as JSX_3 } from 'react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
+import type { ReactElement } from 'react';
 import { ReactNode } from 'react';
 import { SwappableComponentRef } from '@backstage/frontend-plugin-api';
 import { TranslationRef } from '@backstage/frontend-plugin-api';
@@ -175,6 +178,64 @@ export interface DrawerPanelProps {
   minWidth?: number;
   onWidthChange?: (width: number) => void;
 }
+
+// @public
+export function EntityAlert(props: EntityAlertProps): JSX_2.Element;
+
+// @public
+export const EntityAlertBlueprint: ExtensionBlueprint<{
+  kind: 'entity-alert';
+  params: {
+    loader: () => Promise<ReactElement | null>;
+    filter?: string | ((entity: Entity) => boolean);
+  };
+  output:
+    | ExtensionDataRef<JSX_3.Element, 'core.reactElement', {}>
+    | ExtensionDataRef<
+        (entity: Entity) => boolean,
+        'catalog.entity-filter-function',
+        {
+          optional: true;
+        }
+      >
+    | ExtensionDataRef<
+        string,
+        'catalog.entity-filter-expression',
+        {
+          optional: true;
+        }
+      >;
+  inputs: {};
+  config: {
+    filter: string | undefined;
+  };
+  configInput: {
+    filter?: string | undefined;
+  };
+  dataRefs: {
+    filterFunction: ConfigurableExtensionDataRef<
+      (entity: Entity) => boolean,
+      'catalog.entity-filter-function',
+      {}
+    >;
+    filterExpression: ConfigurableExtensionDataRef<
+      string,
+      'catalog.entity-filter-expression',
+      {}
+    >;
+  };
+}>;
+
+// @public
+export type EntityAlertProps = {
+  plugin: string;
+  title: string;
+  type: EntityAlertType;
+  description?: ReactNode;
+};
+
+// @public
+export type EntityAlertType = 'critical' | 'warning' | 'info';
 
 // @public
 export const GlobalHeaderComponentBlueprint: ExtensionBlueprint<{

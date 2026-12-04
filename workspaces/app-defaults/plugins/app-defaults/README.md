@@ -335,9 +335,55 @@ When this package’s **default feature loader** is enabled (`appDefaultsFeature
 ### Overview layout
 
 - Extension: `entity-content-layout:catalog/rhdh` on `entity-content:catalog/overview`
+- Overview content override adds an **`alerts`** input on `entity-content:catalog/overview` (same extension ID as upstream) so plugins can contribute warning-band messages without replacing the layout
 - **Info** cards (About, Links) → **left** column — `type: info` is set in `catalog-plugin-override`, not in app config
 - **Content** cards (default / `type: content`) → **right** column
-- Full-width warnings for orphan, relation, and processing errors (same as upstream)
+- Full-width warnings for orphan, relation, and processing errors (same as upstream), then plugin **alerts**
+
+#### Overview alerts (`EntityAlertBlueprint`)
+
+Plugins can surface Critical / Warning / Info validation messages next to `EntityOrphanWarning` via `EntityAlertBlueprint` + shared `EntityAlert` from `@red-hat-developer-hub/backstage-plugin-app-react` (title format `{plugin}: {title}`), matching catalog system warning styling:
+
+```tsx
+import {
+  EntityAlert,
+  EntityAlertBlueprint,
+} from '@red-hat-developer-hub/backstage-plugin-app-react';
+
+export const failingMetricsAlert = EntityAlertBlueprint.make({
+  name: 'failing-metrics',
+  params: {
+    // Optional entity filter (string expression or predicate).
+    filter: 'kind:component',
+    loader: async () => (
+      <EntityAlert
+        plugin="Scorecard"
+        type="critical" // 'critical' | 'warning' | 'info'
+        title="2 metrics failing"
+        description="GitHub open PRs and code coverage are below threshold."
+      />
+    ),
+  },
+});
+```
+
+Filter resolution priority (highest first):
+
+1. `app-config` `config.filter` string (overrides params)
+2. `params.filter` as a function `(entity) => boolean`
+3. `params.filter` as a string expression
+
+Disable or narrow per install:
+
+```yaml
+app:
+  extensions:
+    - entity-alert:scorecard/failing-metrics: false
+    # or:
+    - entity-alert:scorecard/failing-metrics:
+        config:
+          filter: kind:component
+```
 
 Optional override (only if you need to change defaults):
 
