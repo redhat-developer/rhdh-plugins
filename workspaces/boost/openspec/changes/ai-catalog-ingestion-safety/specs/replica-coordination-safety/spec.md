@@ -4,8 +4,8 @@ Replica handoff, duplicate-owner prevention, and state-transfer boundaries.
 Consumes the [lifecycle multi-replica contract](../../../ai-catalog-incremental-ingestion/specs/ai-catalog-incremental-ingestion/spec.md)
 and [SDK provider identity](../../../ai-catalog-provider-sdk-contracts/specs/sdk-delta-sync-contracts/spec.md).
 
-Backstage `SchedulerService` with effective `scope: 'global'` ensures only one
-replica runs a scheduled provider task at a time. This specification defines
+Backstage `SchedulerService` with effective `scope: 'global'` coordinates
+scheduled task ownership across replicas. This specification defines
 the safety boundaries when that lock transfers between replicas, and when
 configuration or identity changes create duplicate-owner conditions.
 
@@ -22,6 +22,13 @@ The native incremental module creates its own `SchedulerService` task using
 `getProviderName()` as the task identifier. The adapter MUST NOT register a
 second concurrent scheduler for the same provider's ingestion work.
 
+Global scheduling is not proof that an expired task's in-flight writes are
+fenced. Task execution MUST honor cancellation/deadlines and cease further
+fetches, mutations, checkpoints, and acknowledgments after ownership loss.
+Adoption must qualify late completion of in-flight work using supported
+platform behavior; scheduling alone cannot establish safe handoff. An unsafe
+path blocks adoption rather than authorizing a second coordination engine.
+
 #### Scenario: Single replica executes the task
 
 - **GIVEN** three replicas run the same provider configuration
@@ -37,9 +44,8 @@ second concurrent scheduler for the same provider's ingestion work.
 
 ### Requirement: Replica handoff safety
 
-When one replica releases the scheduler lock (graceful shutdown, crash, or
-lock expiry), another replica may acquire it and begin the next scheduled
-execution. The handoff SHALL be safe under these conditions:
+Replica handoff SHALL be safe when the scheduler lock transfers after graceful
+shutdown, crash, or lock expiry, under these conditions:
 
 1. The new replica reads from durable state (database-persisted cursors, marks,
    committed entity sets). It does not inherit in-memory state from the
@@ -83,6 +89,11 @@ NOT write to the same entity ownership scope. If an operator deploys a new
 provider instance intended to replace an old one, both MUST NOT run
 concurrently with overlapping ownership.
 
+Deployment/configuration validation and supported catalog ownership checks
+SHALL reject conflicting writes, with diagnostic context. Logging a conflict
+without stopping it is not prevention. Reaching the same upstream service is
+not itself overlap when the providers own disjoint entity sets.
+
 Ownership scope is determined by `getProviderName()`. A provider whose name
 changes (due to reconfiguration or migration) creates a new ownership scope.
 Entities in the old scope are not automatically transferred; they become
@@ -105,11 +116,12 @@ owners are prevented.
 - **GIVEN** two provider instances with different names but overlapping source configurations are deployed
 - **WHEN** both instances attempt to ingest entities from the same source
 - **THEN** conflicting `locationKey` values or duplicate entity references identify the overlap
-- **AND** the conflict is logged with both provider names and the affected entities
+- **AND** conflicting writes are rejected rather than applied by both providers
+- **AND** the conflict is logged with available provider and entity identity context
 
 ### Requirement: State transfer between replicas
 
-Replicas sharing a provider configuration access shared durable state through
+Replicas MUST access shared durable state through
 the database, not through in-memory transfer. Any state required for safe
 handoff (cursors, marks, committed entity sets, pending acknowledgments) MUST
 be persisted durably.

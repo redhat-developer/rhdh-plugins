@@ -7,8 +7,9 @@ Change type: **docs-only** planning. No PRD, ADR or implemented
 [proposal](proposal.md) are inputs; their accepted semantics remain
 authoritative.
 
-- Product PRDs under `specifications/prd/`: **None** modified.
-- ADRs under `specifications/adr/`: **None** modified.
+- Active product context under `specifications/`: **None** modified. Historical
+  PRDs remain in the [legacy PRD directory](../../../RHDH-2-1-Legacy-Content/Pre-RHDHPLAN-15xx-Content/specifications/prd/).
+- ADRs: **None** modified; this change does not create an ADR directory.
 - Long-lived specifications under `openspec/specs/`: **None** modified. The
   [implemented OGX specification](../../specs/ogx-entity-provider/spec.md)
   remains the release behavior reference.
@@ -39,15 +40,27 @@ to this story.
 
 The Backstage incremental module provides configurable guards:
 
-- `rejectRemovalsAbove`: reject removal when count exceeds this percentage of
-  the previous committed set.
-- `rejectEmptySourceCursor`: reject a scan that would remove all entities when
-  the source returned an empty cursor/result.
+- `rejectRemovalsAbovePercentage`: reject removal when the calculated ratio
+  exceeds the configured percentage. The denominator is the current ingestion's
+  mark-entity row count, not the prior committed per-source asset count.
+- `rejectEmptySourceCollections`: block removals when that current provider-wide
+  count is zero. Retained Locations or another source's assets can mask an empty
+  asset collection, so this is not the required per-source empty-asset guard.
 - Burst backoff on consecutive errors.
 - Persisted marks/cursors for mechanical resume after restart.
 
-These guards are platform-provided but require adapter configuration and
-adoption. No adapter currently uses them.
+These guards are platform-provided but require configuration and adoption.
+No current adapter in scope uses them. They are useful defense-in-depth, not
+proof of the required asset-only policy. Native marks/cursors are persisted
+before mutation submission and do not independently prove successful delivery.
+
+**Pinned evidence:** The published [v0.9.1 package](https://registry.npmjs.org/@backstage/plugin-catalog-backend-module-incremental-ingestion/-/plugin-catalog-backend-module-incremental-ingestion-0.9.1.tgz)
+was inspected directly: `dist/index.d.ts` (guard options),
+`dist/engine/IncrementalIngestionEngine.cjs.js` (`mark()`, `ingestOneBurst()`,
+`onEvent()`), `dist/database/IncrementalIngestionDatabaseManager.cjs.js`
+(`computeRemoved()`), and `dist/module/WrapperProviders.cjs.js` (scheduling).
+These facts supplement the [accepted lifecycle evidence](../ai-catalog-incremental-ingestion/design.md#context)
+without changing its native-engine ownership decision or workspace baselines.
 
 **Skills provider crash-safe persistence pattern (reference design):**
 
@@ -97,8 +110,11 @@ authoritatively enumerated when:
 
 1. The source API was reachable and returned a successful response.
 2. All pages were received without transport or parsing error.
-3. All configured source Locations are present in the marked set.
+3. That source's configured passive Location is present in the marked set.
 4. Invalid records were handled per Decision 2 (error isolation).
+
+Provider-wide completion additionally requires every configured source Location
+to be marked. No extra provider Location is implicitly required.
 
 **Rationale:** The lifecycle contract (RHIDP-18846) requires that partial scans
 MUST NOT trigger sweep. This decision makes that requirement concrete: a
@@ -122,6 +138,10 @@ set.
 reference (known identity), its previously committed entity is preserved on
 failure. When a record cannot produce a stable entity reference (unknown
 identity), it is logged and skipped without affecting any existing entity.
+If the prior entity cannot be identified or recovered for retention, continue
+valid-peer ingestion but withhold completion and absence-based removal for the
+affected ownership scope. A known identity alone is not a prior entity payload
+or a supported mark-only API.
 
 **Rationale:** The SDK validation contract (RHIDP-18847) requires that the
 processor handles one entity at a time and that entity-scoped errors do not
@@ -148,6 +168,13 @@ cycles. The minimum safety boundary is:
 - **Empty result (HTTP 200, zero records):** Valid enumeration but subject to
   the large-removal guard (Decision 4).
 
+Rate limiting or a truncated response leaves enumeration incomplete until the
+missing data is retrieved. Short final pages can be valid under the source's
+pagination contract. Observation equality can avoid remapping, but committed
+entities must still be represented in any completed native scan. Opaque ETags
+cannot establish older/newer ordering. Cancellation and scheduler deadlines
+bound retries; they do not authorize completion of an incomplete scan.
+
 **Stretch (not minimum safety):** Consecutive-failure alerting, automatic
 circuit-breaker, offline/disconnected mode, SLA-based degradation. These
 remain stretch goals for later qualification.
@@ -157,18 +184,27 @@ data during outages, but stale data is recoverable; deleted data is not.
 
 ### Decision 4: Large-removal guard uses native module capabilities
 
-The native incremental module v0.9.1 provides `rejectRemovalsAbove` and
-`rejectEmptySourceCursor` guards. Adapters SHALL enable and configure these
-guards rather than implementing competing removal-threshold logic.
+The native incremental module v0.9.1 provides `rejectRemovalsAbovePercentage`
+and `rejectEmptySourceCollections`. Use these as defense-in-depth, but their
+provider-wide current-mark counts do not establish the required per-source,
+asset-only guard. Adoption must demonstrate the missing protection through a
+supported platform path or upstream extension. Until then, absence-based
+removals are blocked for the affected ownership scope. Do not build a competing
+SDK reconciliation engine or edit internal native mark tables.
 
 For ordinary providers using `type: 'full'` mutations (pre-migration), the
-adapter SHALL implement an equivalent guard: compare the new entity count
-against the previously committed count before submission, and block the
-mutation when the removal exceeds the configured threshold.
+adapter SHALL evaluate identity-based removal candidates against the complete
+previously committed set before submission. Count differences alone are
+insufficient because new assets can hide removals. If the baseline cannot be
+recovered, withhold the reducing full mutation.
 
 **Default threshold:** 100% removal of a source with more than zero previously
 committed entities (empty-source guard). Configurable per-provider percentage
 thresholds are an adoption-profile concern (RHIDP-18849/18850).
+Passive Locations do not contribute to asset counts. Blocked candidates remain
+in the committed baseline until authorized removal succeeds; repeated reduced
+results do not bypass the guard. Explicit deconfiguration is distinguished from
+an unexpectedly empty still-configured source.
 
 **Passive Location retention:** Configured source Locations survive removal
 guards, source outages, and empty results. A Location is removed only when the
@@ -185,21 +221,29 @@ The minimum safety guarantee is **at-least-once delivery** with idempotent
 mutations. No atomic exactly-once checkpoint/mutation transaction is required
 at the minimum-safety boundary.
 
-**Native ingestion:** The module persists marks before mutation submission.
-Crash between marks and mutation → resume replays the page. Safe because
-delta upserts are idempotent.
+**Native ingestion:** The module persists the returned cursor and marks before
+mutation submission, then resumes from that cursor. A crash between these
+operations can skip the undelivered page; the module does not persist a pending
+mutation or delivery acknowledgment. Automatic at-least-once replay is not an
+established guarantee. Native adoption must demonstrate a supported recovery
+path or upstream fix that replays uncertain work or safely restarts enumeration
+before destructive reconciliation; otherwise adoption is blocked.
 
 **Legacy delta:** `DeltaSyncManager` persists cursor after mutation success.
 Crash between mutation and cursor → replay re-processes from old cursor. Safe
 because delta upserts are idempotent.
 
 **Skills pattern:** Persist pending delta before mutation; replay on restart
-before consuming newer data. This is a stronger guarantee (crash-safe with
-source acknowledgment) but is not required as the minimum-safety baseline for
-all providers.
+before consuming newer data. This is one way to meet minimum at-least-once
+safety and support source acknowledgment, not an exactly-once guarantee or a
+mandatory SDK algorithm. Durable intent must remain replayable until delivery
+is confirmed; advancing a delivered checkpoint before mutation is unsafe.
 
 **Expired cursors:** Rejected or expired cursors trigger full-scan fallback.
-The expired cursor is deleted from storage before the full scan begins.
+The rejected adapter-owned token is deleted before the full scan begins. Native
+pagination stays module-owned; generic burst retry does not establish cursor
+invalidation recovery. Adoption must qualify a supported reset/restart path,
+preserving committed entities and reporting failure if none is available.
 
 **Checkpoint/sweep isolation:** A mid-scan checkpoint does not authorize sweep.
 Authoritative completion must be re-established after restart before sweep
@@ -207,9 +251,12 @@ runs.
 
 **Rationale:** At-least-once with idempotent mutations is the simplest correct
 crash-recovery model that works with both native and legacy paths. It matches
-the actual behavior of `DeltaSyncManager` and the native module's resume logic.
-Stronger guarantees (exactly-once, pending-delta persistence) are adoption
-profile choices.
+the legacy manager's mutation-then-cursor ordering when its consumer uses
+durable storage and a replayable source. Native resume alone does not meet that
+proof. Idempotency applies to replay before newer work; it does not order
+delayed deletions or justify overwriting newer state. Explicit deletions need
+same-source ownership checks and documented ordering or authoritative
+revalidation. Ambiguous deletions are deferred, not ordered by arrival time.
 
 ### Decision 6: Replica coordination uses platform scheduling only
 
@@ -220,6 +267,10 @@ task; the adapter does not create a second one.
 **Handoff safety:** The new replica reads from durable state (database cursors,
 marks, committed sets). It does not inherit in-memory state. Mid-scan crash
 handoff follows the crash-recovery contract.
+Global scheduling is not fencing for late in-flight work after timeout. Tasks
+must honor cancellation and stop further writes after ownership loss; adoption
+must qualify supported platform handling of late completion before claiming
+safe handoff. No second coordination engine is introduced.
 
 **Duplicate-owner prevention:** Two providers with different
 `getProviderName()` values MUST NOT write to the same ownership scope
@@ -246,7 +297,7 @@ qualification targets are documented but deferred:
 | Error isolation      | Per-record catch/log/continue              | Structured error aggregation and alerting    |
 | Failure handling     | Preserve-and-retry per cycle               | Circuit breaker, offline mode                |
 | Removal guards       | Empty-source guard, configurable threshold | Operator override, gradual rollout           |
-| Crash recovery       | At-least-once with idempotent mutations    | Exactly-once with pending-delta persistence  |
+| Crash recovery       | At-least-once with idempotent mutations    | Exactly-once transactional delivery          |
 | Replica coordination | Platform scheduler, durable state          | Active health monitoring, automatic failover |
 
 **Rationale:** Shipping minimum safety unblocks adoption (RHIDP-18849/18850)
@@ -296,9 +347,10 @@ Deconfiguring the source removes its Location and all associated entities.
 
 ## Open Questions
 
-1. **Native module guard configuration:** Which `rejectRemovalsAbove` and
-   `rejectEmptySourceCursor` values should be default versus per-provider?
-   Adoption profiles (RHIDP-18849/18850) must supply concrete values.
+1. **Native capability qualification:** Which supported platform recovery,
+   reset, per-source removal protection, retained-baseline, and handoff paths
+   meet these safety requirements? Adoption profiles (RHIDP-18849/18850) must
+   close these gates and supply concrete guard values before rollout.
 2. **Stale-entity annotation:** Should preserved-during-outage entities carry a
    degraded/stale annotation? Stretch goal requiring frontend coordination.
 3. **Tombstone storage:** Where are tombstone identities stored and for how

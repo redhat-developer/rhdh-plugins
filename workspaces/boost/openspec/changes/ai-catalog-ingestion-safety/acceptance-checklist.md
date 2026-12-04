@@ -30,16 +30,18 @@ are consumed as inputs, not silently rewritten.
       evidence accumulates from failed scans.
 - [ ] Rate-limit and transient-error handling uses bounded retry with backoff,
       independent of burst pacing, consistent with RHIDP-18846 Phase 3.
-- [ ] Large-removal guard uses native module `rejectRemovalsAbove` and
-      `rejectEmptySourceCursor` capabilities; ordinary providers implement
-      equivalent threshold logic.
+- [ ] Native `rejectRemovalsAbovePercentage` and `rejectEmptySourceCollections`
+      are defense-in-depth; per-source asset-only guards, committed-baseline
+      retention, and native capability gaps are explicit adoption gates.
 - [ ] Passive Locations survive removal guards, outages, and empty results;
       Location retention does not mask empty asset sets or authorize deletion.
-- [ ] Tombstone/event-race resolution uses explicit delta `removed` entries
-      and idempotent catalog mutations.
+- [ ] Tombstone/event-race resolution uses ownership-scoped delta removals,
+      source ordering or authoritative revalidation, and idempotent replay;
+      catalog idempotency is not claimed to order events.
 - [ ] Crash-recovery boundaries are at-least-once with idempotent mutations;
       mid-scan checkpoints do not authorize sweep; expired cursors trigger
-      full-scan fallback.
+      qualified full-scan fallback; native pre-mutation persistence is an
+      explicit delivery gap requiring qualification before adoption.
 - [ ] Source-acknowledgment ordering requires durable commit before ack;
       pending acknowledgments are replayed before newer data.
 - [ ] Replica coordination uses platform `SchedulerService` only; no custom

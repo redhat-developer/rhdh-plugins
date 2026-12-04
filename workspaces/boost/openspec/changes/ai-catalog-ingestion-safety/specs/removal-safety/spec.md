@@ -41,18 +41,32 @@ defines behavior when a crash interrupts the completion/sweep sequence.
 
 ### Requirement: Large-removal guard
 
-When the number of removal candidates exceeds a configured threshold relative
-to the previously committed entity count, the provider SHALL block the removal
-and log a warning. This guard prevents accidental mass deletion caused by
+The provider SHALL block removals and log a warning when candidate removals
+exceed the configured threshold relative to the previously committed asset
+count. This guard prevents accidental mass deletion caused by
 source misconfiguration, temporary API changes, or provider bugs.
 
-The threshold is configurable per provider. The minimum-safety default is:
-removal of more than 100% of previously committed entities from a single source
-within one scan cycle (i.e., the entire source set disappearing) triggers the
-guard when the previous committed count exceeded a minimum entity threshold.
-The native incremental module v0.9.1 provides configurable `rejectRemovalsAbove`
-and `rejectEmptySourceCursor` guards; adapters MUST enable and configure these
-rather than implementing a competing guard.
+The percentage threshold is configurable per provider. Independently, the
+minimum-safety default SHALL block removal of all assets (100%) from any still
+configured source whose previous committed asset count is greater than zero.
+There is no additional minimum count. Passive Locations are excluded from both
+asset counts. Candidate removals are determined by entity identity, not just
+the difference in collection sizes; new additions must not hide removals.
+
+The native incremental module v0.9.1 exposes
+`rejectRemovalsAbovePercentage` and `rejectEmptySourceCollections`. These are
+defense-in-depth, not proof of this per-source policy: the implementation uses
+the current provider-wide mark count (including Locations) as its denominator
+and empty-collection check. A threshold of 100 permits a computed 100% removal.
+Adoption SHALL use available native guards and demonstrate that the per-source,
+asset-only policy is enforced through a supported platform path or upstream
+extension. Until that gap is closed, absence-based removals MUST remain blocked
+for the affected ownership scope. No competing SDK reconciliation engine or
+direct edits to native mark tables are authorized here.
+
+Ordinary full-mutation providers SHALL evaluate candidate removals against the
+complete previously committed set before submitting a replacement set; if
+that baseline cannot be recovered, they withhold the reducing full mutation.
 
 When the guard triggers, the provider SHALL:
 
@@ -61,9 +75,9 @@ When the guard triggers, the provider SHALL:
 2. Preserve all removal candidates (do not remove them).
 3. Continue normal operation on the next scan cycle.
 
-The guard does not permanently block removals. If the source authoritatively
-returns the reduced set on subsequent scans, the guard evaluates each scan
-independently. Operator override to force removal through the guard is a
+Blocked candidates remain part of the committed baseline on later scans until
+an authorized removal succeeds. A repeated reduced result does not reset that
+baseline or bypass the guard. Operator override to force removal through the guard is a
 stretch goal, not a minimum-safety requirement.
 
 #### Scenario: Large removal is blocked
@@ -86,10 +100,23 @@ stretch goal, not a minimum-safety requirement.
 #### Scenario: Empty-source guard for previously populated source
 
 - **GIVEN** a source previously had 50 committed entities
-- **AND** the minimum entity threshold for the empty-source guard is 1
 - **WHEN** the current authoritative scan returns zero assets
 - **THEN** the removal of all 50 entities is blocked by the empty-source guard
 - **AND** the source's passive Location remains in the marked set
+
+#### Scenario: Location and another source cannot hide an empty asset set
+
+- **GIVEN** configured source A has 50 previously committed assets and source B has 200
+- **WHEN** A returns zero assets, B returns its 200 assets, and both Locations remain marked
+- **THEN** the default guard blocks removal of A's 50 assets
+- **AND** B's assets and the two Locations do not contribute to A's asset counts
+
+#### Scenario: Blocked removals remain guarded on the next scan
+
+- **GIVEN** removal of 60 out of 100 committed assets was blocked at a 50% threshold
+- **WHEN** the next authoritative scan returns the same 40 assets
+- **THEN** the baseline still includes the 60 retained assets
+- **AND** their removal is blocked again
 
 ### Requirement: Passive Location retention during removal
 
@@ -127,10 +154,13 @@ configuration).
 
 ### Requirement: Tombstone and soft-deletion semantics
 
-When a source explicitly signals record deletion (via a change-feed removal
-entry, a deleted-status field, or an explicit tombstone record), the provider
-SHALL submit the deletion as an explicit `removed` entry in a delta mutation.
-Explicit deletion signals do not require mark/sweep reconciliation.
+The provider SHALL submit eligible explicit deletion signals as `removed`
+entries in a delta mutation. Signals include change-feed removals,
+deleted-status fields, and explicit tombstones.
+Explicit deletion signals do not require mark/sweep reconciliation. They MUST
+identify an entity owned by this provider and logical source, pass applicable
+removal guards, and satisfy event-ordering checks before submission. A deletion
+from one source cannot remove an entity belonging to another source.
 
 The provider SHALL log explicit deletions with the entity reference, source
 Location reference, and the deletion signal type. Tombstone records MUST NOT
@@ -157,15 +187,18 @@ guards in this specification.
 
 ### Requirement: Event-race deletion resolution
 
-When the provider receives concurrent or overlapping deletion signals from
-different sources (e.g., a change-feed deletion and a mark/sweep removal
-candidate for the same entity), the provider SHALL apply last-writer-wins
-semantics using the catalog's existing mutation idempotency. Duplicate deletion
-of an already-removed entity is a no-op, not an error.
+The provider SHALL establish freshness for overlapping deletion signals from
+the same owning source (e.g., a change-feed deletion and a mark/sweep removal
+candidate for the same entity) using
+documented source ordering or authoritative revalidation. Catalog mutation
+idempotency makes identical duplicate deletions no-ops; it does not order
+events or establish which observation is newer.
 
 When a deletion signal arrives for an entity that was re-created by a newer
-scan (the entity exists in the current marked set), the deletion signal is
-stale and SHALL be discarded.
+scan, a deletion proven older than the re-creation SHALL be discarded. Mere
+presence in a marked set does not establish that ordering. If freshness cannot
+be established, defer deletion and reconcile against authoritative source
+state; do not guess an order from opaque tokens, digests, or arrival time.
 
 #### Scenario: Duplicate deletion is idempotent
 

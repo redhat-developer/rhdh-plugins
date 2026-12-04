@@ -46,9 +46,9 @@ the scan loop violates this isolation requirement.
 
 ### Requirement: Skipped records never imply absence
 
-A record that was skipped due to a mapping error, validation failure, or
-unmappable source structure MUST NOT be treated as evidence that the
-corresponding entity has been removed from the source. The skipped record is a
+Skipped records MUST NOT be treated as evidence that the
+corresponding entity has been removed from the source. Skipping due to a
+mapping error, validation failure, or unmappable source structure is a
 processing failure, not a deletion signal.
 
 For mark/sweep reconciliation, a skipped record's previously committed entity
@@ -90,6 +90,14 @@ A record with **unknown identity** (the provider cannot determine which entity
 it would create or update) MUST NOT be used to infer absence of any existing
 entity. It is logged as a diagnostic event and skipped.
 
+If the prior entity cannot be identified or recovered, valid peers SHALL still
+be ingested, but the provider MUST withhold authoritative completion and any
+absence-based removal for the affected ownership scope. A reducing full
+mutation is withheld unless a complete safe replacement set is available.
+Likewise, a known identity alone does not provide the prior entity payload:
+retention must be demonstrated through the platform path, not an invented
+mark-only API.
+
 #### Scenario: Known-identity record failure retains prior entity
 
 - **GIVEN** a source record maps to entity reference `airesource:default/agent-alpha`
@@ -104,7 +112,8 @@ entity. It is logged as a diagnostic event and skipped.
 - **WHEN** the provider attempts to map it
 - **THEN** no entity is created or updated from this record
 - **AND** no existing entity is removed based on this record's presence or absence
-- **AND** the provider logs the record's available identifying fields
+- **AND** absence-based removals remain blocked for the affected ownership scope
+- **AND** the provider logs only allowlisted, non-secret identifying fields
 
 ### Requirement: Diagnostic context for record errors
 
@@ -132,4 +141,4 @@ keys) MUST NOT appear in diagnostic output.
 #### Scenario: Unknown-identity diagnostic includes available fields
 
 - **WHEN** a record with unknown identity is skipped
-- **THEN** the logged warning includes the provider name, source Location ref, and whatever identifying fields the record contains
+- **THEN** the logged warning includes the provider name, source Location ref, and available allowlisted non-secret identifying fields

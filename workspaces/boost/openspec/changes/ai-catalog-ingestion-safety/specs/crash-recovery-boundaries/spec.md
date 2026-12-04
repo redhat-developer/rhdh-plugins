@@ -15,17 +15,22 @@ specification defines the minimum safety boundaries for each crash window.
 
 ### Requirement: Mutation-checkpoint ordering
 
-The provider SHALL persist a durable recovery checkpoint before or atomically
-with catalog mutation submission. If the provider crashes between checkpoint
-persistence and catalog mutation, the recovery contract requires replay of the
-checkpointed mutation on restart.
+The provider SHALL recover undelivered work after a crash through durable
+recovery intent, or replay from an older checkpoint with idempotent mutations.
+A checkpoint used as evidence of delivered progress MUST NOT advance past an
+unconfirmed catalog mutation. Intent persisted before mutation is not a
+delivery acknowledgment and MUST remain replayable until delivery is confirmed.
 
-For native ingestion, the incremental module persists marks before submitting
-page deltas. This means a crash after mark-write but before mutation submission
-results in marks referencing entities not yet submitted. The recovery behavior
-is module-defined: the module resumes from the persisted cursor/marks and
-re-submits the pending page. The adapter MUST NOT assume that persisted marks
-imply successful catalog submission.
+For native ingestion, module v0.9.1's `mark()` persists the returned cursor and
+marks before calling `applyMutation()`. `ingestOneBurst()` resumes by passing
+the last stored cursor to `next()`. It does not store a pending page payload or
+a mutation-delivery acknowledgment. A crash in this window can therefore skip
+the undelivered page; automatic replay is not an established module guarantee.
+This is a native capability gap, not permission to accept data loss. Adoption
+MUST demonstrate a supported platform recovery path or upstream fix that
+replays the page or safely restarts enumeration before enabling destructive
+reconciliation. An adapter MUST NOT replace the native engine or directly edit
+its internal mark tables to manufacture this guarantee.
 
 For legacy delta integration, `DeltaSyncManager` persists the cursor after
 mutation success. A crash between mutation success and cursor persistence
@@ -37,9 +42,9 @@ catalog delta mutations are idempotent upserts for `added`/`updated` entries.
 
 - **GIVEN** the native module persisted page marks for entities A and B
 - **WHEN** the process crashes before the catalog mutation is submitted
-- **THEN** on restart, the module resumes from the persisted cursor
-- **AND** entities A and B are re-submitted in the resumed burst
-- **AND** no entity is lost due to the crash
+- **THEN** the qualified recovery path replays the undelivered page or restarts enumeration before destructive reconciliation
+- **AND** entities A and B are submitted successfully before their progress is treated as delivered
+- **AND** a deployment without that recovery path fails native-adoption qualification
 
 #### Scenario: Crash between mutation and cursor (legacy delta)
 
@@ -60,8 +65,9 @@ catalog delta mutations are idempotent upserts for `added`/`updated` entries.
 
 A persisted checkpoint from an incomplete scan MUST NOT authorize mark/sweep
 reconciliation. If the provider crashes mid-scan, the partial marks represent
-an incomplete view of the source. Resuming from a mid-scan checkpoint produces
-a new scan that must achieve its own
+an incomplete view of the source. A resumed scan must complete the remaining
+enumeration and recover any uncertain deliveries; a fresh scan must enumerate
+the whole ownership scope. Either path must achieve
 [authoritative completion](../authoritative-completion/spec.md) before sweep
 eligibility.
 
@@ -87,16 +93,20 @@ all sources from the beginning.
 
 ### Requirement: Expired cursor recovery
 
-When a source rejects a persisted cursor or change token (HTTP 412
-Precondition Failed, explicit expiration signal, or unrecognized token), the
-provider SHALL fall back to full enumeration (first-ingest behavior). The
+The provider SHALL recover from rejected cursors through full enumeration.
+Rejections include HTTP 412 Precondition Failed, explicit expiration signals,
+and unrecognized tokens. The recovery path uses first-ingest behavior. The
 expired cursor SHALL be cleared from durable storage before the full scan
 begins, preventing a loop of rejected-cursor retries.
 
-For the native module's internal cursors, the module handles cursor
-invalidation through its own restart/resume logic. For additional
-source-change-token state in `SourceChangeStateStore`, the adapter SHALL delete
-the rejected token before initiating a full scan.
+Native pagination remains module-owned. Adoption MUST verify a supported
+restart/reset path; module v0.9.1's generic burst retry alone does not establish
+expired-source-cursor recovery. If no safe path exists, the provider preserves
+committed entities and reports failed recovery rather than signaling completion
+or manipulating internal tables. For additional source-change-token state in
+`SourceChangeStateStore`, the adapter SHALL delete the rejected token before
+initiating a full scan. The legacy manager's `clearCursor()` only deletes its
+stored cursor; the consuming provider must initiate the full refresh.
 
 #### Scenario: Expired source token triggers full scan
 
@@ -114,10 +124,11 @@ the rejected token before initiating a full scan.
 
 ### Requirement: Replay idempotency
 
-When a mutation is replayed after a crash (at-least-once delivery), the replay
-MUST produce the same catalog state as the original submission. This requires:
+Replayed mutations MUST produce the same catalog state as the original
+submission under at-least-once delivery. This requires:
 
-1. `added` and `updated` entries in delta mutations are idempotent upserts.
+1. `added` entries in catalog delta mutations (including SDK `updated` inputs)
+   are idempotent upserts.
    Re-submitting the same entity with the same metadata does not create
    duplicates or change committed state.
 2. `removed` entries are idempotent: removing an already-removed entity is a
@@ -130,7 +141,10 @@ MUST produce the same catalog state as the original submission. This requires:
    the same source records.
 
 The adapter MUST NOT assume exactly-once delivery. All mutation paths must be
-safe under at-least-once semantics.
+safe under at-least-once semantics. Idempotency applies to replay of the same
+payload before newer work in that ownership scope; it does not justify
+overwriting newer state with an older payload. Replayed removals also require
+the [event-race checks](../removal-safety/spec.md#requirement-event-race-deletion-resolution).
 
 #### Scenario: Replayed delta upsert is idempotent
 
@@ -155,10 +169,10 @@ safe under at-least-once semantics.
 
 ### Requirement: Source acknowledgment ordering
 
-When the provider's reconciliation contract includes source acknowledgment
-(confirming to the source that records were successfully committed), the
-acknowledgment MUST occur after the catalog mutation is confirmed and the
-committed state is durably updated. Acknowledging before durable commit risks
+The provider MUST send any required source acknowledgment only after the
+catalog mutation is confirmed and the committed state is durably updated.
+Acknowledgments confirm that source records were successfully committed.
+Acknowledging before durable commit risks
 the source advancing its cursor past records that were never committed.
 
 The acknowledgment step is source-specific and applies only when the

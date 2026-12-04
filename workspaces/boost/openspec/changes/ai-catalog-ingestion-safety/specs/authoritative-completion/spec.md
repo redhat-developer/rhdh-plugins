@@ -22,13 +22,15 @@ Authoritative enumeration of a source means:
 1. The source API was reachable and returned a response with successful status.
 2. Every page of the source's response was received without transport or
    parsing error.
-3. All configured source Locations are present in the scan's marked entity set.
+3. That source's configured passive Location is present in the scan's marked
+   entity set.
 4. The provider has applied accepted record-mapping for every returned record,
    with individual invalid records handled per the
    [record-error-isolation](../record-error-isolation/spec.md) contract.
 
 A provider MUST NOT signal `done: true` for a shared ownership scope when any
-source has not been authoritatively enumerated. A source that returned a
+source has not been authoritatively enumerated, or any configured source
+Location is missing from the marked set. A source that returned a
 transport error, timed out, or returned an HTTP error status has not been
 authoritatively enumerated, regardless of how many other sources completed.
 
@@ -43,7 +45,7 @@ authoritatively enumerated, regardless of how many other sources completed.
 
 - **GIVEN** a registered native provider owns configured sources A and B
 - **WHEN** both sources have been authoritatively enumerated with all pages received
-- **AND** all three configured source Locations (A, B, and the provider's own) are in the marked set
+- **AND** both configured source Locations (A and B) are in the marked set
 - **THEN** the provider may signal `done: true`
 - **AND** the platform may proceed with mark/sweep reconciliation
 
@@ -56,8 +58,8 @@ authoritatively enumerated, regardless of how many other sources completed.
 
 ### Requirement: Empty-source distinction from failed source
 
-A configured source that returns an authoritative empty result (HTTP 200 with
-zero records) SHALL be distinguished from a source that failed to respond. An
+The provider SHALL distinguish an authoritative empty result (HTTP 200 with
+zero records) from a source that failed to respond. An
 authoritatively empty source is a valid enumeration result. A failed source is
 not. The provider MUST NOT treat failure to reach a source as evidence that the
 source has zero assets.
@@ -111,5 +113,5 @@ defines what happens when a crash interrupts the completion/sweep sequence.
 
 - **GIVEN** a provider using `type: 'full'` mutations experienced a failure fetching source B
 - **WHEN** the provider prepares its next full mutation
-- **THEN** the mutation includes entities from the successful sources and the previously cached/committed entities from source B
+- **THEN** the mutation includes entities from the successful sources and the complete previously committed set from source B, or is withheld if that set cannot be recovered
 - **AND** the mutation does not silently omit source B's entities

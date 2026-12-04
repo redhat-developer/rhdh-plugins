@@ -57,7 +57,7 @@ None. No implemented specification is changed by this planning PR.
 Change type: **docs-only** planning.
 
 - Product PRDs under `specifications/`: **None** modified.
-- ADRs under `specifications/adr/`: **None** modified.
+- ADRs: **None** modified; no ADR directory is introduced.
 - Long-lived specifications under `openspec/specs/`: **None** modified.
 - Sibling change contracts from RHIDP-18843 through RHIDP-18847 are consumed
   as inputs; their accepted semantics remain authoritative.

@@ -15,9 +15,9 @@ minimum-safety boundary.
 
 ### Requirement: Source outage preservation
 
-When a configured source is unreachable or returns an HTTP error status (4xx,
-5xx), the provider SHALL preserve the previously committed entities from that
-source. The outage MUST NOT trigger removal of entities that were successfully
+The provider SHALL preserve previously committed entities when their source is
+unreachable or returns an HTTP error status (4xx, 5xx).
+The outage MUST NOT trigger removal of entities that were successfully
 ingested in a prior scan.
 
 The provider SHALL log the source outage with provider name, source Location
@@ -42,14 +42,17 @@ cycle).
 
 ### Requirement: Partial page handling
 
-When a source returns a partial page (fewer records than expected, a truncated
-response, or a response that indicates more data is available but cannot be
-retrieved), the provider SHALL treat the successfully received records as valid
-but MUST NOT treat the scan as complete.
+The provider SHALL treat a scan with an incomplete page as incomplete.
+An incomplete page is a truncated response or a response indicating that more
+data is available but cannot be retrieved. Successfully received, valid records
+remain eligible for ingestion.
 
 A partial page does not invalidate records already received in earlier pages of
 the same scan. The provider SHALL retain the successfully received records and
 log the partial-page condition.
+
+A short page is not inherently incomplete. Completion follows the source's
+documented pagination contract; a valid short final page can complete a scan.
 
 #### Scenario: Partial final page does not complete the scan
 
@@ -68,8 +71,9 @@ log the partial-page condition.
 
 ### Requirement: Empty-result handling
 
-An authoritatively empty result (HTTP 200 with zero records) from a configured
-source is a valid enumeration outcome. However, an empty result that would
+The provider SHALL treat authoritative empty results as valid enumerations.
+An authoritative empty result is a valid HTTP 200 response with zero records
+under the source's pagination contract. However, an empty result that would
 remove a large number of previously committed entities is subject to the
 [removal-safety](../removal-safety/spec.md) large-removal guard.
 
@@ -96,14 +100,17 @@ The provider SHALL distinguish an authoritatively empty result from:
 
 ### Requirement: Stale-state detection and reporting
 
-When a source provides observation metadata (timestamps, revision counters, or
-ETags), the provider SHALL use this metadata to detect stale or repeated
-observations. A stale observation (older than or equal to the last processed
-revision) SHOULD be skipped without submitting redundant mutations.
+The provider SHALL use documented observation semantics to detect stale or
+repeated observations. Only ordered revisions may establish older/newer state;
+opaque ETags establish equality, not ordering. Stale or equal observations may
+avoid redundant mapping, but MUST NOT cause committed entities to disappear
+from a completed scan's marks. Re-emit retained entities through the native
+provider path, or withhold completion when the required set is unavailable.
 
 The provider SHALL log stale observations with the source Location reference,
-the stale revision, and the last processed revision. Stale observations do not
-constitute scan failure; they are a normal no-op condition.
+the stale revision, and the last processed revision. Replaying a known equal
+observation is a normal no-op only when committed entities remain protected.
+An older observation alone is not authoritative current-state evidence.
 
 For sources without observation metadata, the provider relies on mark/sweep or
 content comparison to detect changes. The absence of observation metadata does
@@ -114,19 +121,19 @@ not violate this requirement.
 - **GIVEN** the provider last processed a snapshot with `observedAt: 2026-12-01T10:00:00Z`
 - **WHEN** a new snapshot arrives with `observedAt: 2026-12-01T09:00:00Z`
 - **THEN** the provider skips redundant processing
-- **AND** no catalog mutation is submitted for this observation
+- **AND** the older snapshot does not authorize sweep or overwrite newer committed state
 
 #### Scenario: Equal observation is idempotent
 
 - **GIVEN** the provider last processed a snapshot with revision R
 - **WHEN** a new snapshot arrives with the same revision R
-- **THEN** the provider skips redundant processing
+- **THEN** the provider skips redundant mapping while preserving the committed entity set in any completed scan's marks
 - **AND** the committed entity set is unchanged
 
 ### Requirement: Rate-limit handling and backoff
 
-When a source API returns a rate-limit response (HTTP 429 or equivalent), the
-provider SHALL respect the source's indicated retry-after period. Rate-limit
+The provider SHALL respect the source's retry-after period on rate-limit
+responses (HTTP 429 or equivalent). Rate-limit
 backoff is independent of the native module's burst pacing; both constraints
 apply concurrently.
 
@@ -135,9 +142,10 @@ source provides a `Retry-After` header, the provider SHALL wait at least the
 indicated duration. If no retry-after guidance is provided, the provider SHALL
 use exponential backoff with a minimum delay.
 
-Rate-limit errors do not constitute scan failure for the purpose of
-authoritative completion. The provider MAY resume the scan after the backoff
-period within the same or a subsequent burst.
+Rate limiting leaves enumeration incomplete until the request succeeds and all
+remaining pages are processed. The provider MAY resume the scan after backoff
+within the same or a subsequent burst; it MUST NOT convert HTTP 429 into a
+successful empty page or signal completion while required data is missing.
 
 #### Scenario: Rate-limited request respects retry-after
 
@@ -162,12 +170,12 @@ period within the same or a subsequent burst.
 
 ### Requirement: Transient error retry policy
 
-For transient errors (HTTP 5xx, connection reset, DNS resolution failure), the
-provider SHALL retry with bounded attempts and backoff before treating the
-source as failed for the current scan. The retry budget is bounded:
+The provider SHALL retry transient errors with bounded attempts and backoff
+before treating the source as failed for the current scan. These include HTTP
+5xx, connection resets, and DNS resolution failures. The retry budget is bounded:
 
 1. Maximum retry attempts per source per scan (minimum safety: at least 1
-   retry, configurable upper bound).
+   retry when the execution budget permits, configurable upper bound).
 2. Backoff between retries (exponential or fixed, with jitter to prevent
    thundering herd).
 3. Total retry duration bounded by the burst time budget or scan timeout.
@@ -175,6 +183,10 @@ source as failed for the current scan. The retry budget is bounded:
 After exhausting retries, the source is marked as failed for the current scan.
 Previously committed entities from that source are preserved per the
 source-outage requirement.
+
+If the execution deadline or cancellation prevents a retry, the scan remains
+incomplete and retry is deferred to a later platform-scheduled execution.
+Backoff does not extend the scheduler's ownership lease.
 
 #### Scenario: Transient error is retried
 
