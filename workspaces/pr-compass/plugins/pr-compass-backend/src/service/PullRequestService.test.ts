@@ -492,6 +492,42 @@ describe('PullRequestService', () => {
     );
   });
 
+  it('matches owned repositories by lowercased source host', async () => {
+    const mixedCaseHostResolver = {
+      listSources: () => [
+        {
+          id: 'github:GitHub.com',
+          type: 'github',
+          host: 'GitHub.com',
+          title: 'GitHub.com',
+          baseUrl: 'https://GitHub.com',
+        },
+      ],
+    } as unknown as SourceResolver;
+    service = new PullRequestService({
+      sourceResolver: mixedCaseHostResolver,
+      providersRegistry: registry,
+      catalogRepositoryService: {
+        getOwnedRepositories,
+      } as unknown as CatalogRepositoryService,
+      logger,
+      maxPullRequests: 100,
+    });
+    getOwnedRepositories.mockResolvedValue(
+      new Map([['github.com', new Set(['acme/repo'])]]),
+    );
+
+    await service.list({
+      ...options,
+      includeOwnedRepositories: true,
+      scmTokens: { 'github:GitHub.com': 'github-token' },
+    });
+
+    expect(github.listPullRequests).toHaveBeenCalledWith(
+      expect.objectContaining({ ownedRepositories: ['acme/repo'] }),
+    );
+  });
+
   it('passes the owned repositories from the catalog service to each provider', async () => {
     getOwnedRepositories.mockResolvedValue(
       new Map([

@@ -70,12 +70,14 @@ describe('CatalogRepositoryService', () => {
       items: [
         catalogEntity('url:https://github.com/acme/repo/tree/main'),
         catalogEntity('url:https://github.com/acme/other'),
+        catalogEntity('url:https://github.com/acme/dotted.git'),
         catalogEntity('url:https://gitlab.com/acme/repo'),
-        catalogEntity('url:https://unsupported.example/acme/repo'),
+        catalogEntity('url:https://gitlab.com/acme/subgroup/deep-repo'),
+        catalogEntity('url:https://gitlab.com/acme/nested/-/tree/main'),
         catalogEntity(),
         catalogEntity('not-a-url'),
       ],
-      totalItems: 6,
+      totalItems: 8,
       pageInfo: {},
     });
 
@@ -93,10 +95,24 @@ describe('CatalogRepositoryService', () => {
       { credentials },
     );
     expect(result.get('github.com')).toEqual(
-      new Set(['acme/repo', 'acme/other']),
+      new Set(['acme/repo', 'acme/other', 'acme/dotted']),
     );
-    expect(result.get('gitlab.com')).toEqual(new Set(['acme/repo']));
-    expect(result.has('unsupported.example')).toBe(false);
+    expect(result.get('gitlab.com')).toEqual(
+      new Set(['acme/repo', 'acme/subgroup/deep-repo', 'acme/nested']),
+    );
+  });
+
+  it('lowercases the host of owned repositories', async () => {
+    catalog.queryEntities.mockResolvedValue({
+      items: [catalogEntity('url:https://GitHub.com/acme/repo')],
+      totalItems: 1,
+      pageInfo: {},
+    });
+
+    const result = await service.getOwnedRepositories(mockCredentials.user());
+
+    expect(result.get('github.com')).toEqual(new Set(['acme/repo']));
+    expect(result.has('GitHub.com')).toBe(false);
   });
 
   it('degrades to an empty map when the catalog fails', async () => {

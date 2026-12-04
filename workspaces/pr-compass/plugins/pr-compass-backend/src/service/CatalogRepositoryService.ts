@@ -20,6 +20,7 @@ import type {
   UserInfoService,
 } from '@backstage/backend-plugin-api';
 import type { CatalogService } from '@backstage/plugin-catalog-node';
+import gitUrlParse from 'git-url-parse';
 import {
   MAX_OWNED_REPOSITORIES,
   SOURCE_LOCATION_ANNOTATION,
@@ -105,12 +106,14 @@ function toOwnedRepository(
     return undefined;
   }
   try {
-    const url = new URL(sourceLocation.slice('url:'.length));
-    const [owner, repo] = url.pathname.split('/').filter(Boolean);
-    if (!owner || !repo) {
+    const parsed = gitUrlParse(sourceLocation.slice('url:'.length));
+    if (!parsed.owner || !parsed.name) {
       return undefined;
     }
-    return { host: url.host.toLowerCase(), slug: `${owner}/${repo}` };
+    return {
+      host: parsed.host.toLowerCase(),
+      slug: `${parsed.owner}/${parsed.name}`,
+    };
   } catch {
     return undefined;
   }
