@@ -276,6 +276,7 @@ normally returns control until a later Backstage-scheduled invocation.
 #### Scenario: Rejected token defers enumeration to a later scheduled invocation
 
 - **GIVEN** a provider retrieves a persisted source change token after restart
+- **AND** the source supports complete enumeration as its recovery path
 - **AND** the source rejects the token (e.g., HTTP 412, expired, or unrecognized)
 - **WHEN** the provider detects the rejection
 - **THEN** it clears the adapter-owned rejected token through the accepted state API
