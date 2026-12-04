@@ -216,12 +216,14 @@ Optional upstream event deltas are evaluated under RHIDP-18848 before adoption.
 
 ### Decision 6: Durable state ownership follows the selected integration
 
-Native module tables/migrations remain module-owned. Production additional
-source-token/acknowledgment state requires an explicitly owned durable store;
+Native module tables/migrations remain module-owned. Only concrete sources that
+need additional token/protocol state require an explicitly owned durable store;
 a generic cache is not proof of crash durability. SDK interfaces remain separate
 from host database initialization. Adoption profiles supply concrete storage
 and migration wiring for accepted additional state, not duplicate native
-ingestion tables. `InMemoryCursorStore` remains development/test-only.
+ingestion tables. `SourceChangeStateStore` covers verified source tokens only;
+it gains no acknowledgment or last-good entity fields. Existing acknowledgment
+protocols remain source-specific. `InMemoryCursorStore` remains development/test-only.
 
 ### Decision 7: Legacy delta helper remains available, not mandatory
 
@@ -295,7 +297,10 @@ including ai-integrations' separate baseline, before adoption.
 - Normalizer output migration may affect consumers. Preserve native identity
   inputs and exercise SDK/skills behavior in adoption profiles before switching.
 - Source failures, partial scans, event ordering, replay and deletion eligibility
-  remain RHIDP-18848, including guards with passive Locations in the marked set.
+  remain RHIDP-18848. Its confirmed smaller minimum accepts normal catalog
+  outcomes for individually skipped records, permits valid empty reconciliation,
+  and leaves extra platform guards optional; no SDK retention/retry/coordination
+  subsystem is implied.
 - Native ownership must cover every aggregated source; partition changes need
   migration evidence and cannot be inferred from `locationKey`.
 

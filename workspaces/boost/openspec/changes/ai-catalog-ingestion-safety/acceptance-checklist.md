@@ -1,66 +1,53 @@
 # Acceptance Checklist — RHIDP-18848
 
-This is planning evidence for the [proposal](proposal.md), [design](design.md)
-and six ingestion-safety capability specs. Final maintainer acceptance, an
-independent OpenSpec audit, runtime qualification and architect approval are
-separate. The [future tasks](tasks.md) remain unchecked and provisional for
-1:1 coding stories under RHIDP-18842 after prerequisite contracts are accepted.
-Checked specification items record artifact-level review against the accepted
-sibling contracts, not runtime implementation or architect approval.
+Planning evidence for the [proposal](proposal.md), [design](design.md), six
+capability specs, and [future tasks](tasks.md). Checked scope decisions record
+the maintainer's grill-me answers. They do not mark runtime work implemented.
 
-## Canonical Touchpoints
+## Confirmed mandatory scope
 
-Change type: **docs-only** planning. No PRD, ADR or implemented long-lived
-specification is modified. Sibling metadata/version/lifecycle/SDK contracts
-are consumed as inputs, not silently rewritten.
+- [x] Every mandatory obligation traces to a minimum RHDHPLAN-1507 criterion or
+      necessary correctness; reference implementations do not expand it alone.
+- [x] Valid complete enumeration or supported explicit deletions can remove all
+      assets. Additional existing platform guards are optional profile policy.
+- [x] Failed/incomplete collection reads do not authorize destructive
+      reconciliation; normal recovery waits for a later Backstage invocation.
+- [x] Providers/SDK add no retry loops, sleeps, retry budgets, jitter, or second
+      scheduler. Backstage owns scheduling and native backoff.
+- [x] Individual malformed records are logged/skipped while valid peers
+      continue. Normal Backstage outcomes, including possible removal of a
+      skipped prior entry, are accepted without an SDK last-good store.
+- [x] Supported recovery uses existing facilities; source-specific replay/ack
+      protocols remain conditional, not universal SDK machinery.
+- [x] Replica coordination belongs entirely to Backstage, including when
+      platform gaps are discovered. No provider leader election, custom
+      locking/fencing, replica transfer, or parallel lifecycle engine.
 
-## Specification acceptance
+## Artifact acceptance
 
-- [ ] Authoritative completion requires all configured sources in the ownership
-      scope to be authoritatively enumerated before `done: true` or full
-      mutation, consistent with the lifecycle contract (RHIDP-18846 Phase 4).
-- [ ] Empty-source versus failed-source distinction prevents outage-induced
-      mass deletion; matches RHIDP-18844's Location-retention requirement.
-- [ ] Per-record error isolation preserves valid peers; skipped/unmappable
-      records never imply absence; consistent with RHIDP-18847's entity-scoped
-      validation contract (SDK task 3.5).
-- [ ] Known/unknown record-identity handling and diagnostic context preserve
-      previously committed entities and log actionable information.
-- [ ] Source-outage preservation retains committed entities; no removal
-      evidence accumulates from failed scans.
-- [ ] Rate-limit and transient-error handling uses bounded retry with backoff,
-      independent of burst pacing, consistent with RHIDP-18846 Phase 3.
-- [ ] Native `rejectRemovalsAbovePercentage` and `rejectEmptySourceCollections`
-      are defense-in-depth; per-source asset-only guards, committed-baseline
-      retention, and native capability gaps are explicit adoption gates.
-- [ ] Passive Locations survive removal guards, outages, and empty results;
-      Location retention does not mask empty asset sets or authorize deletion.
-- [ ] Tombstone/event-race resolution uses ownership-scoped delta removals,
-      source ordering or authoritative revalidation, and idempotent replay;
-      catalog idempotency is not claimed to order events.
-- [ ] Crash-recovery boundaries are at-least-once with idempotent mutations;
-      mid-scan checkpoints do not authorize sweep; expired cursors trigger
-      qualified full-scan fallback; native pre-mutation persistence is an
-      explicit delivery gap requiring qualification before adoption.
-- [ ] Source-acknowledgment ordering requires durable commit before ack;
-      pending acknowledgments are replayed before newer data.
-- [ ] Replica coordination uses platform `SchedulerService` only; no custom
-      distributed coordination; handoff reads from durable state.
-- [ ] Minimum safety is separated from stretch load/SLA/disconnected
-      qualification; design Decision 7 documents the boundary.
-- [ ] Future tasks remain unchecked; x.y IDs map 1:1 to later coding stories.
-- [ ] Provider rollout/storage wiring deferred to RHIDP-18849/RHIDP-18850.
+- [x] The six specs, design, and active future tasks consistently express the
+      confirmed smaller contract, including the malformed-record/failed-read
+      distinction and configured passive Location retention.
+- [x] Affected lifecycle/SDK references agree; metadata, version, and public
+      signatures are not silently redesigned.
+- [x] Canceled obligations/IDs are struck through and excluded from active
+      coding checkboxes; all remaining future tasks are unchecked.
+- [x] Native module evidence and actual limitations remain recorded without
+      claiming unprovided APIs, delivery guarantees, or runtime qualification.
+- [x] No runtime code, package publication, new configuration/schema scaffolding,
+      canonical-spec promotion, or coding Jira creation is included.
 
-## Quality gates
+## Local quality gates
 
-Checked gates record completed local checks. Scenario-discipline audit and
-final maintainer acceptance remain separate; these checks do not complete
-future implementation tasks.
+- [x] Workspace OpenSpec validation passes: `yarn openspec:validate`.
+- [x] Prettier passes: `yarn prettier:check`.
+- [x] Relative links and heading fragments resolve in all changed artifacts.
+- [x] Scenario steps are testable assertions and journal history is append-only.
+- [x] Active/canceled task counts and references match the revised artifacts.
 
-- [x] OpenSpec validation passes: `yarn openspec:validate`.
-- [x] Prettier check passes: `yarn prettier:check`.
-- [x] Relative links and heading fragments resolve.
-- [ ] Scenario steps are verifiable assertions; governance stays in prose.
-- [x] All future task IDs are preserved and unchecked.
-- [x] No production code, runtime tests, package publication or coding Jira
-      creation is included in this PR.
+## Later acceptance
+
+- [ ] Fullsend review cycle has no further findings warranting changes after
+      the scope adjustment.
+- [ ] Independent OpenSpec audit after grill-me and review is complete.
+- [ ] Maintainer accepts the final revised artifacts for merge.

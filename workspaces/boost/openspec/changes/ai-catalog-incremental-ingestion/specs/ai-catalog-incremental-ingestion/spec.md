@@ -177,9 +177,10 @@ burst; a pause between every page is not required.
 #### Scenario: Source API rate limits are independent of burst pacing
 
 - **GIVEN** a source API enforces its own rate limits
-- **WHEN** the provider paces page submissions according to burst configuration
-- **THEN** the provider also respects the source API's rate limits independently
-- **AND** source rate-limit errors trigger backoff, not just burst-pause adjustment
+- **WHEN** a scheduled source request returns a rate-limit error
+- **THEN** the adapter reports the unsuccessful attempt to Backstage
+- **AND** it makes no provider-managed retry, delay, or successful empty completion
+- **AND** Backstage determines the next invocation through its scheduling/backoff path
 
 ### Requirement: Completed scan and reconciliation
 
@@ -194,12 +195,12 @@ not an independent sweep ownership partition.
 
 Reconciliation MUST only run after a complete scan. Partial scans
 MUST NOT trigger removal of entities that were simply not enumerated.
-Completion of enumeration is necessary, not sufficient, for deletion eligibility:
-RHIDP-18848 defines authoritative-completion and empty-result/removal safeguards.
-This requirement does not select the SDK completion method or replay algorithm.
-Retaining a source Location does not itself authorize asset removals. RHIDP-18848
-must qualify empty-source/removal safeguards with source Locations present in
-the marked entity set.
+RHIDP-18848 permits normal reconciliation after complete collection enumeration,
+including valid empty results and normal outcomes for individually rejected
+records. It does not require an SDK empty-source veto or last-good retention
+store. A Location alone cannot make a failed collection read complete. Existing
+platform removal guards are optional adoption/deployment policy; this requirement
+does not select a replay algorithm.
 
 #### Scenario: Mark/sweep runs only after complete scan
 
@@ -240,13 +241,13 @@ the marked entity set.
 
 ### Requirement: Restart recovery
 
-After a process restart, the provider MUST resume from persisted state rather
-than discarding all prior ingestion progress. Cursors and committed entity
-state MUST be persisted durably (not only in memory) for production use.
-RHIDP-18847 selects the integration API/storage shape; RHIDP-18848 defines
-resumable checkpoints, invalid-token recovery and replay/commit ordering.
-The scenarios below describe those lifecycle boundaries subject to the accepted
-recovery contract, not a mandatory pending-delta implementation for all providers.
+The provider MUST use a documented safe supported recovery path after restart:
+trustworthy platform resume or fresh enumeration where supported. Backstage owns
+native checkpoints/marks and coordination; no SDK entity snapshot, generic replay
+queue, or replica-transfer subsystem is required. RHIDP-18847 selects the additive
+source-token API; RHIDP-18848 defines minimum outcomes. Existing source-specific
+protocols remain conditional, not mandatory for every consumer. Ordinary failure
+normally returns control until a later Backstage-scheduled invocation.
 
 #### Scenario: Resume from persisted pagination cursor after restart
 
@@ -268,8 +269,9 @@ recovery contract, not a mandatory pending-delta implementation for all provider
 - **GIVEN** a provider retrieves a persisted source change token after restart
 - **AND** the source rejects the token (e.g., HTTP 412, expired, or unrecognized)
 - **WHEN** the provider detects the rejection
-- **THEN** the provider clears the rejected token
-- **AND** the provider falls back to a complete enumeration (first ingest behavior)
+- **THEN** it clears the adapter-owned rejected token through the accepted state API
+- **AND** it returns control without an immediate retry or full-fetch loop
+- **AND** a later Backstage-scheduled invocation follows the supported complete-enumeration path
 
 #### Scenario: Replay pending delta when selected by the recovery contract
 
@@ -331,8 +333,9 @@ class instances, Buffers) MUST NOT be stored.
 
 The provider MUST reconstruct per-burst context without hidden state from a
 previous burst or process. Native `around(burst)` may acquire temporary clients
-and resources; these need not be persisted. The persisted cursor and accepted
-recovery checkpoint must support continuation under RHIDP-18848.
+and resources; these need not be persisted. The supported recovery path resumes usable persisted state or reconstructs
+context for fresh enumeration under RHIDP-18848; no adapter replica-transfer
+protocol or new SDK recovery ledger is required.
 
 #### Scenario: Page fetch depends only on persisted cursor
 

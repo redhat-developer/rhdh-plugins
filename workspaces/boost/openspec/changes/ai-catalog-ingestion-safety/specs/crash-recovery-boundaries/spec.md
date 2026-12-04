@@ -1,196 +1,108 @@
 # Crash Recovery Boundaries
 
-Mutation/checkpoint/source-acknowledgment ordering, restart safety,
-expired-cursor recovery, and replay/idempotency guarantees. Consumes the
-[lifecycle restart contract](../../../ai-catalog-incremental-ingestion/specs/ai-catalog-incremental-ingestion/spec.md),
-[SDK delta contracts](../../../ai-catalog-provider-sdk-contracts/specs/sdk-delta-sync-contracts/spec.md),
-and the skills provider's existing crash-safe persistence pattern.
-
-The native incremental module v0.9.1 persists marks before submitting catalog
-mutations. `DeltaSyncManager` persists the cursor after successful mutation.
-Neither ordering alone proves atomic checkpoint or crash-safe delivery. This
-specification defines the minimum safety boundaries for each crash window.
+Consumes the [lifecycle](../../../ai-catalog-incremental-ingestion/design.md)
+and [SDK delta contract](../../../ai-catalog-provider-sdk-contracts/specs/sdk-delta-sync-contracts/spec.md).
+The minimum is a safe supported recovery outcome, not one mandatory recovery
+implementation or a promise about every hypothetical failure window.
 
 ## ADDED Requirements
 
-### Requirement: Mutation-checkpoint ordering
+### Requirement: Platform-supported recovery
 
-The provider SHALL recover undelivered work after a crash through durable
-recovery intent, or replay from an older checkpoint with idempotent mutations.
-A checkpoint used as evidence of delivered progress MUST NOT advance past an
-unconfirmed catalog mutation. Intent persisted before mutation is not a
-delivery acknowledgment and MUST remain replayable until delivery is confirmed.
+Each adopting provider SHALL have a documented, tested recovery path using
+existing platform facilities and its accepted source contract. It may resume
+trustworthy persisted progress or restart enumeration where the source supports
+that recovery. A provider MUST NOT claim support for a path known to silently
+lose source changes permanently or destructively reconcile incomplete data.
+Any such demonstrated risk needs mitigation in the supported path.
 
-For native ingestion, module v0.9.1's `mark()` persists the returned cursor and
-marks before calling `applyMutation()`. `ingestOneBurst()` resumes by passing
-the last stored cursor to `next()`. It does not store a pending page payload or
-a mutation-delivery acknowledgment. A crash in this window can therefore skip
-the undelivered page; automatic replay is not an established module guarantee.
-This is a native capability gap, not permission to accept data loss. Adoption
-MUST demonstrate a supported platform recovery path or upstream fix that
-replays the page or safely restarts enumeration before enabling destructive
-reconciliation. An adapter MUST NOT replace the native engine or directly edit
-its internal mark tables to manufacture this guarantee.
+Backstage owns native pagination, mark persistence, scheduling, and mechanical
+resume. A saved mark/cursor alone does not prove catalog mutation delivery.
+Module v0.9.1 stores returned cursor/marks before `applyMutation()`, so automatic
+replay of an undelivered page is not an established guarantee. Adoption records
+the tested recovery/limitations relevant to its selected path; this does not
+create an SDK replay queue, direct edits to native tables, or universal
+checkpoint/replica certification. Existing source-specific protocols, including
+the skills pilot's recovery, remain profile-specific evidence.
 
-For legacy delta integration, `DeltaSyncManager` persists the cursor after
-mutation success. A crash between mutation success and cursor persistence
-produces at-least-once replay: the next cycle re-reads from the old cursor and
-re-submits entities that were already applied. Safe replay requires idempotent
-upserts for `added`/`updated` inputs and no-op removal of already-removed
-entities, subject to the replay ordering and event-race checks below.
+#### Scenario: Trustworthy platform state is resumed
 
-#### Scenario: Crash between marks and mutation (native)
+- **GIVEN** the selected provider profile has a valid tested platform checkpoint
+- **WHEN** Backstage next invokes the provider after restart
+- **THEN** enumeration resumes through that supported platform path
+- **AND** no provider-owned scheduler or generic replay subsystem starts
 
-- **GIVEN** the native module persisted page marks for entities A and B
-- **WHEN** the process crashes before the catalog mutation is submitted
-- **THEN** the qualified recovery path replays the undelivered page or restarts enumeration before destructive reconciliation
-- **AND** entities A and B are submitted successfully before their progress is treated as delivered
-- **AND** a deployment without that recovery path fails native-adoption qualification
+#### Scenario: Supported fresh enumeration recovers uncertain progress
 
-#### Scenario: Crash between mutation and cursor (legacy delta)
+- **GIVEN** saved progress is unusable and the accepted source/platform path supports fresh enumeration
+- **WHEN** Backstage invokes that recovery path
+- **THEN** the source is re-enumerated rather than treating uncertain progress as completed delivery
+- **AND** completion is based on the resulting valid enumeration
 
-- **GIVEN** `DeltaSyncManager.applyDelta()` submitted a successful catalog mutation with entities C and D
-- **WHEN** the process crashes before the cursor is persisted
-- **THEN** on restart, `getCursor()` returns the pre-crash cursor
-- **AND** the provider re-processes entities C and D from the source
-- **AND** the catalog receives idempotent upserts (no duplicate entities)
+### Requirement: Incomplete checkpoints do not authorize sweeping
 
-#### Scenario: Crash before any persistence
+The adapter MUST NOT treat a partial checkpoint as evidence that the ownership
+scope was fully enumerated. Platform resume may complete an interrupted scan;
+a fresh scan enumerates its whole scope. Either path must meet the
+[completion contract](../authoritative-completion/spec.md) before absence-based
+reconciliation. No custom SDK scan ledger is required.
 
-- **GIVEN** the provider fetched a page but neither marks nor mutations were persisted
-- **WHEN** the process crashes
-- **THEN** on restart, the provider resumes from its last durable checkpoint
-- **AND** the unprocessed page is fetched again
+#### Scenario: Restart does not complete unread sources
 
-### Requirement: Checkpoint must not authorize stale sweep
+- **GIVEN** an interrupted scan has unread sources or pages
+- **WHEN** the next scheduled platform invocation resumes or restarts it
+- **THEN** the adapter does not signal complete enumeration until those required reads finish
 
-A persisted checkpoint from an incomplete scan MUST NOT authorize mark/sweep
-reconciliation. If the provider crashes mid-scan, the partial marks represent
-an incomplete view of the source. A resumed scan must complete the remaining
-enumeration and recover any uncertain deliveries; a fresh scan must enumerate
-the whole ownership scope. Either path must achieve
-[authoritative completion](../authoritative-completion/spec.md) before sweep
-eligibility.
+### Requirement: Invalid cursor recovery on a later scheduled invocation
 
-The native module's resume behavior re-enters the burst loop from the
-persisted cursor. Marks from the interrupted scan are carried forward only if
-the module treats them as part of the continuing scan. If the module starts a
-fresh scan on restart (discarding partial marks), the adapter must re-enumerate
-all sources from the beginning.
+The provider SHALL report a rejected/expired source token and use its supported
+reset/re-enumeration path on a later Backstage-scheduled invocation. It does not
+immediately retry or start another full-fetch loop. Adapter-owned extra tokens
+may be cleared via the accepted `SourceChangeStateStore` or legacy `clearCursor()`
+contract. Clearing state does not itself fetch data or submit a full mutation.
+Native pagination state remains exclusively module-owned; no reset API or
+internal table mutation is invented here.
 
-#### Scenario: Mid-scan crash does not authorize sweep
+If no supported recovery exists, report the limitation/failure instead of
+inventing completion. The concrete adoption profile resolves support for that
+source; the shared SDK does not implement a new recovery engine.
 
-- **GIVEN** a provider scanned sources A and B but crashed before scanning source C
-- **WHEN** the provider restarts and resumes
-- **THEN** no mark/sweep reconciliation runs for the interrupted scan
-- **AND** the provider must achieve authoritative completion across A, B, and C before sweep
+#### Scenario: Legacy rejected token is cleared without another fetch
 
-#### Scenario: Fresh scan after discard of partial marks
+- **GIVEN** a source rejects a token managed through the legacy delta helper
+- **WHEN** the provider handles the failed invocation and clears that token
+- **THEN** the stored token is absent
+- **AND** the provider starts no immediate retry or full-refresh request
 
-- **GIVEN** the native module discards partial marks from an interrupted scan on restart
-- **WHEN** the provider begins a new scan
-- **THEN** it re-enumerates all sources from the beginning
-- **AND** authoritative completion is evaluated against the new scan's marks
+#### Scenario: Later poll uses supported initial enumeration
 
-### Requirement: Expired cursor recovery
+- **GIVEN** a rejected source token has been cleared and the source supports fresh enumeration
+- **WHEN** Backstage next invokes the provider
+- **THEN** that invocation follows the supported initial-enumeration path
 
-The provider SHALL recover from rejected cursors through full enumeration.
-Rejections include HTTP 412 Precondition Failed, explicit expiration signals,
-and unrecognized tokens. The recovery path uses first-ingest behavior. The
-expired cursor SHALL be cleared from durable storage before the full scan
-begins, preventing a loop of rejected-cursor retries.
+### Requirement: Replay uses normal catalog idempotency
 
-Native pagination remains module-owned. Adoption MUST verify a supported
-restart/reset path; module v0.9.1's generic burst retry alone does not establish
-expired-source-cursor recovery. If no safe path exists, the provider preserves
-committed entities and reports failed recovery rather than signaling completion
-or manipulating internal tables. For additional source-change-token state in
-`SourceChangeStateStore`, the adapter SHALL delete the rejected token before
-initiating a full scan. The legacy manager's `clearCursor()` only deletes its
-stored cursor; the consuming provider must initiate the full refresh.
+Repeated mutations SHALL use normal catalog upsert/removal semantics through
+the owning provider connection. Identical replay can be harmless without an
+exactly-once SDK transaction. Idempotency does not establish source event order
+or justify replaying old data over newer work. Source-specific acknowledgment
+or change-feed obligations belong to the concrete profile when needed.
 
-#### Scenario: Expired source token triggers full scan
+The legacy helper already submits mutation before persisting its supplied
+next cursor; a failed cursor save can therefore cause replay on a later poll.
+Native ordering differs as described above. Neither observation requires
+adding a generic pending-mutation queue to every SDK consumer.
 
-- **GIVEN** a provider retrieves a persisted source change token from `SourceChangeStateStore`
-- **WHEN** the source returns HTTP 412 rejecting the token
-- **THEN** the provider deletes the rejected token from the store
-- **AND** the provider falls back to a complete enumeration of that source
+#### Scenario: Identical legacy delta is processed again
 
-#### Scenario: Unrecognized cursor triggers full scan
+- **GIVEN** a mutation succeeded but its next legacy cursor was not saved
+- **WHEN** a later scheduled poll re-submits the same owned delta before newer source work
+- **THEN** repeated upserts do not create duplicate catalog entities
+- **AND** repeated removal of an already-absent owned entry is a no-op
 
-- **GIVEN** the source returns an error indicating the cursor is unknown or expired
-- **WHEN** the provider processes the rejection
-- **THEN** the provider clears the cursor and begins a full enumeration
-- **AND** the rejected cursor is not retried
+### ~~Requirement: Universal source acknowledgment replay~~ REMOVED FROM SHARED MINIMUM
 
-### Requirement: Replay idempotency
-
-Replayed mutations MUST produce the same catalog state as the original
-submission under at-least-once delivery. This requires:
-
-1. `added` entries in catalog delta mutations (including SDK `updated` inputs)
-   are idempotent upserts.
-   Re-submitting the same entity with the same metadata does not create
-   duplicates or change committed state.
-2. `removed` entries are idempotent: removing an already-removed entity is a
-   no-op.
-3. `type: 'full'` mutations are inherently idempotent: they replace the
-   provider's entire entity set regardless of prior state.
-4. Source-acknowledgment state (e.g., the skills provider's pending
-   acknowledgment) MUST be replayed before consuming newer source data, to
-   prevent the provider from skipping the acknowledgment and double-processing
-   the same source records.
-
-The adapter MUST NOT assume exactly-once delivery. All mutation paths must be
-safe under at-least-once semantics. Idempotency applies to replay of the same
-payload before newer work in that ownership scope; it does not justify
-overwriting newer state with an older payload. Replayed removals also require
-the [event-race checks](../removal-safety/spec.md#requirement-event-race-deletion-resolution).
-
-#### Scenario: Replayed delta upsert is idempotent
-
-- **GIVEN** entity E was submitted via `applyDelta({ added: [E] })` and the catalog applied it
-- **WHEN** a crash replay re-submits `applyDelta({ added: [E] })`
-- **THEN** the catalog's state for entity E is unchanged
-- **AND** no duplicate entity is created
-
-#### Scenario: Replayed removal is idempotent
-
-- **GIVEN** entity F was removed via a delta mutation
-- **WHEN** a crash replay re-submits the removal of entity F
-- **THEN** the removal is a no-op (entity F is already absent)
-- **AND** no error is raised
-
-#### Scenario: Pending acknowledgment replayed before new data
-
-- **GIVEN** the provider persisted a pending acknowledgment before crashing
-- **WHEN** the provider restarts
-- **THEN** it replays the pending acknowledgment before consuming newer source snapshots
-- **AND** the source that requires acknowledgment is blocked from new observations until replay completes
-
-### Requirement: Source acknowledgment ordering
-
-The provider MUST send any required source acknowledgment only after the
-catalog mutation is confirmed and the committed state is durably updated.
-Acknowledgments confirm that source records were successfully committed.
-Acknowledging before durable commit risks
-the source advancing its cursor past records that were never committed.
-
-The acknowledgment step is source-specific and applies only when the
-source/connector contract requires it. Sources without acknowledgment
-semantics (e.g., OGX `/v1/models` returns all records unconditionally) do not
-require this ordering.
-
-#### Scenario: Acknowledgment after durable commit
-
-- **GIVEN** the provider submitted a delta mutation and the catalog confirmed it
-- **WHEN** the provider updates its committed state durably
-- **THEN** the provider sends the source acknowledgment
-- **AND** the acknowledgment confirms only the committed records
-
-#### Scenario: Crash between commit and acknowledgment
-
-- **GIVEN** the provider committed entities durably but crashed before acknowledging the source
-- **WHEN** the provider restarts
-- **THEN** the pending acknowledgment is replayed
-- **AND** the source receives the acknowledgment for the already-committed records
+~~The shared SDK must persist and replay source acknowledgments before newer
+observations.~~ A concrete source may require such a protocol, but its existing
+or accepted adoption implementation supplies it; no universal SDK queue/store
+or extra retry mechanism is introduced.

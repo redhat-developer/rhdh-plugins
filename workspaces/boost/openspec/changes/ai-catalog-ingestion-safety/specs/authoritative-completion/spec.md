@@ -1,117 +1,83 @@
 # Authoritative Completion
 
-Provider-wide completion evidence, empty-source handling, and the conditions
-under which sweep/removal becomes eligible. Consumes the
-[lifecycle contract](../../../ai-catalog-incremental-ingestion/design.md) and
-[SDK ownership scope](../../../ai-catalog-provider-sdk-contracts/specs/sdk-delta-sync-contracts/spec.md).
-
-Completing enumeration is a necessary but not sufficient condition for deletion
-eligibility. This specification defines what additional evidence a provider must
-establish before the platform's sweep results are acted upon. Source Locations
-are part of the marked set but do not independently establish authoritative
-asset enumeration or authorize asset removals.
+Consumes the [lifecycle contract](../../../ai-catalog-incremental-ingestion/design.md)
+and [SDK ownership boundary](../../../ai-catalog-provider-sdk-contracts/specs/sdk-delta-sync-contracts/spec.md).
+Completion is an enumeration result, not proof that every emitted entity has
+finished catalog processing successfully.
 
 ## ADDED Requirements
 
 ### Requirement: Provider-wide authoritative completion
 
-A provider SHALL signal scan completion only after every configured logical
-source in its registered ownership scope has been authoritatively enumerated.
-Authoritative enumeration of a source means:
+A provider SHALL signal completion only after enumerating every configured
+logical source and all required pages in its registered ownership scope.
+Enumeration follows the documented source contract, including configuration
+sources that have no remote API. Native results use `done: true`; adapters do
+not maintain a parallel SDK scan or mark database.
 
-1. The source API was reachable and returned a response with successful status.
-2. Every page of the source's response was received without transport or
-   parsing error.
-3. That source's configured passive Location is present in the scan's marked
-   entity set.
-4. The provider has applied accepted record-mapping for every returned record,
-   with individual invalid records handled per the
-   [record-error-isolation](../record-error-isolation/spec.md) contract.
+Each returned record is either emitted with a valid catalog envelope or
+individually rejected with a diagnostic. Such rejection does not itself make
+the collection read incomplete. Configured passive source Locations are
+included in every completed native scan, not necessarily on every page.
 
-A provider MUST NOT signal `done: true` for a shared ownership scope when any
-source has not been authoritatively enumerated, or any configured source
-Location is missing from the marked set. A source that returned a
-transport error, timed out, or returned an HTTP error status has not been
-authoritatively enumerated, regardless of how many other sources completed.
+#### Scenario: One source cannot finish a shared provider scan
 
-#### Scenario: All sources complete before provider signals done
+- **GIVEN** a native provider owns sources A and B
+- **WHEN** A completes but B has an unread page or a collection fetch failure
+- **THEN** the adapter does not return `done: true` for that scan
+- **AND** B's unenumerated entities are not swept on the strength of A's completion
 
-- **GIVEN** a registered native provider owns configured sources A, B, and C
-- **WHEN** A and B have been authoritatively enumerated but C returned an HTTP 503
-- **THEN** the provider does not signal `done: true`
-- **AND** entities from C's previous committed set are preserved
+#### Scenario: Complete scan includes rejected records and source Locations
 
-#### Scenario: Successful multi-source completion
-
-- **GIVEN** a registered native provider owns configured sources A and B
-- **WHEN** both sources have been authoritatively enumerated with all pages received
-- **AND** both configured source Locations (A and B) are in the marked set
-- **THEN** the provider may signal `done: true`
-- **AND** the platform may proceed with mark/sweep reconciliation
-
-#### Scenario: Partial page failure prevents authoritative completion
-
-- **GIVEN** a source returns paginated results
-- **WHEN** pages 1 through 3 succeed but page 4 returns a transport error
-- **THEN** the source has not been authoritatively enumerated
-- **AND** the provider does not include this source in its completion signal
+- **GIVEN** all required sources and pages have been read successfully
+- **AND** one record is individually rejected while valid peers are emitted
+- **WHEN** the adapter returns its final native result
+- **THEN** it may return `done: true`
+- **AND** every configured passive source Location has been included in the scan
 
 ### Requirement: Empty-source distinction from failed source
 
-The provider SHALL distinguish an authoritative empty result (HTTP 200 with
-zero records) from a source that failed to respond. An
-authoritatively empty source is a valid enumeration result. A failed source is
-not. The provider MUST NOT treat failure to reach a source as evidence that the
-source has zero assets.
+The provider SHALL distinguish a valid complete empty collection from a
+failed or incomplete collection read. HTTP success alone is insufficient if
+the response cannot be parsed as the expected collection. A valid short final
+page is complete when the source's pagination contract says so.
 
-Authoritative empty-result handling is subject to the
-[removal-safety](../removal-safety/spec.md) empty-result guard. The source's
-passive Location remains in the marked set regardless of asset count.
+#### Scenario: Valid empty collection completes enumeration
 
-#### Scenario: Empty source is authoritatively enumerated
+- **GIVEN** a configured source returns a valid complete collection with zero assets
+- **WHEN** all other sources in the ownership scope are also complete
+- **THEN** the provider may finish enumeration and normal reconciliation
+- **AND** its configured passive Location remains represented
 
-- **GIVEN** a configured source returns HTTP 200 with an empty record list
-- **WHEN** the provider processes this response
-- **THEN** the source is considered authoritatively enumerated with zero assets
-- **AND** its passive Location remains in the marked set
+#### Scenario: Failed collection is not an empty collection
 
-#### Scenario: Failed source is not authoritatively enumerated
-
-- **GIVEN** a configured source returns HTTP 503 or a connection timeout
-- **WHEN** the provider processes this failure
-- **THEN** the source is not considered authoritatively enumerated
-- **AND** its previously ingested entities are preserved
-
-#### Scenario: Timeout is not an empty result
-
-- **GIVEN** a source request times out before returning any response
-- **WHEN** the provider evaluates the source's enumeration status
-- **THEN** the provider treats this as a failure, not an empty result
-- **AND** no removal of previously ingested assets from this source is authorized
+- **GIVEN** a source times out, returns an HTTP error, or returns an unreadable collection payload
+- **WHEN** the attempt fails
+- **THEN** the provider reports failure or incompleteness to Backstage
+- **AND** it does not substitute an authoritative empty result
 
 ### Requirement: Completion evidence before sweep eligibility
 
-The platform's mark/sweep reconciliation SHALL only run after the provider
-signals `done: true` based on authoritative completion. The sweep result
-identifies removal candidates; actual removal eligibility additionally
-requires the [removal-safety](../removal-safety/spec.md) guards to pass.
+The adapter MUST NOT authorize absence-based sweeping from a failed or partial
+scan. Successful native pages may already have been submitted by Backstage;
+that does not make the remaining scope complete. Ordinary full-mutation
+providers withhold a replacement when their collection read is incomplete.
+They are not required to construct a cached last-good replacement set.
 
-A provider MUST NOT submit a `type: 'full'` mutation with an empty or reduced
-entity set when the reduction is caused by source failure rather than
-authoritative enumeration. The
-[crash-recovery-boundaries](../crash-recovery-boundaries/spec.md) contract
-defines what happens when a crash interrupts the completion/sweep sequence.
+Normal removal after a completed scan, including the effect of individually
+skipped records, follows [removal safety](../removal-safety/spec.md) and
+[record error isolation](../record-error-isolation/spec.md).
 
-#### Scenario: Sweep runs only after authoritative completion
+#### Scenario: Partial native scan preserves unenumerated entities
 
-- **GIVEN** a native provider has signaled `done: true` after authoritative completion
-- **WHEN** the platform computes removal candidates from the mark/sweep set
-- **THEN** the candidates are entities present in the previous committed set but absent from the current complete mark set
-- **AND** the removal-safety guards are evaluated before entities are actually removed
+- **GIVEN** pages 1 and 2 were emitted but fetching page 3 fails
+- **WHEN** the adapter reports the failure
+- **THEN** it does not return a successful final completion result
+- **AND** the incomplete observation does not authorize absence-based sweeping
 
-#### Scenario: Full mutation with failed source is not authorized
+#### Scenario: Full replacement is withheld after fetch failure
 
-- **GIVEN** a provider using `type: 'full'` mutations experienced a failure fetching source B
-- **WHEN** the provider prepares its next full mutation
-- **THEN** the mutation includes entities from the successful sources and the complete previously committed set from source B, or is withheld if that set cannot be recovered
-- **AND** the mutation does not silently omit source B's entities
+- **GIVEN** an ordinary provider previously ingested entities successfully
+- **WHEN** its next full collection fetch fails
+- **THEN** it submits no replacement derived from that failed fetch
+- **AND** it does not replace the previous collection with an empty or partial set

@@ -2,84 +2,88 @@
 
 ## Why
 
-[RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848) defines the
-safety policy that determines when catalog mutations and entity removals are
-safe. The accepted lifecycle (RHIDP-18846), SDK contracts (RHIDP-18847), and
-metadata/version semantics (RHIDP-18844/RHIDP-18845) describe what providers
-emit, how they page, and what they report as complete, but they deliberately
-defer the question of when that completion evidence authorizes deletion and how
-failures, crashes, races, and partial results are handled safely. Without this
-contract, providers cannot distinguish an empty source from a failed one, a
-safe sweep from an unsafe one, or an idempotent replay from a duplicate write.
+[RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848) specifies the
+minimum failure behavior needed to deliver
+[RHDHPLAN-1507](https://redhat.atlassian.net/browse/RHDHPLAN-1507): correct
+incremental additions/updates/deletions, contextual record-error isolation,
+and reuse of the existing Backstage catalog infrastructure. The feature keeps
+its Dev Preview designation; it does not introduce a new ingestion subsystem.
 
-"Accepted" inputs here means the maintainer-reviewed planning baselines merged
-by RHIDP-18843 through RHIDP-18847. Their `status: draft` metadata and unchecked
-tasks do not establish implementation or runtime qualification. Later planning
-revisions still require review; this change consumes the current baselines.
+The maintainer confirmed a smaller mandatory contract during grill-me. A
+mandatory obligation must follow an explicit minimum feature requirement or
+necessary correctness. Optional protection and a reference provider's recovery
+protocol do not automatically become shared SDK requirements.
+
+The merged RHIDP-18843 through RHIDP-18847 changes are planning baselines, not
+claims of runtime implementation. This change includes narrow reconciliation
+of sibling references affected by the confirmed safety decisions. No
+implemented specification under `openspec/specs/` is changed.
 
 ## What Changes
 
-- Define provider-wide authoritative completion across all configured sources
-  and the evidence required before sweep/removal is eligible.
-- Specify per-record error isolation: valid peers survive malformed records;
-  skipped or unmappable records never imply absence.
-- Specify known/unknown record-identity handling, diagnostic context, and
-  stale-state reporting.
-- Define source failure handling: outages, partial pages, empty results, large
-  removals, retries, rate limits, and backoff boundaries.
-- Define crash/restart boundaries between mutation, checkpoint, and source
-  acknowledgment; expired-cursor recovery; replay/idempotency guarantees.
-- Specify tombstone/soft-deletion semantics and event-race resolution.
-- Specify replica handoff and duplicate-owner safety.
-- Retain configured passive Locations; their presence must not mask an empty
-  asset set or authorize deletion.
-- Separate minimum safety (must-have correctness) from stretch qualification
-  (load/SLA/disconnected resilience).
+- Define complete versus failed/incomplete enumeration for a provider's whole
+  ownership scope. Source data may come from APIs, configuration, or another
+  documented source contract.
+- Log and skip individual malformed records while continuing valid peers.
+  Backstage owns catalog processing and reconciliation outcomes; the SDK does
+  not guarantee last-good retention for an entity an adapter omits.
+- Report failed attempts to Backstage and normally wait for its next scheduled
+  poll or native invocation. Providers do not implement retry loops, sleeps,
+  retry budgets, jitter, or another scheduler.
+- Allow legitimate removals, including all assets, after complete enumeration
+  or supported explicit deletion signals. Existing platform removal guards
+  are optional adoption/deployment policy, not a mandatory SDK veto.
+- Require a safe supported recovery path using existing facilities: resume
+  trustworthy state or re-enumerate when appropriate. Additional source
+  protocols remain conditional on concrete adoption needs.
+- Leave replica coordination entirely to Backstage. No SDK/provider leader
+  election, replica-transfer protocol, custom locking/fencing, or second loop.
+- Keep configured passive source Locations even when their asset sets are
+  empty. A failed collection read is not a successful empty collection.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `authoritative-completion`: Provider-wide completion evidence, empty-source
-  handling, and the conditions under which sweep/removal becomes eligible.
-- `record-error-isolation`: Per-record fault isolation, known/unknown identity
-  handling, diagnostic context, and skipped/unmappable record policy.
-- `source-failure-resilience`: Source outages, partial pages, empty results,
-  stale-state detection, rate limits, retries, and backoff policy.
-- `removal-safety`: Sweep eligibility, large-removal guards, passive Location
-  retention, tombstones, and event-race deletion resolution.
-- `crash-recovery-boundaries`: Mutation/checkpoint/source-acknowledgment
-  ordering, restart safety, expired-cursor recovery, and replay/idempotency.
-- `replica-coordination-safety`: Replica handoff, duplicate-owner prevention,
-  and state-transfer boundaries.
+- `authoritative-completion`: Complete ownership-scope enumeration versus a
+  failed/incomplete collection read.
+- `record-error-isolation`: Per-record rejection, safe diagnostics, valid-peer
+  progress, and normal Backstage processing/reconciliation behavior.
+- `source-failure-resilience`: Safe failed attempts with platform-owned polling.
+- `removal-safety`: Normal ownership-scoped deletions and passive Location
+  retention, with additional platform guards optional.
+- `crash-recovery-boundaries`: Supported platform/source recovery outcomes;
+  no universal SDK replay or acknowledgment subsystem.
+- `replica-coordination-safety`: Exclusive Backstage coordination and existing
+  catalog ownership boundaries, not an additional coordination feature.
 
 ### Modified Capabilities
 
-None. No implemented specification is changed by this planning PR.
+Narrow planning-reference reconciliation in the lifecycle and SDK changes as
+needed by this confirmed scope. No implemented capability is changed here.
 
 ## Canonical Touchpoints
 
-Change type: **docs-only** planning.
-
-- Product PRDs under `specifications/`: **None** modified.
-- ADRs: **None** modified; no ADR directory is introduced.
-- Long-lived specifications under `openspec/specs/`: **None** modified.
-- Sibling change contracts from RHIDP-18843 through RHIDP-18847 are consumed
-  as inputs; their accepted semantics remain authoritative.
+Change type: **docs-only** planning. No PRD, ADR, runtime code, or implemented
+`openspec/specs/` document is modified. Metadata/version/public API decisions
+remain with RHIDP-18844/RHIDP-18845/RHIDP-18847.
 
 ## Non-Goals
 
-- Production code, TypeScript changes, runtime migration, or package
-  publication.
-- Executing future implementation tasks or creating coding Jira stories; unchecked future tasks map
-  1:1 to later RHIDP-18842 coding stories.
-- SDK method/configuration choices (RHIDP-18847).
-- Concrete provider adoption profiles and storage wiring (RHIDP-18849/18850).
-- Template, configuration, build scaffolding, or canonical-spec promotion.
-- Load/SLA/disconnected qualification beyond the minimum-safety boundary.
+- Runtime implementation, provider rollout, package publication, or coding
+  Jira creation. Active future tasks remain unchecked for later 1:1 mapping
+  under RHIDP-18842 after adoption prerequisites.
+- SDK-managed last-good entity stores, mandatory percentage/empty-source
+  vetoes, generic tombstone history, or universal source acknowledgment queues.
+- Provider/SDK retry and replica-coordination mechanisms.
+- Concrete adoption profiles and source-specific storage/protocol decisions
+  owned by RHIDP-18849/RHIDP-18850. Existing OCI/skills safeguards remain reference
+  evidence and are not removed by this planning work.
+- New configuration/schema scaffolding, canonical-spec promotion, or stretch
+  load/SLA/disconnected qualification.
 
 ## Impact
 
-- `workspaces/boost/openspec/changes/ai-catalog-ingestion-safety/` — this
-  change directory (new).
-- No runtime code, plugin packages, dependencies, or configuration changes.
+The six capability areas document the smaller minimum boundary. Canceled
+obligations and task IDs are struck through as history, not marked completed.
+There are no TypeScript, dependency, runtime configuration, or package changes.

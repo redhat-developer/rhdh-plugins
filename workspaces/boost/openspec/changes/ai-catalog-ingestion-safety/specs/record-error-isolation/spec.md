@@ -1,144 +1,97 @@
 # Record Error Isolation
 
-Per-record fault isolation, known/unknown identity handling, diagnostic
-context, and skipped/unmappable record policy. Consumes the
-[SDK validation contracts](../../../ai-catalog-provider-sdk-contracts/specs/sdk-validation-contracts/spec.md)
-and the [metadata provenance contract](../../../ai-catalog-metadata-provenance/design.md).
-
-A provider processes many records per scan. A single malformed or unmappable
-record MUST NOT prevent valid peer records from being ingested, nor imply that
-the malformed record's entity has been authoritatively removed from the source.
+Consumes the [SDK validation contract](../../../ai-catalog-provider-sdk-contracts/specs/sdk-validation-contracts/spec.md).
+The minimum is contextual rejection and valid-peer progress. It does not add a
+last-good entity store or override Backstage's processing/reconciliation model.
 
 ## ADDED Requirements
 
 ### Requirement: Per-record error isolation
 
-The provider SHALL isolate record-processing errors so that a failure to map,
-validate, or construct one entity does not prevent other valid entities in the
-same scan from being processed and submitted. Each record is processed
-independently. A thrown error or validation failure for record N does not skip,
-abort, or invalidate records N+1 through M.
+The provider SHALL catch mapping/validation failures for individual records,
+log safe diagnostic context, skip the rejected representation, and continue
+valid peers and remaining pages. Emitted entries have valid Backstage entity
+envelopes so that one malformed envelope does not reject the whole mutation.
+A collection transport/parsing failure is handled separately as an incomplete
+attempt, not as an individually skipped record.
 
-The provider MUST catch and log per-record errors with diagnostic context
-before continuing to the next record. An uncaught record error that terminates
-the scan loop violates this isolation requirement.
+#### Scenario: Malformed peer does not stop valid entities
 
-#### Scenario: Valid peers survive a malformed record
+- **GIVEN** a page contains valid records A and C and malformed record B
+- **WHEN** the adapter maps and validates each record
+- **THEN** B is individually diagnosed and skipped
+- **AND** A and C are emitted
+- **AND** enumeration continues to remaining pages
 
-- **GIVEN** a source page contains records A (valid), B (malformed), and C (valid)
-- **WHEN** the provider processes each record independently
-- **THEN** record B's error is caught and logged with diagnostic context
-- **AND** records A and C are successfully mapped and submitted to the catalog
+#### Scenario: Unusable identity requires no retention lookup
 
-#### Scenario: Record error does not abort the scan
+- **GIVEN** a record has insufficient identity information to emit a valid entity
+- **WHEN** the adapter rejects that record
+- **THEN** it logs the available safe source context and continues valid peers
+- **AND** it does not query an SDK last-good store to reconstruct the record
 
-- **GIVEN** a multi-page scan is in progress
-- **WHEN** a record on page 2 fails validation
-- **THEN** the provider continues processing remaining records on page 2
-- **AND** the provider continues to page 3 and subsequent pages
+### Requirement: Normal catalog processing and reconciliation outcomes
 
-#### Scenario: Multiple errors on a single page are independently isolated
+The SDK SHALL leave prior-entity retention to normal Backstage behavior.
+Catalog processing errors after envelope admission can preserve the previously
+processed entity. By contrast, an adapter-omitted entity is not marked by native
+incremental ingestion; after a completed scan, normal reconciliation can remove
+its previous entry. Ordinary full replacements likewise exclude skipped entries.
+An ordinary delta that neither updates nor removes a reference leaves it alone.
 
-- **GIVEN** a source page contains five records, two of which are malformed
-- **WHEN** the provider processes each record
-- **THEN** both malformed records produce independent error diagnostics
-- **AND** the three valid records are submitted successfully
+These outcomes are accepted for individual malformed records. Rejection alone
+MUST NOT force provider-wide incompleteness, freeze removals for the whole scope,
+or require an SDK retention store. This is distinct from a failed/incomplete
+collection read, which cannot authorize sweeping.
 
-### Requirement: Skipped records never imply absence
+#### Scenario: Skipped prior entry follows completed-scan reconciliation
 
-Skipped records MUST NOT be treated as evidence that the
-corresponding entity has been removed from the source. Skipping due to a
-mapping error, validation failure, or unmappable source structure is a
-processing failure, not a deletion signal.
+- **GIVEN** entity X was tracked in a previous native scan
+- **AND** its current record is individually rejected and omitted
+- **WHEN** the current scan otherwise completes and no configured platform guard blocks removal
+- **THEN** normal native reconciliation may remove X's previous entry
+- **AND** valid peer entities remain ingested
 
-For mark/sweep reconciliation, a skipped record's previously committed entity
-MUST remain in the marked set if it was present in the previous committed
-state. The provider MUST NOT allow a processing failure to create a false
-removal candidate.
+#### Scenario: Catalog processing failure uses platform retention
 
-For `type: 'full'` mutations, the provider MUST include previously committed
-entities for records that failed processing in the current scan, unless the
-source authoritatively excluded them.
+- **GIVEN** an emitted entity with a valid envelope has a previously processed catalog representation
+- **WHEN** subsequent catalog processing of that admitted entity fails
+- **THEN** Backstage records the processing failure
+- **AND** its normal processing path retains the prior processed representation
 
-#### Scenario: Skipped record does not create a removal candidate
+#### Scenario: Ordinary delta omission is not an explicit deletion
 
-- **GIVEN** entity X was committed in the previous scan from a successfully processed record
-- **AND** in the current scan, X's source record fails validation
-- **WHEN** the provider evaluates the mark/sweep set
-- **THEN** entity X remains marked (not a removal candidate)
-- **AND** the error is logged with X's entity reference and the validation failure
-
-#### Scenario: Unmappable record preserves prior entity in full mutation
-
-- **GIVEN** a provider uses `type: 'full'` mutations
-- **AND** the source returns record Y that the provider cannot map to an entity
-- **WHEN** the provider prepares the full mutation entity set
-- **THEN** the previously committed entity for record Y is included in the mutation
-- **AND** the mapping failure is logged
-
-### Requirement: Known versus unknown record identity
-
-The provider SHALL distinguish records with known identity (the source record
-maps to a deterministic entity reference via the accepted metadata contract)
-from records with unknown identity (the mapping cannot produce a stable entity
-reference).
-
-A record with **known identity** that fails validation retains its previously
-committed entity per the skipped-record policy above.
-
-A record with **unknown identity** (the provider cannot determine which entity
-it would create or update) MUST NOT be used to infer absence of any existing
-entity. It is logged as a diagnostic event and skipped.
-
-If the prior entity cannot be identified or recovered, valid peers SHALL still
-be ingested, but the provider MUST withhold authoritative completion and any
-absence-based removal for the affected ownership scope. A reducing full
-mutation is withheld unless a complete safe replacement set is available.
-Likewise, a known identity alone does not provide the prior entity payload:
-retention must be demonstrated through the platform path, not an invented
-mark-only API.
-
-#### Scenario: Known-identity record failure retains prior entity
-
-- **GIVEN** a source record maps to entity reference `airesource:default/agent-alpha`
-- **AND** the record's metadata fails the target validation contract
-- **WHEN** the provider processes this record
-- **THEN** the previously committed `airesource:default/agent-alpha` is preserved
-- **AND** the validation error includes the entity reference
-
-#### Scenario: Unknown-identity record is logged and skipped
-
-- **GIVEN** a source record lacks sufficient fields to produce a deterministic entity reference
-- **WHEN** the provider attempts to map it
-- **THEN** no entity is created or updated from this record
-- **AND** no existing entity is removed based on this record's presence or absence
-- **AND** absence-based removals remain blocked for the affected ownership scope
-- **AND** the provider logs only allowlisted, non-secret identifying fields
+- **GIVEN** X already exists in an ordinary delta provider's scope
+- **WHEN** the provider submits a delta containing neither an upsert nor a removal for X
+- **THEN** that delta leaves X unchanged
 
 ### Requirement: Diagnostic context for record errors
 
-Validation and mapping errors SHALL include sufficient diagnostic context for
-operators to identify and investigate the source record. The required context
-includes:
+Record failures SHALL use the existing Backstage logger with provider identity,
+source context, a safe failure description, and entity reference/kind/type when
+known. Missing identity is reported without inventing one. Secrets, credentials,
+raw tokens, and unfiltered source payloads MUST NOT appear in diagnostics.
 
-1. The provider name (`getProviderName()`).
-2. The source Location entity reference, when available.
-3. The entity reference of the affected entity, when identity is known.
-4. The entity kind and `spec.type`, when available.
-5. A human-readable description of the validation or mapping failure.
+#### Scenario: Known identity appears in a safe diagnostic
 
-Diagnostic output uses the provider's existing Backstage logger. The provider
-MUST NOT construct a separate logger, write directly to the console, or
-silently discard diagnostic context. Secret values (credentials, tokens, API
-keys) MUST NOT appear in diagnostic output.
+- **WHEN** a known-identity record fails validation
+- **THEN** its diagnostic identifies the provider, source, affected entity, and failure
+- **AND** credentials and tokens are absent
 
-#### Scenario: Error diagnostic includes entity context
+#### Scenario: Unknown identity still has source context
 
-- **WHEN** a record fails validation for entity `airesource:default/agent-beta`
-- **THEN** the logged error includes the provider name, source Location ref, entity reference, and failure description
-- **AND** no secret values appear in the diagnostic output
+- **WHEN** a record cannot produce a stable entity reference
+- **THEN** its diagnostic contains provider and available non-secret source context
+- **AND** no entity reference is fabricated
 
-#### Scenario: Unknown-identity diagnostic includes available fields
+### ~~Requirement: Skipped records never imply absence~~ REMOVED FROM SHARED MINIMUM
 
-- **WHEN** a record with unknown identity is skipped
-- **THEN** the logged warning includes the provider name, source Location ref, and available allowlisted non-secret identifying fields
+~~The SDK must preserve every skipped record's prior entity in native marks or
+a full replacement.~~ Removed by the confirmed scope: normal Backstage behavior
+applies, including possible removal of an adapter-omitted entry.
+
+### ~~Requirement: Known versus unknown record identity retention~~ REMOVED FROM SHARED MINIMUM
+
+~~Unknown identity or unavailable prior payload must block completion and all
+absence-based removal for the affected ownership scope.~~ Safe diagnostics and
+valid-peer progress remain required; a generic last-good store does not.
