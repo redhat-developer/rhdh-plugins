@@ -1,0 +1,28 @@
+{
+  "packageRules": [
+    {
+      "description": "all CLI Modules minor updates",
+      "matchFileNames": ["workspaces/cli-modules/**"],
+      "extends": [
+        "github>redhat-developer/rhdh-plugins//.github/renovate-presets/base/rhdh-minor-presets(CLI Modules)"
+      ],
+      "addLabels": ["team/rhdh", "cli-modules"]
+    },
+    {
+      "description": "all CLI Modules patch updates",
+      "matchFileNames": ["workspaces/cli-modules/**"],
+      "extends": [
+        "github>redhat-developer/rhdh-plugins//.github/renovate-presets/base/rhdh-patch-presets(CLI Modules)"
+      ],
+      "addLabels": ["team/rhdh", "cli-modules"]
+    },
+    {
+      "description": "all CLI Modules dev dependency updates",
+      "matchFileNames": ["workspaces/cli-modules/**"],
+      "extends": [
+        "github>redhat-developer/rhdh-plugins//.github/renovate-presets/base/rhdh-devdependency-presets(CLI Modules)"
+      ],
+      "addLabels": ["team/rhdh", "cli-modules"]
+    }
+  ]
+}

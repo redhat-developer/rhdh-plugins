@@ -25,12 +25,12 @@ function findVersion(): string {
     const possiblePaths = [
       // From package root (most common case)
       path.resolve(process.cwd(), 'package.json'),
-      // From workspace root if running from translations workspace
+      // From workspace root if running from cli-modules workspace
       path.resolve(process.cwd(), '..', '..', 'package.json'),
       // From repo root if running from monorepo root
       path.resolve(
         process.cwd(),
-        'workspaces/translations/packages/cli/package.json',
+        'workspaces/cli-modules/packages/translations-cli/package.json',
       ),
     ];
 

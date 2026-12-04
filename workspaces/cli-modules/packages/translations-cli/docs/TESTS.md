@@ -88,7 +88,7 @@ translations-cli i18n generate --source-dir . --output-dir i18n
 ### Test in rhdh-plugins
 
 ```bash
-cd /Users/yicai/redhat/rhdh-plugins/workspaces/translations
+cd workspaces/cli-modules
 translations-cli i18n generate --source-dir . --output-dir i18n
 
 # Verify output
