@@ -16,9 +16,27 @@ fixtures).
 | `@red-hat-developer-hub/backstage-plugin-qe-theme`           | QE dynamic theme loading fixture           |
 
 `packages/app` + `packages/backend` host the fixture plugins together for
-local demos (`app-config.yaml` uses `packages: all`). Theme Light/Dark
-accessibility e2e runs in **app-defaults** (`e2e-tests/custom-theme.spec.ts`),
-not here.
+local/e2e runs (`app-config.yaml` uses `packages: all`).
+
+## E2E
+
+Fixture-page accessibility under Light/Dark themes (BCC / BUI / MUI v4 / MUI v5
+× Light/Dark with hard axe asserts). CI runs Playwright when
+`playwright.config.ts` is present.
+
+```bash
+cd workspaces/test-plugins
+yarn install
+yarn test:e2e
+```
+
+The suite lives in
+`packages/app/e2e-tests/fixture-pages-a11y.spec.ts` (“Verify accessibility of
+the test pages”). Keep BCC / BUI / MUI nav titles and tab labels stable; the
+test asserts them (for example BCC `Card example`, BUI `Card Example`).
+
+Theme shell / picker / font checks for the RHDH theme itself remain in
+**app-defaults** (`e2e-tests/custom-theme.spec.ts`).
 
 ## Development
 
