@@ -8,6 +8,15 @@ CVE dependency-bump PR assessment is owned by the `cve-reviewer` harness
 `verification.json`, then posts an advisory PASS/FAIL/PARTIAL/ERROR comment.
 It does not `/lgtm` or merge.
 
+Dependency-update risk rating is owned by the `dependency-risk-rating`
+harness (`rhdh/harness/dependency-risk-rating.yaml`): comment
+`/fs-risk-rating` on a same-repo pull request. The pre-script stages PR
+metadata and base/head manifests (`pr-context.json`, `pr-data.tar`) so the
+sandbox never calls GitHub; the agent runs the
+`redhat-developer/rhdh-skills` `dependency-risk-rating` skill locally and
+the post-script posts the rating as an advisory comment. It does not label,
+review, or merge.
+
 Run Jest tests non-interactively with `CI=true yarn test --watchAll=false`.
 If Claude auto-backgrounds a verification command, invoke `TaskStop` before
 finishing.
