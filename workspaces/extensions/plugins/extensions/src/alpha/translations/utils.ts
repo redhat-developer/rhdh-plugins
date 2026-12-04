@@ -32,7 +32,7 @@ export const getTranslatedText = (
 ): string => {
   if (translationKey && translationKey.startsWith('collection.')) {
     try {
-      return t(translationKey as any, {});
+      return t(translationKey as any, {} as any);
     } catch (error) {
       // Fall back to original text if translation fails
       return fallbackText || '';

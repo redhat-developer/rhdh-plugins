@@ -70,7 +70,7 @@ export const TabPanel = ({
       alertApi.post({
         display: 'transient',
         severity: 'warning',
-        message: t('common.couldNotApplyYaml' as any, { error }),
+        message: t('common.couldNotApplyYaml', { error }),
       });
     }
   };
