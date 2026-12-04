@@ -23,6 +23,7 @@ import { MAX_PAGE_SIZE, DEFAULT_PAGE_SIZE } from './constants';
 export function validatePullRequestQuery(query: unknown): {
   page: number;
   pageSize: number;
+  includeOwnedRepositories: boolean;
   filters: PullRequestFilters;
 } {
   const schema = z.object({
@@ -33,6 +34,10 @@ export function validatePullRequestQuery(query: unknown): {
       .min(1)
       .max(MAX_PAGE_SIZE)
       .default(DEFAULT_PAGE_SIZE),
+    includeOwnedRepositories: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform(value => value === 'true'),
     badge: z.nativeEnum(PullRequestBadges).optional(),
   });
 
@@ -44,6 +49,6 @@ export function validatePullRequestQuery(query: unknown): {
     );
   }
 
-  const { page, pageSize, badge } = parsed.data;
-  return { page, pageSize, filters: { badge } };
+  const { page, pageSize, includeOwnedRepositories, badge } = parsed.data;
+  return { page, pageSize, includeOwnedRepositories, filters: { badge } };
 }

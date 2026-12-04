@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { mockServices } from '@backstage/backend-test-utils';
+import { mockCredentials, mockServices } from '@backstage/backend-test-utils';
 import { ConfigReader } from '@backstage/config';
 import {
   PullRequestBadges,
@@ -28,15 +28,23 @@ import {
 import { pr } from '../../__fixtures__';
 import { createMockPullRequestProvider } from '../../__fixtures__/mockPullRequestProvider';
 import { PullRequestProvidersRegistry } from '../providers/PullRequestProvidersRegistry';
+import type { CatalogRepositoryService } from './CatalogRepositoryService';
 import { PullRequestService } from './PullRequestService';
 import { SourceResolver } from './SourceResolver';
 
-const options = { filters: {}, page: 1, pageSize: 20 };
+const options = {
+  filters: {},
+  page: 1,
+  pageSize: 20,
+  userCredentials: mockCredentials.user(),
+  includeOwnedRepositories: false,
+};
 
 describe('PullRequestService', () => {
   let service: PullRequestService;
   let registry: PullRequestProvidersRegistry;
   let sourceResolver: SourceResolver;
+  let getOwnedRepositories: jest.Mock;
   let github: jest.Mocked<PullRequestProvider>;
   let gitlab: jest.Mocked<PullRequestProvider>;
   let logger: ReturnType<typeof mockServices.logger.mock>;
@@ -50,10 +58,14 @@ describe('PullRequestService', () => {
     sourceResolver = SourceResolver.fromConfig(new ConfigReader({}), {
       providersRegistry: registry,
     });
+    getOwnedRepositories = jest.fn().mockResolvedValue(new Map());
     logger = mockServices.logger.mock();
     service = new PullRequestService({
       sourceResolver,
       providersRegistry: registry,
+      catalogRepositoryService: {
+        getOwnedRepositories,
+      } as unknown as CatalogRepositoryService,
       logger,
       maxPullRequests: 100,
     });
@@ -160,11 +172,13 @@ describe('PullRequestService', () => {
       host: 'github.com',
       token: 'github-token',
       limit: 50,
+      ownedRepositories: [],
     });
     expect(gitlab.listPullRequests).toHaveBeenCalledWith({
       host: 'gitlab.com',
       token: 'gitlab-token',
       limit: 50,
+      ownedRepositories: [],
     });
   });
 
@@ -207,6 +221,9 @@ describe('PullRequestService', () => {
     service = new PullRequestService({
       sourceResolver,
       providersRegistry: registry,
+      catalogRepositoryService: {
+        getOwnedRepositories,
+      } as unknown as CatalogRepositoryService,
       logger,
       maxPullRequests: 3,
     });
@@ -233,6 +250,9 @@ describe('PullRequestService', () => {
     service = new PullRequestService({
       sourceResolver,
       providersRegistry: registry,
+      catalogRepositoryService: {
+        getOwnedRepositories,
+      } as unknown as CatalogRepositoryService,
       logger,
       maxPullRequests: 1,
     });
@@ -361,6 +381,9 @@ describe('PullRequestService', () => {
     service = new PullRequestService({
       sourceResolver: emptySourceResolver,
       providersRegistry: emptyRegistry,
+      catalogRepositoryService: {
+        getOwnedRepositories,
+      } as unknown as CatalogRepositoryService,
       logger,
       maxPullRequests: 100,
     });
@@ -448,6 +471,52 @@ describe('PullRequestService', () => {
     expect(result.total).toBe(2);
     expect(logger.warn).toHaveBeenCalledWith(
       'Discarded 1 duplicate pull request(s)',
+    );
+  });
+
+  it('skips the catalog service when owned repositories are not included', async () => {
+    await service.list({
+      ...options,
+      scmTokens: {
+        'github:github.com': 'github-token',
+        'gitlab:gitlab.com': 'gitlab-token',
+      },
+    });
+
+    expect(getOwnedRepositories).not.toHaveBeenCalled();
+    expect(github.listPullRequests).toHaveBeenCalledWith(
+      expect.objectContaining({ ownedRepositories: [] }),
+    );
+    expect(gitlab.listPullRequests).toHaveBeenCalledWith(
+      expect.objectContaining({ ownedRepositories: [] }),
+    );
+  });
+
+  it('passes the owned repositories from the catalog service to each provider', async () => {
+    getOwnedRepositories.mockResolvedValue(
+      new Map([
+        ['github.com', new Set(['acme/repo', 'acme/other'])],
+        ['gitlab.com', new Set(['acme/repo'])],
+      ]),
+    );
+
+    await service.list({
+      ...options,
+      includeOwnedRepositories: true,
+      scmTokens: {
+        'github:github.com': 'github-token',
+        'gitlab:gitlab.com': 'gitlab-token',
+      },
+    });
+
+    expect(getOwnedRepositories).toHaveBeenCalledWith(options.userCredentials);
+    expect(github.listPullRequests).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ownedRepositories: ['acme/repo', 'acme/other'],
+      }),
+    );
+    expect(gitlab.listPullRequests).toHaveBeenCalledWith(
+      expect.objectContaining({ ownedRepositories: ['acme/repo'] }),
     );
   });
 

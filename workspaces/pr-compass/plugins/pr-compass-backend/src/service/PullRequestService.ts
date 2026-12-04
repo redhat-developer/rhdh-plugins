@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import type { LoggerService } from '@backstage/backend-plugin-api';
+import type {
+  BackstageCredentials,
+  LoggerService,
+} from '@backstage/backend-plugin-api';
 import {
   SourceErrorCodes,
   type PullRequest,
@@ -25,12 +28,14 @@ import { PullRequestProviderError } from '@red-hat-developer-hub/backstage-plugi
 import type { PullRequestFilters } from '../types';
 import { sortPullRequests } from '../utils';
 import { validatePullRequests } from '../validation';
+import type { CatalogRepositoryService } from './CatalogRepositoryService';
 import type { SourceResolver } from './SourceResolver';
 import type { PullRequestProvidersRegistry } from '../providers/PullRequestProvidersRegistry';
 
 export interface PullRequestServiceOptions {
   sourceResolver: SourceResolver;
   providersRegistry: PullRequestProvidersRegistry;
+  catalogRepositoryService: CatalogRepositoryService;
   logger: LoggerService;
   /** Maximum number of pull requests fetched across all sources. */
   maxPullRequests: number;
@@ -39,6 +44,10 @@ export interface PullRequestServiceOptions {
 export interface ListPullRequestsOptions {
   /** Source id to token */
   scmTokens: Record<string, string>;
+  /** Credentials of the requesting user. */
+  userCredentials: BackstageCredentials;
+  /** Whether to also fetch pull requests in repositories the user owns. */
+  includeOwnedRepositories: boolean;
   filters: PullRequestFilters;
   page: number;
   pageSize: number;
@@ -47,12 +56,14 @@ export interface ListPullRequestsOptions {
 export class PullRequestService {
   private readonly sourceResolver: SourceResolver;
   private readonly providersRegistry: PullRequestProvidersRegistry;
+  private readonly catalogRepositoryService: CatalogRepositoryService;
   private readonly logger: LoggerService;
   private readonly maxPullRequests: number;
 
   constructor(options: PullRequestServiceOptions) {
     this.sourceResolver = options.sourceResolver;
     this.providersRegistry = options.providersRegistry;
+    this.catalogRepositoryService = options.catalogRepositoryService;
     this.logger = options.logger;
     this.maxPullRequests = options.maxPullRequests;
   }
@@ -60,7 +71,14 @@ export class PullRequestService {
   async list(
     options: ListPullRequestsOptions,
   ): Promise<ListPullRequestsResponse> {
-    const { scmTokens, filters, page, pageSize } = options;
+    const {
+      scmTokens,
+      userCredentials,
+      includeOwnedRepositories,
+      filters,
+      page,
+      pageSize,
+    } = options;
     const gatheredPRs: PullRequest[] = [];
 
     const sources = this.sourceResolver.listSources();
@@ -81,6 +99,13 @@ export class PullRequestService {
       }
     }
 
+    const ownedRepositories =
+      includeOwnedRepositories && fetchableSources.length > 0
+        ? await this.catalogRepositoryService.getOwnedRepositories(
+            userCredentials,
+          )
+        : new Map<string, Set<string>>();
+
     const sourceStatuses = await Promise.all(
       sources.map(async (source): Promise<SourceStatus | undefined> => {
         const { id: sourceId } = source;
@@ -99,6 +124,9 @@ export class PullRequestService {
             host: source.host,
             token,
             limit: perSourceLimit,
+            ownedRepositories: [
+              ...(ownedRepositories.get(source.host.toLowerCase()) ?? []),
+            ],
           });
           const { valid, invalidCount } = validatePullRequests(result.items);
           if (invalidCount > 0) {

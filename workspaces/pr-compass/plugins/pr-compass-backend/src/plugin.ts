@@ -18,6 +18,7 @@ import {
   coreServices,
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
+import { CatalogClient } from '@backstage/catalog-client';
 import { prCompassPermissions } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import {
   prCompassProvidersExtensionPoint,
@@ -25,6 +26,7 @@ import {
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-node';
 import { readMaxPullRequests } from './config';
 import { PullRequestProvidersRegistry } from './providers/PullRequestProvidersRegistry';
+import { CatalogRepositoryService } from './service/CatalogRepositoryService';
 import { PullRequestService } from './service/PullRequestService';
 import { SourceResolver } from './service/SourceResolver';
 import { createRouter } from './service/router';
@@ -47,20 +49,26 @@ export const prCompassPlugin = createBackendPlugin({
 
     env.registerInit({
       deps: {
+        auth: coreServices.auth,
         config: coreServices.rootConfig,
+        discovery: coreServices.discovery,
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
         logger: coreServices.logger,
         permissions: coreServices.permissions,
         permissionsRegistry: coreServices.permissionsRegistry,
+        userInfo: coreServices.userInfo,
       },
       async init({
+        auth,
         config,
+        discovery,
         httpAuth,
         httpRouter,
         logger,
         permissions,
         permissionsRegistry,
+        userInfo,
       }) {
         permissionsRegistry.addPermissions(prCompassPermissions);
 
@@ -70,9 +78,17 @@ export const prCompassPlugin = createBackendPlugin({
 
         const maxPullRequests = readMaxPullRequests(config);
 
+        const catalogRepositoryService = new CatalogRepositoryService({
+          catalogApi: new CatalogClient({ discoveryApi: discovery }),
+          auth,
+          userInfo,
+          logger,
+        });
+
         const pullRequestService = new PullRequestService({
           sourceResolver: sources,
           providersRegistry: registry,
+          catalogRepositoryService,
           logger,
           maxPullRequests,
         });

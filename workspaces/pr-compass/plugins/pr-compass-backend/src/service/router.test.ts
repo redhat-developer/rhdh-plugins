@@ -31,6 +31,7 @@ import request from 'supertest';
 import { createMockPullRequestProvider } from '../../__fixtures__/mockPullRequestProvider';
 import { pr } from '../../__fixtures__';
 import { PullRequestProvidersRegistry } from '../providers/PullRequestProvidersRegistry';
+import type { CatalogRepositoryService } from './CatalogRepositoryService';
 import { PullRequestService } from './PullRequestService';
 import { createRouter } from './router';
 import { SCM_TOKENS_HEADER, SCM_TOKENS_MAX_BYTES } from '../validation';
@@ -71,6 +72,9 @@ describe('createRouter', () => {
       pullRequestService: new PullRequestService({
         sourceResolver,
         providersRegistry: registry,
+        catalogRepositoryService: {
+          getOwnedRepositories: jest.fn().mockResolvedValue(new Map()),
+        } as unknown as CatalogRepositoryService,
         logger,
         maxPullRequests: 100,
       }),
@@ -146,6 +150,7 @@ describe('createRouter', () => {
         host: 'github.com',
         token: 'dummy_token',
         limit: 100,
+        ownedRepositories: [],
       });
     });
 
@@ -329,6 +334,9 @@ describe('createRouter', () => {
         pullRequestService: new PullRequestService({
           sourceResolver,
           providersRegistry: registry,
+          catalogRepositoryService: {
+            getOwnedRepositories: jest.fn().mockResolvedValue(new Map()),
+          } as unknown as CatalogRepositoryService,
           logger,
           maxPullRequests: 100,
         }),

@@ -25,6 +25,7 @@ describe('validatePullRequestQuery', () => {
     expect(validatePullRequestQuery({})).toEqual({
       page: 1,
       pageSize: DEFAULT_PAGE_SIZE,
+      includeOwnedRepositories: false,
       filters: { badge: undefined },
     });
   });
@@ -34,11 +35,13 @@ describe('validatePullRequestQuery', () => {
       validatePullRequestQuery({
         page: '3',
         pageSize: '10',
+        includeOwnedRepositories: 'true',
         badge: PullRequestBadges.MergeReady,
       }),
     ).toEqual({
       page: 3,
       pageSize: 10,
+      includeOwnedRepositories: true,
       filters: { badge: PullRequestBadges.MergeReady },
     });
   });
@@ -69,6 +72,25 @@ describe('validatePullRequestQuery', () => {
       expect(
         validatePullRequestQuery({ pageSize: String(MAX_PAGE_SIZE) }).pageSize,
       ).toBe(MAX_PAGE_SIZE);
+    });
+  });
+
+  describe('includeOwnedRepositories', () => {
+    it('accepts true and false', () => {
+      expect(
+        validatePullRequestQuery({ includeOwnedRepositories: 'true' })
+          .includeOwnedRepositories,
+      ).toBe(true);
+      expect(
+        validatePullRequestQuery({ includeOwnedRepositories: 'false' })
+          .includeOwnedRepositories,
+      ).toBe(false);
+    });
+
+    it('rejects values other than true and false', () => {
+      expect(() =>
+        validatePullRequestQuery({ includeOwnedRepositories: 'yes' }),
+      ).toThrow(/Query parameter 'includeOwnedRepositories':/);
     });
   });
 

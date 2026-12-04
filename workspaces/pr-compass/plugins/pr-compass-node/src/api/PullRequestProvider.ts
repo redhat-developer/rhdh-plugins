@@ -28,6 +28,11 @@ export interface ListPullRequestsOptions {
   token: string;
   /** Maximum number of pull requests to return. */
   limit: number;
+  /**
+   * Repositories (`owner/repo`) on this host that the user owns in
+   * catalog. An empty list means review requests only.
+   */
+  ownedRepositories: string[];
 }
 
 /**

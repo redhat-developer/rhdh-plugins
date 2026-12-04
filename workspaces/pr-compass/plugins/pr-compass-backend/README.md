@@ -46,7 +46,8 @@ The PR Compass backend registers the following permission:
 1. The frontend calls `GET /api/pr-compass/sources` to discover SCM integrations that have a registered pull request provider. The backend checks the GitHub, GitLab, Azure, Bitbucket Cloud, and Bitbucket Server integrations and matches each integration's type to a registered provider.
 2. For each source, the frontend uses its `baseUrl` to request the user's credentials from the Backstage `ScmAuthApi`. The source's `baseUrl` comes from the integration `baseUrl` configuration, or from its `host` when no base URL is configured.
 3. The frontend sends the available tokens to `GET /api/pr-compass/pull-requests` in the `x-scm-tokens` header as a JSON map from source ID to token. Each source ID identifies an integration by its type and host in the format of `type:host`.
-4. The backend passes each token to the matching provider to retrieve pull requests on behalf of the user. It combines and ranks the results, returns the requested page, and reports the outcome for each source. Sources without a token are reported as requiring an SCM session.
+4. When the request asks to include owned repositories, the backend asks the software catalog for the repositories the requesting user owns — the `Component` catalog entities owned by the user or any of their groups, resolved to `owner/repo` through their `backstage.io/source-location` annotation, and capped at 500 repositories. Each provider receives the owned repositories for its host, and an empty list means review requests only. When the catalog cannot be reached, the backend logs an error and continues with an empty list.
+5. The backend passes each token to the matching provider to retrieve pull requests on behalf of the user: the pull requests requesting their review, and in addition all pull requests in their owned repositories when owned repositories are requested. It combines, deduplicates and ranks the results, returns the requested page, and reports the outcome for each source. Sources without a token are reported as requiring an SCM session.
 
 > [!NOTE]
 > SCM integrations are resolved once, when the backend starts. Adding, removing or updating integrations requires a backend restart.
@@ -64,11 +65,12 @@ Returns `{ "status": "ok" }` without authentication.
 
 Returns a page of pull requests and the outcome for each source. This endpoint requires the `pr-compass.pull-request.read` permission.
 
-| Query      | Meaning                                                 |
-| ---------- | ------------------------------------------------------- |
-| `page`     | Page number; defaults to `1`.                           |
-| `pageSize` | Page size; defaults to `20` and cannot exceed `50`.     |
-| `badge`    | Filter by `NeedsReview`, `InProgress`, or `MergeReady`. |
+| Query                      | Meaning                                                                                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `page`                     | Page number; defaults to `1`.                                                                                                                                            |
+| `pageSize`                 | Page size; defaults to `20` and cannot exceed `50`.                                                                                                                      |
+| `badge`                    | Filter by `NeedsReview`, `InProgress`, or `MergeReady`.                                                                                                                  |
+| `includeOwnedRepositories` | Whether to also fetch pull requests in repositories the user owns, resolved through the software catalog; `true` or `false`, defaults to `false` (review requests only). |
 
 Provide SCM tokens in the `x-scm-tokens` header as a JSON-encoded map from source ID to token:
 

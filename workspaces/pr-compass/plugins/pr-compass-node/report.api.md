@@ -13,6 +13,7 @@ import { SourceErrorCodes } from '@red-hat-developer-hub/backstage-plugin-pr-com
 export interface ListPullRequestsOptions {
   host: string;
   limit: number;
+  ownedRepositories: string[];
   token: string;
 }
 
