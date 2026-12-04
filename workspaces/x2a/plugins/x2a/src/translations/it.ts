@@ -55,6 +55,7 @@ const x2aPluginTranslationIt = createTranslationMessages({
     'table.actions.expandRow': 'Espandi riga',
     'table.actions.collapseRow': 'Comprimi riga',
     'table.projectsCount': 'Progetti ({{count}})',
+    'table.searchPlaceholder': 'Cerca progetti',
     empty: '-',
     'initPhaseCard.title': 'Fase di scoperta',
     'projectDetailsCard.title': 'Dettagli del progetto',

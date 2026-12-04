@@ -71,6 +71,7 @@ export const x2aPluginTranslationRef: TranslationRef<
     readonly 'table.actions.expandRow': string;
     readonly 'table.actions.collapseRow': string;
     readonly 'table.projectsCount': string;
+    readonly 'table.searchPlaceholder': string;
     readonly 'time.duration.daysAndHours': string;
     readonly 'time.duration.daysOnly': string;
     readonly 'time.duration.hoursAndMinutes': string;
