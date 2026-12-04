@@ -11,6 +11,7 @@
   --builder-recessed: var(--bui-bg-neutral-on-surface-0, #f2f2f2);
   display: flex !important;
   flex-direction: column !important;
+  height: min(750px, calc(100vh - 64px)) !important;
   max-height: min(750px, calc(100vh - 64px)) !important;
   background: var(--questions-surface) !important;
   border-radius: 0.5rem !important;
@@ -230,11 +231,16 @@
 .previewBox {
   display: flex;
   flex-direction: column;
-  flex: 0 0 auto;
+  /*
+   * Fills the available panel height by default, but is not allowed to grow
+   * past it, so resizing the editor never changes the dialog size.
+   */
+  flex: 0 1 auto;
   width: 100%;
   max-width: 100%;
   min-width: 16rem;
-  height: min(48vh, 34rem);
+  height: 100%;
+  max-height: 100%;
   min-height: 12rem;
   resize: both;
   overflow: hidden;
