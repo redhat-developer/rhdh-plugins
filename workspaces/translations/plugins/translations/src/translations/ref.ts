@@ -48,7 +48,7 @@ export const translationsMessages = {
   language: {
     displayFormat: '{{displayName}} ({{code}})',
   },
-};
+} as const;
 /**
  * @public
  */

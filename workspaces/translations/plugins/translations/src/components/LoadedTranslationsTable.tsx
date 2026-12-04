@@ -166,7 +166,7 @@ export const LoadedTranslationsTable = () => {
   if (!i18n) {
     return (
       <Table
-        title={t('table.title' as any, { count: '0' })}
+        title={t('table.title', { count: 0 })}
         columns={[]}
         data={[]}
         emptyContent={
@@ -181,7 +181,7 @@ export const LoadedTranslationsTable = () => {
 
   return (
     <Table
-      title={t('table.title' as any, { count: data.length.toString() })}
+      title={t('table.title', { count: data.length })}
       columns={columns}
       data={data}
       options={{
