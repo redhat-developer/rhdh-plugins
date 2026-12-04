@@ -1,5 +1,27 @@
 # @red-hat-developer-hub/backstage-plugin-extensions
 
+## 1.3.0
+
+### Minor Changes
+
+- 310c5f5: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- Updated dependencies [310c5f5]
+  - @red-hat-developer-hub/backstage-plugin-extensions-common@1.3.0
+
+## 1.2.0
+
+### Minor Changes
+
+- 0d0c43a: Backstage version bump to v1.56.5
+
+### Patch Changes
+
+- Updated dependencies [0d0c43a]
+  - @red-hat-developer-hub/backstage-plugin-extensions-common@1.2.0
+
 ## 1.1.2
 
 ### Patch Changes

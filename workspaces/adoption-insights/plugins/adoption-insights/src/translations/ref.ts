@@ -105,6 +105,15 @@ export const adoptionInsightsMessages = {
       executions: 'Executions',
       trend: 'Trend',
       entity: 'Entity',
+      totalEstimatedTimeSaved: 'Total Est. Time Saved',
+    },
+    timeSaved: {
+      minute_one: '{{count}} minute',
+      minute_other: '{{count}} minutes',
+      hour_one: '{{count}} hour',
+      hour_other: '{{count}} hours',
+      day_one: '{{count}} day',
+      day_other: '{{count}} days',
     },
     pagination: {
       topN: 'Top {{count}}',
@@ -131,6 +140,21 @@ export const adoptionInsightsMessages = {
     title: 'Missing permissions',
     description:
       'To view "Adoption Insights" plugin, contact your administrator to give the adoption-insights.events.read permissions.',
+  },
+  homepage: {
+    topPlugins: {
+      title: 'Top Plugins',
+      empty: 'No plugin usage data yet',
+      emptyDescription:
+        'Once plugins are used in your organization, the most popular ones will appear here.',
+      error: "Couldn't load plugin data",
+      errorDescription:
+        'Something went wrong while loading plugin usage. Check your connection and try again.',
+      permissionDenied:
+        'You do not have permission to view adoption insights data.',
+      trendTooltip: 'Trend calculated based on the last 28 days',
+      visits: 'visits',
+    },
   },
 };
 

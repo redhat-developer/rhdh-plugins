@@ -101,7 +101,6 @@ describe('appSidebarExtension', () => {
     const Content = tester.get(NavContentBlueprint.dataRefs.component);
     await renderInTestApp(
       <Content
-        items={[]}
         navItems={{
           take: () => undefined,
           rest: () => [],

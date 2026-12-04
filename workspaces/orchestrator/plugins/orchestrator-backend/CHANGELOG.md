@@ -1,5 +1,48 @@
 # @red-hat-developer-hub/backstage-plugin-orchestrator-backend
 
+## 8.16.0
+
+### Minor Changes
+
+- fcf905c: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- Updated dependencies [fcf905c]
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-common@3.14.0
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-node@1.8.0
+
+## 8.15.1
+
+### Patch Changes
+
+- 8881eb1: Updated dependency `isomorphic-git` to `^1.38.6`.
+
+## 8.15.0
+
+### Minor Changes
+
+- 07ae50f: Backstage version bump to v1.56.4
+
+### Patch Changes
+
+- b319862: Updated dependency `prettier` to `3.10.1`.
+- d25a6bd: Updated dependency `prettier` to `3.10.0`.
+- Updated dependencies [8dfbd19]
+- Updated dependencies [6a72d20]
+- Updated dependencies [07ae50f]
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-common@3.13.0
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-node@1.7.0
+
+## 8.14.2
+
+### Patch Changes
+
+- 2c22798: reduce Data Index queries for workflow pages
+- Updated dependencies [2c22798]
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-common@3.12.2
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-node@1.6.2
+
 ## 8.14.1
 
 ### Patch Changes

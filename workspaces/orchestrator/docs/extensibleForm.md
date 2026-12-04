@@ -136,6 +136,31 @@ export const testFactoryPlugin = createPlugin({
 });
 ```
 
+### Adding custom Active widgets without replacing built-ins
+
+To keep the built-in Active widgets and add your own, construct `FormWidgetsApi` with `additionalWidgets` and register that as `orchestratorFormApiRef` (legacy `createApiFactory` or NFS `ApiBlueprint`):
+
+```typescript
+import {
+  FormWidgetsApi,
+  ExampleActiveWidget,
+} from '@red-hat-developer-hub/backstage-plugin-orchestrator-form-widgets/active';
+
+export const formApiFactory = createApiFactory({
+  api: orchestratorFormApiRef,
+  deps: {},
+  factory() {
+    return new FormWidgetsApi({
+      additionalWidgets: { ExampleActiveWidget },
+    });
+  },
+});
+```
+
+Only one `orchestratorFormApiRef` implementation is active at a time. Your plugin should be the provider of that API (instead of the default `orchestrator-form-widgets` factory), while still depending on the package for widgets and the `./active` authoring API.
+
+See [Creating custom Active widgets](./orchestratorFormWidgets.md#creating-custom-active-widgets) for hooks, types, and a full schema example.
+
 ### Schema example
 
 For a schema example referencing custom `ui:widgets`, look [here](https://github.com/rhdhorchestrator/backstage-orchestrator-workflows/blob/main/workflows/schemas/dynamic_schema__main-schema.json)
@@ -170,6 +195,8 @@ The `orchestrator-form-react` plugin handles the following key tasks:
 - **Generating the UI Schema:** It extracts custom UI schema fields from the main schema, automatically generates the [uiSchema](https://rjsf-team.github.io/react-jsonschema-form/docs/api-reference/uiSchema/), and passes it to the `react-jsonschema-form` component, enabling advanced UI customizations.
 
 - **Organizing Forms into Wizard-Style Steps:** If the schema is an object containing nested objects (i.e., the root is an object, and its properties are also objects), the plugin organizes the form into multiple steps. Each nested object becomes a separate step in a wizard-style interface. For example, the schema provided above results in two steps: _Personal Details_ and _Contact Details_.
+
+- **Wizard step navigation:** In multi-step forms, the stepper lets you jump **backward** to any earlier step without re-validation. You can also jump **forward** to any step you already reached with **Next** (including Review), after the current step passes the same validation that **Next** runs. Steps you have not reached yet are not clickable.
 
 The [`orchestrator-form-react`](../plugins/orchestrator-form-react) plugin is designed to operate independently of the main orchestrator plugin. This modularity allows developers to test and validate form behavior in a standalone Backstage development environment before integrating it with the full orchestrator setup.
 

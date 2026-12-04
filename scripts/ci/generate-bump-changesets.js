@@ -15,15 +15,23 @@
  */
 
 import { promisify } from 'util';
-import { exec as execOriginal } from 'child_process';
+import { execFile as execFileOriginal } from 'child_process';
 import fs from 'fs/promises';
 import path from 'path';
 
-const exec = promisify(execOriginal);
+const execFile = promisify(execFileOriginal);
+
+// Always invoke git via execFile with an argument array, never through a
+// shell. File paths below come from the diff of a branch we do not control,
+// and a path such as `workspaces/a;id;x/plugins/b/package.json` passes the
+// glob filter, so interpolating one into a shell string is remote code
+// execution. Paths are additionally passed after `--` so git cannot mistake
+// them for revisions or options.
+const git = args => execFile('git', args);
 
 async function main() {
   console.log('Generating changesets for package.json dependency bumps...');
-  const { stdout: diffOutput } = await exec('git diff --name-only HEAD~1');
+  const { stdout: diffOutput } = await git(['diff', '--name-only', 'HEAD~1']);
 
   const diffFiles = diffOutput.split('\n');
   if (diffFiles.find(f => path.matchesGlob(f, 'workspaces/*/.changeset/*'))) {
@@ -48,16 +56,16 @@ async function main() {
     return;
   }
 
-  const { stdout: shortHash } = await exec('git rev-parse --short HEAD');
+  const { stdout: shortHash } = await git(['rev-parse', '--short', 'HEAD']);
 
   for (const workspace of Object.keys(workspaces)) {
     const fileName = `workspaces/${workspace}/.changeset/renovate-${shortHash.trim()}.md`;
     console.log(`Creating changeset ${fileName}`);
     await createChangeset(fileName, packageBumps, workspaces[workspace]);
-    await exec(`git add ${fileName}`);
+    await git(['add', '--', fileName]);
   }
-  await exec('git commit --amend --no-edit');
-  await exec('git push -f');
+  await git(['commit', '--amend', '--no-edit']);
+  await git(['push', '-f']);
   console.log(`Added changeset for commit ${shortHash.trim()}`);
 }
 
@@ -85,7 +93,7 @@ async function getPackagesNamesByWorkspace(files) {
 async function getBumps(files) {
   const bumps = new Map();
   for (const file of files) {
-    const { stdout: changes } = await exec(`git show ${file}`);
+    const { stdout: changes } = await git(['show', '--', file]);
     const packageDef = JSON.parse(
       await fs.readFile(path.join(process.cwd(), file), 'utf8'),
     );

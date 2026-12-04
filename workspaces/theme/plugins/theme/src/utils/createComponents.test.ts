@@ -97,6 +97,33 @@ describe('createComponents', () => {
     );
   });
 
+  it('lets BackstageSidebarItem labels fill remaining row width', () => {
+    const actual = createComponents({});
+    const item = actual.BackstageSidebarItem?.styleOverrides as
+      | Record<string, Record<string, unknown>>
+      | undefined;
+    expect(item?.label).toEqual(
+      expect.objectContaining({
+        fontSize: 12,
+        width: 'auto',
+        flex: '1 1 0',
+        minWidth: 0,
+      }),
+    );
+    expect(item?.label?.['&[class*="MuiTypography-subtitle2"]']).toEqual(
+      expect.objectContaining({
+        fontSize: 12,
+        fontWeight: 'normal',
+      }),
+    );
+    expect(item?.secondaryAction).toEqual(
+      expect.objectContaining({
+        width: 'auto',
+        minWidth: 0,
+      }),
+    );
+  });
+
   it('paints BackstageSidebarPage with mainSectionBackgroundColor on all viewports', () => {
     const actual = createComponents({ palette: customDarkTheme() });
     expect(actual.BackstageSidebarPage?.styleOverrides?.root).toEqual(
@@ -178,6 +205,52 @@ describe('createComponents', () => {
       expect.objectContaining({
         top: '0.5rem !important',
         right: '0.5rem !important',
+      }),
+    );
+  });
+
+  it('lets the TechDocs scrollport reach the viewport edge without a direct <main>', () => {
+    const actual = createComponents({ palette: customDarkTheme() });
+    const root = actual.BackstageSidebarPage?.styleOverrides?.root as
+      | Record<string, unknown>
+      | undefined;
+    const desktop = root?.['@media (min-width: 600px)'] as
+      | Record<string, unknown>
+      | undefined;
+
+    // The shadow host must be matched at any depth: NFS renders TechDocs under
+    // a BUI container, not necessarily as a direct <main> child.
+    expect(
+      desktop?.["&:has([data-testid='techdocs-native-shadowroot'])"],
+    ).toEqual(
+      expect.objectContaining({
+        width: '100% !important',
+        marginRight: 0,
+      }),
+    );
+    expect(desktop).not.toHaveProperty(
+      "&:has(> main [data-testid='techdocs-native-shadowroot'])",
+    );
+  });
+
+  it('keeps the page inset on the direct child that hosts TechDocs', () => {
+    const actual = createComponents({ palette: customDarkTheme() });
+    const root = actual.BackstageSidebarPage?.styleOverrides?.root as
+      | Record<string, unknown>
+      | undefined;
+    const desktop = root?.['@media (min-width: 600px)'] as
+      | Record<string, unknown>
+      | undefined;
+
+    // <main> in the classic DOM, a BUI container/wrapper in NFS. Only one
+    // direct child can contain the shadow host, so the inset applies once.
+    expect(
+      desktop?.["& > *:has([data-testid='techdocs-native-shadowroot'])"],
+    ).toEqual(
+      expect.objectContaining({
+        height: 'auto !important',
+        maxHeight: 'none !important',
+        marginRight: '1.5rem',
       }),
     );
   });

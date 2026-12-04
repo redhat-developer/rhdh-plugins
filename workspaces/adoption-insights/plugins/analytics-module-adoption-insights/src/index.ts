@@ -20,11 +20,11 @@
  * @packageDocumentation
  */
 import {
-  AnalyticsImplementationBlueprint,
   configApiRef,
   createFrontendPlugin,
   identityApiRef,
 } from '@backstage/frontend-plugin-api';
+import { AnalyticsImplementationBlueprint } from '@backstage/plugin-app-react';
 import { AdoptionInsightsAnalyticsApi } from './api/AdoptionInsightsAnalyticsApi';
 
 const adoptionInsightsAnalyticsImplementation =

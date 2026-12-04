@@ -14,16 +14,20 @@
  * limitations under the License.
  */
 
-import type { IconComponent } from '@backstage/frontend-plugin-api';
+import type { IconElement } from '@backstage/frontend-plugin-api';
 import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
+import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import BookmarksOutlinedIcon from '@mui/icons-material/BookmarksOutlined';
+import BugReportOutlinedIcon from '@mui/icons-material/BugReportOutlined';
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
 import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
 import CloudOutlinedIcon from '@mui/icons-material/CloudOutlined';
+import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import ExtensionOutlinedIcon from '@mui/icons-material/ExtensionOutlined';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import FolderOpenOutlinedIcon from '@mui/icons-material/FolderOpenOutlined';
+import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import GppGoodOutlinedIcon from '@mui/icons-material/GppGoodOutlined';
 import GppMaybeOutlinedIcon from '@mui/icons-material/GppMaybeOutlined';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
@@ -37,6 +41,7 @@ import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
 import NotificationsOutlinedIcon from '@mui/icons-material/NotificationsOutlined';
 import PeopleIcon from '@mui/icons-material/People';
 import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined';
+import QuizOutlinedIcon from '@mui/icons-material/QuizOutlined';
 import RuleOutlinedIcon from '@mui/icons-material/RuleOutlined';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import StarIcon from '@mui/icons-material/Star';
@@ -44,44 +49,62 @@ import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import SupportIcon from '@mui/icons-material/Support';
 import TextsmsOutlinedIcon from '@mui/icons-material/TextsmsOutlined';
 import WavingHandOutlinedIcon from '@mui/icons-material/WavingHandOutlined';
+import { createElement, type ElementType } from 'react';
 
 import { DeveloperHubIcon } from './DeveloperHub';
 
 /**
  * RHDH common system-icon IDs. Keep these stable — sidebar items, menu YAML,
- * and NFS `config.icon` strings resolve icons by these keys.
+ * global-header config `icon` strings, and NFS `config.icon` strings resolve
+ * icons by these keys.
  *
- * Matches the legacy catalog in rhdh `packages/app/.../CommonIcons.tsx`.
+ * Matches the legacy catalog in rhdh `packages/app/.../CommonIcons.tsx`, plus
+ * header config ids formerly registered only on `globalHeaderModule`
+ * (`article`, `bugReport`, `dashboard`, `forum`, `quiz`).
+ *
+ * Values are `IconElement`s rather than components, as required by
+ * `IconBundleBlueprint` since Backstage 1.57. `fontSize="inherit"` preserves
+ * the sizing behavior of the deprecated component form.
  */
-export const commonIcons: Record<string, IconComponent> = {
-  home: HomeOutlinedIcon,
-  group: PeopleIcon,
-  category: CategoryOutlinedIcon,
-  extension: ExtensionOutlinedIcon,
-  school: SchoolOutlinedIcon,
-  add: AddCircleOutlineIcon,
-  list: ListIcon,
-  layers: LayersIcon,
-  star: StarIcon,
-  favorite: FavoriteIcon,
-  bookmarks: BookmarksOutlinedIcon,
-  queryStats: QueryStatsOutlinedIcon,
-  chart: InsertChartOutlinedIcon,
-  business: BusinessOutlinedIcon,
-  storefront: StorefrontOutlinedIcon,
-  folder: FolderOpenOutlinedIcon,
-  cloud: CloudOutlinedIcon,
-  monitor: MonitorHeartOutlinedIcon,
-  feedback: TextsmsOutlinedIcon,
-  validate: RuleOutlinedIcon,
-  security: GppGoodOutlinedIcon,
-  help: HelpOutlineIcon,
-  support: SupportIcon,
-  quickstart: WavingHandOutlinedIcon,
-  notifications: NotificationsOutlinedIcon,
-  manageAccounts: ManageAccountsOutlinedIcon,
-  logout: LogoutOutlinedIcon,
-  developerHub: DeveloperHubIcon,
-  account: AccountCircleOutlinedIcon,
-  admin: GppMaybeOutlinedIcon,
+export const commonIcons: Record<string, IconElement> = {
+  home: icon(HomeOutlinedIcon),
+  group: icon(PeopleIcon),
+  category: icon(CategoryOutlinedIcon),
+  extension: icon(ExtensionOutlinedIcon),
+  school: icon(SchoolOutlinedIcon),
+  add: icon(AddCircleOutlineIcon),
+  list: icon(ListIcon),
+  layers: icon(LayersIcon),
+  star: icon(StarIcon),
+  favorite: icon(FavoriteIcon),
+  bookmarks: icon(BookmarksOutlinedIcon),
+  queryStats: icon(QueryStatsOutlinedIcon),
+  chart: icon(InsertChartOutlinedIcon),
+  business: icon(BusinessOutlinedIcon),
+  storefront: icon(StorefrontOutlinedIcon),
+  folder: icon(FolderOpenOutlinedIcon),
+  cloud: icon(CloudOutlinedIcon),
+  monitor: icon(MonitorHeartOutlinedIcon),
+  feedback: icon(TextsmsOutlinedIcon),
+  validate: icon(RuleOutlinedIcon),
+  security: icon(GppGoodOutlinedIcon),
+  help: icon(HelpOutlineIcon),
+  support: icon(SupportIcon),
+  quickstart: icon(WavingHandOutlinedIcon),
+  notifications: icon(NotificationsOutlinedIcon),
+  manageAccounts: icon(ManageAccountsOutlinedIcon),
+  logout: icon(LogoutOutlinedIcon),
+  developerHub: icon(DeveloperHubIcon),
+  account: icon(AccountCircleOutlinedIcon),
+  admin: icon(GppMaybeOutlinedIcon),
+  /** Global-header / config-driven menu & toolbar icon ids. */
+  article: icon(ArticleOutlinedIcon),
+  bugReport: icon(BugReportOutlinedIcon),
+  dashboard: icon(DashboardOutlinedIcon),
+  forum: icon(ForumOutlinedIcon),
+  quiz: icon(QuizOutlinedIcon),
 };
+
+function icon(Component: ElementType): IconElement {
+  return createElement(Component, { fontSize: 'inherit' });
+}

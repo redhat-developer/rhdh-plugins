@@ -64,6 +64,18 @@ const adoptionInsightsTranslationDe = createTranslationMessages({
     'header.dateRange.title': 'Datumsbereich',
     'header.dateRange.today': 'Heute',
     'header.title': 'Adoption Insights',
+    'homepage.topPlugins.empty': 'Noch keine Plugin-Nutzungsdaten',
+    'homepage.topPlugins.emptyDescription':
+      'Sobald Plugins in Ihrer Organisation verwendet werden, erscheinen die beliebtesten hier.',
+    'homepage.topPlugins.error': 'Plugin-Daten konnten nicht geladen werden',
+    'homepage.topPlugins.errorDescription':
+      'Beim Laden der Plugin-Nutzung ist etwas schiefgelaufen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
+    'homepage.topPlugins.permissionDenied':
+      'Sie haben keine Berechtigung, Adoption-Insights-Daten anzuzeigen.',
+    'homepage.topPlugins.title': 'Top-Plugins',
+    'homepage.topPlugins.trendTooltip':
+      'Trend berechnet auf Basis der letzten 28 Tage',
+    'homepage.topPlugins.visits': 'Besuche',
     'page.title': 'Adoption Insights',
     'permission.description':
       'Um das Plugin „Adoption Insights“ anzuzeigen, wenden Sie sich an den Administrator, um die Berechtigung „adoption-insights.events.read“ zu erhalten.',
@@ -85,8 +97,15 @@ const adoptionInsightsTranslationDe = createTranslationMessages({
     'table.headers.kind': 'Art',
     'table.headers.lastUsed': 'Zuletzt verwendet',
     'table.headers.name': 'Name',
+    'table.headers.totalEstimatedTimeSaved': 'Gesamt geschätzte Zeit gespart',
     'table.headers.trend': 'Trend',
     'table.headers.views': 'Ansichten',
+    'table.timeSaved.day_one': '{{count}} Tag',
+    'table.timeSaved.day_other': '{{count}} Tage',
+    'table.timeSaved.hour_one': '{{count}} Stunde',
+    'table.timeSaved.hour_other': '{{count}} Stunden',
+    'table.timeSaved.minute_one': '{{count}} Minute',
+    'table.timeSaved.minute_other': '{{count}} Minuten',
     'table.pagination.topN': 'Häufigste {{count}}',
     'techDocs.allTitle': 'Alle TechDocs',
     'techDocs.title': 'Häufigste TechDocs',

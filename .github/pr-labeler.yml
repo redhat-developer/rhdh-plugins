@@ -10,10 +10,6 @@ workspace/app-defaults:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/app-defaults/**']
 
-workspace/augment:
-  - changed-files:
-      - any-glob-to-any-file: ['workspaces/augment/**']
-
 workspace/bulk-import:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/bulk-import/**']
@@ -29,10 +25,6 @@ workspace/dcm:
 workspace/extensions:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/extensions/**']
-
-workspace/global-header:
-  - changed-files:
-      - any-glob-to-any-file: ['workspaces/global-header/**']
 
 workspace/homepage:
   - changed-files:
@@ -69,6 +61,10 @@ workspace/repo-tools:
 workspace/scorecard:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/scorecard/**']
+
+workspace/test-plugins:
+  - changed-files:
+      - any-glob-to-any-file: ['workspaces/test-plugins/**']
 
 workspace/theme:
   - changed-files:

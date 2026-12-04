@@ -50,10 +50,10 @@ const getBadgeOptions = (
       color: colors.generallyAvailable,
       label: t('badges.generallyAvailable'),
       tooltip: supportProvider
-        ? t('badges.gaAndSupportedBy' as any, { provider: supportProvider })
+        ? t('badges.gaAndSupportedBy', { provider: supportProvider })
         : t('badges.gaAndSupported'),
       statusTooltip: supportProvider
-        ? t('badges.productionReadyBy' as any, { provider: supportProvider })
+        ? t('badges.productionReadyBy', { provider: supportProvider })
         : t('badges.productionReady'),
     };
   }
