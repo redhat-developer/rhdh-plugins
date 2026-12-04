@@ -53,6 +53,12 @@ There is no additional minimum count. Passive Locations are excluded from both
 asset counts. Candidate removals are determined by entity identity, not just
 the difference in collection sizes; new additions must not hide removals.
 
+Configurability is part of this safety contract. Concrete percentage values
+and the configuration surface are selected in RHIDP-18849/RHIDP-18850 adoption
+profiles; the 50% scenarios below illustrate configured behavior, not a chosen
+deployment default. Percentage configuration MUST NOT bypass the independent
+default protection for an unexpectedly empty still-configured source.
+
 The native incremental module v0.9.1 exposes
 `rejectRemovalsAbovePercentage` and `rejectEmptySourceCollections`. These are
 defense-in-depth, not proof of this per-source policy: the implementation uses

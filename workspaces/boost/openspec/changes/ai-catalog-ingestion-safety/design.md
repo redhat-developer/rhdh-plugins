@@ -182,7 +182,7 @@ remain stretch goals for later qualification.
 **Rationale:** Preserve-and-retry is the safest default. It may cause stale
 data during outages, but stale data is recoverable; deleted data is not.
 
-### Decision 4: Large-removal guard uses native module capabilities
+### Decision 4: Per-source asset removal policy, with native defense-in-depth
 
 The native incremental module v0.9.1 provides `rejectRemovalsAbovePercentage`
 and `rejectEmptySourceCollections`. Use these as defense-in-depth, but their
@@ -198,9 +198,13 @@ previously committed set before submission. Count differences alone are
 insufficient because new assets can hide removals. If the baseline cannot be
 recovered, withhold the reducing full mutation.
 
-**Default threshold:** 100% removal of a source with more than zero previously
-committed entities (empty-source guard). Configurable per-provider percentage
-thresholds are an adoption-profile concern (RHIDP-18849/18850).
+**Contract and default:** This change requires per-provider threshold
+configurability and a minimum-safety default that blocks removal of all assets
+(100%) from a still-configured source with any previously committed assets.
+Adoption profiles (RHIDP-18849/18850) select concrete percentage values and the
+configuration surface; those selections are not deliverables of this planning
+PR. A configured percentage threshold does not bypass the default empty-source
+protection.
 Passive Locations do not contribute to asset counts. Blocked candidates remain
 in the committed baseline until authorized removal succeeds; repeated reduced
 results do not bypass the guard. Explicit deconfiguration is distinguished from
@@ -211,9 +215,12 @@ guards, source outages, and empty results. A Location is removed only when the
 source is explicitly deconfigured by the operator. A retained Location does
 not by itself authorize asset removals; it records configuration intent.
 
-**Rationale:** Reuse platform-provided guards rather than duplicating them
-in the SDK, consistent with the lifecycle decision to prefer native
-capabilities. The OGX empty-mutation gap is the primary safety target.
+**Rationale:** Define the required per-source asset safety independently of
+the evaluated native guards' limitations. Reuse native protection where it
+applies, and close the remaining gaps through supported platform paths before
+adoption. Native defense-in-depth alone is not proof of this policy, and no
+second SDK engine is authorized. The OGX empty-mutation gap is the primary
+safety target.
 
 ### Decision 5: Crash/restart boundaries are at-least-once
 
@@ -291,14 +298,14 @@ This change defines **minimum safety** — the correctness boundary that
 prevents data loss, accidental deletion, and silent corruption. Stretch
 qualification targets are documented but deferred:
 
-| Category             | Minimum safety (this change)               | Stretch (later)                              |
-| -------------------- | ------------------------------------------ | -------------------------------------------- |
-| Completion           | All sources authoritatively enumerated     | Timeout-bounded completion SLA               |
-| Error isolation      | Per-record catch/log/continue              | Structured error aggregation and alerting    |
-| Failure handling     | Preserve-and-retry per cycle               | Circuit breaker, offline mode                |
-| Removal guards       | Empty-source guard, configurable threshold | Operator override, gradual rollout           |
-| Crash recovery       | At-least-once with idempotent mutations    | Exactly-once transactional delivery          |
-| Replica coordination | Platform scheduler, durable state          | Active health monitoring, automatic failover |
+| Category             | Minimum safety (this change)                                                                           | Stretch (later)                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| Completion           | All sources authoritatively enumerated                                                                 | Timeout-bounded completion SLA               |
+| Error isolation      | Per-record catch/log/continue                                                                          | Structured error aggregation and alerting    |
+| Failure handling     | Preserve-and-retry per cycle                                                                           | Circuit breaker, offline mode                |
+| Removal guards       | Empty-source default and per-provider configurability contract; concrete settings in adoption profiles | Operator override, gradual rollout           |
+| Crash recovery       | At-least-once with idempotent mutations                                                                | Exactly-once transactional delivery          |
+| Replica coordination | Platform scheduler, durable state                                                                      | Active health monitoring, automatic failover |
 
 **Rationale:** Shipping minimum safety unblocks adoption (RHIDP-18849/18850)
 without coupling it to stretch goals that require runtime qualification
@@ -342,8 +349,12 @@ If an operator intentionally decommissions all assets from a source, the
 empty-source guard blocks the removal. The operator must deconfigure the
 source or override the guard.
 
-**Mitigation:** The guard is configurable. Operator override is a stretch goal.
-Deconfiguring the source removes its Location and all associated entities.
+**Mitigation:** Per-provider configurability is a contract requirement, with
+concrete values and config surface selected by adoption profiles. It does not
+provide a minimum-safety override of the empty-source guard. Explicit source
+deconfiguration authorizes ownership-scoped removal under the adoption
+profile's reconciliation path; removing a Location alone is not an automatic
+asset-deletion mechanism. A force-removal override remains stretch scope.
 
 ## Open Questions
 
