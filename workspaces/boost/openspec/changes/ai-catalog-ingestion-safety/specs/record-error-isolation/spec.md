@@ -84,6 +84,11 @@ raw tokens, and unfiltered source payloads MUST NOT appear in diagnostics.
 - **THEN** its diagnostic contains provider and available non-secret source context
 - **AND** no entity reference is fabricated
 
+## Withdrawn drafting history
+
+The struck-through items below are canceled history, excluded from active
+requirements, implementation tasks, and later canonical-spec promotion.
+
 ### ~~Requirement: Skipped records never imply absence~~ REMOVED FROM SHARED MINIMUM
 
 ~~The SDK must preserve every skipped record's prior entity in native marks or

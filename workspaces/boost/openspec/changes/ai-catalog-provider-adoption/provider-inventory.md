@@ -198,6 +198,17 @@ Source-client evidence:
 These are observed constraints to carry into RHIDP-18846/18848 and provider
 profiles, not fixes implemented by this story.
 
+The later [RHIDP-18848 minimum](../ai-catalog-ingestion-safety/design.md) governs
+their adoption disposition. Last-good, restart-empty, and paging observations
+remain profile inputs, not automatic requirements for SDK storage or new
+provider machinery. Profiles must distinguish failed/incomplete collection
+reads from complete valid empty enumeration: the former cannot sweep; the
+latter may legitimately remove all assets while retaining configured passive
+Locations. Individual record omission uses normal catalog outcomes. Supported
+recovery uses existing facilities, extra platform guards remain optional, and
+Backstage owns polling/backoff and all replica coordination. Existing
+source-specific runtime safeguards are not removed by this planning note.
+
 | Provider       | Current behavior / migration constraint                                                                                                                                                                                                                                                                                                                                  |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | OGX model      | Same-process fetch failure can reuse the cached entity. A failure before any successful fetch after restart submits a full empty set. Unexpected response shape also becomes empty input. Durable last-good preservation is not established.                                                                                                                             |

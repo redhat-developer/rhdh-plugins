@@ -59,6 +59,11 @@ not transfer those records between replicas themselves.
 - **THEN** it does not claim that its new identity automatically transfers the old ownership records
 - **AND** the adapter starts no replica-transfer or custom coordination protocol
 
+## Withdrawn drafting history
+
+The struck-through items below are canceled history, excluded from active
+requirements, implementation tasks, and later canonical-spec promotion.
+
 ### ~~Requirement: SDK replica handoff orchestration~~ REMOVED FROM SHARED MINIMUM
 
 ~~The SDK/provider must orchestrate replica handoff and prove or implement its

@@ -100,6 +100,11 @@ adding a generic pending-mutation queue to every SDK consumer.
 - **THEN** repeated upserts do not create duplicate catalog entities
 - **AND** repeated removal of an already-absent owned entry is a no-op
 
+## Withdrawn drafting history
+
+The struck-through items below are canceled history, excluded from active
+requirements, implementation tasks, and later canonical-spec promotion.
+
 ### ~~Requirement: Universal source acknowledgment replay~~ REMOVED FROM SHARED MINIMUM
 
 ~~The shared SDK must persist and replay source acknowledgments before newer

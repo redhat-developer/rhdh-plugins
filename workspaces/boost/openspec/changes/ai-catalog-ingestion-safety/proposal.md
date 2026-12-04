@@ -18,6 +18,7 @@ The merged RHIDP-18843 through RHIDP-18847 changes are planning baselines, not
 claims of runtime implementation. This PR revises normative requirements,
 scenarios, and future tasks in the earlier RHIDP-18846 lifecycle and
 RHIDP-18847 SDK-contract changes to reflect the maintainer's confirmed scope.
+The RHIDP-18843 inventory/adoption handoff is reconciled with the same minimum.
 These are contract revisions, not just cross-reference corrections. No
 implemented specification under `openspec/specs/` is changed.
 
@@ -61,6 +62,11 @@ implemented specification under `openspec/specs/` is changed.
 
 ### Modified Capabilities
 
+None under `openspec/specs/`. Earlier planning contracts are revised below;
+this does not modify an implemented capability.
+
+## Sibling Planning Contract Revisions
+
 The following earlier planning requirements are revised:
 
 - RHIDP-18846 **Completed scan and reconciliation**: valid complete empty
@@ -79,6 +85,9 @@ The following earlier planning requirements are revised:
   additional existing platform guards remain optional policy.
 - RHIDP-18847 **Separate source change-token state**: additional source-specific
   acknowledgment/replay protocols remain conditional, not a universal store.
+- RHIDP-18843 **Recovery and deletion constraints remain visible**: preserve
+  observed inventory evidence while assessing it against this minimum in the
+  later adoption profiles, without implying mandatory last-good SDK storage.
 
 Related design text, the lifecycle acceptance checklist, lifecycle tasks 3.3,
 4.3, 5.1–5.4 and 8.3, and SDK task 3.5 are revised accordingly. Task 8.3 tests

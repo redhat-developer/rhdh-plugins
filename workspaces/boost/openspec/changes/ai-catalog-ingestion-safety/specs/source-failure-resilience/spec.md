@@ -99,6 +99,11 @@ scheduled invocation, not an immediate provider-managed second fetch.
 - **WHEN** no later Backstage-scheduled invocation has occurred
 - **THEN** the provider has not started another source attempt
 
+## Withdrawn drafting history
+
+The struck-through items below are canceled history, excluded from active
+requirements, implementation tasks, and later canonical-spec promotion.
+
 ### ~~Requirement: Stale-state detection and reporting framework~~ REMOVED FROM SHARED MINIMUM
 
 ~~Every provider must track observation revisions and skip stale/equal snapshots

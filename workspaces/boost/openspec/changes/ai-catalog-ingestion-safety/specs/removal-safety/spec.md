@@ -83,6 +83,11 @@ idempotency are not generic proofs of source event order.
 - **WHEN** A submits removals through its scoped connection
 - **THEN** those removals do not remove B's provider-owned entries
 
+## Withdrawn drafting history
+
+The struck-through items below are canceled history, excluded from active
+requirements, implementation tasks, and later canonical-spec promotion.
+
 ### ~~Requirement: Mandatory large-removal guard~~ REMOVED FROM SHARED MINIMUM
 
 ~~The SDK must require configurable per-source percentage guards, always block
