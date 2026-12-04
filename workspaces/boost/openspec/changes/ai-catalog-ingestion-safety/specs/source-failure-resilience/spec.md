@@ -84,12 +84,12 @@ The provider SHALL distinguish an authoritatively empty result from:
    empty).
 3. A source that was not queried at all (not enumerated).
 
-#### Scenario: Genuinely empty source passes through removal guard
+#### Scenario: Genuinely empty source is subject to removal guard
 
 - **GIVEN** a source that previously had 3 entities now returns HTTP 200 with zero records
 - **WHEN** the provider processes this authoritatively empty result
 - **THEN** the 3 entities are removal candidates
-- **AND** the removal-safety large-removal guard evaluates whether the removal count exceeds the configured threshold
+- **AND** the default empty-source guard blocks their removal while the source remains configured
 
 #### Scenario: Error response is not treated as empty
 

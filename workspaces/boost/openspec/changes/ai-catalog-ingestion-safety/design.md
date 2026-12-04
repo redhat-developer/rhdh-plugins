@@ -201,6 +201,21 @@ previously committed set before submission. Count differences alone are
 insufficient because new assets can hide removals. If the baseline cannot be
 recovered, withhold the reducing full mutation.
 
+These baseline checks apply to an ordinary full-mutation adapter before it
+submits a replacement set. Source-specific tombstone/acknowledgment checks
+likewise guard the existing submission path. They do not create a new scan,
+schedule, sweep algorithm, or mirror of native mark tables. A native adapter
+continues to return pages; it does not compute a parallel sweep or issue its
+own page mutations. Its missing guards/recovery remain platform qualification
+gates, not permission to apply the ordinary-provider fallback as another engine.
+
+Safety-critical adapter state uses existing plugin-owned durable database
+storage through Backstage services. Specific wiring, tombstone retention, and
+source-acknowledgment applicability must be resolved in adoption profiles
+(Open Questions 3 and 4) before enabling those conditional paths. No generic
+tombstone store is required for sources without deletion signals, and native
+cursors/marks remain exclusively module-owned.
+
 **Contract and default:** This change requires per-provider threshold
 configurability and a minimum-safety default that blocks removal of all assets
 (100%) from a still-configured source with any previously committed assets.
@@ -367,8 +382,10 @@ asset-deletion mechanism. A force-removal override remains stretch scope.
    close these gates and supply concrete guard values before rollout.
 2. **Stale-entity annotation:** Should preserved-during-outage entities carry a
    degraded/stale annotation? Stretch goal requiring frontend coordination.
-3. **Tombstone storage:** Where are tombstone identities stored and for how
-   long? Source-specific; adoption profiles must define retention.
+3. **Tombstone storage:** For sources exposing deletion signals, adoption
+   profiles must select provider/source/entity-scoped durable storage and
+   bounded retention covering the supported replay horizon before activation.
+   Events outside proven retention require authoritative revalidation.
 4. **Acknowledgment replay scope:** Which providers require the full
    persist-before-mutate pattern versus simple at-least-once? Adoption
    profiles determine this per-provider.

@@ -173,6 +173,17 @@ Location reference, and the deletion signal type. Tombstone records MUST NOT
 be re-ingested as active entities on subsequent scans; the provider tracks
 tombstone identity to prevent resurrection.
 
+Tombstone tracking applies only to sources whose accepted contract exposes
+tombstones or equivalent deletion signals; a source without them does not
+require a tombstone store. When tracking is required for replay safety, state
+SHALL be durable and scoped to provider identity, source Location, and entity
+identity. The adoption profile MUST define storage and bounded retention
+covering the supported replay horizon before enabling that path. If an event
+falls outside proven retention/ordering evidence, require authoritative
+revalidation rather than treating forgotten state as proof of freshness.
+Tracking prevents resurrection from stale observations; it does not prohibit
+a proven newer re-creation under the event-ordering requirement below.
+
 For sources without explicit deletion signals, removal is handled through
 mark/sweep reconciliation after authoritative completion, subject to the
 guards in this specification.
