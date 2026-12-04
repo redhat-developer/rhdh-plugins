@@ -115,12 +115,11 @@ component_management:
         - workspaces/cost-management/
         - workspaces/extensions/
         - workspaces/scorecard/
-    # Community Plugins — 3 workspace(s)
+    # Community Plugins — 2 workspace(s)
     - component_id: community-plugins
       name: 'Community Plugins'
       paths:
         - workspaces/theme/
-        - workspaces/translations/
         - workspaces/x2a/
     # Dev-Preview Plugins — 5 workspace(s)
     - component_id: dev-preview-plugins
@@ -236,9 +235,9 @@ flag_management:
     - name: theme
       paths:
         - workspaces/theme/
-    - name: translations
+    - name: cli-modules
       paths:
-        - workspaces/translations/
+        - workspaces/cli-modules/
     - name: x2a
       paths:
         - workspaces/x2a/

@@ -86,10 +86,10 @@ Key areas to test:
 #### Test in community-plugins
 
 ```bash
-cd /Users/yicai/redhat/community-plugins
+cd community-plugins
 
 # Build and link CLI first
-cd /Users/yicai/redhat/rhdh-plugins/workspaces/translations/packages/cli
+cd workspaces/cli-modules/packages/translations-cli
 yarn build
 yarn link  # or use: node bin/translations-cli
 
@@ -107,7 +107,7 @@ translations-cli i18n generate --source-dir . --output-dir i18n
 #### Test in rhdh-plugins
 
 ```bash
-cd /Users/yicai/redhat/rhdh-plugins/workspaces/translations
+cd rhdh-plugins/workspaces/cli-modules
 translations-cli i18n generate --source-dir . --output-dir i18n
 ```
 

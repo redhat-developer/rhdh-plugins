@@ -7,7 +7,7 @@ This guide helps you verify that all improved commands and refactored functions 
 Run the automated verification script:
 
 ```bash
-cd workspaces/translations/packages/cli
+cd workspaces/cli-modules/packages/translations-cli
 yarn build  # Build the CLI first
 yarn test:workflow
 ```
@@ -211,7 +211,7 @@ yarn tsc:full
 
 ```bash
 # Make sure you're in the CLI package directory
-cd workspaces/translations/packages/cli
+cd workspaces/cli-modules/packages/translations-cli
 yarn build
 ```
 

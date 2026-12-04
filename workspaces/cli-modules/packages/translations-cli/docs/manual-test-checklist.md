@@ -6,7 +6,7 @@ Use this checklist to manually test the CLI before release.
 
 ```bash
 # Build the CLI
-cd workspaces/translations/packages/cli
+cd workspaces/cli-modules/packages/translations-cli
 yarn build
 
 # Link globally (optional, for easier testing)
