@@ -98,8 +98,9 @@ Range alignment removes the old stated objection; it is not an installation,
 runtime, database, or dynamic-plugin qualification result. The incremental
 module is not installed by this planning change. Verify the complete resolved
 dependency closure, supported database, module services, export/host wiring,
-and crash/replica behavior during later integration qualification. Do not infer
-ai-integrations compatibility from Boost's upgrade.
+and the supported recovery path during adoption. Backstage owns replica
+coordination; this is not certification of every platform failure window.
+Do not infer ai-integrations compatibility from Boost's upgrade.
 
 **Evidence:**
 
@@ -304,9 +305,10 @@ source adapter reports rate-limit/transport failures and reconstructs its
 `around()` context on each burst. Waiting for the next Backstage-scheduled
 invocation is the normal failed-attempt path. Providers and the SDK add no local
 retry loops, sleeps, retry budgets, jitter, or second scheduler; source timing
-constraints use existing platform/client configuration in the adoption profile. Any non-native integration must use
-Backstage scheduling rather than introduce a second scheduling mechanism;
-its justification and integration contract remain RHIDP-18847 work.
+constraints use existing platform/client configuration in the adoption profile.
+Any non-native integration must use Backstage scheduling rather than introduce
+a second scheduling mechanism; its justification and integration contract
+remain RHIDP-18847 work.
 
 #### Phase 4: Completed scan and reconciliation
 
@@ -551,8 +553,9 @@ the cited catalog-node range mismatch is gone. Prefer direct native lifecycle
 integration. Keep delta-mutation support available while RHIDP-18847 evaluates
 composition, deprecation and migration; native `eventHandler` support means
 explicit deletion events are not evidence that a separate SDK engine is
-inherently required. A polled source change feed still needs its own verified
-adapter/token handling and RHIDP-18848 safety qualification.
+inherently required. A polled source change feed still needs verified
+adapter/token handling and the supported recovery outcome required by the
+RHIDP-18848 minimum; it does not require a shared replay subsystem.
 
 ### Decision 6: Provider naming, registration, and dynamic-plugin wiring
 
@@ -624,9 +627,10 @@ class instances, or other non-serializable values.
 The native `around(burst)` callback may acquire clients, credentials and
 temporary resources for one burst. Context need not itself be serializable;
 it is rebuilt and cleaned up at burst boundaries. Persisted pagination and
-the accepted recovery path must support trustworthy resume or fresh enumeration without
-hidden state from a previous burst or process. RHIDP-18848 determines safe
-replay/resume behavior at interruption boundaries.
+the accepted recovery path must support trustworthy resume or fresh enumeration
+without hidden state from a previous burst or process. RHIDP-18848 defines
+minimum recovery outcomes through existing facilities, not a universal replay
+algorithm or every-crash-window certification.
 
 The MCP provider's current in-memory `pendingEntries` and `seenCursors`
 therefore require an explicit resumability assessment in RHIDP-18850, not an
@@ -685,22 +689,23 @@ Version 0.9.1 is the evaluated evidence reference, not a committed production
 package pin. Final package selection and SDK integration remain subject to
 RHIDP-18847 and the dependency, host and safety qualification gates below.
 
-| Capability                                      | Native candidate v0.9.1                                 | Restored helper / current skills evidence                                                        |
-| ----------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Page enumeration, cursor marks and burst pacing | Provided by the module                                  | Restored helper has no enumeration or burst engine; skills consumes snapshots.                   |
-| Complete-scan reconciliation                    | Platform mark/sweep with configurable removal guards    | Skills has custom durable snapshot comparison; helper requires explicit removals.                |
-| Event deltas                                    | Optional `eventHandler`, with Backstage events delivery | Helper and skills submit catalog deltas; this does not prove a remote change feed.               |
-| Source change-token polling                     | Source-specific adapter/token semantics still required  | Restored opaque cursor is ambiguous; RHIDP-18847 selects the representation.                     |
-| Recovery                                        | Persisted marks/cursors and mechanical resume/backoff   | Neither native persistence nor helper ordering alone proves the RHIDP-18848 delivery guarantees. |
-| Multi-replica scheduling                        | Module-created `SchedulerService` task                  | Ordinary providers use their existing scheduler until migration.                                 |
+| Capability                                      | Native candidate v0.9.1                                 | Restored helper / current skills evidence                                                      |
+| ----------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Page enumeration, cursor marks and burst pacing | Provided by the module                                  | Restored helper has no enumeration or burst engine; skills consumes snapshots.                 |
+| Complete-scan reconciliation                    | Platform mark/sweep with configurable removal guards    | Skills has custom durable snapshot comparison; helper requires explicit removals.              |
+| Event deltas                                    | Optional `eventHandler`, with Backstage events delivery | Helper and skills submit catalog deltas; this does not prove a remote change feed.             |
+| Source change-token polling                     | Source-specific adapter/token semantics still required  | Restored opaque cursor is ambiguous; RHIDP-18847 selects the representation.                   |
+| Recovery                                        | Persisted marks/cursors and mechanical resume/backoff   | Neither native persistence nor helper ordering alone proves the adopted safe recovery outcome. |
+| Multi-replica scheduling                        | Module-created `SchedulerService` task                  | Ordinary providers use their existing scheduler until migration.                               |
 
 **Integration path:**
 
 1. **Boost:** Use the native module as the preferred lifecycle owner for
    compatible enumeration providers. RHIDP-18847 defines SDK adapter contracts
-   and any additional state; RHIDP-18848 qualifies failure/replay/removal
-   boundaries against the actual module behavior. A confirmed gap must be
-   described explicitly before introducing custom machinery.
+   and any additional source-token state; RHIDP-18848 defines minimum
+   failed-read, removal, and supported recovery outcomes against actual module
+   behavior. Record gaps and use existing platform/adoption facilities; do not
+   add provider retries, custom coordination, or a universal replay subsystem.
 2. **ai-integrations:** Its 1.54.6 baseline is unchanged. Select an evidenced
    compatible module version or require a prerequisite workspace upgrade in
    its adoption plan. Do not install v0.9.1 by forcing incompatible versions
@@ -784,15 +789,18 @@ not evidence of a coordination gap. MCP and skills accept configurable
 schedules that can explicitly select `local`, so global coordination cannot
 be claimed for every deployment. Adoption/conformance work must verify the
 effective scope. This story does not introduce a new coordination primitive
-or claim that current configuration readers reject local overrides. Detailed
-recovery and replica-handoff safety remains with RHIDP-18848.
+or claim that current configuration readers reject local overrides. RHIDP-18848
+keeps replica coordination entirely platform-owned; providers do not implement
+replica handoff or retest Backstage's lock algorithm.
 
 ## Open Questions
 
 1. **Additional SDK/provider state:** Which source-token, acknowledgment or
    recovery state is not covered by the native ingestion tables, and who owns
-   it? RHIDP-18847 must justify additional storage and define its contract;
-   RHIDP-18848 qualifies delivery/replay boundaries.
+   it? RHIDP-18847 must justify additional storage and define its contract.
+   RHIDP-18848 requires a supported safe recovery outcome through existing
+   facilities; acknowledgment/replay state is conditional on concrete source
+   needs, not mandatory shared SDK machinery.
 2. **ai-integrations compatibility:** Which evidenced module version or
    prerequisite Backstage upgrade will its adoption profile select? Boost's
    1.57.4 upgrade resolves only Boost's former declaration-range objection.

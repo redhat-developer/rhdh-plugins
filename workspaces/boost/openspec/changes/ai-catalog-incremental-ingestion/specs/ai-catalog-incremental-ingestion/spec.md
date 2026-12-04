@@ -253,9 +253,18 @@ normally returns control until a later Backstage-scheduled invocation.
 
 - **GIVEN** a provider was mid-scan when the process restarted
 - **AND** the persisted cursor/checkpoint is valid and resumable under the accepted RHIDP-18848 recovery contract
+- **AND** the adopted supported path selects trustworthy resume
 - **WHEN** the provider's scheduled task executes after restart
 - **THEN** the provider resumes enumeration from the persisted pagination cursor
 - **AND** entities submitted before the restart are not re-submitted unless idempotent upsert is used
+
+#### Scenario: Fresh enumeration is the supported restart path
+
+- **GIVEN** the adopted supported recovery path selects fresh enumeration after restart
+- **WHEN** the next Backstage-scheduled invocation starts
+- **THEN** enumeration starts from the beginning of the configured ownership scope
+- **AND** previously submitted entities can be idempotently upserted
+- **AND** absence-based removals wait for completion of the new scan
 
 #### Scenario: Resume from persisted source change token after restart
 
@@ -264,7 +273,7 @@ normally returns control until a later Backstage-scheduled invocation.
 - **WHEN** the provider's scheduled task executes after restart
 - **THEN** the provider uses the persisted source change token for the next scan
 
-#### Scenario: Fallback to full scan on rejected or missing token
+#### Scenario: Rejected token defers enumeration to a later scheduled invocation
 
 - **GIVEN** a provider retrieves a persisted source change token after restart
 - **AND** the source rejects the token (e.g., HTTP 412, expired, or unrecognized)
@@ -272,6 +281,13 @@ normally returns control until a later Backstage-scheduled invocation.
 - **THEN** it clears the adapter-owned rejected token through the accepted state API
 - **AND** it returns control without an immediate retry or full-fetch loop
 - **AND** a later Backstage-scheduled invocation follows the supported complete-enumeration path
+
+#### Scenario: Missing source token starts complete enumeration
+
+- **GIVEN** the source supports complete enumeration and no source change token is stored
+- **WHEN** the Backstage-scheduled invocation starts
+- **THEN** the provider enumerates the complete configured source scope
+- **AND** it does not submit a changed-only request with a fabricated token
 
 #### Scenario: Replay pending delta when selected by the recovery contract
 
@@ -333,16 +349,25 @@ class instances, Buffers) MUST NOT be stored.
 
 The provider MUST reconstruct per-burst context without hidden state from a
 previous burst or process. Native `around(burst)` may acquire temporary clients
-and resources; these need not be persisted. The supported recovery path resumes usable persisted state or reconstructs
-context for fresh enumeration under RHIDP-18848; no adapter replica-transfer
-protocol or new SDK recovery ledger is required.
+and resources; these need not be persisted. The supported recovery path resumes
+usable persisted state or reconstructs context for fresh enumeration under
+RHIDP-18848; no adapter replica-transfer protocol or new SDK recovery ledger is
+required.
 
 #### Scenario: Page fetch depends only on persisted cursor
 
 - **GIVEN** a provider is mid-scan and its persisted checkpoint is valid under the accepted recovery contract
+- **AND** the adopted supported recovery path selects resume
 - **WHEN** a new burst begins after process restart
 - **THEN** the provider reconstructs temporary context and resumes from that checkpoint
 - **AND** it does not require hidden in-memory state from earlier bursts to continue
+
+#### Scenario: Fresh enumeration reconstructs temporary context
+
+- **GIVEN** the adopted supported recovery path selects fresh enumeration
+- **WHEN** a new invocation begins after process restart
+- **THEN** the provider reconstructs its temporary clients and initial enumeration input from configuration and durable source state where needed
+- **AND** it does not require previous process memory to enumerate the configured ownership scope
 
 ### Requirement: Provider registration and scheduling
 

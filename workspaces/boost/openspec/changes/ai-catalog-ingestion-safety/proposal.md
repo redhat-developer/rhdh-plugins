@@ -15,8 +15,10 @@ necessary correctness. Optional protection and a reference provider's recovery
 protocol do not automatically become shared SDK requirements.
 
 The merged RHIDP-18843 through RHIDP-18847 changes are planning baselines, not
-claims of runtime implementation. This change includes narrow reconciliation
-of sibling references affected by the confirmed safety decisions. No
+claims of runtime implementation. This PR revises normative requirements,
+scenarios, and future tasks in the earlier RHIDP-18846 lifecycle and
+RHIDP-18847 SDK-contract changes to reflect the maintainer's confirmed scope.
+These are contract revisions, not just cross-reference corrections. No
 implemented specification under `openspec/specs/` is changed.
 
 ## What Changes
@@ -59,8 +61,30 @@ implemented specification under `openspec/specs/` is changed.
 
 ### Modified Capabilities
 
-Narrow planning-reference reconciliation in the lifecycle and SDK changes as
-needed by this confirmed scope. No implemented capability is changed here.
+The following earlier planning requirements are revised:
+
+- RHIDP-18846 **Completed scan and reconciliation**: valid complete empty
+  enumeration may remove all assets; malformed-record omission follows normal
+  catalog outcomes, while failed/incomplete collection reads cannot sweep.
+- RHIDP-18846 **Burst pacing for multi-page scans**: unsuccessful attempts
+  return control to Backstage; no provider/SDK retry loop is introduced.
+- RHIDP-18846 **Restart recovery** and **Stateless burst context**: the adopted
+  supported path can resume trustworthy state or freshly enumerate without
+  previous process memory. Rejected-token reset starts no immediate fetch.
+- RHIDP-18847 **Per-entity isolation and authoritative completion**: contextual
+  rejection and valid-peer progress do not require SDK last-good storage or a
+  blanket completion veto for individually omitted records.
+- RHIDP-18847 **Complete ownership scope and source Locations**: legitimate
+  complete-scan/explicit deletions are permitted, including all assets;
+  additional existing platform guards remain optional policy.
+- RHIDP-18847 **Separate source change-token state**: additional source-specific
+  acknowledgment/replay protocols remain conditional, not a universal store.
+
+Related design text, the lifecycle acceptance checklist, lifecycle tasks 3.3,
+4.3, 5.1–5.4 and 8.3, and SDK task 3.5 are revised accordingly. Task 8.3 tests
+registration/global platform scheduling, not Backstage's lock algorithm. All
+sibling task IDs remain present and unchecked. Metadata, version, public
+signatures, and implemented capabilities are unchanged.
 
 ## Canonical Touchpoints
 
