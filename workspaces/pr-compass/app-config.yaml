@@ -50,5 +50,5 @@ permission:
         - name: user:development/guest
 
 prCompass:
-  # Maximum number of pull requests requested from each source.
+  # Maximum number of pull requests fetched across all sources.
   maxPullRequests: 100
