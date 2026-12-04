@@ -19,7 +19,7 @@ document is modified. SDK code documentation is future implementation output.
 - [ ] 1.2 Add empty-source-versus-failed-source distinction: HTTP 200 with zero records is authoritative empty; transport errors, timeouts, and HTTP error statuses are failures that preserve previously committed entities.
 - [ ] 1.3 Implement completion-evidence validation before sweep eligibility: verify all sources are authoritatively enumerated, all configured passive source Locations are in the marked set, and the removal-safety guards pass before removals execute.
 - [ ] 1.4 Add authoritative-completion tests: multi-source scans with one failed source, all-sources-succeeded, partial-page failure preventing completion, timeout-is-not-empty, and empty-source-with-Location-retention.
-- [ ] 1.5 Guard `type: 'full'` mutation submissions: when a source fails, include its complete previously committed set, or withhold the replacement if that set cannot be recovered; add tests for the OGX empty-mutation gap and post-restart cache loss.
+- [ ] 1.5 Guard `type: 'full'` mutation submissions: when a source fails, include its complete previously committed set, or withhold the replacement if that set cannot be recovered; add provider-neutral failure-retention and post-restart cache-loss conformance tests. Concrete provider migration remains in the adoption profiles.
 
 ## 2. Record error isolation
 

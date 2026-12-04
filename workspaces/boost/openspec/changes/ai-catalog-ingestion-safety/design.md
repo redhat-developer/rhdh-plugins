@@ -64,7 +64,10 @@ without changing its native-engine ownership decision or workspace baselines.
 
 **Skills provider crash-safe persistence pattern (reference design):**
 
-The skills `SkillsCatalogProvider` implements a three-phase crash-safe pattern:
+The ai-integrations
+[`SkillsCatalogProvider`](../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/SkillsCatalogProvider.ts)
+in `workspaces/ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/`
+implements a three-phase crash-safe pattern:
 
 1. Persist `PendingDelta` (planned mutations + intended next state) BEFORE
    catalog mutation.
@@ -346,8 +349,8 @@ recoverable; deleted data is not.
 **Impact:** Medium
 
 If an operator intentionally decommissions all assets from a source, the
-empty-source guard blocks the removal. The operator must deconfigure the
-source or override the guard.
+empty-source guard blocks the removal. At minimum safety, the operator must
+explicitly deconfigure the source; a force-removal override is stretch scope.
 
 **Mitigation:** Per-provider configurability is a contract requirement, with
 concrete values and config surface selected by adoption profiles. It does not

@@ -35,8 +35,9 @@ its internal mark tables to manufacture this guarantee.
 For legacy delta integration, `DeltaSyncManager` persists the cursor after
 mutation success. A crash between mutation success and cursor persistence
 produces at-least-once replay: the next cycle re-reads from the old cursor and
-re-submits entities that were already applied. This is safe only because
-catalog delta mutations are idempotent upserts for `added`/`updated` entries.
+re-submits entities that were already applied. Safe replay requires idempotent
+upserts for `added`/`updated` inputs and no-op removal of already-removed
+entities, subject to the replay ordering and event-race checks below.
 
 #### Scenario: Crash between marks and mutation (native)
 
