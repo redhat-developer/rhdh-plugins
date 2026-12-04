@@ -59,10 +59,8 @@ export type RbacRequestOptions = {
   /** Credentials of the action caller. Never substituted with service credentials. */
   credentials: BackstageCredentials;
   /**
-   * The current actions are read-only and only use `GET`. The write methods,
-   * JSON bodies, no-content acknowledgements, 409 mapping and unknown-outcome
-   * reporting are groundwork for the follow-up RBAC write actions
-   * (RHIDP-19361, RHIDP-19362 and RHIDP-19363).
+   * HTTP method. Defaults to `GET`. For other methods, failures after the
+   * request was sent are reported as an unknown outcome.
    */
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   /** Path segments relative to the RBAC backend base URL; each one is URL-encoded. */

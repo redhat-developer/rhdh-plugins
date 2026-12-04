@@ -91,6 +91,64 @@ export const roleSchema = (z: Zod) =>
     metadata: roleMetadataSchema(z).optional(),
   });
 
+/** User or group entity reference in the full `<kind>:<namespace>/<name>` form. */
+const MEMBER_REFERENCE_PATTERN = /^(user|group):[^:/]+\/[^:/]+$/;
+
+export const memberReferencesSchema = (z: Zod) =>
+  z
+    .array(
+      z
+        .string()
+        .regex(
+          MEMBER_REFERENCE_PATTERN,
+          'Must be a full user or group entity reference such as user:default/alice',
+        ),
+    )
+    .min(1)
+    .describe(
+      'Full user or group entity references, e.g. user:default/alice or group:default/dev-team.',
+    );
+
+/**
+ * Role metadata accepted by the role write operations. The backend sets the
+ * source, author and timestamps itself, so only these fields are accepted.
+ */
+export const roleWriteMetadataSchema = (
+  z: Zod,
+  docs: { description?: string; owner?: string } = {},
+) =>
+  z.object({
+    description: z
+      .string()
+      .optional()
+      .describe(docs.description ?? 'Role description.'),
+    owner: z
+      .string()
+      .regex(
+        MEMBER_REFERENCE_PATTERN,
+        'Must be a full user or group entity reference such as group:default/platform',
+      )
+      .optional()
+      .describe(
+        docs.owner ?? 'User or group entity reference that owns the role.',
+      ),
+  });
+
+/**
+ * Acknowledgement for a role write. The RBAC backend returns no content for
+ * role writes, so the action reports the target role and the backend status.
+ */
+export const roleWriteAcknowledgementSchema = (
+  z: Zod,
+  docs: { roleEntityRef: string; status: string },
+) =>
+  z.object({
+    roleEntityRef: z.string().describe(docs.roleEntityRef),
+    status: z
+      .number()
+      .describe(`HTTP status returned by the RBAC backend: ${docs.status}`),
+  });
+
 export const rolePermissionSchema = (z: Zod) =>
   z.object({
     entityReference: z
