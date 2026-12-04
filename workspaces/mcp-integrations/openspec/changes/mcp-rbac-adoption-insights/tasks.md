@@ -28,9 +28,9 @@ Complete section 1 before fixing implementation contracts. Sections 3 and 4 depe
 - [x] 3.2 Implement `get-role` composition using verified authorized reads; test membership/rules/condition IDs, roles without assignments and hidden roles; verify every required read failure fails the whole action without partial success or false empty results.
 - [x] 3.3 Implement `list-permissions`; test existing definitions, schema shape, denial and separation from assigned role permissions without registration side effects.
 - [x] 3.4 Implement `list-condition-rules`; test plugin/resource associations, rule parameter schemas, denial and empty discovery results.
-- [ ] 3.5 Implement `create-role`; test valid membership/metadata, live acknowledgement, duplicate/invalid rejection and one corresponding mutation only.
-- [ ] 3.6 Implement `update-role`; test membership/metadata changes and existing old/new validation without silently replacing old values or adding a revision mechanism.
-- [ ] 3.7 Implement `delete-role`; test full-role deletion, protected/default-role rejection and the backend's associated-data behavior without extra cleanup mutations.
+- [x] 3.5 Implement `create-role`; test valid membership/metadata, live acknowledgement, duplicate/invalid rejection and one corresponding mutation only.
+- [x] 3.6 Implement `update-role`; test membership/metadata changes and existing old/new validation without silently replacing old values or adding a revision mechanism.
+- [x] 3.7 Implement `delete-role`; test full-role deletion, protected/default-role rejection and the backend's associated-data behavior without extra cleanup mutations.
 - [ ] 3.8 Implement `create-permissions`; test accepted rule lists, effects, duplicates and invalid payloads using the backend's existing batch behavior.
 - [ ] 3.9 Implement `update-permissions`; test accepted old/new rule updates and unsupported batch rejection without splitting the request into a new workflow.
 - [ ] 3.10 Implement `delete-permissions`; test selected rule removal and existing missing-rule/batch behavior without removing unrelated rules.
