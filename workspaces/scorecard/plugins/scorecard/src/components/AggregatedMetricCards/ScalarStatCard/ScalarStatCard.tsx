@@ -19,7 +19,11 @@ import { useTheme } from '@mui/material/styles';
 import type { TranslationFunction } from '@backstage/core-plugin-api/alpha';
 
 import { CardWrapper } from '../../Common/CardWrapper';
-import { formatWithMetricUnit, resolveStatusColor } from '../../../utils';
+import {
+  formatWithMetricUnit,
+  resolveStatusColor,
+  translateDynamic,
+} from '../../../utils';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { scorecardTranslationRef } from '../../../translations';
 import { MetricDataSources } from '../../DataSources/MetricDataSources';
@@ -42,7 +46,7 @@ function getAggregationTypeLabel(
   }
 
   const key = `aggregation.${aggregationType}`;
-  const translated = t(key as any, {});
+  const translated = translateDynamic(t, key);
   if (translated !== key) {
     return translated;
   }
