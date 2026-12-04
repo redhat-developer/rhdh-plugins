@@ -1,5 +1,12 @@
 # @red-hat-developer-hub/backstage-plugin-bulk-import
 
+## 9.2.5
+
+### Patch Changes
+
+- 2787c2d: Updated dependency `@playwright/test` to `1.65.2`.
+  - @red-hat-developer-hub/backstage-plugin-bulk-import-common@9.2.5
+
 ## 9.2.4
 
 ### Patch Changes
