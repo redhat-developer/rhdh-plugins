@@ -387,6 +387,13 @@ export class NotebookSurfacePage {
     );
   }
 
+  deleteDocumentCancelButton(): Locator {
+    return notebookDialogFooterButton(
+      this.deleteDocumentConfirmDialog(),
+      this.t['common.cancel'],
+    );
+  }
+
   /** Opens the overflow menu on the first sidebar document, chooses Delete document, and confirms the deletion. */
   async deleteFirstListedDocumentFromSidebarOverflowMenu(): Promise<void> {
     await this.hoverDocumentRowAndClickKebab();
@@ -720,8 +727,7 @@ export class NotebookSurfacePage {
   }
 
   async cancelDeleteDocumentConfirmation(): Promise<void> {
-    const cancel = this.deleteDocumentFooterButton(this.t['common.cancel']);
-    await cancel.click({ force: true });
+    await this.deleteDocumentCancelButton().click({ force: true });
     await expect(this.deleteDocumentConfirmDialog()).toBeHidden();
   }
 
