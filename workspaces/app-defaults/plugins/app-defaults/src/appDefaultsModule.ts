@@ -27,6 +27,7 @@ import { commonIconsExtension } from './icons/commonIconsExtension';
 import { localizedPageLayoutExtension } from './pageLayout/pageLayoutExtension';
 import { appSidebarExtension } from './sidebar/appSidebarModule';
 import { defaultSidebarExtensions } from './sidebar/defaultSidebarExtensions';
+import { sidebarDefaultPinElement } from './sidebar/sidebarDefaultPinElement';
 import { appDefaultsTranslations } from './translations';
 
 /**
@@ -34,8 +35,8 @@ import { appDefaultsTranslations } from './translations';
  * Provides the app layout and application drawer, the priority-ordered sidebar, the
  * extensible scaffolder template card, the common RHDH icon catalog
  * (`IconBundleBlueprint`), the localized page layout (page header title and
- * tabs), and the AutoLogout mechanism (disabled by default; opt-in via
- * `auth.autologout.enabled: true`).
+ * tabs), optional `app.sidebar.defaultPinned` seeding, and the AutoLogout
+ * mechanism (disabled by default; opt-in via `auth.autologout.enabled: true`).
  * Default-export this module for dynamic frontend loading.
  *
  * @public
@@ -46,6 +47,7 @@ export const appDefaultsModule = createFrontendModule({
     appLayoutExtension,
     appSidebarExtension,
     ...defaultSidebarExtensions,
+    sidebarDefaultPinElement,
     templateCardExtension,
     commonIconsExtension,
     localizedPageLayoutExtension,

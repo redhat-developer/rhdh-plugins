@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { ConfigApi } from '@backstage/core-plugin-api';
+import type { ConfigApi } from '@backstage/core-plugin-api';
 
 /**
  * localStorage key used by Backstage `SidebarPage` / `LocalStorage` in
@@ -34,9 +34,9 @@ const DEFAULT_PINNED_CONFIG_KEY = 'app.sidebar.defaultPinned';
  * saved preference. Invalid config values leave localStorage untouched so
  * Backstage keeps its pinned default.
  *
- * Must run synchronously before `SidebarPage` mounts, because that component
- * reads localStorage in its `useState` initializer and then writes the result
- * back on first effect.
+ * Must run synchronously before `SidebarPage` mounts (via
+ * `sidebarDefaultPinElement`), because that component reads localStorage in
+ * its `useState` initializer and then writes the result back on first effect.
  */
 export function applyDefaultSidebarPinState(configApi: ConfigApi): void {
   if (typeof window === 'undefined' || !window.localStorage) {

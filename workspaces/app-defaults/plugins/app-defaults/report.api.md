@@ -20,7 +20,7 @@ import { NavContentComponent } from '@backstage/plugin-app-react';
 import type { NavContentNavItems } from '@backstage/plugin-app-react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
 import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
-import type { ReactNode } from 'react';
+import { ReactNode } from 'react';
 import { SidebarElementData } from '@red-hat-developer-hub/backstage-plugin-app-react';
 import { SidebarItemData } from '@red-hat-developer-hub/backstage-plugin-app-react';
 import { SidebarItemGroupData } from '@red-hat-developer-hub/backstage-plugin-app-react';
@@ -697,6 +697,19 @@ export type LogoURLs =
     }
   | string
   | undefined;
+
+// @public
+export const sidebarDefaultPinElement: OverridableExtensionDefinition<{
+  kind: 'app-root-element';
+  name: 'sidebar-default-pin';
+  config: {};
+  configInput: {};
+  output: ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>;
+  inputs: {};
+  params: {
+    element: JSX.Element;
+  };
+}>;
 
 // @public
 export const useBrandingFullLogo: (logo?: LogoURLs) => string | undefined;

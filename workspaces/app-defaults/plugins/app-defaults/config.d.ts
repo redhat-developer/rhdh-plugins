@@ -61,8 +61,11 @@ export interface Config {
       logo?: boolean;
       /**
        * Default sidebar pin state for users who have not saved a preference
-       * in localStorage. When unset or invalid, the sidebar stays pinned
-       * (current product fallback). A saved user preference always wins.
+       * in localStorage. Applies only on first visit (or after clearing
+       * `sidebarPinState`); later admin changes do not reach users who
+       * already have a stored value. When unset or invalid, the sidebar
+       * stays pinned (current product fallback). A saved user preference
+       * always wins.
        * @visibility frontend
        */
       defaultPinned?: boolean;

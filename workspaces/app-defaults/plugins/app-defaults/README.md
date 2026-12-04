@@ -102,7 +102,7 @@ Precedence:
 2. `app.sidebar.defaultPinned` when set to a boolean
 3. Pinned (`true`) — the existing Backstage / RHDH product fallback
 
-Existing saved preferences are never overwritten. When the key is unset or invalid, behavior matches today (sidebar pinned). Users can still change the pin state from the UI; that choice is stored in localStorage and takes precedence on later visits.
+Existing saved preferences are never overwritten. Changing `defaultPinned` only affects users who have never had a `sidebarPinState` value (including first-time visitors); after the first load the seeded value is stored like any other preference. When the key is unset or invalid, behavior matches today (sidebar pinned). Users can still change the pin state from the UI; that choice is stored in localStorage and takes precedence on later visits.
 
 ## Sidebar items from app-config
 

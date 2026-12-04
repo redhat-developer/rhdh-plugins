@@ -72,6 +72,20 @@ describe('applyDefaultSidebarPinState', () => {
     );
   });
 
+  it('does not overwrite an existing unpinned preference', () => {
+    window.localStorage.setItem(SIDEBAR_PIN_STATE_STORAGE_KEY, 'false');
+
+    applyDefaultSidebarPinState(
+      mockApis.config({
+        data: { app: { sidebar: { defaultPinned: true } } },
+      }),
+    );
+
+    expect(window.localStorage.getItem(SIDEBAR_PIN_STATE_STORAGE_KEY)).toBe(
+      'false',
+    );
+  });
+
   it('leaves localStorage unset when reading the config value throws', () => {
     const configApi = mockApis.config({ data: {} });
     jest.spyOn(configApi, 'getOptionalBoolean').mockImplementation(() => {
