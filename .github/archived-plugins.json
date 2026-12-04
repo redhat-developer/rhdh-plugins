@@ -87,7 +87,7 @@
       "workspace": "translations",
       "plugin": "translations-test",
       "gitTag": "@red-hat-developer-hub/backstage-plugin-translations-test@0.6.0",
-      "reason": "Moved into RHDH foundation stack",
+      "reason": "Discontinued; not carried into RHDH foundation stack (covered by the in-tree /translations debug page, colocated unit tests, and e2e-tests Playwright coverage)",
       "archivedDate": "2026-12-02"
     }
   ]
