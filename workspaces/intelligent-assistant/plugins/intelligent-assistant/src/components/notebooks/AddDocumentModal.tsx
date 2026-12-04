@@ -379,12 +379,9 @@ export const AddDocumentModal = (props: AddDocumentModalProps) => {
         ],
       }}
     >
+      {/* DialogTitle owns aria-labelledby id; do not also set it on Typography. */}
       <DialogTitle component="div" sx={notebookDialogTitleSx(isCompact)}>
-        <Typography
-          id={titleId}
-          component="h2"
-          sx={notebookDialogTitleTextSx(isCompact)}
-        >
+        <Typography component="h2" sx={notebookDialogTitleTextSx(isCompact)}>
           {isCreateMode
             ? t('notebook.create.modal.title')
             : t('notebook.upload.modal.title')}

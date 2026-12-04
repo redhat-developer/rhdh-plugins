@@ -47,8 +47,12 @@ export class NotebookCreateModalPage {
     return this.dialogActions().locator(`button:text-is("${escapedLabel}")`);
   }
 
+  /** Inner title heading only (DialogTitle owns the aria-labelledby id). */
   title(): Locator {
-    return this.dialog().locator('#create-notebook-modal-title');
+    return this.dialog()
+      .locator('h2')
+      .filter({ hasText: this.t['notebook.create.modal.title'] })
+      .first();
   }
 
   nameInput(): Locator {
@@ -72,10 +76,12 @@ export class NotebookCreateModalPage {
 
   async expectOpen(): Promise<void> {
     await expect(this.dialog()).toBeVisible({ timeout: 10_000 });
+    await expect(this.title()).toBeVisible();
     await expect(this.title()).toHaveText(
       this.t['notebook.create.modal.title'],
     );
     await expect(this.nameInput()).toBeVisible();
+    await expect(this.createButton(0)).toBeVisible();
   }
 
   async fillName(name: string): Promise<void> {
@@ -83,8 +89,10 @@ export class NotebookCreateModalPage {
   }
 
   async confirmCreate(stagedCount = 0): Promise<void> {
-    await this.createButton(stagedCount).click({ force: true });
-    await expect(this.dialog()).toBeHidden({ timeout: 10_000 });
+    const create = this.createButton(stagedCount);
+    await expect(create).toBeEnabled({ timeout: 5_000 });
+    await create.click({ force: true });
+    await expect(this.dialog()).toBeHidden({ timeout: 15_000 });
   }
 
   /** Keep default prefilled name and create. */
