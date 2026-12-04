@@ -107,6 +107,81 @@ export const scorecardMessages = {
       description:
         'Current count of open Pull Requests for a given GitHub repository.',
     },
+    'github.openIssues': {
+      title: 'GitHub open issues',
+      description:
+        'Current count of open issues (not PRs) for a given GitHub repository.',
+    },
+    'github.openedIssues7d': {
+      title: 'GitHub opened issues (7d)',
+      description:
+        'Number of issues opened in the last 7 days for a given GitHub repository.',
+    },
+    'github.closedIssues7d': {
+      title: 'GitHub closed issues (7d)',
+      description:
+        'Number of issues closed in the last 7 days for a given GitHub repository.',
+    },
+    'github.openedPRs7d': {
+      title: 'GitHub opened PRs (7d)',
+      description:
+        'Number of pull requests opened in the last 7 days for a given GitHub repository.',
+    },
+    'github.closedPRs7d': {
+      title: 'GitHub closed PRs (7d)',
+      description:
+        'Number of pull requests closed in the last 7 days for a given GitHub repository.',
+    },
+    'github.timeToReview': {
+      title: 'GitHub PR time to review (7d)',
+      description:
+        'Average days from PR creation to first review for PRs whose first review occurred in the last 7 days.',
+    },
+    'github.timeToApprove': {
+      title: 'GitHub PR time to approve (7d)',
+      description:
+        'Average days from PR creation to first approval for PRs whose first approval occurred in the last 7 days.',
+    },
+    'github.timeToMerge': {
+      title: 'GitHub PR time to merge (7d)',
+      description:
+        'Average days from PR creation to merge for PRs merged in the last 7 days.',
+    },
+    'github.actionsStarted7d': {
+      title: 'GitHub Actions started (7d)',
+      description:
+        'Number of GitHub Actions workflow runs started in the last 7 days (run_started_at).',
+    },
+    'github.actionsSuccessful7d': {
+      title: 'GitHub Actions successful (7d)',
+      description:
+        'Number of successfully completed GitHub Actions workflow runs in the last 7 days (updated_at on completed runs).',
+    },
+    'github.actionsFailed7d': {
+      title: 'GitHub Actions failed (7d)',
+      description:
+        'Number of failed GitHub Actions workflow runs in the last 7 days (updated_at on completed runs).',
+    },
+    'github.actionsSuccessRatio7d': {
+      title: 'GitHub Actions success ratio (7d)',
+      description:
+        'Ratio of successful to successful+failed GitHub Actions workflow runs in the last 7 days (percentage). Cancelled and skipped runs are excluded.',
+    },
+    'github.actionsSuccessRatio24h': {
+      title: 'GitHub Actions success ratio (24h)',
+      description:
+        'Ratio of successful to successful+failed GitHub Actions workflow runs in the last 24 hours (percentage). Cancelled and skipped runs are excluded.',
+    },
+    'github.prCiFirstTimePassRate7d': {
+      title: 'GitHub PR CI first time pass rate (7d)',
+      description:
+        'First time pass rate: percentage of PRs opened in the last 7 days where all CI statuses passed on the first push (percentage). PRs without CI checks are excluded. Omitted when no PRs with CI exist in the window.',
+    },
+    'github.prCiFirstTimePassRate24h': {
+      title: 'GitHub PR CI first time pass rate (24h)',
+      description:
+        'First time pass rate: percentage of PRs opened in the last 24 hours where all CI statuses passed on the first push (percentage). PRs without CI checks are excluded. Omitted when no PRs with CI exist in the window.',
+    },
     'jira.openIssues': {
       title: 'Jira open blocking tickets',
       description:

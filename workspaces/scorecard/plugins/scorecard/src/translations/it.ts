@@ -126,6 +126,61 @@ const scorecardTranslationIt = createTranslationMessages({
     'metric.github.openPRs.description':
       'Numero attuale di richiesta pull aperte per un determinato repository di GitHub.',
     'metric.github.openPRs.title': 'RP aperte su GitHub',
+    'metric.github.openIssues.title': 'Issue aperte su GitHub',
+    'metric.github.openIssues.description':
+      'Numero attuale di issue aperte (non PR) per un determinato repository di GitHub.',
+    'metric.github.openedIssues7d.title': 'Issue aperte su GitHub (7g)',
+    'metric.github.openedIssues7d.description':
+      'Numero di issue aperte negli ultimi 7 giorni per un determinato repository di GitHub.',
+    'metric.github.closedIssues7d.title': 'Issue chiuse su GitHub (7g)',
+    'metric.github.closedIssues7d.description':
+      'Numero di issue chiuse negli ultimi 7 giorni per un determinato repository di GitHub.',
+    'metric.github.openedPRs7d.title': 'RP aperte su GitHub (7g)',
+    'metric.github.openedPRs7d.description':
+      'Numero di richieste pull aperte negli ultimi 7 giorni per un determinato repository di GitHub.',
+    'metric.github.closedPRs7d.title': 'RP chiuse su GitHub (7g)',
+    'metric.github.closedPRs7d.description':
+      'Numero di richieste pull chiuse negli ultimi 7 giorni per un determinato repository di GitHub.',
+    'metric.github.timeToReview.title':
+      'Tempo fino alla revisione delle RP GitHub (7g)',
+    'metric.github.timeToReview.description':
+      'Giorni medi dalla creazione della RP alla prima revisione per le RP la cui prima revisione è avvenuta negli ultimi 7 giorni.',
+    'metric.github.timeToApprove.title':
+      "Tempo fino all'approvazione delle RP GitHub (7g)",
+    'metric.github.timeToApprove.description':
+      'Giorni medi dalla creazione della RP alla prima approvazione per le RP la cui prima approvazione è avvenuta negli ultimi 7 giorni.',
+    'metric.github.timeToMerge.title':
+      'Tempo fino al merge delle RP GitHub (7g)',
+    'metric.github.timeToMerge.description':
+      'Giorni medi dalla creazione della RP al merge per le RP unite negli ultimi 7 giorni.',
+    'metric.github.actionsStarted7d.title':
+      'Esecuzioni GitHub Actions avviate (7g)',
+    'metric.github.actionsStarted7d.description':
+      'Numero di esecuzioni di workflow GitHub Actions avviate negli ultimi 7 giorni (run_started_at).',
+    'metric.github.actionsSuccessful7d.title':
+      'Esecuzioni GitHub Actions riuscite (7g)',
+    'metric.github.actionsSuccessful7d.description':
+      'Numero di esecuzioni di workflow GitHub Actions completate correttamente negli ultimi 7 giorni (updated_at sulle esecuzioni completate).',
+    'metric.github.actionsFailed7d.title':
+      'Esecuzioni GitHub Actions non riuscite (7g)',
+    'metric.github.actionsFailed7d.description':
+      'Numero di esecuzioni di workflow GitHub Actions non riuscite negli ultimi 7 giorni (updated_at sulle esecuzioni completate).',
+    'metric.github.actionsSuccessRatio7d.title':
+      'Tasso di successo di GitHub Actions (7g)',
+    'metric.github.actionsSuccessRatio7d.description':
+      'Rapporto tra esecuzioni riuscite e riuscite+non riuscite di GitHub Actions negli ultimi 7 giorni (percentuale). Le esecuzioni annullate e ignorate sono escluse.',
+    'metric.github.actionsSuccessRatio24h.title':
+      'Tasso di successo di GitHub Actions (24h)',
+    'metric.github.actionsSuccessRatio24h.description':
+      'Rapporto tra esecuzioni riuscite e riuscite+non riuscite di GitHub Actions nelle ultime 24 ore (percentuale). Le esecuzioni annullate e ignorate sono escluse.',
+    'metric.github.prCiFirstTimePassRate7d.title':
+      'Tasso di successo CI al primo tentativo delle RP GitHub (7g)',
+    'metric.github.prCiFirstTimePassRate7d.description':
+      'Tasso di successo al primo tentativo: percentuale di RP aperte negli ultimi 7 giorni in cui tutti gli stati CI sono passati al primo push (percentuale). Le RP senza controlli CI sono escluse. Omesso quando non esistono RP con CI nella finestra.',
+    'metric.github.prCiFirstTimePassRate24h.title':
+      'Tasso di successo CI al primo tentativo delle RP GitHub (24h)',
+    'metric.github.prCiFirstTimePassRate24h.description':
+      'Tasso di successo al primo tentativo: percentuale di RP aperte nelle ultime 24 ore in cui tutti gli stati CI sono passati al primo push (percentuale). Le RP senza controlli CI sono escluse. Omesso quando non esistono RP con CI nella finestra.',
     'metric.homepageEntityCalculationHealth':
       '{{healthy}} / {{total}} entità senza errori di calcolo della metrica',
     'metric.homepageEntityHealthRatio': '{{healthy}}/{{total}} entità',

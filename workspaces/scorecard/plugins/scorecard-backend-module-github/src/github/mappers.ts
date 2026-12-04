@@ -17,6 +17,8 @@
 import {
   GithubCommitsPullRequestsQueryResponse,
   GithubPullRequest,
+  WorkflowRun,
+  WorkflowRunRestDto,
 } from './types';
 
 export function mapCommitsPullRequests(
@@ -45,4 +47,18 @@ export function mapCommitsPullRequests(
   });
 
   return pullRequestsBySha;
+}
+
+/**
+ * Maps a GitHub Actions REST DTO into the internal {@link WorkflowRun} model.
+ * Owns wire→domain field naming and null normalization so callers never see Octokit shapes.
+ */
+export function toWorkflowRun(run: WorkflowRunRestDto): WorkflowRun {
+  return {
+    status: run.status ?? '',
+    conclusion: run.conclusion,
+    createdAt: run.created_at,
+    runStartedAt: run.run_started_at ?? null,
+    updatedAt: run.updated_at,
+  };
 }

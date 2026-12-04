@@ -23,11 +23,26 @@ snake_case in the API layer only -- they are not metric IDs.
 
 ## Complete Metric ID Reference
 
-### GitHub (1 metric)
+### GitHub (16 metrics)
 
-| Metric ID        | Type   | Source                     |
-| ---------------- | ------ | -------------------------- |
-| `github.openPRs` | number | `GithubOpenPRsProvider.ts` |
+| Metric ID                         | Type   | Unit | Source                           |
+| --------------------------------- | ------ | ---- | -------------------------------- |
+| `github.openPRs`                  | number |      | `GithubOpenPRsProvider.ts`       |
+| `github.openIssues`               | number |      | `GithubIssuesProvider.ts`        |
+| `github.openedIssues7d`           | number |      | `GithubIssuesProvider.ts`        |
+| `github.closedIssues7d`           | number |      | `GithubIssuesProvider.ts`        |
+| `github.openedPRs7d`              | number |      | `GithubPullRequestsProvider.ts`  |
+| `github.closedPRs7d`              | number |      | `GithubPullRequestsProvider.ts`  |
+| `github.timeToReview`             | number | `d`  | `GithubPRLifecycleProvider.ts`   |
+| `github.timeToApprove`            | number | `d`  | `GithubPRLifecycleProvider.ts`   |
+| `github.timeToMerge`              | number | `d`  | `GithubPRLifecycleProvider.ts`   |
+| `github.actionsStarted7d`         | number |      | `GithubActionsProvider.ts`       |
+| `github.actionsSuccessful7d`      | number |      | `GithubActionsProvider.ts`       |
+| `github.actionsFailed7d`          | number |      | `GithubActionsProvider.ts`       |
+| `github.actionsSuccessRatio7d`    | number | `%`  | `GithubActionsProvider.ts`       |
+| `github.actionsSuccessRatio24h`   | number | `%`  | `GithubActionsProvider.ts`       |
+| `github.prCiFirstTimePassRate7d`  | number | `%`  | `GithubPRPassRateProvider.ts`    |
+| `github.prCiFirstTimePassRate24h` | number | `%`  | `GithubPRPassRateProvider.ts`    |
 
 ### Jira (1 metric)
 
@@ -214,3 +229,4 @@ When reviewing changes to `ThresholdResolver`, the `Metric` type,
 | `OpenSSFConfig.ts`                  | `scorecard-backend-module-openssf`    | OpenSSF provider metric and threshold definitions                 |
 | `FilecheckConfig.ts`                | `scorecard-backend-module-filecheck`  | Filecheck provider metric and threshold definitions               |
 | `DoraConfig.ts`                     | `scorecard-backend-module-dora`       | DORA provider config, collector wiring, and threshold definitions |
+| `GithubConfig.ts`                   | `scorecard-backend-module-github`     | GitHub provider IDs, metric IDs, and threshold definitions        |
