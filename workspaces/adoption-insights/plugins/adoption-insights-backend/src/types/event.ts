@@ -42,6 +42,10 @@ interface TemplateMetrics {
   last_used: string | null;
   runs: number;
   minutes: number;
+  /** Create-click counts per date bucket. Null when there are no Create clicks. */
+  trend: DateCount[] | null;
+  /** Percent change from the first date bucket to the last. Null when there are no Create clicks. */
+  trend_percentage: number | string | null;
 }
 
 interface TimeSavedRow {
