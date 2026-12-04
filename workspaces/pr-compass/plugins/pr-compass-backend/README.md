@@ -46,7 +46,7 @@ The PR Compass backend registers the following permission:
 1. The frontend calls `GET /api/pr-compass/sources` to discover SCM integrations that have a registered pull request provider. The backend checks the GitHub, GitLab, Azure, Bitbucket Cloud, and Bitbucket Server integrations and matches each integration's type to a registered provider.
 2. For each source, the frontend uses its `baseUrl` to request the user's credentials from the Backstage `ScmAuthApi`. The source's `baseUrl` comes from the integration `baseUrl` configuration, or from its `host` when no base URL is configured.
 3. The frontend sends the available tokens to `GET /api/pr-compass/pull-requests` in the `x-scm-tokens` header as a JSON map from source ID to token. Each source ID identifies an integration by its type and host in the format of `type:host`.
-4. When the request asks to include owned repositories, the backend asks the software catalog for the repositories the requesting user owns — the `Component` catalog entities owned by the user or any of their groups, resolved to `owner/repo` through their `backstage.io/source-location` annotation, and capped at 500 repositories. Each provider receives the owned repositories for its host, and an empty list means review requests only. When the catalog cannot be reached, the backend logs an error and continues with an empty list.
+4. When the request asks to include owned repositories, the backend resolves the user's owned repositories through the software catalog (see [Pull requests from owned repositories](#pull-requests-from-owned-repositories)). Each provider receives the owned repositories for its host to return their pull requests in addition to review requests. An empty list means review requests only.
 5. The backend passes each token to the matching provider to retrieve pull requests on behalf of the user: the pull requests requesting their review, and in addition all pull requests in their owned repositories when owned repositories are requested. It combines, deduplicates and ranks the results, returns the requested page, and reports the outcome for each source. Sources without a token are reported as requiring an SCM session.
 
 > [!NOTE]
@@ -54,6 +54,23 @@ The PR Compass backend registers the following permission:
 
 > [!NOTE]
 > PR Compass uses the SCM hostname to uniquely identify an SCM instance.
+
+## Pull requests from owned repositories
+
+PR Compass can show pull requests from all repositories the user owns, in addition to the pull requests requesting their review (`includeOwnedRepositories=true` query parameter of `GET /pull-requests`).
+
+To resolve the owned repositories, the backend asks the software catalog for the repositories the requesting user owns — the `Component` catalog entities owned by the user or any of their groups, resolved to `owner/repo` through their `backstage.io/source-location` annotation, and capped at **500** repositories. Each provider receives the owned repositories for its host and returns their pull requests in addition to review requests.
+
+### Ownership
+
+Entities owned by the user directly or by their direct groups are included. Whether groups higher up the hierarchy count depends on transitive parent group membership. If you are using Red Hat Developer Hub (RHDH), see the [transitive parent group enablement documentation](https://docs.redhat.com/en/documentation/red_hat_developer_hub/1.5/html-single/authorization_in_red_hat_developer_hub/index#enabling-transitive-parent-groups) to enable it.
+
+### Limitations
+
+Owned repositories are resolved on a best-effort basis:
+
+- Source locations from `backstage.io/source-location` annotation with unusual URL layouts, such as an SCM served under a sub-path, may not resolve to the correct `owner/repo`.
+- Owned repositories are capped at 500 to bound how many repositories providers fetch per request.
 
 ## API
 
@@ -65,12 +82,12 @@ Returns `{ "status": "ok" }` without authentication.
 
 Returns a page of pull requests and the outcome for each source. This endpoint requires the `pr-compass.pull-request.read` permission.
 
-| Query                      | Meaning                                                                                                                                                                  |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `page`                     | Page number; defaults to `1`.                                                                                                                                            |
-| `pageSize`                 | Page size; defaults to `20` and cannot exceed `50`.                                                                                                                      |
-| `badge`                    | Filter by `NeedsReview`, `InProgress`, or `MergeReady`.                                                                                                                  |
-| `includeOwnedRepositories` | Whether to also fetch pull requests in repositories the user owns, resolved through the software catalog; `true` or `false`, defaults to `false` (review requests only). |
+| Query                      | Meaning                                                                                                                                                                                                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page`                     | Page number; defaults to `1`.                                                                                                                                                                                                                                  |
+| `pageSize`                 | Page size; defaults to `20` and cannot exceed `50`.                                                                                                                                                                                                            |
+| `badge`                    | Filter by `NeedsReview`, `InProgress`, or `MergeReady`.                                                                                                                                                                                                        |
+| `includeOwnedRepositories` | Whether to also fetch pull requests in repositories the user owns, resolved through the software catalog (see [Pull requests from owned repositories](#pull-requests-from-owned-repositories)); `true` or `false`, defaults to `false` (review requests only). |
 
 Provide SCM tokens in the `x-scm-tokens` header as a JSON-encoded map from source ID to token:
 
