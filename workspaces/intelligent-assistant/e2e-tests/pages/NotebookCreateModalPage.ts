@@ -18,13 +18,14 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 import type { LightspeedMessages } from '../utils/translations';
 import { substituteNotebookTemplate } from '../utils/notebookTranslation';
+import {
+  notebookDialogByLabelledBy,
+  notebookDialogFooterButton,
+  notebookDialogTitleHeading,
+} from './notebookScopedDialog';
 
 /**
  * “Create a new notebook” modal (shared shell with Add resources; create mode).
- *
- * Prefer DOM locators over getByRole: compact/scoped MUI dialogs
- * (`disablePortal`) put parts of the dialog outside Playwright’s a11y tree
- * (same pattern as {@link NotebookAddDocumentModalPage}).
  */
 export class NotebookCreateModalPage {
   constructor(
@@ -33,26 +34,19 @@ export class NotebookCreateModalPage {
   ) {}
 
   dialog(): Locator {
-    return this.page
-      .locator('[role="dialog"][aria-labelledby="create-notebook-modal-title"]')
-      .filter({ hasText: this.t['notebook.create.modal.title'] });
-  }
-
-  private dialogActions(): Locator {
-    return this.dialog().locator('[class*="MuiDialogActions-root"]');
-  }
-
-  private dialogFooterButton(label: string): Locator {
-    const escapedLabel = label.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-    return this.dialogActions().locator(`button:text-is("${escapedLabel}")`);
+    return notebookDialogByLabelledBy(
+      this.page,
+      'create-notebook-modal-title',
+      this.t['notebook.create.modal.title'],
+    );
   }
 
   /** Inner title heading only (DialogTitle owns the aria-labelledby id). */
   title(): Locator {
-    return this.dialog()
-      .locator('h2')
-      .filter({ hasText: this.t['notebook.create.modal.title'] })
-      .first();
+    return notebookDialogTitleHeading(
+      this.dialog(),
+      this.t['notebook.create.modal.title'],
+    );
   }
 
   nameInput(): Locator {
@@ -67,11 +61,11 @@ export class NotebookCreateModalPage {
             { count: stagedCount },
           )
         : this.t['notebook.create.modal.createButton'];
-    return this.dialogFooterButton(label);
+    return notebookDialogFooterButton(this.dialog(), label);
   }
 
   cancelButton(): Locator {
-    return this.dialogFooterButton(this.t['common.cancel']);
+    return notebookDialogFooterButton(this.dialog(), this.t['common.cancel']);
   }
 
   async expectOpen(): Promise<void> {

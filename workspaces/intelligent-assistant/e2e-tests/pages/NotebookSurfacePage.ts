@@ -24,6 +24,10 @@ import { NotebookAddDocumentModalPage } from './NotebookAddDocumentModalPage';
 import { NotebookCreateModalPage } from './NotebookCreateModalPage';
 import { NotebookDeleteDialogPage } from './NotebookDeleteDialogPage';
 import { NotebookOverwriteConfirmModalPage } from './NotebookOverwriteConfirmModalPage';
+import {
+  notebookDialogByLabelledBy,
+  notebookDialogFooterButton,
+} from './notebookScopedDialog';
 
 /**
  * Display name for an untitled session on the grid (matches `UNTITLED_NOTEBOOK_NAME` from the plugin).
@@ -369,26 +373,16 @@ export class NotebookSurfacePage {
 
   /** The confirmation dialog that appears after choosing Delete document. */
   deleteDocumentConfirmDialog(): Locator {
-    return this.page
-      .locator('[role="dialog"][aria-labelledby="delete-document-modal"]')
-      .filter({ hasText: this.t['notebook.document.delete.title'] });
-  }
-
-  private deleteDocumentDialogActions(): Locator {
-    return this.deleteDocumentConfirmDialog().locator(
-      '[class*="MuiDialogActions-root"]',
-    );
-  }
-
-  private deleteDocumentFooterButton(label: string): Locator {
-    const escapedLabel = label.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-    return this.deleteDocumentDialogActions().locator(
-      `button:text-is("${escapedLabel}")`,
+    return notebookDialogByLabelledBy(
+      this.page,
+      'delete-document-modal',
+      this.t['notebook.document.delete.title'],
     );
   }
 
   deleteDocumentConfirmButton(): Locator {
-    return this.deleteDocumentFooterButton(
+    return notebookDialogFooterButton(
+      this.deleteDocumentConfirmDialog(),
       this.t['notebook.document.delete.action'],
     );
   }
@@ -735,9 +729,11 @@ export class NotebookSurfacePage {
     notebookDisplayName: string,
   ): Promise<void> {
     await expect(
-      this.page
-        .locator('[role="dialog"][aria-labelledby="delete-notebook-modal"]')
-        .filter({ hasText: notebookDisplayName }),
+      notebookDialogByLabelledBy(
+        this.page,
+        'delete-notebook-modal',
+        notebookDisplayName,
+      ),
     ).toBeVisible();
   }
 }

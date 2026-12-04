@@ -17,6 +17,10 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 import type { LightspeedMessages } from '../utils/translations';
+import {
+  notebookDialogByLabelledBy,
+  notebookDialogFooterButton,
+} from './notebookScopedDialog';
 
 /**
  * Page object for the delete-notebook confirmation modal on the grid.
@@ -33,19 +37,18 @@ export class NotebookDeleteDialogPage {
   ) {}
 
   dialog(): Locator {
-    return this.page
-      .locator('[role="dialog"][aria-labelledby="delete-notebook-modal"]')
-      .filter({ hasText: this.notebookDisplayName });
-  }
-
-  private dialogActions(): Locator {
-    return this.dialog().locator('[class*="MuiDialogActions-root"]');
+    return notebookDialogByLabelledBy(
+      this.page,
+      'delete-notebook-modal',
+      this.notebookDisplayName,
+    );
   }
 
   deleteNotebookConfirmButton(): Locator {
-    const label = this.t['notebooks.delete.action'];
-    const escapedLabel = label.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-    return this.dialogActions().locator(`button:text-is("${escapedLabel}")`);
+    return notebookDialogFooterButton(
+      this.dialog(),
+      this.t['notebooks.delete.action'],
+    );
   }
 
   async expectDialogVisible(): Promise<void> {
