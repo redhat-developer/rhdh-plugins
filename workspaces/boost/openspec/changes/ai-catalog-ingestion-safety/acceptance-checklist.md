@@ -53,10 +53,14 @@ are consumed as inputs, not silently rewritten.
 
 ## Quality gates
 
-- [ ] OpenSpec validation passes: `yarn openspec:validate`.
-- [ ] Prettier check passes: `yarn prettier:check`.
-- [ ] Relative links and heading fragments resolve.
+Checked gates record completed local checks. Scenario-discipline audit and
+final maintainer acceptance remain separate; these checks do not complete
+future implementation tasks.
+
+- [x] OpenSpec validation passes: `yarn openspec:validate`.
+- [x] Prettier check passes: `yarn prettier:check`.
+- [x] Relative links and heading fragments resolve.
 - [ ] Scenario steps are verifiable assertions; governance stays in prose.
-- [ ] All future task IDs are preserved and unchecked.
-- [ ] No production code, runtime tests, package publication or coding Jira
+- [x] All future task IDs are preserved and unchecked.
+- [x] No production code, runtime tests, package publication or coding Jira
       creation is included in this PR.

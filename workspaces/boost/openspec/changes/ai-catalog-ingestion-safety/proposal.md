@@ -12,6 +12,11 @@ failures, crashes, races, and partial results are handled safely. Without this
 contract, providers cannot distinguish an empty source from a failed one, a
 safe sweep from an unsafe one, or an idempotent replay from a duplicate write.
 
+"Accepted" inputs here means the maintainer-reviewed planning baselines merged
+by RHIDP-18843 through RHIDP-18847. Their `status: draft` metadata and unchecked
+tasks do not establish implementation or runtime qualification. Later planning
+revisions still require review; this change consumes the current baselines.
+
 ## What Changes
 
 - Define provider-wide authoritative completion across all configured sources
@@ -66,7 +71,7 @@ Change type: **docs-only** planning.
 
 - Production code, TypeScript changes, runtime migration, or package
   publication.
-- Creating coding Jira stories or planning tasks; unchecked future tasks map
+- Executing future implementation tasks or creating coding Jira stories; unchecked future tasks map
   1:1 to later RHIDP-18842 coding stories.
 - SDK method/configuration choices (RHIDP-18847).
 - Concrete provider adoption profiles and storage wiring (RHIDP-18849/18850).
