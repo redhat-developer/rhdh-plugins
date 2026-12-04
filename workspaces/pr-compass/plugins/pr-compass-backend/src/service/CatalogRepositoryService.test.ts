@@ -15,7 +15,7 @@
  */
 
 import { mockCredentials, mockServices } from '@backstage/backend-test-utils';
-import type { CatalogApi } from '@backstage/catalog-client';
+import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { CatalogRepositoryService } from './CatalogRepositoryService';
 import {
   MAX_OWNED_REPOSITORIES,
@@ -36,19 +36,17 @@ function catalogEntity(sourceLocation?: string) {
 
 describe('CatalogRepositoryService', () => {
   let service: CatalogRepositoryService;
-  let catalogApi: jest.Mocked<CatalogApi>;
-  let auth: ReturnType<typeof mockServices.auth.mock>;
+  let catalog: ReturnType<typeof catalogServiceMock.mock>;
   let userInfo: ReturnType<typeof mockServices.userInfo.mock>;
   let logger: ReturnType<typeof mockServices.logger.mock>;
 
   beforeEach(() => {
-    catalogApi = {
-      queryEntities: jest
-        .fn()
-        .mockResolvedValue({ items: [], totalItems: 0, pageInfo: {} }),
-    } as unknown as jest.Mocked<CatalogApi>;
-    auth = mockServices.auth.mock();
-    auth.getPluginRequestToken.mockResolvedValue({ token: 'catalog-token' });
+    catalog = catalogServiceMock.mock();
+    catalog.queryEntities.mockResolvedValue({
+      items: [],
+      totalItems: 0,
+      pageInfo: {},
+    });
     userInfo = mockServices.userInfo.mock();
     userInfo.getUserInfo.mockResolvedValue({
       userEntityRef: 'user:default/jdoe',
@@ -56,19 +54,19 @@ describe('CatalogRepositoryService', () => {
     });
     logger = mockServices.logger.mock();
     service = new CatalogRepositoryService({
-      catalogApi,
-      auth,
+      catalog,
       userInfo,
       logger,
     });
   });
 
   it('maps owned entities to repositories per host', async () => {
+    const credentials = mockCredentials.user();
     userInfo.getUserInfo.mockResolvedValue({
       userEntityRef: 'user:default/jdoe',
       ownershipEntityRefs: ['user:default/jdoe', 'group:default/team'],
     });
-    catalogApi.queryEntities.mockResolvedValue({
+    catalog.queryEntities.mockResolvedValue({
       items: [
         catalogEntity('url:https://github.com/acme/repo/tree/main'),
         catalogEntity('url:https://github.com/acme/other'),
@@ -81,9 +79,9 @@ describe('CatalogRepositoryService', () => {
       pageInfo: {},
     });
 
-    const result = await service.getOwnedRepositories(mockCredentials.user());
+    const result = await service.getOwnedRepositories(credentials);
 
-    expect(catalogApi.queryEntities).toHaveBeenCalledWith(
+    expect(catalog.queryEntities).toHaveBeenCalledWith(
       {
         filter: {
           kind: 'Component',
@@ -92,7 +90,7 @@ describe('CatalogRepositoryService', () => {
         fields: ['metadata.annotations'],
         limit: MAX_OWNED_REPOSITORIES,
       },
-      { token: 'catalog-token' },
+      { credentials },
     );
     expect(result.get('github.com')).toEqual(
       new Set(['acme/repo', 'acme/other']),
@@ -102,7 +100,7 @@ describe('CatalogRepositoryService', () => {
   });
 
   it('degrades to an empty map when the catalog fails', async () => {
-    catalogApi.queryEntities.mockRejectedValue(new Error('catalog down'));
+    catalog.queryEntities.mockRejectedValue(new Error('catalog down'));
 
     const result = await service.getOwnedRepositories(mockCredentials.user());
 
@@ -114,7 +112,7 @@ describe('CatalogRepositoryService', () => {
   });
 
   it('warns when the owned repositories were truncated', async () => {
-    catalogApi.queryEntities.mockResolvedValue({
+    catalog.queryEntities.mockResolvedValue({
       items: [catalogEntity('url:https://github.com/acme/repo')],
       totalItems: MAX_OWNED_REPOSITORIES + 1,
       pageInfo: { nextCursor: 'next' },

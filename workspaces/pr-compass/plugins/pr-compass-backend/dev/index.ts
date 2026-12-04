@@ -17,8 +17,15 @@
 import { createBackend } from '@backstage/backend-defaults';
 import { createBackendModule } from '@backstage/backend-plugin-api';
 import { mockServices } from '@backstage/backend-test-utils';
+import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { prCompassProvidersExtensionPoint } from '@red-hat-developer-hub/backstage-plugin-pr-compass-node';
-import { githubPullRequests, gitlabPullRequests } from '../__data__';
+import {
+  catalogEntities,
+  githubOwnedRepositoryPullRequests,
+  githubPullRequests,
+  gitlabOwnedRepositoryPullRequests,
+  gitlabPullRequests,
+} from '../__data__';
 import { createFixturePullRequestProvider } from '../__fixtures__/fixturePullRequestProvider';
 
 const testProvidersModule = createBackendModule({
@@ -29,8 +36,16 @@ const testProvidersModule = createBackendModule({
       deps: { providers: prCompassProvidersExtensionPoint },
       async init({ providers }) {
         providers.addPullRequestProvider(
-          createFixturePullRequestProvider('github', githubPullRequests),
-          createFixturePullRequestProvider('gitlab', gitlabPullRequests),
+          createFixturePullRequestProvider(
+            'github',
+            githubPullRequests,
+            githubOwnedRepositoryPullRequests,
+          ),
+          createFixturePullRequestProvider(
+            'gitlab',
+            gitlabPullRequests,
+            gitlabOwnedRepositoryPullRequests,
+          ),
         );
       },
     });
@@ -41,6 +56,8 @@ const backend = createBackend();
 
 backend.add(mockServices.auth.factory());
 backend.add(mockServices.httpAuth.factory());
+backend.add(mockServices.userInfo.factory());
+backend.add(catalogServiceMock.factory({ entities: catalogEntities }));
 
 backend.add(import('../src'));
 backend.add(testProvidersModule);

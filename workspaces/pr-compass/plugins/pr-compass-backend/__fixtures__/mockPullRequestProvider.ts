@@ -21,9 +21,9 @@ import { createFixturePullRequestProvider } from './fixturePullRequestProvider';
 
 export function createMockPullRequestProvider(
   type: string,
-  prs: PullRequest[] = [],
+  pullRequests: PullRequest[] = [],
 ): jest.Mocked<PullRequestProvider> {
-  const provider = createFixturePullRequestProvider(type, prs);
+  const provider = createFixturePullRequestProvider(type, pullRequests);
   return {
     type,
     listPullRequests: jest.fn(provider.listPullRequests),

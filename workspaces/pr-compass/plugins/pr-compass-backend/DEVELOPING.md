@@ -8,7 +8,7 @@ Use Node 22 or 24 and install dependencies with `yarn install` from `workspaces/
 
 ## Local harness
 
-The package's `dev/index.ts` starts a backend with mocked authentication and fixture providers for GitHub and GitLab. The providers return fixed pull requests covering all three badges without contacting an SCM. The token values in `X-SCM-Tokens` are ignored.
+The package's `dev/index.ts` starts a backend with mocked authentication, a mock catalog, and fixture providers for GitHub and GitLab. The providers return fixed pull requests covering all three badges without contacting an SCM. The token values in `X-SCM-Tokens` are ignored. The mock catalog serves fixture `Component` entities owned by the mock user (`user:default/mock`), resolved to owned repositories through their `backstage.io/source-location` annotation.
 
 From `workspaces/pr-compass`, start the harness:
 
@@ -16,9 +16,9 @@ From `workspaces/pr-compass`, start the harness:
 yarn workspace @red-hat-developer-hub/backstage-plugin-pr-compass-backend start
 ```
 
-The harness loads the package's `app-config.yaml` and listens on port 7007. Stop it with Ctrl-C. To exercise truncation, set `prCompass.maxPullRequests` below 3 in the harness configuration; the limit applies per source.
+The harness loads the package's [`app-config.yaml`](./app-config.yaml) and listens on port 7007. Stop it with Ctrl-C. To exercise truncation, set `prCompass.maxPullRequests` in [`app-config.yaml`](./app-config.yaml) below the number of fixture pull requests; the maximum is divided equally, rounding down, across the queried sources.
 
-Mocked authentication accepts the Backstage mock user token. The read permission is allowed by default. List the available sources with:
+Mocked authentication accepts the Backstage mock user token `mock-user-token`. The read permission is allowed by default. List the available sources with:
 
 ```sh
 curl -sS -H 'Authorization: Bearer mock-user-token' \
@@ -45,6 +45,17 @@ curl -sS \
 
 A source omitted from `X-SCM-Tokens` is reported with `SCM_SESSION_REQUIRED`; unknown source IDs are ignored.
 
+Include pull requests from the repositories the mock user owns. Each owned repository contributes one additional pull request:
+
+```sh
+curl -sS \
+  -H 'Authorization: Bearer mock-user-token' \
+  -H 'X-SCM-Tokens: {"github:github.com":"dummy","gitlab:gitlab.com":"dummy"}' \
+  'http://localhost:7007/api/pr-compass/pull-requests?includeOwnedRepositories=true&pageSize=20'
+```
+
+Without `includeOwnedRepositories` (the default), only review requests are returned.
+
 ## Tests
 
 From `workspaces/pr-compass`:
@@ -60,7 +71,7 @@ Run `yarn tsc` from the workspace root to type-check the whole workspace.
 
 The workspace's `packages/app` and `packages/backend` provide a Backstage app with the PR Compass backend. Start them from `workspaces/pr-compass` with `yarn start`. No pull request provider is registered by default, so the sources list is empty until a provider module is added.
 
-To use a real provider with the backend harness, add its module as a development dependency, register it in `dev/index.ts` in place of the fixture providers, and configure its SCM integration in the harness `app-config.yaml`. Supply a real user token with the necessary repository permissions in `X-SCM-Tokens`.
+To use a real provider with the backend harness, add its module as a development dependency, register it in `dev/index.ts` in place of the fixture providers, and configure its SCM integration in the harness [`app-config.yaml`](./app-config.yaml). Supply a real user token with the necessary repository permissions in `X-SCM-Tokens`.
 
 Testing permissions requires Backstage app. The standalone harness uses mock authentication, does not provide `/api/auth/guest/refresh`, and allows the read permission by default.
 

@@ -15,20 +15,18 @@
  */
 
 import type {
-  AuthService,
   BackstageCredentials,
   LoggerService,
   UserInfoService,
 } from '@backstage/backend-plugin-api';
-import type { CatalogApi } from '@backstage/catalog-client';
+import type { CatalogService } from '@backstage/plugin-catalog-node';
 import {
   MAX_OWNED_REPOSITORIES,
   SOURCE_LOCATION_ANNOTATION,
 } from '../constants';
 
 export interface CatalogRepositoryServiceOptions {
-  catalogApi: CatalogApi;
-  auth: AuthService;
+  catalog: CatalogService;
   userInfo: UserInfoService;
   logger: LoggerService;
 }
@@ -37,14 +35,12 @@ export interface CatalogRepositoryServiceOptions {
  * Answers catalog questions for PR Compass.
  */
 export class CatalogRepositoryService {
-  private readonly catalogApi: CatalogApi;
-  private readonly auth: AuthService;
+  private readonly catalog: CatalogService;
   private readonly userInfo: UserInfoService;
   private readonly logger: LoggerService;
 
   constructor(options: CatalogRepositoryServiceOptions) {
-    this.catalogApi = options.catalogApi;
-    this.auth = options.auth;
+    this.catalog = options.catalog;
     this.userInfo = options.userInfo;
     this.logger = options.logger;
   }
@@ -60,15 +56,11 @@ export class CatalogRepositoryService {
   ): Promise<Map<string, Set<string>>> {
     const ownedRepositories = new Map<string, Set<string>>();
     try {
-      const [{ token }, { ownershipEntityRefs }] = await Promise.all([
-        this.auth.getPluginRequestToken({
-          onBehalfOf: credentials,
-          targetPluginId: 'catalog',
-        }),
-        this.userInfo.getUserInfo(credentials),
-      ]);
+      const { ownershipEntityRefs } = await this.userInfo.getUserInfo(
+        credentials,
+      );
 
-      const { items, pageInfo } = await this.catalogApi.queryEntities(
+      const { items, pageInfo } = await this.catalog.queryEntities(
         {
           filter: {
             kind: 'Component',
@@ -77,7 +69,7 @@ export class CatalogRepositoryService {
           fields: ['metadata.annotations'],
           limit: MAX_OWNED_REPOSITORIES,
         },
-        { token },
+        { credentials },
       );
 
       if (pageInfo.nextCursor) {

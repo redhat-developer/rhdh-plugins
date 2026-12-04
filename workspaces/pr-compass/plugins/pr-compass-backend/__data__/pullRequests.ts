@@ -94,3 +94,38 @@ export const gitlabPullRequests: PullRequest[] = [
     { username: 'frank', ageDays: 3 },
   ),
 ];
+
+export const githubOwnedRepositoryPullRequests: PullRequest[] = [
+  pr(
+    {
+      repo: 'mock-user/mock-github-service',
+      number: 12,
+      badge: PullRequestBadges.InProgress,
+      title: 'Owned repository: update the CI workflow',
+    },
+    { username: 'carol', ageDays: 2 },
+  ),
+  // Must never be returned: the repo is not in ownedRepositories.
+  pr(
+    {
+      repo: 'other-user/mock-other-user-service',
+      number: 34,
+      badge: PullRequestBadges.InProgress,
+      title: 'Owned repository: owned by another user',
+    },
+    { username: 'erin', ageDays: 1 },
+  ),
+];
+
+export const gitlabOwnedRepositoryPullRequests: PullRequest[] = [
+  pr(
+    {
+      provider: 'gitlab',
+      repo: 'mock-user/mock-gitlab-service',
+      number: 8,
+      badge: PullRequestBadges.InProgress,
+      title: 'Owned repository: refresh the deployment config',
+    },
+    { username: 'dave', ageDays: 5 },
+  ),
+];

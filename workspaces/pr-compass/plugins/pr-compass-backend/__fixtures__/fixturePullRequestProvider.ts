@@ -15,19 +15,35 @@
  */
 
 import type { PullRequest } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
-import type { PullRequestProvider } from '@red-hat-developer-hub/backstage-plugin-pr-compass-node';
+import type {
+  ListPullRequestsOptions,
+  PullRequestProvider,
+} from '@red-hat-developer-hub/backstage-plugin-pr-compass-node';
 
 // The development backend runs outside Jest, so this provider must not use Jest mocks.
 export function createFixturePullRequestProvider(
   type: string,
-  prs: PullRequest[] = [],
+  pullRequests: PullRequest[] = [],
+  ownedRepositoryPullRequests: PullRequest[] = [],
 ): PullRequestProvider {
   return {
     type,
-    async listPullRequests({ limit }) {
+    async listPullRequests({
+      host,
+      limit,
+      ownedRepositories,
+    }: ListPullRequestsOptions) {
+      const items = [
+        ...pullRequests,
+        ...ownedRepositoryPullRequests.filter(
+          pullRequest =>
+            pullRequest.host === host &&
+            ownedRepositories.includes(pullRequest.repo),
+        ),
+      ];
       return {
-        items: prs.slice(0, limit),
-        truncated: prs.length > limit,
+        items: items.slice(0, limit),
+        truncated: items.length > limit,
       };
     },
   };

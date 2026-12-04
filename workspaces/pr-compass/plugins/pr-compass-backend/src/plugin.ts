@@ -18,7 +18,7 @@ import {
   coreServices,
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
-import { CatalogClient } from '@backstage/catalog-client';
+import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { prCompassPermissions } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import {
   prCompassProvidersExtensionPoint,
@@ -49,9 +49,8 @@ export const prCompassPlugin = createBackendPlugin({
 
     env.registerInit({
       deps: {
-        auth: coreServices.auth,
+        catalog: catalogServiceRef,
         config: coreServices.rootConfig,
-        discovery: coreServices.discovery,
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
         logger: coreServices.logger,
@@ -60,9 +59,8 @@ export const prCompassPlugin = createBackendPlugin({
         userInfo: coreServices.userInfo,
       },
       async init({
-        auth,
+        catalog,
         config,
-        discovery,
         httpAuth,
         httpRouter,
         logger,
@@ -79,8 +77,7 @@ export const prCompassPlugin = createBackendPlugin({
         const maxPullRequests = readMaxPullRequests(config);
 
         const catalogRepositoryService = new CatalogRepositoryService({
-          catalogApi: new CatalogClient({ discoveryApi: discovery }),
-          auth,
+          catalog,
           userInfo,
           logger,
         });
