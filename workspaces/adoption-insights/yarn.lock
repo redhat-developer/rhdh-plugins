@@ -9239,6 +9239,7 @@ __metadata:
     "@backstage/core-plugin-api": "npm:^1.12.11"
     "@backstage/dev-utils": "npm:^1.1.28"
     "@backstage/frontend-plugin-api": "npm:^0.18.2"
+    "@backstage/plugin-app-react": "npm:^0.2.8"
     "@backstage/test-utils": "npm:^1.7.23"
     "@backstage/theme": "npm:^0.7.3"
     "@testing-library/jest-dom": "npm:^6.0.0"
