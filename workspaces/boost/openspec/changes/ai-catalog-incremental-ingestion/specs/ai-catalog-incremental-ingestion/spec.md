@@ -6,10 +6,12 @@ scans with reconciliation, restart recovery, multi-replica coordination,
 cursor/state taxonomy, and ownership boundaries between Backstage, the SDK,
 and source adapters.
 
-This contract defines lifecycle responsibilities. SDK method/configuration/schema
-choices remain with RHIDP-18847; authoritative-completion, replay, retry,
-empty-result and deletion-safety policy remain with RHIDP-18848. Future tasks
-are provisional until those prerequisite contracts are accepted.
+This contract defines lifecycle responsibilities and applies the RHIDP-18848
+minimum for complete/failed reads, normal removals, supported recovery, and
+Backstage-owned scheduling/coordination. SDK method/configuration/schema
+contracts come from RHIDP-18847. Future tasks remain provisional for later
+adoption profiles and coding-story mapping; no broader universal replay,
+retention, or retry policy remains to be designed here.
 
 ## ADDED Requirements
 
@@ -311,13 +313,13 @@ new coordination gap from an omitted setting. For native ingestion the
 incremental module owns the scheduled task; the adapter must not schedule a
 second concurrent loop for the same provider.
 
-#### Scenario: Single-instance execution across replicas
+#### Scenario: Replicas register the same global platform task
 
 - **GIVEN** multiple replicas run the same provider configuration
-- **AND** the provider's scheduled task uses `SchedulerService` with `scope: 'global'`
-- **WHEN** the scheduled task fires
-- **THEN** only one replica executes the task at a time
-- **AND** other replicas skip the execution or wait for the lock
+- **WHEN** each instance registers its supported ingestion task
+- **THEN** the instances use the same stable task identity and effective global `SchedulerService` scope
+- **AND** a native adapter delegates task registration to the incremental module without registering a second loop
+- **AND** the provider registers no custom lock, leader election, or replica-transfer mechanism
 
 #### Scenario: Provider does not implement custom distributed locking
 

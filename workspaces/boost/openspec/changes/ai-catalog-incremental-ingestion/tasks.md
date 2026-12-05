@@ -10,15 +10,16 @@
 > Planning acceptance checks are in
 > [acceptance-checklist.md](acceptance-checklist.md), not here.
 >
-> **Deferrals:**
-> SDK API surface design → RHIDP-18847.
-> Recovery and safe-removal behavior → RHIDP-18848.
-> Provider adoption profiles → RHIDP-18849 / RHIDP-18850.
+> **Contract inputs and remaining adoption work:**
+> SDK integration/API contracts → RHIDP-18847.
+> Minimum recovery/removal contract → RHIDP-18848, applied here.
+> Concrete profiles and any source-specific protocols → RHIDP-18849 / RHIDP-18850.
 >
 > These are behavioral implementation placeholders, not approved new SDK APIs,
-> configuration keys, physical schemas, or recovery algorithms. RHIDP-18847
-> must settle integration/API choices and RHIDP-18848 must settle applicable
-> replay/deletion safety before coding stories are created under RHIDP-18842.
+> configuration keys, physical schemas, or recovery algorithms. Coding-story
+> mapping under RHIDP-18842 consumes the RHIDP-18847 SDK contracts, the
+> RHIDP-18848 minimum applied here, and the later accepted adoption profiles.
+> It does not wait for a broader universal replay/deletion policy.
 > Existing code identifiers refer to the restored baseline or implementation
 > evidence; they do not select additional public API surface.
 

@@ -40,8 +40,9 @@ are consumed as inputs, not silently rewritten.
       including empty sources, with aggregation/partition migration explicit.
 - [x] OGX readiness stays in change-local design; canonical release specs remain
       untouched, and current readiness does not imply runtime conformance.
-- [x] Detailed safety stays RHIDP-18848; concrete adoption stays 18849/18850;
-      architect/maintainer approvals remain pending unless evidenced.
+- [x] The RHIDP-18848 minimum safety contract is applied; concrete adoption
+      and source-specific protocols stay 18849/18850. Architect/maintainer
+      approvals remain pending unless evidenced.
 
 ## Confirmed contract review
 

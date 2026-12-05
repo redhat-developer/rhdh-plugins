@@ -144,7 +144,8 @@ Change type: **docs-only** planning. No canonical document updates.
 
 - [x] 6.1 SDK API details deferred to RHIDP-18847 in proposal non-goals,
       design non-goals, and tasks header.
-- [x] 6.2 Safety policy deferred to RHIDP-18848.
+- [x] 6.2 Apply the RHIDP-18848 minimum safety contract. This supersedes the
+      original deferral; concrete source protocols remain profile-specific.
 - [x] 6.3 Provider profiles deferred to RHIDP-18849/RHIDP-18850.
 - [x] 6.4 No TypeScript, runtime migration, publication, coding-story
       creation, apply/archive, or graph/bundle scope in any artifact.
@@ -278,4 +279,4 @@ or a newly required version gate. The pagination and skills snapshot scenarios
 now assert observable complete-source inputs, state comparison and catalog
 mutation outputs. The lifecycle summary uses the authoritative Phase 2 name,
 incremental polling. These wording corrections preserve the accepted lifecycle
-and the RHIDP-18847/RHIDP-18848 deferrals.
+and the RHIDP-18847 SDK boundary while applying the RHIDP-18848 minimum.

@@ -5,9 +5,10 @@
 Change type: **docs-only** planning. No runtime code, PRD, ADR, dependency,
 configuration, or implemented `openspec/specs/` behavior is changed. The
 [implemented OGX specification](../../specs/ogx-entity-provider/spec.md)
-remains the release behavior reference. Narrow sibling lifecycle/SDK reference
-updates keep the confirmed safety scope consistent; they do not redesign the
-metadata, version, or public API contracts.
+remains the release behavior reference. Normative revisions to the earlier
+lifecycle/SDK planning contracts and adoption handoff apply the confirmed
+minimum consistently. The proposal enumerates those revisions; metadata,
+version, and public API contracts are unchanged.
 
 ## Context and traceability
 

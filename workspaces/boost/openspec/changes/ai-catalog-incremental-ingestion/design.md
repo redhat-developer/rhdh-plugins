@@ -2,9 +2,10 @@
 
 > **Maintainer-facing planning contract — not implemented.** This design
 > specifies the incremental ingestion lifecycle model and responsibility
-> boundaries. SDK APIs remain RHIDP-18847; safety policy remains RHIDP-18848;
-> provider adoption profiles remain RHIDP-18849/RHIDP-18850. No runtime
-> behavior is changed by this planning change.
+> boundaries. SDK contracts come from RHIDP-18847; the RHIDP-18848 minimum
+> safety contract is applied here. Concrete adoption profiles and any
+> source-specific protocols remain RHIDP-18849/RHIDP-18850. No runtime behavior
+> is changed by this planning change.
 
 ## Canonical Touchpoints
 
@@ -78,7 +79,8 @@ establish the following integration contract:
 5. **Event deltas:** The optional `eventHandler` maps Backstage events to
    ignored results or added/removed deltas. This does not automatically poll
    a source change feed; adapters must verify source semantics and event
-   delivery. Event/reconciliation ordering and recovery remain RHIDP-18848.
+   delivery. Apply the RHIDP-18848 minimum to event/reconciliation outcomes;
+   concrete source-protocol guarantees belong in adoption profiles.
 
 **Workspace compatibility matrix (after the rebase):**
 
@@ -141,8 +143,10 @@ Do not infer ai-integrations compatibility from Boost's upgrade.
   publication.
 - SDK API surface design — deferred to
   [RHIDP-18847](https://redhat.atlassian.net/browse/RHIDP-18847).
-- Recovery and safe-removal behavior — deferred to
-  [RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848).
+- Designing a separate recovery/removal policy: apply the
+  [RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848) minimum here.
+  Concrete source protocols and optional existing platform guards remain
+  adoption-profile choices.
 - Provider adoption profiles — deferred to
   [RHIDP-18849](https://redhat.atlassian.net/browse/RHIDP-18849) /
   [RHIDP-18850](https://redhat.atlassian.net/browse/RHIDP-18850).

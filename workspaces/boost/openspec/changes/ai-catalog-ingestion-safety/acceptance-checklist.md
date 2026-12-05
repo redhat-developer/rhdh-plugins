@@ -4,6 +4,12 @@ Planning evidence for the [proposal](proposal.md), [design](design.md), six
 capability specs, and [future tasks](tasks.md). Checked scope decisions record
 the maintainer's grill-me answers. They do not mark runtime work implemented.
 
+## Canonical Touchpoints
+
+Change type: **docs-only** planning. No product PRD, ADR, runtime code, or
+implemented `openspec/specs/` document is modified. Earlier planning-contract
+revisions are enumerated in the proposal; no canonical promotion is included.
+
 ## Confirmed mandatory scope
 
 - [x] Every mandatory obligation traces to a minimum RHDHPLAN-1507 criterion or

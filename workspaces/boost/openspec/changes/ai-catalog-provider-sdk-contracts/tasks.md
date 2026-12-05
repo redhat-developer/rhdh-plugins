@@ -47,7 +47,7 @@ temporary OGX readiness observations are not promoted to canonical specs.
 - [ ] 4.3 Expose the type-only native incremental provider/page-result boundary using the selected compatible upstream package declarations; test that SDK imports do not register a module or start scheduling/database work.
 - [ ] 4.4 Add regression tests proving `DeltaSyncManager.getCursor()`/`clearCursor()` retain manager-scoped retrieval/deletion and start no source refresh, full mutation or sweep.
 - [ ] 4.5 Retain `ApplyDeltaOptions` `added`/`updated`/`removed`/optional-string-`nextCursor` behavior and add legacy consumer fixtures, including omitted-`cursor` preservation; do not silently relabel legacy cursors as source change tokens.
-- [ ] 4.6 Add native module integration tests for platform-owned burst/rest scheduling and page submission without a second SDK pacing policy, duplicate mutation writer or all-entities `completeScan` wrapper; qualify detailed safety under RHIDP-18848.
+- [ ] 4.6 Add native module integration tests for platform-owned burst/rest scheduling and page submission without a second SDK pacing policy, duplicate mutation writer or all-entities `completeScan` wrapper; verify the applied RHIDP-18848 minimum on the selected integration path.
 
 ## 5. Provider interface evolution
 
