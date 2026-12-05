@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import * as yaml from 'js-yaml';
+
 import {
   createStarterWorkflowFiles,
   DEFAULT_BUILDER_IDENTITY,
@@ -52,6 +54,9 @@ describe('createStarterWorkflowFiles', () => {
     expect(files.workflowYaml).toContain(
       'dataInputSchema: "schemas/new-workflow.schema.json"',
     );
+    expect(files.workflowYaml).toContain('start: "Start"');
+    expect(files.workflowYaml).toContain('type: operation');
+    expect(files.workflowYaml).toContain('end:');
     expect(files.templateYaml).toContain('kind: Template');
     expect(files.inputSchemaJson).toContain('"type": "object"');
     expect(files.outputSchemaJson).toBe('');
@@ -72,9 +77,12 @@ describe('createStarterWorkflowFiles', () => {
     expect(files.workflowYaml).toContain(
       'dataInputSchema: "schemas/test-name-new.schema.json"',
     );
-    expect(files.templateYaml).toContain('name: "test-name-new"');
-    expect(files.templateYaml).toContain('title: "test name new"');
-    expect(files.templateYaml).toContain('description: "test description"');
+    const template = yaml.load(files.templateYaml) as {
+      metadata: { name: string; title: string; description: string };
+    };
+    expect(template.metadata.name).toBe('test-name-new');
+    expect(template.metadata.title).toBe('test name new');
+    expect(template.metadata.description).toBe('test description');
     expect(getBuilderFileName('workflowYaml', identity.workflowId)).toBe(
       'test-name-new.sw.yaml',
     );
@@ -112,10 +120,15 @@ describe('createStarterWorkflowFiles', () => {
       version: '1.0"beta',
     });
 
-    expect(files.templateYaml).toContain('title: "Say \\"hello\\""');
-    expect(files.templateYaml).toContain(
-      'description: "Line 1\\nLine with \\"quotes\\""',
-    );
+    const template = yaml.load(files.templateYaml) as {
+      metadata: { title: string; description: string };
+      spec: { type: string; steps: Array<{ action: string }> };
+    };
+    expect(template.metadata.title).toBe('Say "hello"');
+    expect(template.metadata.description).toBe('Line 1\nLine with "quotes"');
+    expect(template.spec.type).toBe('workflow');
+    expect(template.spec.steps[0]?.action).toBe('orchestrator:run');
+
     expect(files.workflowYaml).toContain('name: "Say \\"hello\\""');
     expect(files.workflowYaml).toContain(
       'description: "Line 1\\nLine with \\"quotes\\""',
