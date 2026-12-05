@@ -100,7 +100,7 @@ export const createComponents = (themeConfig: ThemeConfig): Components => {
           ? (backstageOverrides(theme) as CSSObject)
           : (backstageOverrides as CSSObject);
 
-      // Sticky AppBar is z-index 1100. BUI Dialog overlay is 1000 and
+      // BUI dialog overlay z-index lives in assets/bui/component-overrides.css.
       // InspectEntityDialog uses height 100vh, so the masthead covers the
       // title and close control (RHDHBUGS-3603). Cap max-height only — do not
       // force height, or content-sized dialogs (e.g. Scorecard data sources)
@@ -141,7 +141,6 @@ export const createComponents = (themeConfig: ThemeConfig): Components => {
         ':root:has(#global-header) [class*="bui-DialogOverlay"]': {
           top: `${dialogMastheadOffset} !important`,
           height: `calc(100% - ${dialogMastheadOffset}) !important`,
-          zIndex: 1300,
         },
         ':root:has(#global-header) [class*="bui-DialogOverlay"] > [class*="bui-Dialog"]':
           {
