@@ -9,7 +9,8 @@ planning work only. Final maintainer acceptance and merge remain separate.
 
 Sections 1–5 retain the completed RHIDP-18843 inventory evidence, including its
 historical no-numbered-tasks state. Section 6 tracks RHIDP-18849's OGX profile
-evidence and pending acceptance. RHIDP-18850 evidence will be added separately.
+evidence and pending acceptance. Section 7 tracks RHIDP-18850's ai-integrations
+profile evidence and pending acceptance.
 
 Each numbered item is a bounded documentation or verification step intended to
 take at most two hours. If evidence or an owner decision is unavailable, record
@@ -278,9 +279,10 @@ pending. Original RHIDP-18843 evidence above is retained as historical evidence.
       final legacy baseline, quiescent stop/start cutover, qualified safe rollback
       and retained native state without claiming automatic stateless re-entry.
 - [x] 6.8 Verify the unread serverVersion config/schema gap maps to task 1.2.
-- [x] 6.9 Verify all 20 future implementation tasks have stable x.y IDs, remain
+- [x] 6.9 Verify all 20 OGX implementation tasks have stable x.y IDs, remain
       unchecked, and describe code, associated tests or code documentation.
-      RHIDP-18850 profiles and later 1:1 coding-story creation remain pending.
+      RHIDP-18850 defines the ai-integrations tasks (sections 4–7); later
+      1:1 coding-story creation remains pending for all tasks.
 - [x] 6.10 Verify collision handling logs/omits colliding agent IDs without
       changing names or blocking valid peers (D7, task 2.4).
 - [x] 6.11 Verify the diff contains no runtime/config/package/canonical changes,
@@ -329,5 +331,47 @@ claims; none ran degraded. The version-semantics ownership handoff is covered.
 This checkpoint changes evidence only. The linked Fullsend comment is the
 authoritative current-head audit report and will be refreshed for this final
 evidence revision. The separate [historical audit](audit.md) retains the
-RHIDP-18843 record. All 20 implementation tasks remain unchecked; audit
+RHIDP-18843 record. All 20 OGX implementation tasks remain unchecked; audit
 completion does not create coding stories or establish runtime qualification.
+
+## 7. RHIDP-18850 ai-integrations provider adoption profiles
+
+These checks accept planning evidence, not future runtime implementation.
+The merged shared contracts are inputs; final ai-integrations profile
+acceptance remains pending. RHIDP-18849 OGX evidence above is retained as
+historical evidence.
+
+- [ ] 7.1 Verify all three ai-integrations profiles against the actual provider
+      implementations, their tests, configuration, and ai-integrations
+      conventions (design D12–D17).
+- [ ] 7.2 Verify the model-catalog profile maps the bridge two-step protocol to
+      a single-page enumeration with per-key failure isolation, bridge response
+      verification against consumed `ModelCatalog` types, and the version-gap
+      safe limitation (D12/D13).
+- [ ] 7.3 Verify the MCP-registry profile maps cursor pagination to native
+      multi-page enumeration, replaces in-memory state with native persistence,
+      and preserves per-entry isolation and loop detection (D14/D15).
+- [ ] 7.4 Verify the SkillsCatalogProvider profile dispositions every existing
+      safeguard as retained/replaced/adapted, preserving pending-delta replay,
+      partial/ready safety, OCI acknowledgments, cross-source collision
+      detection, and visibility checks (D16).
+- [ ] 7.5 Verify metadata/version/source annotation compliance for all three
+      providers, including source annotation migration, version input sources,
+      and passive Location emission (D17).
+- [ ] 7.6 Verify cutover/rollback for all three providers, including identity
+      preservation, durable-state continuity for skills, fresh MCP traversal,
+      and retained metadata/Locations on rollback.
+- [ ] 7.7 Verify failed-read versus valid-empty safety for all three providers
+      against the RHIDP-18848 minimum contract.
+- [ ] 7.8 Verify all new implementation tasks have unique x.y IDs, remain
+      unchecked, and describe code, associated tests, or code documentation.
+      Confirm no duplicate with the 20 existing OGX tasks.
+- [ ] 7.9 Verify the diff contains no runtime/config/package/canonical changes,
+      generated schema/config scaffolding, or expanded stretch scope.
+- [ ] 7.10 Verify RHIDP-18850 deferral language is updated across all artifacts
+      and no "RHIDP-18850 pending" wording remains.
+- [ ] 7.11 Complete formatting, OpenSpec validation, relative-link, task-ID, and
+      journal checks against the revised artifacts and record actual evidence.
+- [ ] 7.12 Obtain maintainer acceptance of the final ai-integrations
+      profiles/tasks; no final profile, feature-architect, or merge approval
+      is implied.
