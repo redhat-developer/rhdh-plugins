@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-theme
 
+## 1.5.4
+
+### Patch Changes
+
+- 3b6c10b: Prevent the TechDocs ToC scrollbar from overlapping the page scrollbar (RHDHBUGS-4159). On TechDocs pages the scrollport now runs to the viewport edge, keeping the content inset on whichever wrapper hosts TechDocs (`<main>` or an NFS BUI container), so the ToC scrollbar stays grabbable.
+
 ## 1.5.3
 
 ### Patch Changes
