@@ -46,11 +46,16 @@ metadata/version/lifecycle/SDK/minimum-safety contracts.
   and Location compliance, valid-empty handling, and name-collision isolation.
 - Specify initialization, cutover with provider-name continuity, no concurrent
   owners, identity preservation, and rollback for both OGX providers.
+- Deliberately include future ordinary-provider rollback safety (task 1.9) and
+  deployable native host wiring/packaging (task 3.4) as adoption prerequisites.
+  These implement the story's rollback and configuration/dynamic-plugin wiring
+  acceptance criteria; they are not production changes in this planning PR.
 - Record individually verifiable implementation tasks for future code, tests,
   and code documentation mapped 1:1 to RHIDP-18842 stories. Leave RHIDP-18850
   ai-integrations profiles pending.
 
-This inventory-stage change is being authored incrementally. The
+This change spans the accepted RHIDP-18843 inventory, current RHIDP-18849 OGX
+profiles, and pending RHIDP-18850 ai-integrations profiles. The
 [design](design.md) records the accepted cohort and pilot selection;
 the [behavioral specification](specs/ai-catalog-provider-adoption/spec.md)
 defines planning acceptance. The [acceptance checklist](acceptance-checklist.md)

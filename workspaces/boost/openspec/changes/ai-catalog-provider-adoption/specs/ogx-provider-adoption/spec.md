@@ -1,15 +1,15 @@
 # OGX provider adoption profiles
 
-> **Status: Planning** — RHIDP-18849 defines the OGX model and agent provider
-> adoption profiles under RHDHPLAN-1507. These profiles consume the merged planning
-> metadata ([RHIDP-18844](https://redhat.atlassian.net/browse/RHIDP-18844)),
-> version ([RHIDP-18845](https://redhat.atlassian.net/browse/RHIDP-18845)),
-> incremental-ingestion
-> ([RHIDP-18846](https://redhat.atlassian.net/browse/RHIDP-18846)), SDK
-> ([RHIDP-18847](https://redhat.atlassian.net/browse/RHIDP-18847)), and
-> minimum-safety
-> ([RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848)) contracts.
-> No runtime implementation is delivered by this specification.
+RHIDP-18849 defines the OGX model and agent provider
+adoption profiles under RHDHPLAN-1507. These profiles consume the merged planning
+metadata ([RHIDP-18844](https://redhat.atlassian.net/browse/RHIDP-18844)),
+version ([RHIDP-18845](https://redhat.atlassian.net/browse/RHIDP-18845)),
+incremental-ingestion
+([RHIDP-18846](https://redhat.atlassian.net/browse/RHIDP-18846)), SDK
+([RHIDP-18847](https://redhat.atlassian.net/browse/RHIDP-18847)), and
+minimum-safety
+([RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848)) contracts.
+No runtime implementation is delivered by this specification.
 
 This specification defines the concrete adoption profiles for the two Boost OGX
 entity providers: `OgxModelEntityProvider` and `OgxAgentEntityProvider`. Each
@@ -268,8 +268,8 @@ Both OGX providers SHALL preserve their entity identity and catalog provider own
 These inputs include the fixed model name `ogx-model-server`, the
 sanitized agent names `ogx-agent-<agent.id>`, the default namespace, the
 provider IDs `ogx-model-entity-provider` and `ogx-agent-entity-provider`, and
-their respective `locationKey` values — SHALL be preserved through native
-registration. Changes to any identity input that affects entity references or
+their respective `locationKey` values. All of these SHALL be preserved through
+native registration. Changes to any identity input that affects entity references or
 persisted catalog state SHALL require an explicit migration plan in this
 profile before implementation.
 
@@ -318,6 +318,8 @@ differ; global scheduling alone SHALL NOT be claimed to exclude their overlap.
 Native marks do not discover untracked legacy roots, so initial native operation
 requires that reconciled legacy baseline and complete first enumeration,
 including source Locations. No private mark-table seeding is introduced.
+The ordinary-provider rollback artifact from task 1.9 SHALL be qualified before
+cutover starts; unimplemented rollback safety is not a valid deployment fallback.
 Migration preflight must establish that target mapping/validation covers all
 legacy asset references in that baseline; otherwise resolve the source/config
 before cutover. This does not impose a runtime completion veto for individually
