@@ -1,5 +1,12 @@
 # @red-hat-developer-hub/backstage-plugin-bulk-import-backend
 
+## 9.2.5
+
+### Patch Changes
+
+- 8528660: Remove the deprecated @types/knex devDependency from the bulk-import backend. Knex provides its own TypeScript definitions.
+  - @red-hat-developer-hub/backstage-plugin-bulk-import-common@9.2.5
+
 ## 9.2.4
 
 ### Patch Changes
