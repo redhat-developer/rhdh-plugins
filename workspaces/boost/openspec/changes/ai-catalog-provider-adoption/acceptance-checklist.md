@@ -291,7 +291,7 @@ pending. Original RHIDP-18843 evidence above is retained as historical evidence.
       no final profile, feature-architect or merge approval is implied.
 - [x] 6.14 Complete formatting, OpenSpec, relative-link, task-ID and journal
       checks against the revised artifacts and record actual evidence.
-- [ ] 6.15 Reconcile the fresh Fullsend review of the grill-me updates until no actionable findings remain.
+- [x] 6.15 Reconcile the fresh Fullsend review of the grill-me updates until no actionable findings remain.
 - [ ] 6.16 Complete the later independent audit after the maintainer's review.
 - [x] 6.17 Confirm the grill-me decisions: qualify a specific ordinary rollback
       build before adoption, retain adopted metadata/Locations for both providers,
@@ -313,4 +313,7 @@ The pre-grill Fullsend review findings are reconciled in the
 [PR discussion](https://github.com/redhat-developer/rhdh-plugins/pull/5824).
 The maintainer confirmed shared understanding of the three grill-me decisions
 and authorized a fresh Fullsend review followed by the independent audit.
-Those post-grill results and final maintainer acceptance remain pending.
+The post-grill review is reconciled: duplicate OGX task ownership is superseded,
+the profile's canonical consolidation is explicit, and remaining scope/granularity
+advisories have recorded dispositions in the PR. The independent audit and final
+maintainer acceptance remain pending.
