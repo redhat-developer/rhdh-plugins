@@ -11,8 +11,6 @@
 > ([RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848)) contracts.
 > No runtime implementation is delivered by this specification.
 
-## Purpose
-
 This specification defines the concrete adoption profiles for the two Boost OGX
 entity providers: `OgxModelEntityProvider` and `OgxAgentEntityProvider`. Each
 profile specifies how the provider registers through the native incremental

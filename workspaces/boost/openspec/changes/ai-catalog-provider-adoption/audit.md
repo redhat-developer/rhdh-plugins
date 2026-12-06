@@ -1,5 +1,9 @@
 ## Audit Report: ai-catalog-provider-adoption
 
+> Historical RHIDP-18843 inventory/port audit only. The dated results below do
+> not cover RHIDP-18849's OGX profiles or its implementation tasks. Their
+> independent audit remains pending in acceptance-checklist.md item 6.16.
+
 **Last audited:** 2026-11-13T21:55:23Z
 
 **Audit clean (no CRITICAL)**

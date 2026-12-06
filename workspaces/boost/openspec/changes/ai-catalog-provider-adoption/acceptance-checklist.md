@@ -213,7 +213,7 @@ below describe their original revision.
   package, dependency, release, or canonical specification changes.
 - Journal and whitespace checks: passed. Journal history is append-only.
 - Independent source-branch OpenSpec audit: **0 CRITICAL, 0 WARNING, 0 SUGGESTION**.
-  The current [audit report](audit.md) covers the port verification below.
+  The historical [RHIDP-18843 audit report](audit.md) covers the port verification below.
   All required artifacts are present; apply remains blocked because implementation
   tasks are deferred. Audit completion does not imply implementation readiness.
 
@@ -274,7 +274,7 @@ pending. Original RHIDP-18843 evidence above is retained as historical evidence.
       final legacy baseline, quiescent stop/start cutover, qualified safe rollback
       and retained native state without claiming automatic stateless re-entry.
 - [x] 6.8 Verify the unread serverVersion config/schema gap maps to task 1.2.
-- [x] 6.9 Verify all 19 future implementation tasks have stable x.y IDs, remain
+- [x] 6.9 Verify all 20 future implementation tasks have stable x.y IDs, remain
       unchecked, and describe code, associated tests or code documentation.
       RHIDP-18850 profiles and later 1:1 coding-story creation remain pending.
 - [x] 6.10 Verify collision handling logs/omits colliding agent IDs without
@@ -290,10 +290,19 @@ pending. Original RHIDP-18843 evidence above is retained as historical evidence.
 - [ ] 6.15 Reconcile Fullsend review until no actionable findings remain.
 - [ ] 6.16 Complete the later independent audit after the maintainer's review.
 
-Local revision verification (2026-12-06): formatting passed; OpenSpec **21/21**
+Local revision verification (2026-12-06, commit `7c58129d84`): formatting passed; OpenSpec **21/21**
 items passed; **82** local links/fragments resolved; OGX **8 requirements / 24
 scenarios** and the inventory's **8 / 17** are retained. All **19** implementation
 tasks are unchecked (the original 18 IDs plus host-wiring task 3.4). Journal
 history is an unchanged prefix. The net PR changes only this planning directory;
 runtime, package and canonical release behavior are unchanged. This verification
 is not an independent audit or maintainer acceptance.
+
+Second-review revision verification (2026-12-06): formatting and OpenSpec
+**21/21** passed; **85** local links/fragments resolve. All **20** implementation
+tasks are unchecked; task 1.9 separates ordinary-provider rollback safety from
+native task 1.5, and task 3.4 retains one packaged host-integration outcome and
+its startup fixture. The inventory handoff now permits the OGX task subset while
+keeping coding-story mapping deferred. Requirement/scenario counts and the
+append-only journal checks remain valid; the historical audit is explicitly
+scoped to RHIDP-18843.

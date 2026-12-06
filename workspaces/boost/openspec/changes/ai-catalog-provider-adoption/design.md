@@ -247,8 +247,8 @@ when their work is verified; their IDs are not coding-story inputs.
 
 [tasks.md](tasks.md) is reserved for code that delivers this change's
 RHDHPLAN-1507 functionality, associated automated tests, and documentation for
-that code. No numbered implementation tasks are defined in this inventory
-stage. Those shared-contract stories are now merged; RHIDP-18849 adds the OGX
+that code. RHIDP-18843's inventory stage introduced no numbered implementation
+tasks. The shared-contract stories are now merged; RHIDP-18849 adds the OGX
 tasks below using their contracts. RHIDP-18850 ai-integrations profiles/tasks
 remain pending. These tasks have not yet been mapped to coding stories.
 
@@ -266,6 +266,11 @@ been resolved.
 ### D6: OGX model native registration — the smoke adoption path
 
 **Status: Draft profile consuming merged shared contracts.**
+
+The [OGX behavioral spec](specs/ogx-provider-adoption/spec.md) is the normative
+acceptance contract. D6–D11 explain its mapping choices, platform evidence and
+operational procedure; they do not define a second independent contract. Keep
+these explanations consistent when that specification changes.
 
 The OGX model provider adopts native incremental registration as the
 RHDHPLAN-1507 smoke path (D4 stage 1). The provider implements
@@ -462,7 +467,7 @@ Use a deliberate stop/start upgrade, not an overlapping rolling conversion:
 provider identities through a qualified ordinary-provider artifact. Rollback
 must first validate inputs and preserve existing assets on a failed collection
 read. The unmodified 2.1 model provider's known startup-failure empty-full-set
-behavior is not a safe rollback target; task 1.5 covers the compatible guard
+behavior is not a safe rollback target; task 1.9 covers the compatible guard
 needed before that artifact can be selected. Do not claim to repair shipped 2.1
 behavior in this planning PR. Removing passive Locations/reverting annotations
 under an explicitly selected legacy metadata contract is an intentional

@@ -50,10 +50,8 @@ change.
 - [ ] 1.4 Emit passive `kind: Location` entity for the OGX model source with
       `spec: {}` and `rhdh.io/ai-source-ref` self-reference matching asset source
       annotation; validate it with `validateSourceLocation`, separately from assets
-- [ ] 1.5 Implement failed-read versus valid-empty distinction, including the
-      qualified ordinary-provider compatibility path needed for safe rollback: failed
-      `/v1/models` fetch reports failure without a completed native page or
-      authoritative ordinary replacement;
+- [ ] 1.5 Implement native failed-read versus valid-empty distinction: failed
+      `/v1/models` fetch reports failure without a completed native page;
       valid zero-models response produces one aggregate entity with empty
       `spec.models.available`; malformed individual model entries logged and
       skipped with valid peers emitted
@@ -65,6 +63,10 @@ change.
       handling, per-record isolation
 - [ ] 1.8 Code documentation for model provider adoption changes: native
       adapter, `serverVersion` resolution, metadata compliance, safety guarantees
+- [ ] 1.9 Implement the qualified ordinary-provider rollback compatibility guard:
+      failed collection reads submit no authoritative replacement, including after
+      restart without cached data; add failure/restart integration fixtures and
+      document which ordinary artifact qualifies as a safe rollback target
 
 ## 2. OGX agent provider native adoption
 
@@ -102,10 +104,12 @@ change.
       registration, metadata/version/Location behavior, and safety requirements;
       document operator cutover/rollback preconditions, native-state retention,
       unsupported automatic re-entry and safe-target qualification in code docs
-- [ ] 3.4 Wire the supported native host module/dependencies, service and
-      migration packaging, independent OGX dynamic-plugin export/configuration
-      and existing refresh-key to native rest-interval mappings; add host wiring
-      and configuration integration fixtures without provider retry/scheduler code
+- [ ] 3.4 Deliver a deployable native host integration for the independent OGX
+      dynamic plugin: required dependencies/services and packaged migrations,
+      export/configuration and existing refresh-key to native rest-interval
+      mappings. Verify one host-startup fixture loads that packaged integration
+      and registers both providers with the expected options, without provider
+      retry/scheduler code
 
 ## Canonical Touchpoints
 
