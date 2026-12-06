@@ -27,6 +27,7 @@ The module provides:
 - **Plugin overrides** (via the default feature loader) for catalog, catalog-graph, API docs, TechDocs, and scaffolder — including empty-state pages and **RHDH catalog entity page defaults** (see below)
 - Learning Paths page at `/learning-paths` (`learningPathsModule`) with proxy-backed data and static JSON fallback
 - Global header masthead (wrapper module, default toolbar/menu items, and translations) loaded by the default feature loader — see [Global header](#global-header)
+- Optional org default Appearance theme via `app.defaultThemeMode` (see [Default theme mode](#default-theme-mode))
 
 ## Customizing Learning Paths
 
@@ -84,6 +85,25 @@ The frontend then requests `{proxyBaseUrl}/custom-hub/learning-paths`.
 #### Fallback when the proxy is unavailable
 
 When the proxy request fails, the page uses bundled demo data from `src/learning-paths/data/data.json` (included in the plugin bundle at build time).
+
+## Default theme mode
+
+Admins can set the default Appearance theme for users who have not saved their own preference:
+
+```yaml
+app:
+  defaultThemeMode: dark
+```
+
+Valid values are `auto` (OS preference — the product fallback when the key is unset) or any installed theme id (`light`, `dark`, and customized ids such as `light-customized` when those themes are registered).
+
+Precedence:
+
+1. The user's saved preference in localStorage (`theme`)
+2. `app.defaultThemeMode` when set to an installed theme id
+3. Auto (OS preference) — existing Backstage / RHDH product fallback
+
+Existing saved preferences are never overwritten. Invalid or unknown values fall back to auto without crashing. Branding palettes (`app.branding.theme.{light,dark}.palette`) are unchanged. Users can still change the theme in Settings → Appearance.
 
 ## Sidebar items from app-config
 

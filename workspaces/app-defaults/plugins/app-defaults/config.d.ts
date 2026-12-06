@@ -17,6 +17,16 @@
 export interface Config {
   app?: {
     /**
+     * Default Appearance theme for users who have not saved a preference in
+     * localStorage. Use `auto` (or omit the key) for the OS preference
+     * fallback. Any installed theme id is valid (for example `light`,
+     * `dark`, or a customized theme such as `light-customized`). Invalid
+     * values fall back to auto without crashing. Branding palettes under
+     * `app.branding.theme` are unchanged.
+     * @visibility frontend
+     */
+    defaultThemeMode?: string;
+    /**
      * Branding options shared with the global header masthead.
      * @visibility frontend
      */
