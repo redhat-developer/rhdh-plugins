@@ -67,6 +67,7 @@ export {
 } from './sidebar/appSidebarModule';
 export { AppSidebar } from './sidebar/AppSidebar';
 export type { AppSidebarProps } from './sidebar/AppSidebar';
+export { sidebarDefaultPinElement } from './sidebar/sidebarDefaultPinElement';
 export {
   CompanyLogo,
   useBrandingFullLogo,

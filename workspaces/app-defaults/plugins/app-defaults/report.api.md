@@ -699,6 +699,19 @@ export type LogoURLs =
   | undefined;
 
 // @public
+export const sidebarDefaultPinElement: OverridableExtensionDefinition<{
+  kind: 'app-root-element';
+  name: 'sidebar-default-pin';
+  config: {};
+  configInput: {};
+  output: ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>;
+  inputs: {};
+  params: {
+    element: JSX.Element;
+  };
+}>;
+
+// @public
 export const useBrandingFullLogo: (logo?: LogoURLs) => string | undefined;
 
 // @public
