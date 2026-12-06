@@ -73,6 +73,10 @@ spec-only change.
 
 ## 3. Cutover, integration, and canonical update
 
+After the provider-adapter work, the integration order is **1.9 → 3.1 → 3.4 →
+3.2 → 3.3**. Task IDs stay stable for later coding-story mapping; numeric order
+does not override these dependencies.
+
 - [ ] 3.1 After task 1.9 qualifies the ordinary rollback artifact, wire exclusive native registration for both providers with their existing catalog provider names and locationKeys; remove the legacy scheduler registration from that path without adding another coordinator
 - [ ] 3.2 After tasks 1.9, 3.1 and 3.4, implement integration tests for cutover: identity preservation (entity names, namespace, `locationKey`), rollback reversal, ownership/provenance distinction, successful final legacy baseline before first native scan, failed-read-safe qualified rollback, and quiescent stop/start deployment
 - [ ] 3.3 Update canonical OGX specification at `openspec/specs/ogx-entity-provider/spec.md` with adopted native registration, metadata/version/Location behavior, and safety requirements; document operator cutover/rollback preconditions, native-state retention, unsupported automatic re-entry and safe-target qualification in code docs

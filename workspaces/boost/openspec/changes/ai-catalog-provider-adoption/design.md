@@ -447,9 +447,10 @@ discover stale legacy-owned roots merely from catalog ownership continuity.
 Use a deliberate stop/start upgrade, not an overlapping rolling conversion:
 
 **Cutover prerequisite:** First qualify the failed-read-safe ordinary artifact
-from task 1.9 and the packaged host integration from task 3.4. Tasks 3.1/3.2
-must not perform or qualify cutover without that rollback target. These are
-future implementation prerequisites, not artifacts delivered by this story.
+from task 1.9 and the packaged host integration from task 3.4 before operational
+cutover or migration qualification (task 3.2). Task 3.1 wires registration after
+1.9; task 3.4 packages that wiring before 3.2. These are future implementation
+prerequisites, not artifacts delivered by this story.
 
 1. Keep the current configuration fixed and obtain a successful final legacy
    full reconciliation against valid inputs. This establishes the initial
