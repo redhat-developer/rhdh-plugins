@@ -65,6 +65,40 @@ downstream agents. The RHDH AI team ID comes from Parasol's poller for
 `https://stage-redhat.atlassian.net`; verify the ID if `JIRA_BASE_URL` points
 to a different Jira instance.
 
+## CVE schedule (Dependabot lockfile bumps)
+
+The [Fullsend CVE schedule](../.github/workflows/fullsend-cve-schedule.yml) workflow is a sibling of the event shim (not wired into `fullsend.yaml`). It plans a **workspace × base** matrix, runs the `cve-bump` agent per cell, and opens `chore/<workspace>-cve-bumps-<base>` PRs (`…-main`, `…-release-2.1`, …).
+
+### Trigger
+
+| Trigger  | Detail                                                                                |
+| -------- | ------------------------------------------------------------------------------------- |
+| Schedule | Mondays `08:00` UTC (`0 8 * * 1`)                                                     |
+| Manual   | Actions → **Fullsend CVE schedule** (`workspace`, `bases`, `issue_number`, `dry_run`) |
+
+Concurrency group `fullsend-cve-schedule` does not cancel in-progress runs.
+
+### Queue / work selection
+
+There is no external queue. [`plan-cve-matrix.cjs`](../.fullsend/rhdh/scripts/plan-cve-matrix.cjs) builds the run set from:
+
+1. `bases` / `workspaces_by_base.<base>` / `skip` in [`.fullsend/rhdh/cve-schedule.yaml`](../.fullsend/rhdh/cve-schedule.yaml) (each base has its own allowlist; no shared `workspaces:` list). Derive each allowlist from that base’s [`catalog-index/index.json`](https://gitlab.cee.redhat.com/rhidp/rhdh-plugin-catalog/-/blob/main/catalog-index/index.json) in `rhidp/rhdh-plugin-catalog` (switch the GitLab branch to `main` / `release-2.1` / …), keep `cost-management` even when absent from the index, and omit `noop` / `repo-tools` via `skip`
+2. Open Dependabot alerts (requires repo secret `DEPENDABOT_TOKEN` with **Dependabot alerts: read**)
+3. Skip a cell when an open PR already exists on that head+base (or one labeled `fullsend-cve-failed`)
+4. Ensure a tracking issue labeled `package-impact-report`
+
+Per-workspace alert JSON is uploaded as the `cve-schedule-alerts` artifact (not embedded in matrix output). Cells always run **serially** (`max-parallel: 1` in the workflow) with concurrency `fullsend-cve-<workspace>-<base>`. Empty `bases` plans every schedule base in one run; optional `bases=` / `workspace=` inputs only narrow the matrix.
+
+### How PRs are opened
+
+1. Each matrix cell dispatches Fullsend `cve-bump` (`role: coder`).
+2. Pre-script loads the workspace alert artifact and checks out `chore/<workspace>-cve-bumps-<base>` from that base.
+3. The agent classifies / bumps the lockfile and writes `cve-result.json` (it does not push or open the PR). Sandbox sets `YARN_ENABLE_SCRIPTS=false` so lockfile bumps skip native postinstalls (PR CI still does a full install).
+4. Post-script pushes with `--force-with-lease`. If an open PR already exists for that head, it re-applies labels (and `do-not-merge/hold` on **main**) and exits; otherwise it runs `gh pr create` (labels `fullsend-cve`, `workspace/<ws>`), holds **main** PRs with `do-not-merge/hold` (merge z-stream first), and comments on the tracking issue.
+5. The schedule summary job posts selected / skipped cells to the same issue.
+
+Ops: set `DEPENDABOT_TOKEN` before relying on the Monday cron. First enablement: `dry_run=true`, then a single-`workspace` dispatch.
+
 ## Coexistence with PR Agent
 
 rhdh-plugins already has [PR Agent](https://github.com/Codium-ai/pr-agent) configured (`.pr_agent.toml`). Both agents run independently:
@@ -99,7 +133,7 @@ The dispatcher checks repository permissions and applicable ownership rules for 
 
 ### CODEOWNERS protection
 
-The `.fullsend/` directory and `.github/workflows/fullsend.yaml` are protected via CODEOWNERS, requiring `@redhat-developer/rhdh-plugins-maintainers` approval. This prevents agents from modifying their own configuration.
+The `.fullsend/` directory and Fullsend workflows (`fullsend.yaml`, `fullsend-poll-jira.yml`, `fullsend-cve-schedule.yml`) are protected via CODEOWNERS, requiring `@redhat-developer/rhdh-plugins-maintainers` / `@redhat-developer/rhdh-fullsend` approval. This prevents agents from modifying their own configuration.
 
 ### GitHub branch protection
 
@@ -111,11 +145,13 @@ Fullsend uses GCP Workload Identity Federation (WIF) to authenticate GitHub Acti
 
 ## Configuration files
 
-| Path                              | Purpose                                                                                              |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `.fullsend/config.yaml`           | Declares enabled roles (triage, coder, review, fix)                                                  |
-| `.fullsend/customized/`           | Scaffold for future agent customization (agents, harness, policies, schemas, env, scripts, skills)   |
-| `.github/workflows/fullsend.yaml` | Event shim — routes GitHub events to fullsend's reusable workflows, with auth gate on slash commands |
+| Path                                          | Purpose                                                                                              |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `.fullsend/config.yaml`                       | Declares enabled agents/roles (triage, code, review, fix, cve-bump, …)                               |
+| `.fullsend/rhdh/cve-schedule.yaml`            | Per-base allowlists (`workspaces_by_base`) / skip / bases for the CVE schedule planner               |
+| `.fullsend/customized/`                       | Scaffold for future agent customization (agents, harness, policies, schemas, env, scripts, skills)   |
+| `.github/workflows/fullsend.yaml`             | Event shim — routes GitHub events to fullsend's reusable workflows, with auth gate on slash commands |
+| `.github/workflows/fullsend-cve-schedule.yml` | Weekly Dependabot CVE bump fan-out (`cve-bump` → lockfile PR)                                        |
 
 ## Debugging
 
@@ -142,6 +178,8 @@ Available in the workflow run logs under the sandbox creation step. Look for `fu
 | ------------------------------------- | --------------------------------------------------------- |
 | Slash command ignored                 | Commenter lacks permission to run the command             |
 | Review doesn't trigger                | PR comes from a fork or touches no enrolled workspace     |
+| CVE schedule plan fails on alerts     | Missing or under-scoped `DEPENDABOT_TOKEN` secret         |
+| CVE cell skipped                      | Open PR already on `chore/<workspace>-cve-bumps-<base>`   |
 | 403 from mint                         | Repo not in mint's `ALLOWED_ORGS` — contact fullsend team |
 | `aiplatform.endpoints.predict` denied | WIF IAM binding missing on GCP project                    |
 | Agent produces no output              | Check transcript artifact for agent errors                |
