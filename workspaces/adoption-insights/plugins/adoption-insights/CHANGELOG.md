@@ -1,5 +1,30 @@
 # @red-hat-developer-hub/backstage-plugin-adoption-insights
 
+## 1.2.0
+
+### Minor Changes
+
+- d503c0c: Add a Top Plugins homepage card for the new frontend system. The card lists org-wide most-used plugins from Adoption Insights over the last 28 days, with rank, display name, plugin id, signed trend, and visit count. Admins set `auto`, `hybrid`, or `curated` mode, row count, title, pinned items, and extra plugin routes through app-config `widgetLayout` props. Users without `adoption-insights.events.read` do not see the card on the homepage or in the Add Widget catalog. Rows link to known in-app destinations and stay plain text when no route is known.
+- 25b52dd: Show total estimated time saved for each template on the Top templates card.
+
+  Custom translation resources need these keys:
+
+  - `table.headers.totalEstimatedTimeSaved`
+  - `table.timeSaved.minute_one`
+  - `table.timeSaved.minute_other`
+  - `table.timeSaved.hour_one`
+  - `table.timeSaved.hour_other`
+  - `table.timeSaved.day_one`
+  - `table.timeSaved.day_other`
+
+- 206ff3f: Backstage version bump to v1.56.4
+
+### Patch Changes
+
+- Updated dependencies [3c7f5cc]
+- Updated dependencies [206ff3f]
+  - @red-hat-developer-hub/backstage-plugin-adoption-insights-common@1.2.0
+
 ## 1.1.1
 
 ### Patch Changes
