@@ -1,4 +1,4 @@
-# RHIDP-18843 acceptance checklist
+# Provider adoption acceptance checklist
 
 This checklist completes the inventory, cohort, pilot, and handoff work defined
 by the [proposal](proposal.md), [design](design.md), and
@@ -6,6 +6,10 @@ by the [proposal](proposal.md), [design](design.md), and
 The draft artifacts already exist; the items below track their evidence and
 acceptance review, not a request to recreate them. Checked items record completed
 planning work only. Final maintainer acceptance and merge remain separate.
+
+Sections 1–5 retain the completed RHIDP-18843 inventory evidence, including its
+historical no-numbered-tasks state. Section 6 tracks RHIDP-18849's OGX profile
+evidence and pending acceptance. RHIDP-18850 evidence will be added separately.
 
 Each numbered item is a bounded documentation or verification step intended to
 take at most two hours. If evidence or an owner decision is unavailable, record
@@ -24,7 +28,7 @@ qualification, package publication, and code changes remain deferred.
 Change type: **docs-only** planning. No canonical document updates.
 
 - Product PRDs under `specifications/prd/`: **None** modified. RHDHPLAN-1507 and
-  RHIDP-18843 define the scope.
+  RHIDP-18843/RHIDP-18849 define the current scope.
 - ADRs under `specifications/adr/`: **None** modified. Shared SDK and ingestion
   architecture decisions remain with their owning stories.
 - Long-lived specifications under `openspec/specs/`: **None** modified. The
@@ -177,27 +181,31 @@ dispositions. External verification remains explicitly unperformed where stated.
 This is inspection of planning artifacts, not execution of future runtime tests.
 The 17 scenarios are in the [planning specification](specs/ai-catalog-provider-adoption/spec.md).
 
-| Scenario                                                 | Evidence in the planning artifacts                                                                   |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Inventory the inspected provider baseline                | Inventory baseline, five registration entries, resolving source links                                |
-| Separate source services and support modules             | Source-services table and named catalog consumers                                                    |
-| Reconcile changed provider discovery                     | Inventory coverage/handoff refresh rule; unchanged inspected HEAD                                    |
-| Compare different version and identity models            | Inventory identity/ownership/metadata table                                                          |
-| Record ownership changes as migration inputs             | Identity migration caveats and provider handoff constraints                                          |
-| A client does not consume pagination or change feeds     | Source-enumeration table distinguishes local omission from external unknown                          |
-| Distinguish the OCI enumeration boundaries               | Inventory OCI/snapshot rows and design D4 adaptation boundary                                        |
-| Close a required capability evidence gap                 | Q3 source-evidence dispositions, owning stories, later profile gate                                  |
-| Preserve differences between current recovery mechanisms | Inventory failure/restart/deletion table and SDK-use section                                         |
-| Account for OCI retention before later replacement       | Inventory durable replay, catalog visibility, revision, acknowledgment, and cleanup evidence         |
-| Record the initial shipping cohort                       | Design D1 and inventory cohort table                                                                 |
-| Cover providers beyond the smoke path and pilot          | Design D1/D4 and all-five-provider handoff table                                                     |
-| Read the agreed validation order                         | Proposal, design D4, and inventory pilot section                                                     |
-| Define what the smoke path cannot establish              | Design D4 smoke limitation and inventory pilot comparison                                            |
-| A provider uses an upstream-tracking entity model        | Inventory ownership section and linked conventions/tracking evidence                                 |
-| Prepare later provider profiles                          | Design D3 and per-provider handoff with shared-contract/source-verification prerequisites            |
-| Keep the coding-story mapping deferred                   | Design D5 and tasks.md; planning checks separate, no numbered implementation tasks or coding stories |
+| Scenario                                                 | Evidence in the planning artifacts                                                                                                                       |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inventory the inspected provider baseline                | Inventory baseline, five registration entries, resolving source links                                                                                    |
+| Separate source services and support modules             | Source-services table and named catalog consumers                                                                                                        |
+| Reconcile changed provider discovery                     | Inventory coverage/handoff refresh rule; unchanged inspected HEAD                                                                                        |
+| Compare different version and identity models            | Inventory identity/ownership/metadata table                                                                                                              |
+| Record ownership changes as migration inputs             | Identity migration caveats and provider handoff constraints                                                                                              |
+| A client does not consume pagination or change feeds     | Source-enumeration table distinguishes local omission from external unknown                                                                              |
+| Distinguish the OCI enumeration boundaries               | Inventory OCI/snapshot rows and design D4 adaptation boundary                                                                                            |
+| Close a required capability evidence gap                 | Q3 source-evidence dispositions, owning stories, later profile gate                                                                                      |
+| Preserve differences between current recovery mechanisms | Inventory failure/restart/deletion table and SDK-use section                                                                                             |
+| Account for OCI retention before later replacement       | Inventory durable replay, catalog visibility, revision, acknowledgment, and cleanup evidence                                                             |
+| Record the initial shipping cohort                       | Design D1 and inventory cohort table                                                                                                                     |
+| Cover providers beyond the smoke path and pilot          | Design D1/D4 and all-five-provider handoff table                                                                                                         |
+| Read the agreed validation order                         | Proposal, design D4, and inventory pilot section                                                                                                         |
+| Define what the smoke path cannot establish              | Design D4 smoke limitation and inventory pilot comparison                                                                                                |
+| A provider uses an upstream-tracking entity model        | Inventory ownership section and linked conventions/tracking evidence                                                                                     |
+| Prepare later provider profiles                          | Design D3 and per-provider handoff with shared-contract/source-verification prerequisites                                                                |
+| Keep the coding-story mapping deferred                   | RHIDP-18843 inventory revision: planning checks separate, no numbered implementation tasks or coding stories; RHIDP-18849 later adds unchecked OGX tasks |
 
 ### Accepted-source verification — 2026-11-13
+
+This subsection records the RHIDP-18843 inventory stage only. The later OGX
+profile/task evidence is in section 6; historical task and validation counts
+below describe their original revision.
 
 - OpenSpec validation: **16/16 items passed**.
 - Formatting: all change Markdown files passed Prettier.
@@ -209,7 +217,7 @@ The 17 scenarios are in the [planning specification](specs/ai-catalog-provider-a
   package, dependency, release, or canonical specification changes.
 - Journal and whitespace checks: passed. Journal history is append-only.
 - Independent source-branch OpenSpec audit: **0 CRITICAL, 0 WARNING, 0 SUGGESTION**.
-  The current [audit report](audit.md) covers the port verification below.
+  The historical [RHIDP-18843 audit report](audit.md) covers the port verification below.
   All required artifacts are present; apply remains blocked because implementation
   tasks are deferred. Audit completion does not imply implementation readiness.
 
@@ -222,10 +230,11 @@ work.
 
 The source acceptance above is retained as history. Checks **5.2–5.4** were
 repeated against the port and are complete. All **23 planning checks** are now
-complete; the implementation-task file still contains no numbered tasks. The Fullsend journal prefix is preserved;
+complete; at that inventory revision the task file contained no numbered implementation tasks. The Fullsend journal prefix is preserved;
 source-branch decisions are carried forward by explicit journal records.
 Presentation changes and the RHIDP-18850 bridge-schema follow-up do not add
-runtime or implementation scope. No implementation tasks have been created.
+runtime or implementation scope at that stage. No numbered implementation tasks
+had been created by RHIDP-18843; RHIDP-18849 now defines the OGX subset.
 
 Port results (2026-11-13):
 
@@ -244,3 +253,81 @@ Port results (2026-11-13):
 The maintainer approved the port for a local commit on 2026-11-13. Signing,
 push, PR merge, and Jira completion remain separate; this does not complete
 future provider implementation work.
+
+## 6. RHIDP-18849 OGX provider adoption profiles
+
+These checks accept planning evidence, not future runtime implementation.
+The merged shared contracts are inputs; final OGX profile acceptance remains
+pending. Original RHIDP-18843 evidence above is retained as historical evidence.
+
+- [x] 6.1 Verify both profiles against the [canonical 2.1 OGX spec](../../specs/ogx-entity-provider/spec.md),
+      provider implementations, configuration and existing tests (design D6/D7).
+- [x] 6.2 Verify the model profile maps one nonpaged response to one aggregate
+      AiModelServerAPI plus a passive Location, including zero models. Record
+      its nonpaged-source limitation and later deployment qualification gate.
+- [x] 6.3 Verify the agent profile reads startup configuration as AiResource
+      entries, with no invented remote API; empty agent sets retain their Location.
+- [x] 6.4 Verify source/version mapping consumes RHIDP-18844/18845/18847, passes
+      actual raw versions to the builder, omits conditional originals correctly,
+      and validates assets and passive Locations through separate SDK functions.
+- [x] 6.5 Verify native adapter/extension-point registration and host wiring
+      consume merged lifecycle/SDK contracts without another scheduling loop.
+- [x] 6.6 Verify failed collection reads never signal completion, while rejected
+      records and valid empty inputs follow the RHIDP-18848 minimum.
+- [x] 6.7 Verify D10 covers provider-name continuity, the scheduler-ID difference,
+      final legacy baseline, quiescent stop/start cutover, qualified safe rollback
+      and retained native state without claiming automatic stateless re-entry.
+- [x] 6.8 Verify the unread serverVersion config/schema gap maps to task 1.2.
+- [x] 6.9 Verify all 20 future implementation tasks have stable x.y IDs, remain
+      unchecked, and describe code, associated tests or code documentation.
+      RHIDP-18850 profiles and later 1:1 coding-story creation remain pending.
+- [x] 6.10 Verify collision handling logs/omits colliding agent IDs without
+      changing names or blocking valid peers (D7, task 2.4).
+- [x] 6.11 Verify the diff contains no runtime/config/package/canonical changes,
+      generated schema/config scaffolding or expanded stretch scope.
+- [x] 6.12 Verify RHIDP-18844–18848 are merged planning baselines and their
+      parent epics are Dev Complete; do not claim runtime or architect approval.
+- [ ] 6.13 Obtain maintainer acceptance of the final OGX profiles/tasks;
+      no final profile, feature-architect or merge approval is implied.
+- [x] 6.14 Complete formatting, OpenSpec, relative-link, task-ID and journal
+      checks against the revised artifacts and record actual evidence.
+- [x] 6.15 Reconcile the fresh Fullsend review of the grill-me updates until no actionable findings remain.
+- [x] 6.16 Complete the independent Fullsend audit after the maintainer's grill-me review.
+- [x] 6.17 Confirm the grill-me decisions: qualify a specific ordinary rollback
+      build before adoption, retain adopted metadata/Locations for both providers,
+      and distinguish normal native restarts from separately qualified native
+      re-adoption after ordinary operation. Exact artifact packaging/version
+      remains implementation work; no runtime mode switch is introduced.
+
+Current local verification (2026-12-06): formatting and OpenSpec **21/21** pass;
+**92** local links/fragments resolve. The OGX profile has **8 requirements / 25
+scenarios**, and the inventory retains **8 / 17**. All **20** future implementation
+tasks are unchecked, including separate ordinary rollback task 1.9 and packaged
+host integration task 3.4. The journals are append-only. Related version-semantics
+task/checklist/journal updates supersede three duplicate OGX placeholders and
+leave its 19 other tasks unchecked; no semantic contract changes. Runtime and
+canonical specifications are unchanged.
+This evidence does not establish independent audit or maintainer acceptance.
+
+The pre-grill Fullsend review findings are reconciled in the
+[PR discussion](https://github.com/redhat-developer/rhdh-plugins/pull/5824).
+The maintainer confirmed shared understanding of the three grill-me decisions
+and authorized a fresh Fullsend review followed by the independent audit.
+The post-grill review is reconciled: duplicate OGX task ownership is superseded,
+the profile's canonical consolidation is explicit, and remaining scope/granularity
+advisories have recorded dispositions in the PR. The independent audit is
+complete; final maintainer acceptance remains separate.
+
+## Independent Fullsend audit — December 6
+
+The [Fullsend audit report](https://github.com/redhat-developer/rhdh-plugins/pull/5824#issuecomment-7464182210)
+checked snapshot `7f0227ecaf818f96aaa0f582a706dc8eb01269e7` and reported
+**0 CRITICAL, 0 WARNING, 0 SUGGESTION** at 2026-12-06T20:17:09Z. All eight
+categories were evaluated against the complete change and 14 sibling ownership
+claims; none ran degraded. The version-semantics ownership handoff is covered.
+
+This checkpoint changes evidence only. The linked Fullsend comment is the
+authoritative current-head audit report and will be refreshed for this final
+evidence revision. The separate [historical audit](audit.md) retains the
+RHIDP-18843 record. All 20 implementation tasks remain unchecked; audit
+completion does not create coding stories or establish runtime qualification.

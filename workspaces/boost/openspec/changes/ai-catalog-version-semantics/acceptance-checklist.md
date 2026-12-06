@@ -39,7 +39,7 @@ a fresh independent audit before V-4 can be completed.
 
 - [x] XR-1: Proposal capabilities match spec file names
 - [x] XR-2: Design decisions referenced in spec are present in design.md
-- [x] XR-3: tasks.md contains only unchecked provisional future code/conformance-test/code-documentation tasks
+- [x] XR-3: Active tasks.md implementation items are unchecked future code/conformance-test/code-documentation tasks; superseded OGX IDs are retained only as history
 - [x] XR-4: Planning checks are in this file, not tasks.md
 
 ## Validation
@@ -89,3 +89,13 @@ That clean result applies to the recorded snapshot, before the December 1
 grill-me revisions. The maintainer will review/sign/push these revisions and
 request a fresh audit. V-4 remains unchecked until that current-artifact audit
 is reviewed; the earlier clean result is not carried forward as a fresh pass.
+
+## OGX ownership follow-up — December 6
+
+RHIDP-18849 now defines the concrete OGX mappings and tests. Section 3 of
+[tasks.md](tasks.md#3-provider-adoption--ogx-superseded) marks its three former
+OGX items superseded and points to provider-adoption tasks 1.3, 2.2, 1.7 and 2.6.
+The December 1 count above is historical: **19 active tasks remain unchecked**,
+and the three superseded IDs must not create duplicate coding stories. The
+version semantic contract and remaining task scopes are unchanged. This
+ownership correction does not claim a new audit of this entire change.
