@@ -48,7 +48,7 @@ spec-only change.
 
 - Product PRDs under `specifications/prd/`: **None** modified. The current
   [RHDHPLAN-1507](https://redhat.atlassian.net/browse/RHDHPLAN-1507) issue and
-  RHIDP-18843/RHIDP-18849 provide the scope.
+  RHIDP-18843/RHIDP-18849/RHIDP-18850 provide the scope.
 - ADRs under `specifications/adr/`: **None** modified. This change does not decide
   the shared SDK or ingestion architecture.
 - Long-lived specifications under `openspec/specs/`: **None** modified in this
@@ -184,11 +184,11 @@ provider retry loop, or replica-transfer mechanism is implied. Each profile
 selects its supported recovery path through existing facilities, rather than
 promoting every current provider safeguard into a shared requirement.
 
-RHIDP-18850 must verify the model-catalog bridge response and field semantics
-against its consumed `@redhat-ai-dev/model-catalog-types` contract before
-specifying provider adaptation. Preserve the current evidence and coordinate
-metadata/version decisions with RHIDP-18844/RHIDP-18845; this does not select a
-replacement bridge API or make SDK adoption choices in this story.
+RHIDP-18850 now verifies the model-catalog bridge response/type in D12 and
+specifies adaptation in D13/D17. The original inventory did not select a
+replacement bridge API or preempt the shared metadata/version contracts.
+That inventory-stage boundary remains historical; the concrete profiles consume
+the merged RHIDP-18844/RHIDP-18845 decisions.
 
 **Alternative considered:** Specify SDK APIs and conversion steps immediately in 18843. That would preempt the metadata and ingestion stories on which the
 provider adoption profiles depend.
@@ -548,6 +548,192 @@ Both OGX providers adopt the RHIDP-18848 minimum safety contract:
 **Rationale:** Directly consumes the minimum safety contract without adding
 provider-level guards beyond the specified behavior.
 
+### D12: Model-catalog bridge response verification
+
+The [ai-integrations profile](specs/ai-integrations-provider-adoption/spec.md)
+is the normative contract; D12–D17 explain its source evidence and choices.
+Profiles remain planning inputs until maintainer acceptance.
+
+The bridge client consumes `@redhat-ai-dev/model-catalog-types` `ModelCatalog`
+and a local `ModelCatalogKeys` envelope `{ uris: string[] }`. The inspected
+installed type has `models: Model[]` and optional `modelServer: ModelServer`;
+neither `ModelServer` nor `Model` declares a version. The
+[KServe route](../../../../ai-integrations/plugins/kserve-kubeflow-connector-backend/src/router.ts)
+returns discovery keys and model-catalog objects; `/models/:model/:version`
+reconstructs a lookup key. That route parameter is not evidence of a declared
+model-server version. The adoption selects `undefined` for the version helper
+until a separately verified source contract supplies one; it does not invent
+a field or require bridge evolution in this story.
+
+Preserve `GenerateCatalogEntities`: `AiModelServerAPI`, whitespace-stripped
+name, default namespace, `spec.type: ai-model-server`, available/default
+models, TechDocs/artifact links, and annotation-driven overrides. Source
+annotations are copied, control annotations projected/removed, then adopted
+SDK annotations take precedence so source metadata cannot overwrite them.
+
+Validate the list envelope at runtime. Only a valid `uris: []` is authoritative
+empty. Null, missing/non-array `uris`, unreadable JSON, transport errors and
+failed detail reads are incomplete collection reads. A successfully fetched
+individual record that cannot map is logged/skipped; this differs from a key
+whose fetch failed. The existing client does not enforce this distinction.
+
+### D13: Model-catalog native registration
+
+Register each configured instance independently with the existing name and
+locationKey `ModelCatalogResourceEntityProvider:<config.id>`. Preserve discovery
+and auth using `config.id` as the receiving backend plugin ID, not a service
+reference ID. `around(burst)` supplies the client/context and invokes `burst`;
+`next` owns enumeration. Successful list/detail reads yield one final page of
+mapped assets plus the passive Location. A collection/detail failure throws
+to Backstage without `done: true`; do not return an empty final page or omit
+the `burst` invocation. `/list` 404 is a logged not-ready failure with the same
+non-completion outcome. Successfully read but unmappable records may be omitted
+from an otherwise complete page. No last-good cache or retry loop is added.
+
+The legacy single batch is retained rather than inventing bridge pagination.
+This does not qualify the representative multi-page pilot.
+
+### D14: MCP-registry native multi-page registration
+
+Each `next` fetches one registry page and returns mapped `API` entities plus
+an opaque continuation cursor, or `done: true` only at natural source exhaustion.
+The cursor carries source continuation, accepted entry count and visited cursor
+values needed for loop detection across bursts/restarts. These are pagination
+state in the native cursor, never a source change-token store. Invalid/expired
+or repeated source cursors fail the invocation; later scheduled recovery uses
+only a qualified supported platform reset/re-enumeration procedure.
+
+`maxEntries` becomes an incomplete-scan safety bound, replacing the legacy
+soft-stop full publication and cached outside-window retention. Do not truncate
+a source page and call it complete. If accepting a page would exceed the bound,
+or the bound is reached with a continuation outstanding, fail without completing
+that page; previously accepted pages stay platform-owned and no sweep is
+authorized. Raising the bound allows a later scheduled invocation to resume
+the saved cursor. A full enumeration ending exactly at the bound may complete.
+This changed limit behavior must be explicit in migration/configuration docs.
+
+The native API has time-based bursts, not an exact pages-per-burst option.
+`pageSize` remains the registry request size. Retire `pageLimit` as a native
+page-count guarantee with a migration warning; document its replacement by
+`burstLength`/`burstInterval`, rather than promising an equivalent count or
+adding provider pacing. Existing schedule frequency maps to native rest length;
+host packaging qualifies the full options and timeout relationship.
+
+Keep `remotesOnly`, `latestVersion`, `hostAllowList`, raw MCP annotations and
+version-derived names. Validate the list envelope; individual mapping rejection
+is logged/skipped. Completion can remove a previously emitted rejected record;
+the platform does not synthesize the removed `lastGoodIndex` fallback.
+
+### D15: MCP-registry safeguard disposition
+
+| Safeguard                                           | Disposition                                          | Rationale                                                                                            |
+| --------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `resumeCursor`/`pendingEntries`                     | **Replaced** by native pages/cursor                  | No all-page in-memory buffer; no duplicate provider checkpoint store                                 |
+| `endCursor`/`endCursorMaxEntries` soft-stop         | **Adapted** to incomplete limit failure              | A capped observation cannot authorize sweep; raise limit before progress resumes                     |
+| `seenCursors`                                       | **Adapted** into serializable native cursor          | Detection survives a new burst/process without a second database                                     |
+| `pageLimit` pacing                                  | **Replaced** by native time budgets                  | Warn/document changed configuration semantics; no exact count promise                                |
+| `lastGoodIndex` and mapping-failure cached fallback | **Replaced** by normal complete/incomplete semantics | Incomplete scans do not sweep; completed omission may remove an invalid record                       |
+| Per-record mapping isolation                        | **Retained**                                         | Healthy records continue, invalid records get diagnostics                                            |
+| `syncStatus` annotation                             | **Adapted**                                          | Preserve key and truthful `ok`/`degraded` semantics for emitted records; no fabricated cached entity |
+| Client-error safety                                 | **Retained**                                         | Current failed page is not completed; earlier native pages may already be applied                    |
+
+Native cursor durability is not guaranteed delivery: v0.9.1 writes marks before
+catalog mutation. Qualification must demonstrate a supported subsequent full
+enumeration/recovery repairs a missed page; no direct native-table edits, hidden
+SDK replay queue, or exactly-once claim is permitted.
+
+### D16: SkillsCatalogProvider native pages and source-specific safeguards
+
+Today's OCI/NPX API returns one bounded observation (1,000 records / 5 MiB).
+Quay/NPX discovery pagination inside a connector is not catalog-provider paging.
+RHIDP-18850 owns the provider adaptation: use the existing source-specific
+reconciliation data as a stable observation for **multiple native pages**.
+The source API is not silently changed to a paginated endpoint. The nonshipping
+OCI pilot must exercise a continuation across bursts and a supported restart,
+after OGX smoke and before MCP qualification.
+
+The existing store already holds full owned entities, pending upserts/removals,
+intended next state and OCI acknowledgment context. Retain its Backstage
+database service/schema; do not store these in native private tables. Adapt
+pending plans to replayable source target views before emitting native pages.
+Page deterministically over those views plus every configured passive Location.
+The opaque native cursor identifies the stable view/revision and offset;
+reconstruct it from durable source records on a new burst. Do not replace an
+in-flight view with a newer observation or use an in-memory array as restart
+evidence. Missing/incompatible view state fails incomplete for supported
+recovery, never successful empty completion.
+
+`next` returns entities; Backstage submits deltas and performs provider-wide
+sweep. Do not call `connection.applyMutation` inside `around` or retain the
+ordinary scheduler. Source locationKeys remain conflict keys, not sweep
+partitions. Healthy source upserts can progress when a peer fails, but a failed,
+loading or partial source cannot authorize provider-wide completion or absence
+removal. Source removals therefore wait for a complete qualified scan of the
+whole instance. This is an explicit adaptation of independent legacy deltas.
+
+Preserve partial upserts and prior absences in the source target view; preserve
+committed failed/loading source data. Repeated ready observations still emit
+their owned entities for marking; legacy no-op does not mean an empty native
+page. Only a trusted ready/recovered complete source view participates in final
+completion. Unknown initial state is not a ready empty baseline.
+
+Pending recovery precedes newer work for that source. Keep replayable plans
+until application is established, using normal idempotent pages and processed
+catalog visibility. Native marks alone do not prove delivery. `around` always
+invokes `burst`. Partial upsert-only work can finalize after its pages' successful
+application/visibility without claiming provider completion; that source may
+then read a newer observation on a later scheduled invocation. Do not deadlock
+a partial view waiting for a final sweep it cannot authorize. Removal/ready-OCI
+finalization additionally waits for a successful final scan mutation and
+existing visibility/removal checks before release. Failed finalization remains
+durable for a later Backstage poll. A replacement source view starts at its own
+page boundary, not at an old view's offset; native marks from an earlier partial
+view may defer absence cleanup until a subsequent complete scan.
+No busy retry or new coordinator is introduced. The implementation fixtures
+must cover interrupted page application and uncertain cursor delivery using
+the supported platform recovery path before this pilot is qualified.
+
+Retain the OCI acknowledgment/reconcile protocol: expected TechDocs URLs,
+expected removals, retained full digests, connector plugin ID and revision are
+durable before emission; no release on partial data or mere page return.
+Unresolved ACK blocks only newer source observation. ACK 409 supersession
+discards that ACK and permits later polling. Healthy peers may still upsert.
+Rollback may require a compatible evolution of the source store; package a
+qualified ordinary artifact that understands the retained records before
+native cutover. No automatic migration of private native state is implied.
+
+### D17: ai-integrations metadata, version, and source compliance
+
+Use `buildVersionAnnotations(rawVersion, sourceOptions)` and matching
+`validateAIAssetMetadata(entity, { warn, sourceOptions })`; bind warn to the
+provider logger. Do not pre-normalize or synthesize a source token. Model-catalog
+supplies `undefined`; MCP supplies raw `serverDoc.version`, preserving the raw
+MCP annotation and raw-version-derived identity. Skills supplies the actual
+`record.version` or `undefined`. The verified `record.digest` remains artifact
+identity/retention context and is not substituted for a missing version.
+
+Skills adoption deliberately replaces legacy `resolveVersion` display fallback
+with the accepted SDK builder output: e.g. missing version becomes unknown,
+not a fabricated digest-based declared version. Preserve OCI/NPX URI/digest,
+TechDocs URLs, identity tuples and names. The shared major-release compatibility
+boundary is already defined by RHIDP-18847; this profile supplies consumer
+migration evidence rather than deferring a decision to that closed story.
+
+Category values are `model-server`, `mcp-server`, and `skill`. Preserve existing
+kind/type and unrelated source annotations, with SDK metadata written last.
+Every asset source annotation equals its passive Location's canonical full ref
+and that Location's `rhdh.io/ai-source-ref`; validate Locations separately with
+`validateSourceLocation`. All have `spec: {}` and no AI asset trio or targets.
+
+The Location name recipe is `ai-source-` plus the first 40 lowercase
+SHA-256 hex characters of UTF-8 `JSON.stringify(tuple)` with no extra whitespace.
+Tuples are `["model-catalog", configId]`, `["mcp-registry", "mcpRegistry"]` for
+the one supported reserved registry instance, and
+`["skills", configId, sourceType, sourceId]`. Skills uses its configured namespace;
+the other profiles use `default`. This separates configs without embedding
+URLs/credentials and remains stable through rollback.
+Location names do not rename existing assets.
+
 ## Risks / Trade-offs
 
 - **Inspection drift:** provider code changes after the recorded revision →
@@ -576,241 +762,16 @@ provider-level guards beyond the specified behavior.
   not runtime APIs already delivered → verify consumer compatibility when those
   APIs are implemented; final OGX-profile/architect acceptance is not implied.
 
-### D12: Model-catalog bridge response verification
-
-**Status: Draft profile consuming merged shared contracts.**
-
-The [ai-integrations behavioral spec](specs/ai-integrations-provider-adoption/spec.md)
-is the normative acceptance contract for ai-integrations providers. D12–D17
-explain mapping choices, platform evidence, and operational procedure; they do
-not define a second independent contract.
-
-The model-catalog provider consumes `@redhat-ai-dev/model-catalog-types`
-`ModelCatalog` through a two-step bridge protocol: `GET /list` returns
-`{ uris: string[] }`, then `GET /models/<key>` for each key returns a
-`ModelCatalog` object. `GenerateCatalogEntities` checks for `modelServer` and
-`modelServer.API.url`; absent entries return an empty array and are skipped.
-
-The bridge response does not include an explicit model-server version field.
-`modelServer.name`, `description`, `API.url`, `API.type`, `owner`, `lifecycle`,
-`tags`, `authentication`, and `annotations` are consumed for entity
-construction. Control annotations (`rhdh.io/system`, `rhdh.io/serverType`,
-`rhdh.io/default`, `rhdh.io/owner`, `rhdh.io/lifecycle`,
-`rhdh.io/api-entity-ref`) are removed from metadata and projected into spec
-fields. TechDocs references are collected from model annotations.
-
-The consumed `ModelCatalog` type provides no source version for the model
-server itself. The version input to `buildVersionAnnotations` is `undefined`
-unless a version source is established through bridge-contract evolution or
-configuration. Absent input yields `0.0.0-unknown`, scheme `unknown`, and no
-original. This is an accepted safe limitation, not an invented version field.
-
-**Rationale:** Directly consumes the existing bridge contract without inventing
-response fields that the upstream type does not define.
-
-**Alternative considered:** Derive a version from the KServe InferenceService's
-model framework or Kubernetes metadata. That would couple the entity version to
-source-service internals not exposed through the bridge contract.
-
-### D13: Model-catalog native registration
-
-**Status: Draft profile consuming merged shared contracts.**
-
-The model-catalog provider adopts native incremental registration as a
-single-page enumeration path. Each configured instance
-(`catalog.providers.modelCatalog` keyed entries) registers independently via
-`incrementalIngestionProvidersExtensionPoint.addProvider({ provider, options })`.
-
-`around()` resolves the bridge URL, authenticates, and fetches the bridge. If
-the bridge returns 404 on `/list`, the provider returns without submitting a
-completed page (connector-not-ready). `next()` returns `done: true`
-immediately.
-
-Per-key fetch failure SHALL be isolated: a single key's failure is logged and
-skipped without aborting the entire enumeration. This changes the current
-`Promise.all` behavior where any key failure aborts the entire mutation. Under
-native adoption, valid peers from other keys SHALL be emitted normally.
-
-The model-catalog provider's config ID (`catalog.providers.modelCatalog.<id>`)
-also serves as the discovery and service-auth target (`targetPluginId`). The
-bridge URL comes from `discovery.getBaseUrl(config.id)`. This coupling is
-preserved; the adoption does not add a separate bridge-URL configuration path.
-
-Retain the configured schedule as the native rest interval. Use platform burst
-scheduling/options; do not keep the legacy scheduled task alongside native
-scheduling.
-
-**Rationale:** Single-page bridge-backed enumeration, analogous to OGX model
-(D6). The bridge's list-then-fetch pattern is a batch protocol within a single
-page, not cursor pagination.
-
-### D14: MCP-registry native multi-page registration
-
-**Status: Draft profile consuming merged shared contracts.**
-
-The MCP-registry provider adopts native incremental registration with
-multi-page cursor pagination — the first multi-page adoption in this change.
-Registration uses
-`incrementalIngestionProvidersExtensionPoint.addProvider({ provider, options })`.
-
-`around()` establishes the registry connection. Each `next()` call fetches one
-page from the registry using the cursor from the previous page response (or no
-cursor for the first page). `next()` returns `done: false` with the
-continuation cursor while pages remain, and `done: true` when the registry
-returns no `nextCursor` or `maxEntries` is reached.
-
-The existing in-memory pagination state (`resumeCursor`, `pendingEntries`,
-`seenCursors`, `endCursor`, `lastGoodIndex`) is replaced by the native
-module's cursor persistence and entity management. The native module tracks
-cursor state durably across restarts and scheduler ticks, eliminating the
-need for in-memory pagination buffers.
-
-The `maxEntries` soft-stop is preserved as a configuration guard: enumeration
-completes when the total entry count reaches the configured limit. The
-native module's entity management retains entities from prior complete
-enumerations.
-
-The `remotesOnly` filter, `hostAllowList` SSRF protection, and `latestVersion`
-filtering are mapping/client behaviors preserved under native registration.
-Repeated cursor detection (the existing `seenCursors` guard against infinite
-loops) is preserved as a provider-level safety check.
-
-**Rationale:** MCP-registry is the first provider with actual cursor
-pagination, making it the natural multi-page validation path. The native
-module's cursor persistence eliminates the in-memory state that was lost on
-restart.
-
-**Alternative considered:** Treat the entire MCP enumeration as single-page
-by buffering all entries before yielding. That would waste the native module's
-multi-page capabilities and retain the in-memory buffer problems.
-
-### D15: MCP-registry safeguard disposition
-
-**Status: Draft profile consuming merged shared contracts.**
-
-| Safeguard | Disposition | Rationale |
-| --- | --- | --- |
-| In-memory `lastGoodIndex` | **Replaced** by platform entity management | Native module retains processed entities; provider-level last-good store is not required |
-| In-memory `resumeCursor`/`pendingEntries` | **Replaced** by native cursor persistence | Native module tracks cursor state durably |
-| `endCursor` / `endCursorMaxEntries` | **Adapted** to `maxEntries` completion signal | Soft-stop signals completion; fresh traversal on next cycle |
-| `seenCursors` loop detection | **Retained** as provider-level safety | Prevents infinite pagination loops regardless of module version |
-| Per-entry mapping failure isolation | **Retained** | Malformed entries logged and skipped without aborting the page |
-| Mapping-failure last-good fallback | **Adapted** | Platform entity retention may serve this role; provider-level fallback optional |
-| `syncStatus` annotation (`ok`/`degraded`) | **Retained** | Indicates per-entity freshness to consumers |
-| `McpRegistryClientError` → no mutation | **Retained** as failed-read safety | Client errors report failure without completing a page |
-
-The MCP provider does not retain any durable state across restarts. Under
-native adoption, the native module provides cursor persistence. No provider
-retry loops, leader election, or replica transfer are introduced.
-
-**Rationale:** Replace stateless in-memory constructs with native module
-durability; retain provider-specific safety checks that the platform does not
-provide.
-
-### D16: SkillsCatalogProvider safeguard disposition
-
-**Status: Draft profile consuming merged shared contracts.**
-
-Consumes [RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848).
-
-The SkillsCatalogProvider has the most sophisticated reconciliation protocol of
-any inventoried provider. Its safeguards serve verified source-contract
-requirements (OCI content retention, partial snapshot safety, crash-safe
-recovery) that generic incremental ingestion does not replace.
-
-The [ai-integrations behavioral spec](specs/ai-integrations-provider-adoption/spec.md)
-contains the normative safeguard disposition table. Key decisions:
-
-- **Source-scoped delta mutations: Retained.** The skills provider's delta model
-  is fundamental to multi-source ownership. Each source has its own locationKey
-  and applies independent delta mutations. Standard full-mutation incremental
-  ingestion would not preserve this multi-source ownership model.
-
-- **Conditional pending-delta replay: Retained.** The durable reconciliation
-  store persists the exact delta and intended next state before the catalog
-  mutation. On restart, pending deltas are replayed before consuming newer
-  snapshots. This crash-safe guarantee cannot be replaced by standard
-  incremental ingestion's cursor recovery.
-
-- **Partial/ready snapshot safety: Retained.** Ready snapshots permit removal;
-  partial snapshots upsert only. Loading and failed snapshots preserve existing
-  ownership. These semantics are defined by the OCI/NPX connector contract and
-  are not equivalent to standard incremental ingestion's full-mutation semantics.
-
-- **OCI retention acknowledgments: Retained.** The catalog visibility
-  verification and reconcile POST lifecycle are specific to the OCI connector's
-  content retention protocol. No generic ingestion mechanism replaces them.
-
-- **Durable reconciliation store: Adapted.** The store interface
-  (`ReconciliationStore`) is retained; the storage backend
-  (`DatabaseReconciliationStore`) may integrate with the native module's
-  persistence rather than maintaining a separate database schema. The store
-  owns committed state, pending deltas, and pending acknowledgments.
-
-The `around()`/`next()` lifecycle wraps the existing reconciliation: `around()`
-handles pending replay and acknowledgment retry; source-by-source
-reconciliation runs within the lifecycle; `next()` returns `done: true` after
-all sources are processed. The bounded snapshot from each connector source is
-consumed as a single observation, not paged.
-
-Today's bounded snapshot (1,000 records / 5 MiB) is not paginated from the
-provider's perspective. The connector performs discovery paging internally. For
-the OCI validation pilot, the catalog-provider paging boundary remains at the
-snapshot level. Future OCI paging adaptation (if needed) is an RHIDP-18846
-design exercise, not a contract specified here.
-
-**Rationale:** The skills provider's safeguards serve verified source-contract
-requirements. Replacing them with generic incremental ingestion would lose
-crash safety, content retention, and multi-source ownership guarantees that
-the OCI connector relies on.
-
-**Alternative considered:** Replace delta mutations with full mutations per
-source. That would require each source to enumerate its entire entity set on
-every cycle, which contradicts the snapshot's partial/ready semantics.
-
-### D17: ai-integrations metadata, version, and source compliance
-
-**Status: Draft profile consuming merged shared contracts.**
-
-Consumes
-[RHIDP-18844](https://redhat.atlassian.net/browse/RHIDP-18844) and
-[RHIDP-18845](https://redhat.atlassian.net/browse/RHIDP-18845).
-
-**Model-catalog:** Adds the three required `rhdh.io/ai-asset-*` annotations
-(none present today). Category `model-server`. Version from bridge-established
-source or `undefined` (see D12). Source migrates from the current
-`ModelCatalogResourceEntityProvider:<config.id>` management annotation to a
-canonical Location entity reference. The existing annotation projection (copy
-source annotations, remove control annotations) is preserved alongside the new
-AI asset annotations.
-
-**MCP-registry:** Adds the three required `rhdh.io/ai-asset-*` annotations
-(none present today). Category `mcp-server`. Version from the raw
-`serverDoc.version` already stored in `modelcontextprotocol.io/version`.
-Existing MCP-namespace annotations are preserved alongside the new annotations.
-Source annotation uses the canonical Location entity reference.
-
-**SkillsCatalogProvider:** Already emits all three AI asset annotations.
-Category `skill`. Version via `resolveVersion(record.version, record.digest)`:
-valid SemVer with one leading `v` removed, otherwise `0.0.0+<12 digest hex>`.
-Source annotation migrates from `<sourceType>/<sourceId>` to the canonical
-Location entity reference. Existing source-type-specific annotations
-(`rhdh.io/oci-skill-ref`, `rhdh.io/npx-skill-ref`, etc.) are preserved.
-
-The skills provider's `resolveVersion` and the SDK's `normalizeAIAssetVersion`
-produce incompatible fallbacks (`0.0.0+<12 hex>` vs `0.0.0-unknown`). This
-divergence is documented; reconciliation is deferred to RHIDP-18847's
-compatibility boundary. The adoption profile preserves the existing version
-behavior and does not force a switch to the SDK normalizer before the
-compatibility boundary is resolved.
-
-All three providers use `validateAIAssetMetadata(entity, { warn, sourceOptions })`
-for AI asset entities and `validateSourceLocation` for passive Location
-entities. Passive Locations do not carry the AI asset annotation trio.
-
-**Rationale:** Directly consumes the accepted metadata and version contracts.
-Preserves each provider's existing annotation surface alongside the new
-required annotations.
+- **Risk:** capped MCP reads or failed bridge details look complete → fail
+  incomplete, document changed cap semantics, and qualify no-sweep fixtures.
+- **Risk:** source-specific skills deltas are confused with native per-provider
+  sweep → native pages only; healthy upserts progress but removals wait for
+  whole-instance completion. Preserve durable source recovery/OCI visibility.
+- **Risk:** saved native marks precede mutation delivery → qualify supported
+  recovery before adoption; never infer delivery from cursor presence.
+- **Risk:** independently versioned dynamic plugins use an incompatible host →
+  verify ai-integrations dependencies, native options, passive Locations and
+  rollback packaging against its target Backstage level before activation.
 
 ## Migration Plan
 
@@ -826,12 +787,10 @@ claim; it is not permission to alter live catalog entities.
 
 ## Open Questions
 
-1. **OCI pilot pagination boundary:** D16 specifies that the bounded snapshot
-   is not paginated from the provider's perspective. The connector performs
-   discovery paging internally. Future OCI paging adaptation beyond the current
-   snapshot boundary is an RHIDP-18846 design exercise, not a contract specified
-   here. This question is now addressed by D16; remaining adaptation design is
-   deferred to RHIDP-18846.
+1. **OCI pilot pagination boundary — specified:** D16 requires multiple native
+   pages over a durable bounded observation. Connector discovery paging alone
+   does not qualify the pilot. Implementation proves stable-view recovery and
+   conditional OCI visibility/retention safeguards; RHIDP-18846 is not reopened.
 2. **Source-capability follow-up:** RHIDP-18849 defines the OGX profiles with
    accepted limitations (D6/D7/D11). RHIDP-18850 defines the ai-integrations
    profiles with accepted safe limitations (D12–D17). The model-catalog bridge

@@ -1,610 +1,452 @@
 # ai-integrations provider adoption profiles
 
-RHIDP-18850 defines the adoption profiles for the three ai-integrations catalog
-entity providers: `ModelCatalogResourceEntityProvider`, `McpRegistryEntityProvider`,
-and `SkillsCatalogProvider`. These profiles consume the merged planning
-metadata ([RHIDP-18844](https://redhat.atlassian.net/browse/RHIDP-18844)),
-version ([RHIDP-18845](https://redhat.atlassian.net/browse/RHIDP-18845)),
-incremental-ingestion
-([RHIDP-18846](https://redhat.atlassian.net/browse/RHIDP-18846)), SDK
-([RHIDP-18847](https://redhat.atlassian.net/browse/RHIDP-18847)), and
-minimum-safety
-([RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848)) contracts.
-No runtime implementation is delivered by this specification.
+RHIDP-18850 specifies `ModelCatalogResourceEntityProvider`,
+`McpRegistryEntityProvider` and `SkillsCatalogProvider` adoption. It consumes
+the accepted metadata (RHIDP-18844), version (18845), native lifecycle (18846),
+SDK (18847), and minimum safety (18848) contracts. This is planning only:
+no TypeScript, runtime migration, package publication, coding Jira creation,
+or canonical-spec promotion is delivered here. Future tasks remain unchecked.
 
-Each profile specifies how the provider registers through the native incremental
-module, enumerates its source, emits metadata/version/source annotations and
-passive Location entities, preserves entity identity and mutation ownership, and
-handles initialization, cutover, failure, and empty results. For
-SkillsCatalogProvider, the profile additionally dispositions every existing
-safeguard as retained, replaced, or adapted under the native lifecycle.
+Model-catalog and MCP are the initial 2.2 adoption cohort; skills/OCI/NPX are
+reference-only, with the nonshipping OCI representative pilot following OGX
+smoke and preceding MCP qualification. Eventually all providers in both
+workspaces are covered. KServe, OCI skill-image and NPX backends remain source
+services, not entity providers. See [design D1–D4](../../design.md#decisions).
 
-The model-catalog and MCP-registry providers are in the initial RHDH 2.2
-adoption cohort ([design D1](../../design.md#d1-preserve-the-maintainer-selected-providersource-boundary)).
-SkillsCatalogProvider is the selected OCI validation pilot outside the initial
-2.2 shipping cohort ([design D4](../../design.md#d4-validate-ogx-first-oci-skills-second-and-mcp-later)).
-KServe/Kubeflow, OCI skill-image, and NPX connectors remain source services;
-this profile does not convert them into entity providers.
-
-The profiles are grounded in the actual provider implementations:
+Evidence: the [inventory](../../provider-inventory.md),
 [model-catalog provider](../../../../../../ai-integrations/plugins/catalog-backend-module-model-catalog/src/providers/ModelCatalogResourceEntityProvider.ts),
-[model-catalog generator](../../../../../../ai-integrations/plugins/catalog-backend-module-model-catalog/src/clients/ModelCatalogGenerator.ts),
-[bridge connector](../../../../../../ai-integrations/plugins/catalog-backend-module-model-catalog/src/clients/BridgeResourceConnector.ts),
+[generator](../../../../../../ai-integrations/plugins/catalog-backend-module-model-catalog/src/clients/ModelCatalogGenerator.ts),
+[bridge client](../../../../../../ai-integrations/plugins/catalog-backend-module-model-catalog/src/clients/BridgeResourceConnector.ts),
+[KServe router](../../../../../../ai-integrations/plugins/kserve-kubeflow-connector-backend/src/router.ts),
 [MCP provider](../../../../../../ai-integrations/plugins/catalog-backend-module-mcp-registry-provider/src/McpRegistryEntityProvider.ts),
+[MCP config](../../../../../../ai-integrations/plugins/catalog-backend-module-mcp-registry-provider/src/config.ts),
 [MCP client](../../../../../../ai-integrations/plugins/catalog-backend-module-mcp-registry-provider/src/client.ts),
 [MCP mapping](../../../../../../ai-integrations/plugins/catalog-mcp-registry-server-mapping/src/mapServerToEntity.ts),
 [skills provider](../../../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/SkillsCatalogProvider.ts),
-[reconciliation planner](../../../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/reconciliation-planner.ts),
-[reconciliation store](../../../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/reconciliation-store.ts),
+[store](../../../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/reconciliation-store.ts),
+[planner](../../../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/reconciliation-planner.ts),
 [snapshot consumer](../../../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/snapshot-consumer.ts),
-and their tests, configuration, and
-[ai-integrations conventions](../../../../../../ai-integrations/AGENTS.md). The
-[provider inventory](../../provider-inventory.md) records the inspected
-baseline.
+and [workspace conventions](../../../../../../ai-integrations/AGENTS.md).
+The public native type and v0.9.1 implementation boundary are recorded in
+[SDK lifecycle](../../../ai-catalog-provider-sdk-contracts/specs/sdk-delta-sync-contracts/spec.md)
+and [recovery](../../../ai-catalog-ingestion-safety/specs/crash-recovery-boundaries/spec.md).
+Target ai-integrations dependency/host qualification remains implementation work.
 
 ## ADDED Requirements
 
 ### Requirement: Native incremental registration for ai-integrations providers
 
-All three ai-integrations providers SHALL register through the Backstage native
-incremental entity provider module instead of direct catalog mutation.
-Registration SHALL use the `next()`/`around()` lifecycle defined by
-[RHIDP-18846](https://redhat.atlassian.net/browse/RHIDP-18846) and the
-`AIAssetIncrementalEntityProvider` adapter from
-[RHIDP-18847](https://redhat.atlassian.net/browse/RHIDP-18847), registered via
-`incrementalIngestionProvidersExtensionPoint.addProvider()`.
+The providers SHALL implement the SDK's type-only
+`AIAssetIncrementalEntityProvider<TCursor, TContext>` alias and register using
+`incrementalIngestionProvidersExtensionPoint.addProvider({ provider, options })`.
+The host SHALL install the compatible native module and provide its required
+`burstInterval`, `burstLength` and `restLength` options. Backstage owns scheduling,
+backoff, cursor/mark persistence, page delta submission and provider-wide sweep.
+No provider retry loop, second scheduler, private native-table access, leader
+election or replica transfer SHALL be introduced.
 
-Each provider's `getProviderName()` SHALL return its current provider ID
-to preserve mutation ownership continuity. No second scheduler, provider
-retry loop, leader election, or replica transfer mechanism SHALL be
-introduced. Backstage owns scheduling, backoff, burst pacing, and replica
-coordination.
+`around(burst)` SHALL invoke `burst(context)` with reconstructible context;
+`next(context, cursor?)` SHALL return actual deferred entities. The adapter
+SHALL NOT submit direct catalog mutations as an additional ingestion path.
+Failed reads SHALL throw/report failure through the supported native lifecycle,
+not skip `burst`, return a successful empty final page or invent a completion API.
 
-The model-catalog provider supports multiple configured instances (keyed
-`catalog.providers.modelCatalog` entries). Each instance SHALL register
-independently with its own provider name `ModelCatalogResourceEntityProvider:<config.id>`.
+Provider names SHALL remain `ModelCatalogResourceEntityProvider:<config.id>`,
+`mcp-registry-provider`, and `SkillsCatalogProvider:<config.id>`. Each configured
+model-catalog/skills instance registers independently. Native registration alone
+does not prove mutation delivery, migration safety or source conformance.
 
-#### Scenario: Model-catalog registers through native incremental module
+#### Scenario: Configured provider registration preserves names
 
-- **GIVEN** the catalog backend loads the `catalog-backend-module-model-catalog` module
-- **WHEN** a model-catalog provider instance initializes with config ID `mc1`
-- **THEN** it registers via `incrementalIngestionProvidersExtensionPoint.addProvider()`
-- **AND** `getProviderName()` returns `ModelCatalogResourceEntityProvider:mc1`
-- **AND** no second scheduler or provider-level retry loop is registered
+- **WHEN** model-catalog instance `mc1`, MCP and skills instance `skills1` initialize
+- **THEN** each registers through the native extension point with its existing provider name
+- **AND** no ordinary scheduler or direct-mutation path owns the same scope
 
-#### Scenario: MCP-registry registers through native incremental module
+#### Scenario: Native module submits page entities
 
-- **GIVEN** the catalog backend loads the `catalog-backend-module-mcp-registry-provider` module
-- **WHEN** the MCP-registry provider initializes
-- **THEN** it registers via `incrementalIngestionProvidersExtensionPoint.addProvider()`
-- **AND** `getProviderName()` returns `mcp-registry-provider`
-- **AND** no second scheduler or provider-level retry loop is registered
-
-#### Scenario: SkillsCatalogProvider registers through native incremental module
-
-- **GIVEN** the catalog backend loads the `catalog-backend-module-skills-catalog-provider` module
-- **WHEN** a skills provider instance initializes with config ID `skills1`
-- **THEN** it registers via `incrementalIngestionProvidersExtensionPoint.addProvider()`
-- **AND** `getProviderName()` returns `SkillsCatalogProvider:skills1`
-- **AND** no second scheduler or provider-level retry loop is registered
+- **WHEN** `around` invokes `burst` and `next` returns deferred assets and Locations
+- **THEN** Backstage submits the page mutation
+- **AND** the provider does not call `connection.applyMutation` inside `around`
 
 ### Requirement: Model-catalog bridge-backed enumeration
 
-The model-catalog provider SHALL enumerate its source as a single-page
-`next()`/`around()` cycle. `around()` SHALL resolve the bridge URL through
-Backstage service discovery for the configured `config.id` plugin, authenticate
-with a service token targeted to that plugin ID, fetch `/list` to obtain model
-catalog keys, and for each key fetch `/models/<key>` to obtain the
-`ModelCatalog` response. It SHALL construct one `AiModelServerAPI` entity per
-model-catalog entry via the existing `GenerateCatalogEntities` mapping.
-`next()` SHALL signal `done: true` immediately — single-page completion with
-no continuation cursor.
+The model-catalog provider SHALL preserve the list/detail bridge protocol:
+discovery/auth targeting the receiving `config.id` backend plugin, GET `/list`
+with `{ uris: string[] }`, then GET `/models/<key>` for each key. Successfully
+read records SHALL use the existing `GenerateCatalogEntities` projection into
+`AiModelServerAPI`, `spec.type: ai-model-server`. Names remain whitespace-stripped,
+namespace default, model/default/TechDocs/artifact mappings and spec overrides
+unchanged. SDK annotations SHALL take precedence after source projection and
+control-annotation removal.
 
-The bridge response SHALL be validated against the consumed
-`@redhat-ai-dev/model-catalog-types` `ModelCatalog` contract. Entries where
-`modelServer` is absent or `modelServer.API.url` is missing SHALL be skipped
-with a logged warning, not treated as a provider-level failure. The existing
-entity mapping (name from `sanitizeMetadataName(modelServer.name)`, spec fields
-from modelServer/models data, annotation projection with control-annotation
-removal) SHALL be preserved.
+Only successful complete reads SHALL yield a single `done: true` page with
+mapped entities and the passive source Location. A valid explicit `uris: []`
+completes with the Location only. Null/missing/non-array lists, unreadable
+JSON, HTTP/transport errors or a failed detail fetch SHALL leave enumeration
+incomplete. `/list` 404 is not-ready with diagnostic and no final page.
+Do not infer version from the KServe route's `:version` key segment or invent
+a version property in the consumed `ModelCatalog` type.
 
-A null or undefined `/list` response SHALL be treated as an empty key list. An
-empty key list SHALL produce an empty entity set (plus the passive source
-Location), not a provider error. A 404 from the bridge on `/list` SHALL be
-treated as a connector-not-ready condition: the provider SHALL log a debug
-message and return without submitting a completed page, allowing Backstage to
-schedule the next poll normally.
+A successfully fetched malformed/unmappable record SHALL be logged/skipped
+with healthy peers processed; absence of `modelServer` or `API.url` does not
+abort a complete collection. A key whose fetch failed is not a rejected record.
+No synthetic cached replacement or pagination API is required for this batch.
 
-No pagination cursor, change feed, or source watermark SHALL be introduced for
-this bridge-backed source. The existing two-step protocol (list keys, then
-fetch each key) is not pagination in the cursor sense; it is batch enumeration
-within a single page.
+#### Scenario: Successful bridge batch completes
 
-#### Scenario: Model-catalog completes a single-page bridge enumeration
+- **GIVEN** a valid list and successful detail reads
+- **WHEN** model-catalog enumerates the bridge
+- **THEN** it returns a final native page of mapped entities and its passive Location
+- **AND** existing names, type, model mappings, links and control-annotation projection remain intact
 
-- **WHEN** the model-catalog provider's `around()` executes
-- **THEN** it resolves the bridge URL via service discovery for the configured plugin ID
-- **AND** it fetches `/list` to obtain model catalog keys
-- **AND** it fetches `/models/<key>` for each key
-- **AND** `next()` returns `done: true` with no continuation cursor
+#### Scenario: Empty differs from malformed list
 
-#### Scenario: Valid bridge response with model servers
+- **WHEN** `/list` contains `uris: []`
+- **THEN** the Location-only final page may remove prior assets
+- **AND** null, absent or non-array `uris` instead produces incomplete failure with no sweep
 
-- **GIVEN** the bridge returns keys and each key resolves to a valid `ModelCatalog` with `modelServer`
-- **WHEN** the model-catalog provider processes the response
-- **THEN** it emits one `AiModelServerAPI` entity per model-catalog entry
-- **AND** each entity name is `sanitizeMetadataName(modelServer.name)` (whitespace removed)
-- **AND** `spec.type` is `ai-model-server`
+#### Scenario: Detail request failure is not a skipped record
 
-#### Scenario: Empty key list produces only the source Location
+- **GIVEN** a list of three keys and an HTTP/transport failure fetching the second
+- **WHEN** the provider handles that batch
+- **THEN** it logs/reports the failed detail read and does not complete the batch
+- **AND** it does not sweep the second key's previously emitted entity
 
-- **GIVEN** the bridge `/list` returns a null, undefined, or empty key list
-- **WHEN** the model-catalog provider processes the response
-- **THEN** it emits only the passive source Location entity
-- **AND** `next()` returns `done: true`
+#### Scenario: Successfully read unmappable record is isolated
 
-#### Scenario: Bridge not ready (404)
+- **GIVEN** all detail reads succeeded but one record lacks a usable model server
+- **WHEN** the provider maps the batch
+- **THEN** it logs/skips that record and emits valid peers
+- **AND** the otherwise complete page may finish normally
 
-- **GIVEN** the bridge `/list` request returns 404
-- **WHEN** the model-catalog provider processes the response
-- **THEN** it logs a debug message about connector not ready
-- **AND** it returns without submitting a completed page
-- **AND** Backstage schedules the next poll normally
+#### Scenario: Bridge not ready remains incomplete
 
-#### Scenario: Unmappable model-catalog entry is isolated
-
-- **GIVEN** a `ModelCatalog` entry has no `modelServer` or no `modelServer.API.url`
-- **WHEN** the model-catalog provider processes that entry
-- **THEN** it logs a warning and skips that entry
-- **AND** valid peer entries are emitted normally
-- **AND** the page completes without aborting
+- **WHEN** `/list` returns 404
+- **THEN** not-ready is logged and no final page is returned
+- **AND** subsequent attempts use Backstage scheduling/backoff without a provider retry loop
 
 ### Requirement: MCP-registry multi-page cursor enumeration
 
-The MCP-registry provider SHALL enumerate its source using the native
-multi-page `next()`/`around()` lifecycle with cursor pagination.
-`around()` SHALL establish the registry connection. Each `next()` call
-SHALL fetch one page from the registry using the cursor from the previous
-page response (or no cursor for the first page), map the returned server
-entries to `API` entities with `spec.type: mcp-server`, and return
-`done: false` with the continuation cursor, or `done: true` when the
-registry returns no `nextCursor`.
+Each MCP `next` SHALL fetch one source page and preserve existing API
+kind/type, filters, allowlist and raw-version identity mapping. It SHALL return
+`done: false` plus cursor while continuation remains, `done: true` only at
+natural source exhaustion. The native cursor SHALL carry continuation, entry
+count and visited cursor information needed across bursts/process restarts.
+The provider SHALL NOT duplicate pagination in a separate source-token store.
+Repeated/rejected source cursors and malformed collection envelopes SHALL fail
+incomplete; supported recovery is qualified in the cutover/recovery task.
 
-The existing `pageLimit` (maximum pages per scheduler tick) and
-`maxEntries` (soft-stop entry cap) behaviors SHALL be preserved through
-native burst/rest scheduling rather than provider-level pagination state.
-Under native scheduling, each `next()` call returns one page; the
-platform manages burst intervals and rest periods. The in-memory
-`resumeCursor`, `pendingEntries`, and `endCursor` state from the
-current provider is replaced by the native module's cursor persistence.
+`maxEntries` SHALL become an incomplete-scan bound rather than the legacy
+soft-stop complete publication. A page exceeding the bound, or reaching it
+with continuation remaining, SHALL fail before returning that page; no sweep
+is authorized. A later scheduled invocation may resume from the previous
+checkpoint after the operator raises the bound. An exhaustive scan ending
+exactly at the bound may complete. No capped window SHALL be mislabeled complete
+on the assumption that native state preserves omitted old entities.
 
-The `maxEntries` soft-stop SHALL be preserved as a configuration guard:
-when the total entry count across pages reaches `maxEntries`, the provider
-SHALL signal completion for that enumeration cycle and begin a fresh
-traversal on the next cycle. Previously known entries that fall outside
-the soft-stop window SHALL be retained through the platform's entity
-management rather than a provider-level `lastGoodIndex`.
+`pageSize` remains the source query size. The exact `pageLimit` count guarantee
+SHALL be retired with migration warning/documentation; native time-based
+burst options replace it. The adapter SHALL NOT add its own pause/retry loop
+to simulate that count. Preserve `latestVersion`, `remotesOnly`, `hostAllowList`
+and truthful `redhat.com/rhdh-mcp-registry-sync-status` on emitted records.
 
-Per-entry mapping failure isolation SHALL be preserved: a malformed
-server entry SHALL be logged and skipped without aborting the page.
-The existing mapping-failure last-good fallback is a provider
-implementation detail, not a universal SDK requirement. Under native
-ingestion, the platform's processed entity state may serve this role;
-the profile does not mandate a provider-level last-good store.
+The in-memory `lastGoodIndex`/outside-window and mapping-failure fallback SHALL
+be replaced by normal incomplete/complete behavior. Individual record rejection
+logs/skips the record; completed omission may remove its old entity. Native
+marks SHALL NOT be described as a last-good cache or guaranteed page delivery.
 
-The `remotesOnly` filter and `hostAllowList` SHALL continue to apply
-during mapping.
+#### Scenario: Multiple pages reach natural completion
 
-#### Scenario: MCP-registry completes a multi-page enumeration
+- **WHEN** a registry returns two continuation pages and a final page
+- **THEN** the first two results have `done: false` and reconstructible native cursors
+- **AND** only natural exhaustion returns `done: true`
+- **AND** a new burst/process can reconstruct context without the old memory buffer
 
-- **WHEN** the MCP-registry provider begins enumeration
-- **THEN** `around()` establishes the registry connection
-- **AND** each `next()` call fetches one page using the cursor from the previous response
-- **AND** `next()` returns `done: false` with the continuation cursor when more pages remain
-- **AND** `next()` returns `done: true` when the registry returns no `nextCursor`
+#### Scenario: Entry cap cannot authorize sweep
 
-#### Scenario: maxEntries soft-stop signals completion
+- **GIVEN** accepting the next page would exceed `maxEntries`, or hit it with more source pages
+- **WHEN** MCP evaluates that page
+- **THEN** the invocation fails without completing that page or sweeping prior entities
+- **AND** raising the limit permits later scheduled resume at the saved checkpoint
 
-- **GIVEN** the total entry count across pages reaches the configured `maxEntries`
-- **WHEN** the provider processes that page
-- **THEN** it signals completion for the current enumeration cycle
-- **AND** a fresh traversal begins on the next scheduled cycle
-- **AND** previously known entries outside the soft-stop window are retained by the platform
+#### Scenario: Natural end at the cap completes
 
-#### Scenario: Per-entry mapping failure in MCP enumeration
+- **GIVEN** the last page exhausts the source and total entries equal `maxEntries`
+- **WHEN** MCP processes that page
+- **THEN** the page may complete and normal reconciliation applies
 
-- **GIVEN** a server entry cannot be mapped to a valid catalog entity
-- **WHEN** the provider processes that entry
-- **THEN** it logs the mapping failure and skips the entry
-- **AND** valid peer entries on the same page are emitted normally
-- **AND** the page does not abort
+#### Scenario: Record rejection differs from client failure
+
+- **WHEN** an individually read server record cannot map
+- **THEN** it is logged/skipped and healthy peers can be emitted
+- **AND** completed omission may remove its prior entity
+- **AND** a source/client/envelope failure instead leaves the scan incomplete, even if earlier pages were applied
+
+#### Scenario: Cursor loop detection survives a burst boundary
+
+- **GIVEN** a previous burst saved a visited source cursor in native pagination state
+- **WHEN** a later burst sees the same cursor again
+- **THEN** it fails incomplete with a diagnostic rather than cycling or declaring completion
 
 ### Requirement: SkillsCatalogProvider safeguard disposition
 
-The SkillsCatalogProvider adoption profile SHALL disposition every existing
-safeguard from the current implementation as retained, replaced, or adapted
-under the native incremental lifecycle. The following dispositions apply:
+Skills SHALL emit multiple native pages over durable stable source target
+views derived from the existing bounded observation API. Connector discovery
+paging alone SHALL NOT qualify the OCI pilot. The source-service API remains
+one observation capped at 1,000 records / 5 MiB; truncation remains partial.
+Provider-native page size may be smaller so the pilot exercises continuation,
+burst boundaries and supported restart. This adaptation belongs to RHIDP-18850,
+not a new assignment to closed RHIDP-18846.
 
-| Safeguard | Disposition | Rationale |
-| --- | --- | --- |
-| Source-scoped delta mutations | **Retained** | Each source has independent location keys; delta mutations are core to multi-source ownership |
-| Conditional pending-delta replay | **Retained** | Crash-safe persistence and replay before consuming newer snapshots is essential for data integrity |
-| Partial/ready snapshot safety | **Retained** | Ready snapshots permit source-owned removal; partial snapshots upsert successes and preserve absences; loading/failed preserve existing |
-| Durable reconciliation store | **Adapted** | Store interface retained; storage backend may integrate with native module's persistence |
-| OCI retention acknowledgments | **Retained** | Catalog visibility verification and reconcile POST lifecycle cannot be replaced by generic ingestion |
-| Cross-source collision detection | **Retained** | Multi-source per instance requires collision detection across source boundaries |
-| Processed catalog visibility checks | **Retained** | Acknowledgment delivery waits for catalog processing to confirm entity URLs and removals |
-| Stale/repeated observation detection | **Retained** | Prevents redundant mutations when connector snapshot has not changed |
-| Multi-source independence | **Retained** | Each source polls, fails, and recovers independently; one source failure does not block others |
-| Source-blocked recovery ordering | **Retained** | Pending delta replay and acknowledgment retry complete before consuming newer snapshots for a blocked source |
+The source-specific store SHALL retain its Backstage database facilities,
+committed owned entities, pending plans/intended state, revisions and OCI ACK
+context. Adapt those pending plans into replayable target views, stable while
+their native enumeration is in flight. A native cursor identifies the view
+and offset; a later burst reconstructs context from durable source state.
+Missing/mismatched state SHALL fail incomplete rather than page a different
+observation at the saved offset. No private native persistence API is assumed.
 
-No existing safeguard SHALL be silently removed. The SkillsCatalogProvider's
-delta reconciliation model is not replaced by standard full-mutation
-incremental ingestion. The `around()`/`next()` lifecycle wraps the existing
-source-by-source reconciliation: `around()` replays pending deltas and
-retries pending acknowledgments, then processes each source; `next()` returns
-`done: true` after reconciliation completes.
+| Existing safeguard                  | Disposition                                 | Required native outcome                                                                                                       |
+| ----------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Source-scoped direct deltas         | **Adapted**                                 | Native page submission only; same per-source identity/conflict keys, whole-provider sweep boundary                            |
+| Conditional pending-delta replay    | **Adapted**                                 | Durable target-view replay before newer source work; pending application is not established by a mark alone                   |
+| Partial/ready/loading/failed safety | **Retained with native completion barrier** | Healthy/partial upserts can progress; failed/loading/partial collection cannot authorize final sweep; prior absences retained |
+| Durable reconciliation store        | **Retained/adapted**                        | Existing source DB holds compatible committed/pending/ACK/view data; native cursors remain module-owned                       |
+| OCI retention ACKs                  | **Retained**                                | Durable revision, connector ID, retained digests and expected URLs/removals gate release                                      |
+| Cross-source collision detection    | **Retained**                                | Existing full entity-reference/identity-tuple ownership checks isolate collisions                                             |
+| Processed catalog visibility        | **Retained**                                | Actual expected URLs/removals verified before OCI release; emitted page is insufficient                                       |
+| Stale/repeated observation handling | **Adapted**                                 | Do not accept newer work out of order; unchanged ready entities are still re-emitted for marking                              |
+| Multi-source independence           | **Adapted**                                 | Healthy upserts progress despite peer failure; absence removals wait for whole-instance completeness                          |
+| Source-blocked recovery ordering    | **Retained**                                | Resolve pending application/ACK for that source before consuming newer observations; no busy retry loop                       |
 
-The bounded snapshot consumed from each connector source is not paginated
-from the provider's perspective. The connector (OCI or NPX) performs its
-own discovery paging internally and serves a single bounded snapshot
-(1,000 records / 5 MiB). The provider does not page this snapshot. For
-the OCI validation pilot, the catalog-provider paging boundary remains
-at the snapshot level; native discovery paging within the connector does
-not constitute catalog-provider or SDK paging.
+`around` SHALL invoke `burst`; `next` SHALL return actual source-view entities
+and passive Locations, without direct `connection.applyMutation`. Partial
+upsert-only work may finalize after successful application/visibility of its
+pages, allowing a newer observation on a later scheduled invocation without
+claiming provider completion. A source SHALL NOT deadlock awaiting sweep of a
+partial view. New views restart at their own page boundary; an old offset never
+indexes a different view. Earlier partial-view marks may delay absence cleanup
+until a subsequent complete scan. Ready/removal finalization additionally waits
+for successful final scan mutation and existing visibility/removal conditions.
+Successful page delivery is not processed visibility or authority for OCI release.
+Pending finalization remains durable until its application/visibility conditions hold.
+Failures are revisited on later Backstage polls. Native mark-before-mutation
+failure windows require the supported recovery qualification below, not an
+exactly-once or automatic replay promise.
 
-#### Scenario: Pending-delta replay precedes snapshot consumption
+#### Scenario: OCI pilot exercises native continuation
 
-- **GIVEN** the skills provider has pending deltas from a previous interrupted run
-- **WHEN** the provider's `around()` executes
-- **THEN** it replays all pending deltas and retries pending acknowledgments
-- **AND** sources with unresolved pending work are blocked from consuming newer snapshots
-- **AND** unblocked sources are polled normally
+- **GIVEN** a bounded ready OCI observation larger than the chosen native page size
+- **WHEN** skills enumerates its stable source target view
+- **THEN** it returns multiple native pages across a burst boundary
+- **AND** a supported restart resumes/re-enumerates the same durable view without treating connector discovery as provider paging
 
-#### Scenario: Ready snapshot permits removal
+#### Scenario: Pending recovery precedes newer observation
 
-- **GIVEN** a connector returns a ready snapshot with fewer records than previously committed
-- **WHEN** the reconciliation plan is computed
-- **THEN** absent records are planned for removal through delta mutation
-- **AND** present records are upserted normally
+- **GIVEN** a source has durable pending application or ACK work after interruption
+- **WHEN** Backstage next invokes the provider
+- **THEN** that source recovers/re-emits the retained target before accepting newer observation
+- **AND** healthy peers may emit upserts without a separate provider scheduler
 
-#### Scenario: Partial snapshot preserves absences
+#### Scenario: Partial source cannot finish the provider
 
-- **GIVEN** a connector returns a partial snapshot (truncated by size or count bounds)
-- **WHEN** the reconciliation plan is computed
-- **THEN** present records are upserted
-- **AND** absent records are preserved (not removed)
-- **AND** the snapshot status is logged
+- **GIVEN** a source is partial, loading or failed and a peer is healthy
+- **WHEN** skills prepares native pages
+- **THEN** healthy and successful partial upserts may be emitted while prior source absences remain retained
+- **AND** no `done: true` or absence sweep occurs until the entire registered scope is complete
 
-#### Scenario: OCI acknowledgment waits for catalog visibility
+#### Scenario: Repeated ready source still contributes marks
 
-- **GIVEN** a ready OCI snapshot has been reconciled and entities committed
-- **WHEN** the provider attempts acknowledgment delivery
-- **THEN** it verifies that committed entities have the expected TechDocs URLs in the catalog
-- **AND** it verifies that removed entities are absent from the catalog
-- **AND** only after visibility passes does it send the reconcile POST to the connector
-- **AND** a 409 (superseded revision) discards the acknowledgment and unblocks polling
+- **GIVEN** a ready source observation matches its committed target
+- **WHEN** a new native scan enumerates the instance
+- **THEN** unchanged owned entities and its Location are emitted for native marking
+- **AND** the legacy no-op does not become an empty final replacement
 
-#### Scenario: Cross-source collision is logged and isolated
+#### Scenario: OCI release waits for actual visibility
 
-- **GIVEN** two sources produce entities with the same catalog name
-- **WHEN** the reconciliation plan detects the collision
-- **THEN** it logs the collision with both source tuples
-- **AND** external-owned collisions are skipped for the incoming source
-- **AND** the remaining entities from both sources are processed normally
-
-#### Scenario: Bounded snapshot is not catalog-provider paging
-
-- **WHEN** the SkillsCatalogProvider consumes a connector snapshot
-- **THEN** it receives one complete-or-partial snapshot per source per cycle
-- **AND** it does not use a cursor to page through the snapshot
-- **AND** native discovery paging within the connector is not visible to the provider
+- **GIVEN** ready target pages were applied and final native mutation returned
+- **WHEN** the provider considers the persisted OCI ACK
+- **THEN** expected TechDocs URLs and expected removals must be visible in the processed catalog before reconcile POST
+- **AND** retained full digests/revision/connector ID are preserved across restart
+- **AND** ACK 409 supersession discards that ACK and unblocks later source polling
 
 ### Requirement: Metadata, version, and source annotation compliance for ai-integrations
 
-All three ai-integrations providers SHALL emit the required `rhdh.io/ai-asset-*`
-annotations (category, version, source), required version-scheme annotation,
-and conditional version-original annotation defined by
-[RHIDP-18844](https://redhat.atlassian.net/browse/RHIDP-18844) and
-[RHIDP-18845](https://redhat.atlassian.net/browse/RHIDP-18845).
+Each asset SHALL receive SDK category, source and version annotations, required
+version-scheme and conditional version-original. Providers SHALL call
+`buildVersionAnnotations(rawVersion, sourceOptions)` and validate using matching
+`validateAIAssetMetadata(entity, { warn, sourceOptions })` with bound warnings.
+Source options SHALL NOT guess dates. Adopted annotations take precedence over
+copied source annotations. Passive Locations use separate validation.
 
-The source annotation SHALL be a canonical Location entity reference of the
-form `location:<namespace>/<location-name>`, matching the
-`rhdh.io/ai-source-ref` annotation on the corresponding emitted Location entity.
+| Provider      | Category       | Raw version input                                        | Preserved source identity                                                 |
+| ------------- | -------------- | -------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Model-catalog | `model-server` | `undefined`: no declared version in consumed bridge type | Existing kind/name, model/spec mappings and annotation projection         |
+| MCP           | `mcp-server`   | Raw `serverDoc.version`                                  | Raw MCP version annotation and raw-version-derived name                   |
+| Skills        | `skill`        | Actual `record.version` or `undefined`                   | Tuple/hash name, verified full digest and OCI/NPX URI/TechDocs references |
 
-Version inputs differ by provider:
-- **Model-catalog:** The `ModelCatalog` bridge response does not include an
-  explicit model-server version field. The version input SHALL be derived from
-  the bridge-supplied data where available, or `undefined` when no version
-  source exists. Absent/blank input yields `0.0.0-unknown`, scheme `unknown`,
-  and no original. The bridge response shape and field semantics SHALL be
-  verified against the consumed `@redhat-ai-dev/model-catalog-types` contract
-  before specifying the version source; evidence gaps SHALL define an accepted
-  safe limitation rather than inventing a version field.
-- **MCP-registry:** The raw server version from the registry entry
-  (`serverDoc.version`) SHALL be used as the version input. Version
-  participates in MCP entity identity (the entity name includes the version).
-  Existing `modelcontextprotocol.io/*` annotations SHALL be preserved alongside
-  the new AI asset annotations.
-- **SkillsCatalogProvider:** Already emits all three AI asset annotations
-  with valid declared SemVer (one leading `v` removed) or
-  `0.0.0+<12 digest hex>`. Source annotation uses
-  `<sourceType>/<sourceId>`. The source annotation SHALL migrate from that
-  format to the canonical Location entity reference.
+Skills SHALL replace legacy `resolveVersion` display fallback with the accepted
+builder output, never prefill a digest fallback as a declared version. An absent
+version becomes unknown with no original; opaque supplied values retain their
+meaningful original under the accepted builder rules. `record.digest` remains
+artifact identity/retention context, not a missing-version substitute. Target
+normalization/major SDK compatibility is settled by RHIDP-18847; adoption tests
+document before/after consumer behavior without changing entity identities.
 
-The SDK's `validateAIAssetMetadata(entity, { warn, sourceOptions })` SHALL
-validate AI assets before submission. Passive Locations SHALL instead use
-`validateSourceLocation`.
+#### Scenario: Missing source version is unknown
 
-#### Scenario: Model-catalog entity metadata compliance
+- **WHEN** model-catalog or a skill record has no declared version
+- **THEN** builder input is `undefined`, output is `0.0.0-unknown` with scheme `unknown` and no original
+- **AND** a skill's full artifact digest/URI remains unchanged
 
-- **WHEN** the model-catalog provider emits an entity
-- **THEN** `rhdh.io/ai-asset-category` is `model-server`
-- **AND** `rhdh.io/ai-asset-source` is a Location entity reference
-- **AND** `rhdh.io/ai-asset-version` is the normalized version or `0.0.0-unknown`
-- **AND** `rhdh.io/ai-asset-version-scheme` classifies the version source
-- **AND** existing source annotation projection (control annotations removed) is preserved
+#### Scenario: Raw MCP and skills versions survive normalization
 
-#### Scenario: MCP-registry entity metadata compliance
-
-- **WHEN** the MCP-registry provider emits an entity
-- **THEN** `rhdh.io/ai-asset-category` is `mcp-server`
-- **AND** `rhdh.io/ai-asset-source` is a Location entity reference
-- **AND** `rhdh.io/ai-asset-version` is the normalized raw server version
-- **AND** `rhdh.io/ai-asset-version-scheme` classifies the server version
-- **AND** existing `modelcontextprotocol.io/*` annotations are preserved
-
-#### Scenario: Skills entity source annotation migration
-
-- **GIVEN** the skills provider currently sets `rhdh.io/ai-asset-source` to `<sourceType>/<sourceId>`
-- **WHEN** the adopted provider emits an entity
-- **THEN** `rhdh.io/ai-asset-source` is a Location entity reference
-- **AND** the Location reference matches `rhdh.io/ai-source-ref` on the corresponding Location entity
-- **AND** existing version and category annotations are preserved
+- **WHEN** a source supplies a meaningful decorated or opaque version
+- **THEN** the builder derives the adopted version/scheme/conditional original together
+- **AND** MCP raw-version identity/annotation and skills artifact/tuple identity remain unchanged
 
 ### Requirement: Source Location emission for ai-integrations
 
-All three ai-integrations providers SHALL emit passive `kind: Location`
-entities with `spec: {}` (no targets) and the `rhdh.io/ai-source-ref`
-self-reference annotation. The Location entity reference SHALL match the
-`rhdh.io/ai-asset-source` annotation on all asset entities from that source.
+Each configured source SHALL have a deterministic catalog-valid passive
+`Location` with `spec: {}`, no targets and no AI asset trio. Every corresponding
+asset's `rhdh.io/ai-asset-source` SHALL exactly equal the Location's canonical
+full entity ref and its `rhdh.io/ai-source-ref` self-reference. Use
+`validateSourceLocation`, not the AI asset validator, for these entities.
+Descriptions/names SHALL NOT expose credentials or serialized secrets.
 
-Location identities per provider:
-- **Model-catalog:** One Location per configured instance:
-  `location:default/ai-source-model-catalog-<config.id>`, representing the
-  bridge-backed model catalog service for that configuration.
-- **MCP-registry:** One Location:
-  `location:default/ai-source-mcp-registry`, representing the configured
-  MCP registry endpoint.
-- **SkillsCatalogProvider:** One Location per configured source:
-  `location:default/ai-source-skills-<sourceType>-<sourceId>`, representing
-  each connector source independently. Location descriptions SHALL not
-  expose credentials or serialized configuration.
+The Location name recipe is `ai-source-` plus the first 40 lowercase
+SHA-256 hex characters of UTF-8 `JSON.stringify(tuple)` with no extra whitespace.
+Tuples are `["model-catalog", configId]`, `["mcp-registry", "mcpRegistry"]` for
+the one supported reserved registry instance, and
+`["skills", configId, sourceType, sourceId]`. Skills uses its configured namespace;
+the other profiles use `default`. This separates configs without embedding
+URLs/credentials and remains stable through rollback.
+The implementation SHALL preserve this recipe through rollback; existing asset
+identities do not change.
 
-Passive Locations with `spec: {}` remain even when a valid empty enumeration
-removes all asset entities. They are part of the complete enumeration defined
-by the RHIDP-18848 safety contract. Locations are submitted as part of the
-same entity set within the `next()`/`around()` cycle.
+Locations SHALL be included in every completed native scan, including valid
+empty ready sources. A Location's provenance does not confer a sweep partition.
 
-#### Scenario: Model-catalog emits a passive source Location
+#### Scenario: Source equality and passive validation
 
-- **WHEN** the model-catalog provider constructs its entity set for config ID `mc1`
-- **THEN** the set includes one `kind: Location` entity named `ai-source-model-catalog-mc1`
-- **AND** the Location has `spec: {}` with no targets
-- **AND** `rhdh.io/ai-source-ref` on the Location matches the source annotation on model entities
+- **WHEN** any profile emits an asset and its source Location
+- **THEN** the asset source equals the Location full ref and its self-reference
+- **AND** separate Location validation accepts `spec: {}` without requiring asset metadata
 
-#### Scenario: MCP-registry emits a passive source Location
+#### Scenario: Skills configurations cannot collide on source Location
 
-- **WHEN** the MCP-registry provider constructs its entity set
-- **THEN** the set includes one `kind: Location` entity named `ai-source-mcp-registry`
-- **AND** the Location has `spec: {}` with no targets
-- **AND** `rhdh.io/ai-source-ref` on the Location matches the source annotation on API entities
-
-#### Scenario: Skills provider emits per-source passive Locations
-
-- **GIVEN** the skills provider has two sources: `oci/quay-prod` and `npx/npm-prod`
-- **WHEN** the skills provider constructs its entity set
-- **THEN** the set includes `location:default/ai-source-skills-oci-quay-prod`
-- **AND** the set includes `location:default/ai-source-skills-npx-npm-prod`
-- **AND** each Location has `spec: {}` and matching `rhdh.io/ai-source-ref`
-
-#### Scenario: Skills Location persists through valid empty ready snapshot
-
-- **GIVEN** a source returns a ready snapshot with zero records
-- **WHEN** the skills provider reconciles that source
-- **THEN** the passive Location for that source is retained
-- **AND** previously committed skill entities from that source are removed through delta mutation
+- **GIVEN** two skills config IDs use the same source type and source ID
+- **WHEN** their passive Location names are derived
+- **THEN** the complete config/type/source tuple yields distinct stable catalog-valid refs
+- **AND** neither source IDs containing punctuation nor long IDs create invalid/truncated duplicate names
 
 ### Requirement: Identity and ownership preservation for ai-integrations
 
-All three ai-integrations providers SHALL preserve their entity identity
-and catalog provider ownership through native registration.
+Each adopted provider SHALL preserve the asset identities and conflict keys
+below while retaining its existing catalog provider name.
 
-**Model-catalog:** Entity names from `sanitizeMetadataName(modelServer.name)`
-(whitespace removal), default namespace, provider name and locationKey
-`ModelCatalogResourceEntityProvider:<config.id>`. Cross-instance name
-collisions (two configured instances emitting the same whitespace-stripped
-name) are an existing limitation carried forward; this profile does not add
-collision detection for model-catalog. The existing annotation projection
-(copy source annotations, remove control annotations `rhdh.io/system`,
-`rhdh.io/serverType`, `rhdh.io/default`, `rhdh.io/owner`,
-`rhdh.io/lifecycle`, `rhdh.io/api-entity-ref`) SHALL be preserved.
+| Provider      | Preserved asset identity                                                                                                        | Preserved conflict key                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Model-catalog | `AiModelServerAPI`, whitespace-stripped model-server name, default namespace                                                    | `ModelCatalogResourceEntityProvider:<config.id>`             |
+| MCP           | `API`, existing prefix/raw-name/raw-version mapping and shortening hash, default namespace                                      | `mcp-registry-provider`                                      |
+| Skills        | `AiResource` type `skill`, `skill-` + first 56 SHA-256 hex of JSON `[source.type, source.id, record.key]`, configured namespace | `skills-catalog-provider:<configId>:<sourceType>:<sourceId>` |
 
-**MCP-registry:** Entity names constructed by the mapping library using
-prefix + raw server name + raw version, sanitized and shortened with a hash
-when needed. Fixed locationKey `mcp-registry-provider`. Versioned identity
-(name + version participates in entity identity). Existing management
-annotations use `url:<registryBaseUrl>`. Sync status annotation
-`redhat.com/rhdh-mcp-registry-sync-status` SHALL be preserved.
+Provider identity owns the native set; locationKey resolves conflicts and SHALL
+NOT be used as an independent sweep partition. Retain skills cross-source full
+ref/tuple collision checks. Existing model-catalog cross-instance name collisions
+remain an explicit limitation; this story does not silently rename assets.
 
-**SkillsCatalogProvider:** Entity names from `skill-` + first 56 SHA-256 hex
-characters of JSON `[source.type, source.id, record.key]`. Namespace from
-config. Source-scoped locationKey
-`skills-catalog-provider:<configId>:<sourceType>:<sourceId>`. Provider name
-`SkillsCatalogProvider:<config.id>`. Multi-source ownership through
-independent location keys per source. Cross-source collision detection through
-the existing external-ownership mechanism.
+#### Scenario: Version metadata does not rename entities
 
-Mutation ownership SHALL continue through the existing catalog provider names.
-Ownership and provenance SHALL remain distinct: provider identity scopes the
-mutation-owned set; `locationKey` is a conflict-resolution key, not a separate
-sweep partition.
+- **WHEN** adopted version/source annotations differ from legacy output
+- **THEN** each profile retains its existing asset kind/namespace/name recipe and conflict key
+- **AND** full raw MCP version and skills source tuple remain identity inputs
 
-#### Scenario: Model-catalog entity identity preserved
+#### Scenario: One source cannot finish a shared native scope
 
-- **WHEN** the model-catalog provider registers through native incremental module
-- **THEN** each entity name remains `sanitizeMetadataName(modelServer.name)`
-- **AND** the namespace remains `default`
-- **AND** `locationKey` remains `ModelCatalogResourceEntityProvider:<config.id>`
-
-#### Scenario: MCP-registry entity identity preserved
-
-- **WHEN** the MCP-registry provider registers through native incremental module
-- **THEN** each entity name uses the existing prefix/name/version mapping
-- **AND** the namespace remains `default`
-- **AND** `locationKey` remains `mcp-registry-provider`
-
-#### Scenario: Skills entity identity and multi-source ownership preserved
-
-- **WHEN** the skills provider registers through native incremental module
-- **THEN** each entity name remains `skill-<56-char-sha256>`
-- **AND** the namespace remains the configured value
-- **AND** each source retains its independent `locationKey`
-- **AND** cross-source collision detection is preserved
+- **GIVEN** skills source A is ready while source B remains incomplete
+- **WHEN** A emits its target view
+- **THEN** the provider does not declare completion or sweep on A's locationKey alone
 
 ### Requirement: Cutover and rollback for ai-integrations providers
 
-Each ai-integrations provider SHALL use a stop/start cutover sequence
-analogous to the OGX cutover in [design D10](../../design.md#d10-ogx-cutover-identity-preservation-and-rollback).
-Configuration SHALL remain fixed during transition. All old replicas and
-in-flight writes SHALL stop before native registration starts. No old and
-native providers SHALL run concurrently for the same provider identity.
+Before native activation, each provider SHALL qualify a separately deployable
+ordinary rollback artifact retaining adopted metadata/Locations and safe failed
+reads. Skills artifacts SHALL understand the compatible committed/pending/view/
+ACK store records. Qualification is a coding prerequisite, not an operation
+performed by this planning PR. No runtime legacy/native toggle is required.
 
-**Model-catalog cutover:** Each configured instance transitions independently.
-The bridge URL and authentication target remain the same; only the provider
-registration path changes. The first native enumeration establishes native
-marks from the current bridge contents. If the bridge is not ready (404),
-the provider waits for the next scheduled poll without submitting a completed
-page.
+Per provider: fix configuration, complete a successful ordinary reconciliation
+baseline, quiesce all old replicas/in-flight writes, then start native ownership
+with the same provider name and locationKeys. A first native scan only marks
+its own observed set; it does not sweep legacy roots never marked by native
+ingestion. MCP starts a fresh traversal without migrating its in-memory cache;
+skills preserves durable recovery/ACK state. Legacy task suffixes and native
+provider-name task IDs differ, so scheduling alone does not exclude overlap.
 
-**MCP-registry cutover:** The fixed provider name `mcp-registry-provider` and
-locationKey are preserved. Legacy task ID `mcp-registry-provider:refresh` and
-native task ID `mcp-registry-provider` differ; global scheduling alone does
-not exclude their overlap. The in-memory pagination and last-good state from
-the legacy provider does not transfer to the native module; the first native
-enumeration performs a fresh traversal.
+The independent dynamic-plugin host integration SHALL qualify dependencies,
+services/migrations, option/schedule mapping, passive Location processing and
+the target ai-integrations Backstage level (currently 1.54.6, unlike Boost
+1.57.4). No compatibility with a native module version is assumed merely
+because another workspace qualifies it. Any necessary upgrade precedes activation.
 
-**SkillsCatalogProvider cutover:** The durable reconciliation store persists
-across the transition. Pending deltas and acknowledgments from the legacy
-provider SHALL be replayed by the native provider before consuming newer
-snapshots. The store's committed state provides the baseline for the first
-native reconciliation cycle. Source-scoped location keys are unchanged.
+Rollback SHALL quiesce native execution and restore only qualified ordinary
+artifacts, retaining adopted annotations/Location refs and compatible skills
+state. Native marks remain platform-owned. Normal native restart SHALL use
+supported Backstage recovery. Native → ordinary → native re-adoption needs
+separate supported-platform qualification; no automatic state transfer or
+private reset API is promised. Interrupted page/mark-before-delivery fixtures
+SHALL establish a supported recovery/re-enumeration path that does not silently
+lose changes. An unsupported/uncertain path fails closed with a documented
+operator procedure rather than fabricated completion or a provider retry engine.
 
-**Rollback:** Each provider's rollback follows the same pattern as OGX
-([design D10](../../design.md#d10-ogx-cutover-identity-preservation-and-rollback)):
-quiesce native execution, then restore a qualified ordinary-provider artifact
-with the original identities and safe failed-read handling. The qualified
-ordinary artifact SHALL retain adopted metadata/version/source annotations
-and passive source Locations. Source annotations SHALL continue to equal the
-corresponding Location self-reference. Rollback SHALL NOT revert source
-annotations or remove source Locations.
+#### Scenario: Quiescent ownership cutover
 
-For SkillsCatalogProvider, the durable reconciliation store survives rollback.
-Pending deltas and acknowledgments SHALL be preserved and replayed by the
-restored ordinary provider. Native ingestion marks remain platform-owned.
+- **GIVEN** a qualified rollback artifact and successful final ordinary baseline
+- **WHEN** all old writes stop before native registration starts
+- **THEN** identities/config remain fixed and only one registration owns each scope
+- **AND** skills pending recovery precedes newer observation and MCP starts fresh traversal
 
-Normal native-provider restarts without intervening ordinary-provider operation
-SHALL use Backstage's supported recovery and scheduling path. They are not a
-native re-adoption and require no provider-owned reset or state transfer.
+#### Scenario: Rollback retains metadata and source protocol
 
-#### Scenario: Model-catalog cutover without concurrent owners
+- **WHEN** quiescent native execution is replaced by a qualified ordinary artifact
+- **THEN** adopted metadata and matching passive Locations remain
+- **AND** compatible skills pending/view/ACK state is preserved and recovered before newer work
+- **AND** automatic later native re-adoption is not inferred from ordinary success
 
-- **GIVEN** legacy full reconciliation succeeded for config ID `mc1`
-- **WHEN** all old replicas and in-flight writes have stopped before native startup
-- **THEN** only native model-catalog registration is active under `ModelCatalogResourceEntityProvider:mc1`
-- **AND** its first complete page marks the current model-server entities and source Location
+#### Scenario: Saved mark is not proof of delivered page
 
-#### Scenario: MCP-registry cutover without concurrent owners
-
-- **GIVEN** legacy MCP-registry full enumeration completed
-- **WHEN** all old replicas and in-flight writes have stopped before native startup
-- **THEN** only native MCP-registry registration is active under `mcp-registry-provider`
-- **AND** its first complete traversal establishes native marks
-- **AND** no old `mcp-registry-provider:refresh` task can submit a competing mutation
-
-#### Scenario: Skills cutover preserves durable state
-
-- **GIVEN** the skills provider's reconciliation store has committed state and no pending deltas
-- **WHEN** the native skills provider starts
-- **THEN** it loads committed state from the durable store
-- **AND** pending deltas (if any) are replayed before consuming newer snapshots
-- **AND** source-scoped location keys are unchanged
-
-#### Scenario: Rollback retains adopted metadata and source Locations
-
-- **GIVEN** native providers emitted assets and passive source Locations
-- **AND** native execution is quiescent and qualified ordinary builds use the same configuration
-- **WHEN** the ordinary providers reconcile successfully
-- **THEN** adopted asset/version/source annotations are preserved
-- **AND** passive source Locations remain with matching self-reference annotations
-- **AND** source annotations are not replaced with pre-adoption values
+- **GIVEN** native state advances before its page mutation is applied
+- **WHEN** the qualification recovery fixture runs
+- **THEN** the supported recovery/re-enumeration path repairs the missed page before readiness is claimed
+- **AND** no provider-owned scheduler, private native-table edit or exactly-once claim is introduced
 
 ### Requirement: Failed-read and valid-empty safety for ai-integrations
 
-Each ai-integrations provider SHALL implement the
-[RHIDP-18848 minimum](../../design.md#d11-ogx-safety-profile) safety contract.
+Each profile SHALL consume the
+[minimum completion contract](../../../ai-catalog-ingestion-safety/specs/authoritative-completion/spec.md).
+Failed/incomplete collection reads SHALL NOT authorize sweep. Earlier healthy
+native pages may already be applied; failure does not mean zero mutations in
+the whole scan. Successfully fetched invalid records are logged/skipped without
+aborting healthy peers, and ordinary complete omission may remove old invalid
+entities. No universal last-good store, empty-source veto or ACK queue is added.
+Existing conditional skills source recovery and OCI release safeguards remain.
 
-**Model-catalog:** A failed bridge request (network error, HTTP error other
-than 404, malformed response) SHALL NOT authorize removal of previously known
-entities. The provider SHALL report the failure and return control to Backstage
-for the next scheduled poll. A 404 from the bridge is connector-not-ready, not
-a failed read. Per-key fetch failure SHALL be isolated: a single key's failure
-SHALL be logged and skipped without aborting the entire enumeration; valid peer
-keys SHALL be processed normally.
+A complete valid empty source SHALL permit normal asset removal while retaining
+its passive Location, provided every source in the registered scope is complete.
+For skills this requires a trusted ready empty observation, not partial/loading/
+failed or unknown initial state. Failed peers delay provider-wide removal while
+healthy peer upserts progress. Next Backstage poll is the normal retry path.
 
-**MCP-registry:** A `McpRegistryClientError` SHALL result in no mutation
-being emitted and entries being preserved. Per-entry mapping failures SHALL
-be logged and skipped. The existing behavior where client errors abort the
-tick without mutation is preserved. No SDK last-good store or mandatory
-empty-source veto is introduced.
+#### Scenario: Complete empty differs from failure
 
-**SkillsCatalogProvider:** The existing snapshot status semantics are
-preserved: `ready` permits removal, `partial` upserts only, `loading` and
-`failed` preserve existing ownership. Failed connector requests preserve
-previously committed entities for the affected source without blocking other
-sources. The pending-delta replay and acknowledgment retry mechanisms provide
-crash-safe recovery. No new last-good store or empty-source veto is added.
+- **WHEN** a bridge, registry or skills ready observation is valid and authoritatively empty for its entire scope
+- **THEN** native completion may remove all owned assets while retaining configured Locations
+- **AND** collection errors, caps and partial observations do not produce that result
 
-No provider retry loops, leader election, or replica transfer SHALL be
-introduced. Backstage platform retry and scheduling policies apply.
+#### Scenario: Healthy pages survive later collection failure
 
-#### Scenario: Failed model-catalog bridge request does not sweep
-
-- **GIVEN** the model-catalog provider has previously emitted entities
-- **WHEN** the bridge request fails with a network or HTTP error (not 404)
-- **THEN** the provider reports the failure
-- **AND** it reports no completed page
-- **AND** Backstage schedules the next poll normally
-
-#### Scenario: Per-key bridge failure isolation
-
-- **GIVEN** the bridge returns three keys and the second key's `/models/<key>` fetch fails
-- **WHEN** the model-catalog provider processes the bridge response
-- **THEN** the first and third keys' entities are emitted normally
-- **AND** the second key's failure is logged and skipped
-
-#### Scenario: MCP client error preserves entries
-
-- **GIVEN** the MCP-registry provider has previously emitted entities
-- **WHEN** a `McpRegistryClientError` occurs during registry fetch
-- **THEN** no mutation is emitted
-- **AND** previously committed entities are preserved by the platform
-- **AND** Backstage schedules the next poll normally
-
-#### Scenario: Skills failed source preserves other sources
-
-- **GIVEN** the skills provider has two sources and the first source fails
-- **WHEN** the provider's refresh executes
-- **THEN** the first source's failure is logged and its committed entities are preserved
-- **AND** the second source is polled and reconciled normally
-- **AND** each source's mutation is independently scoped
+- **GIVEN** native pages were applied before a later fetch fails
+- **WHEN** the provider reports the failure
+- **THEN** those healthy upserts remain valid and no successful final page is returned
+- **AND** remaining unenumerated assets are not swept from the incomplete observation

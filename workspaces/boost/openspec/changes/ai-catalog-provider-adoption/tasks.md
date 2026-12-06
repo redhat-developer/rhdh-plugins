@@ -86,43 +86,48 @@ does not override these dependencies.
 
 ## 4. Model-catalog provider native adoption
 
-- [ ] 4.1 Implement native `AIAssetIncrementalEntityProvider` adapter for `ModelCatalogResourceEntityProvider`: `next()`/`around()` with single-page bridge-backed completion, `getProviderName()` returning `ModelCatalogResourceEntityProvider:<config.id>`, register via `incrementalIngestionProvidersExtensionPoint.addProvider()`. Preserve existing bridge URL resolution via `discovery.getBaseUrl(config.id)` and service-to-service auth targeting `config.id`
-- [ ] 4.2 Implement per-key fetch failure isolation: replace the current `Promise.all` behavior with individual key fetching so a single key's failure is logged and skipped without aborting the entire enumeration; valid peer keys' entities are emitted normally
-- [ ] 4.3 Verify the bridge response shape and field semantics against the consumed `@redhat-ai-dev/model-catalog-types` `ModelCatalog` contract; document any fields consumed for entity construction that are not part of the published type, and any bridge-contract evolution needed for version sourcing
-- [ ] 4.4 Add `rhdh.io/ai-asset-category`, `rhdh.io/ai-asset-version`, `rhdh.io/ai-asset-source`, `rhdh.io/ai-asset-version-scheme`, and conditional `rhdh.io/ai-asset-version-original` annotations to model-catalog entities; version input from bridge-established source or `undefined`; preserve existing annotation projection (copy source, remove control annotations)
-- [ ] 4.5 Emit passive `kind: Location` entity for the model-catalog bridge source with `spec: {}` and `rhdh.io/ai-source-ref` self-reference matching asset source annotation; validate it with `validateSourceLocation`, separately from AI assets
-- [ ] 4.6 Implement native failed-read versus valid-empty distinction: failed bridge request (non-404) reports failure without a completed native page; 404 returns without a completed page (connector not ready); null/undefined key list produces only the passive Location; unmappable `ModelCatalog` entries (no `modelServer` or no `API.url`) logged and skipped
-- [ ] 4.7 Integrate SDK `validateAIAssetMetadata` for model-catalog entities with the builder's source options and a warning callback bound to the provider logger
-- [ ] 4.8 Unit and integration tests for model-catalog native adapter: registration, single-page completion, bridge key enumeration, per-key failure isolation, metadata/version/source annotations, Location emission, 404 not-ready handling, failed-read safety, valid-empty handling, annotation projection preservation
-- [ ] 4.9 Code documentation for model-catalog provider adoption changes: native adapter, bridge verification findings, metadata compliance, per-key isolation, safety guarantees
+- [ ] 4.1 Implement the native adapter/registration for each `ModelCatalogResourceEntityProvider:<config.id>` using `around(burst)` and a single successful `next` page; preserve discovery/auth targeting the receiving `config.id` plugin
+- [ ] 4.2 Implement bridge collection/detail failure handling: HTTP/transport/parse failures, including a failed key fetch, yield no final page; individually fetched unmappable records log/skip without a last-good cache
+- [ ] 4.3 Validate `{ uris: string[] }` and consumed `ModelCatalog` shape; reject malformed envelopes as incomplete, accept explicit `uris: []`, preserve existing generator projection and use `undefined` for the unexposed model-server version
+- [ ] 4.4 Apply SDK category/source/version annotations to model-catalog entities with the builder output taking precedence over copied source annotations; preserve kinds, names, spec overrides, links and model mappings
+- [ ] 4.5 Emit the deterministic passive bridge source Location, including on valid empty enumeration, and validate it separately with `validateSourceLocation`
+- [ ] 4.6 Implement `/list` 404 not-ready handling as a logged non-completion reported to Backstage; add no retry scheduler or successful empty substitution
+- [ ] 4.7 Integrate `validateAIAssetMetadata` with the builder's source options and a provider-bound warning callback
+- [ ] 4.8 Add native adapter tests for registration, bridge shape, detail failures versus record rejection, explicit empty, 404, metadata/Location correlation, version absence and annotation projection
+- [ ] 4.9 Document model-catalog adoption, bridge evidence/limitations and failed-read/valid-empty behavior in the package documentation
 
 ## 5. MCP-registry provider native adoption
 
-- [ ] 5.1 Implement native `AIAssetIncrementalEntityProvider` adapter for `McpRegistryEntityProvider`: `next()`/`around()` with multi-page cursor pagination, `getProviderName()` returning `mcp-registry-provider`, register via `incrementalIngestionProvidersExtensionPoint.addProvider()`. Each `next()` call fetches one page; return `done: false` with cursor while pages remain, `done: true` when no `nextCursor` or `maxEntries` reached
-- [ ] 5.2 Replace in-memory pagination state (`resumeCursor`, `pendingEntries`, `seenCursors`, `endCursor`, `lastGoodIndex`) with native module cursor persistence and entity management; retain `seenCursors` loop detection as a provider-level safety check
-- [ ] 5.3 Adapt `maxEntries` soft-stop to signal native completion rather than provider-level buffering; fresh traversal begins on next scheduled cycle
-- [ ] 5.4 Add `rhdh.io/ai-asset-category` (`mcp-server`), `rhdh.io/ai-asset-version`, `rhdh.io/ai-asset-source`, `rhdh.io/ai-asset-version-scheme`, and conditional `rhdh.io/ai-asset-version-original` annotations alongside existing `modelcontextprotocol.io/*` annotations; version input from raw `serverDoc.version`
-- [ ] 5.5 Emit passive `kind: Location` entity for the MCP registry source with `spec: {}` and `rhdh.io/ai-source-ref` self-reference matching asset source annotations; validate it with `validateSourceLocation`
-- [ ] 5.6 Preserve per-entry mapping failure isolation, `remotesOnly` filter, `hostAllowList` SSRF protection, and `syncStatus` annotation behavior under native registration; `McpRegistryClientError` reports failure without completing a page
-- [ ] 5.7 Integrate SDK `validateAIAssetMetadata` for MCP entities with the builder's source options and a warning callback
-- [ ] 5.8 Unit and integration tests for MCP-registry native adapter: multi-page cursor pagination, `maxEntries` soft-stop, per-entry mapping failure isolation, metadata/version/source annotations alongside MCP annotations, Location emission, client error handling, `seenCursors` loop detection, restart with native cursor persistence
-- [ ] 5.9 Code documentation for MCP-registry provider adoption changes: multi-page native adapter, cursor persistence, safeguard disposition, metadata compliance
+- [ ] 5.1 Implement native `McpRegistryEntityProvider` pages with existing provider/locationKey `mcp-registry-provider`; complete only at natural registry exhaustion, never a truncated source window
+- [ ] 5.2 Replace in-memory buffering/checkpoints with an opaque native cursor containing source continuation, scan entry count and loop-detection history; qualify burst/restart reconstruction without a second checkpoint store
+- [ ] 5.3 Adapt `maxEntries` to an incomplete-scan safety bound: fail before completing a page that exceeds the bound or reaches it with continuation remaining; retain the previous native checkpoint, no sweep, and permit later scheduled resume after raising the bound
+- [ ] 5.4 Build AI asset version annotations from raw `serverDoc.version`, preserving raw MCP annotations, raw-version-derived entity names, kind/type and mapping behavior
+- [ ] 5.5 Emit/validate the passive registry Location and matching source annotations, retaining the Location through valid empty completion
+- [ ] 5.6 Preserve filters/allowlist, mapping isolation and truthful sync-status annotation; remove cached fallback without claiming platform last-good retention, and report failed client/envelope/cursor reads incomplete
+- [ ] 5.7 Integrate metadata validation with matching source options and provider-bound warnings
+- [ ] 5.8 Add tests for multi-page/native cursor recovery, cap/no-sweep versus natural completion, repeated/expired cursors, mapping rejection/removal, metadata/Locations and preservation of raw version identity
+- [ ] 5.9 Document native MCP configuration/migration: `pageSize` retained, `pageLimit` retired with a warning and native time budgets replacing page-count pacing, changed cap/cache semantics, supported recovery and no provider retries
 
-## 6. SkillsCatalogProvider adoption
+## 6. SkillsCatalogProvider adoption — nonshipping OCI pilot
 
-- [ ] 6.1 Implement native `AIAssetIncrementalEntityProvider` adapter wrapping the existing `SkillsCatalogProvider` reconciliation: `around()` replays pending deltas and retries pending acknowledgments; source-by-source reconciliation within the lifecycle; `next()` returns `done: true` after all sources are processed
-- [ ] 6.2 Integrate the durable `ReconciliationStore` with the native module's persistence; preserve committed state, pending deltas, and pending acknowledgments across the transition
-- [ ] 6.3 Migrate `rhdh.io/ai-asset-source` from `<sourceType>/<sourceId>` to canonical Location entity reference format; preserve existing `rhdh.io/oci-skill-ref`, `rhdh.io/npx-skill-ref`, and related source-type-specific annotations
-- [ ] 6.4 Emit passive `kind: Location` entity per configured source (`location:default/ai-source-skills-<sourceType>-<sourceId>`) with `spec: {}` and `rhdh.io/ai-source-ref` self-reference; ensure Locations persist through valid empty ready snapshots; validate with `validateSourceLocation`
-- [ ] 6.5 Verify every existing safeguard disposition against the actual implementation: source-scoped delta mutations retained, conditional pending-delta replay retained, partial/ready safety retained, OCI retention acknowledgments retained, cross-source collision detection retained, processed catalog visibility checks retained, multi-source independence retained, source-blocked recovery ordering retained
-- [ ] 6.6 Implement native failed-read versus valid-empty distinction per snapshot status: `loading`/`failed` preserve existing; `partial` upserts only; `ready` permits removal; failed connector requests preserve committed entities for affected source without blocking other sources
-- [ ] 6.7 Integrate SDK `validateAIAssetMetadata` for skills entities alongside existing version behavior (`resolveVersion`); document the `resolveVersion`/`normalizeAIAssetVersion` fallback divergence as an accepted limitation pending RHIDP-18847 compatibility resolution
-- [ ] 6.8 Unit and integration tests for skills native adapter: pending-delta replay, acknowledgment retry and delivery, partial/ready/loading/failed snapshot handling, cross-source collision detection, Location emission per source, source annotation migration, multi-source independence, OCI visibility verification, superseded-revision handling
-- [ ] 6.9 Code documentation for SkillsCatalogProvider adoption changes: native adapter wrapper, safeguard disposition rationale, source annotation migration, snapshot-level paging boundary, durable store integration
+- [ ] 6.1 Implement native page emission over stable source target views plus Locations, invoking `burst` from `around` and removing direct provider mutations/legacy scheduling; preserve provider name, asset identity and per-source conflict keys
+- [ ] 6.2 Adapt the existing Backstage-database reconciliation store to durable replayable pending target views/revisions; preserve committed/pending/ACK data across cutover, reconstruct native page context after restart, and gate newer source observations until recovery completes without using private native tables
+- [ ] 6.3 Migrate skill source annotations to canonical Location refs while preserving OCI/NPX URI/digest annotations, TechDocs URLs and identity tuples
+- [ ] 6.4 Emit one deterministic passive Location per complete skills config/type/source tuple in the configured namespace; validate separately, preserve through ready-empty completion, and prevent cross-config/invalid-name collisions
+- [ ] 6.5 Adapt all source-specific safeguards to native delivery: durable pending recovery, catalog visibility/removal confirmation, OCI retained-digest ACK/revision/409 behavior, cross-source collisions and ordered source finalization; no commit/release from a native mark alone
+- [ ] 6.6 Preserve partial upserts and failed/loading committed source data; allow healthy-source upserts while any incomplete source prevents whole-instance completion/removal, and re-emit unchanged ready entities for native marking
+- [ ] 6.7 Replace legacy `resolveVersion` display fallback with `buildVersionAnnotations(record.version or undefined)` and matching metadata validation; retain full artifact digest/URI identity separately and add before/after compatibility fixtures
+- [ ] 6.8 Test multi-page OCI observation emission across bursts/restart, pending delivery failure before/after native marks, partial/ready/loading/failed and ready-empty behavior, healthy-peer progress, visibility/ACK/409 ordering, collisions and Location correlation
+- [ ] 6.9 Document the nonshipping pilot's bounded observation/native paging distinction, source-store recovery, whole-instance removal barrier, metadata migration, and retained OCI/NPX protocols
 
 ## 7. ai-integrations cutover, integration, and canonical update
 
-- [ ] 7.1 Wire exclusive native registration for each ai-integrations provider with existing catalog provider names and locationKeys; remove legacy scheduler registration from that path
-- [ ] 7.2 Implement integration tests for ai-integrations cutover: identity preservation for all three providers, rollback with adopted metadata/Locations retained, skills durable-state continuity across cutover, MCP fresh traversal on native start, model-catalog bridge resolution continuity
-- [ ] 7.3 Package native registration as deployable host integrations for each ai-integrations provider's independent dynamic plugin: required dependencies/services and packaged migrations, verify host-startup fixtures
-- [ ] 7.4 Code documentation for ai-integrations provider adoption: cutover procedures, rollback with retained metadata, ai-integrations Backstage version prerequisites
+Implementation order per provider is metadata/adapter work → **7.5 → 7.1 →
+7.3 → 7.2 → 7.4**. Complete the OGX smoke, then the nonshipping OCI multi-page
+pilot, before MCP qualification. IDs remain stable for later 1:1 coding stories.
+
+- [ ] 7.1 After 7.5, wire exclusive native registration per provider with existing provider names/locationKeys and remove legacy scheduler registration; preserve config and quiesce all old replicas/in-flight mutations before activation
+- [ ] 7.2 After 7.1/7.3, test per-provider cutover/rollback and final ordinary reconciliation baseline, metadata/Location retention, compatible skills state recovery, MCP fresh traversal and native mark-before-delivery failure recovery; distinguish normal native restart from separately qualified re-adoption
+- [ ] 7.3 Package native host integrations for independent dynamic plugins with dependencies/services/migrations, native options and schedule mappings, target ai-integrations Backstage qualification or prerequisite upgrade, and host-startup fixtures including passive Locations
+- [ ] 7.4 Update package migration/code documentation and consolidate runtime-delivered model-catalog/MCP/skills behavior into the relevant canonical capabilities after code delivery; reconcile originating ai-integrations changes (`ai-model-server-api-kind`, `mcp-registry-provider`, `oci-npx-skills-registry-demo`) and this profile before sync/archive, without creating a parallel permanent adoption capability or assuming these changes are already canonical specs
+- [ ] 7.5 Before native adoption, implement and qualify separately deployable ordinary rollback artifacts retaining adopted metadata/Locations and failed-read safety, plus compatible skills pending/view/ACK state handling; document exact artifacts and recovery limits without a runtime legacy/native toggle

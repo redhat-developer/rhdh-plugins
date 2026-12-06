@@ -476,8 +476,9 @@ can address it.
    character hex handling be reclassified or deprecated in favor of full
    40-character `commit` scheme? Deferred to RHIDP-18847.
 
-3. **MCP version adoption:** The MCP registry provider currently stores
-   version as `modelcontextprotocol.io/version` without SDK normalization.
-   Its adoption path (RHIDP-18850) must decide how to populate
-   `rhdh.io/ai-asset-version` and the new scheme/original annotations while
-   preserving the native version annotation.
+3. **MCP version adoption — specified by RHIDP-18850:** The
+   [adoption profile D17](../ai-catalog-provider-adoption/design.md#d17-ai-integrations-metadata-version-and-source-compliance)
+   passes raw `serverDoc.version` to the SDK builder while preserving the native
+   MCP version annotation and raw-version-derived entity identity. Adoption tasks
+   5.4/5.8 own its code/tests; section 4 placeholders are superseded, not additional
+   coding-story inputs. This updates planning ownership, not runtime behavior.

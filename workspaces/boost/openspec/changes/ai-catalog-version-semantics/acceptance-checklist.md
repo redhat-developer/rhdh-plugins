@@ -99,3 +99,14 @@ The December 1 count above is historical: **19 active tasks remain unchecked**,
 and the three superseded IDs must not create duplicate coding stories. The
 version semantic contract and remaining task scopes are unchanged. This
 ownership correction does not claim a new audit of this entire change.
+
+## RHIDP-18850 ai-integrations ownership handoff
+
+The earlier 22/19 counts are historical checkpoints. Provider-adoption now owns
+all four section 4 placeholders through tasks 4.3–4.4/4.8, 5.4/5.8 and 6.7/6.8;
+the old IDs are struck through and excluded from coding-story generation.
+**15 active future tasks remain unchecked** in this version-semantics change.
+Shared semantic contracts and runtime/canonical files are unchanged. MCP raw
+version handling is specified in adoption D17; its stale open question is closed
+as a planning ownership update. This handoff is not a new independent audit or
+maintainer approval of RHIDP-18850.

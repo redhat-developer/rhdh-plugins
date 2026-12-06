@@ -29,7 +29,7 @@ qualification, package publication, and code changes remain deferred.
 Change type: **docs-only** planning. No canonical document updates.
 
 - Product PRDs under `specifications/prd/`: **None** modified. RHDHPLAN-1507 and
-  RHIDP-18843/RHIDP-18849 define the current scope.
+  RHIDP-18843/RHIDP-18849/RHIDP-18850 define the current scope.
 - ADRs under `specifications/adr/`: **None** modified. Shared SDK and ingestion
   architecture decisions remain with their owning stories.
 - Long-lived specifications under `openspec/specs/`: **None** modified. The
@@ -341,37 +341,55 @@ The merged shared contracts are inputs; final ai-integrations profile
 acceptance remains pending. RHIDP-18849 OGX evidence above is retained as
 historical evidence.
 
-- [ ] 7.1 Verify all three ai-integrations profiles against the actual provider
+- [x] 7.1 Verify all three ai-integrations profiles against the actual provider
       implementations, their tests, configuration, and ai-integrations
       conventions (design D12–D17).
-- [ ] 7.2 Verify the model-catalog profile maps the bridge two-step protocol to
-      a single-page enumeration with per-key failure isolation, bridge response
+- [x] 7.2 Verify the model-catalog profile maps the bridge two-step protocol to
+      a single-page enumeration distinguishing failed detail reads from record rejection, bridge response
       verification against consumed `ModelCatalog` types, and the version-gap
       safe limitation (D12/D13).
-- [ ] 7.3 Verify the MCP-registry profile maps cursor pagination to native
+- [x] 7.3 Verify the MCP-registry profile maps cursor pagination to native
       multi-page enumeration, replaces in-memory state with native persistence,
       and preserves per-entry isolation and loop detection (D14/D15).
-- [ ] 7.4 Verify the SkillsCatalogProvider profile dispositions every existing
+- [x] 7.4 Verify the SkillsCatalogProvider profile dispositions every existing
       safeguard as retained/replaced/adapted, preserving pending-delta replay,
-      partial/ready safety, OCI acknowledgments, cross-source collision
+      partial/ready completion barriers, native multi-page OCI views, OCI acknowledgments, cross-source collision
       detection, and visibility checks (D16).
-- [ ] 7.5 Verify metadata/version/source annotation compliance for all three
+- [x] 7.5 Verify metadata/version/source annotation compliance for all three
       providers, including source annotation migration, version input sources,
       and passive Location emission (D17).
-- [ ] 7.6 Verify cutover/rollback for all three providers, including identity
+- [x] 7.6 Verify cutover/rollback for all three providers, including identity
       preservation, durable-state continuity for skills, fresh MCP traversal,
       and retained metadata/Locations on rollback.
-- [ ] 7.7 Verify failed-read versus valid-empty safety for all three providers
+- [x] 7.7 Verify failed-read versus valid-empty safety for all three providers
       against the RHIDP-18848 minimum contract.
-- [ ] 7.8 Verify all new implementation tasks have unique x.y IDs, remain
+- [x] 7.8 Verify all new implementation tasks have unique x.y IDs, remain
       unchecked, and describe code, associated tests, or code documentation.
-      Confirm no duplicate with the 20 existing OGX tasks.
-- [ ] 7.9 Verify the diff contains no runtime/config/package/canonical changes,
+      Confirm no duplicate with the 20 existing OGX tasks or four superseded version-adoption placeholders.
+- [x] 7.9 Verify the diff contains no runtime/config/package/canonical changes,
       generated schema/config scaffolding, or expanded stretch scope.
-- [ ] 7.10 Verify RHIDP-18850 deferral language is updated across all artifacts
-      and no "RHIDP-18850 pending" wording remains.
-- [ ] 7.11 Complete formatting, OpenSpec validation, relative-link, task-ID, and
+- [x] 7.10 Verify RHIDP-18850 deferral language is updated across all artifacts
+      and current owning-artifact deferrals are closed; earlier checkpoints/journals remain history.
+- [x] 7.11 Complete formatting, OpenSpec validation, relative-link, task-ID, and
       journal checks against the revised artifacts and record actual evidence.
 - [ ] 7.12 Obtain maintainer acceptance of the final ai-integrations
       profiles/tasks; no final profile, feature-architect, or merge approval
       is implied.
+
+### RHIDP-18850 initial local verification — December 6
+
+The source-grounded correction pass against generated commit `bc305fa` verifies
+D12–D17 and the three profiles. OpenSpec validation passes **21/21**; workspace
+Prettier passes; **79 local links/fragments** resolve. The new profile contains
+**9 requirements / 28 scenarios**. All **52 adoption implementation tasks** remain
+unchecked; the original **20 OGX tasks and OGX behavioral spec are unchanged**.
+Four duplicate ai-integrations version placeholders are superseded, leaving
+**15 version-semantics tasks unchecked**. Both journals preserve their existing
+prefixes. No runtime/package/canonical/schema scaffolding is in the final diff.
+
+The initial Fullsend findings are addressed alongside source-evidence corrections
+for incomplete bridge/MCP reads, native skills pages, conditional OCI recovery,
+version mapping and per-provider rollback qualification. Independent audit,
+maintainer grill-me and final profile approval have **not** occurred for RHIDP-18850.
+Earlier RHIDP-18843/RHIDP-18849 audit checkpoints above are historical and do not
+certify this extension. Checklist 7.12 remains pending.

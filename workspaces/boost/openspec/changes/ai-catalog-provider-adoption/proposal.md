@@ -66,19 +66,19 @@ accepted inventory, grounded in the actual ai-integrations implementations.
 - Define the model-catalog provider adoption profile (RHIDP-18850): bridge-backed
   single-page enumeration to `AiModelServerAPI` via native `next()`/`around()`
   registration, with metadata/version/source annotations, passive Location
-  emission, per-key error isolation, and bridge response verification against
+  emission, incomplete-read safety versus record isolation, and bridge response verification against
   the consumed `@redhat-ai-dev/model-catalog-types` contract.
 - Define the MCP-registry provider adoption profile (RHIDP-18850): multi-page
   cursor enumeration to `API` entities with `spec.type: mcp-server` via native
   registration, with AI asset annotations alongside existing MCP-namespace
   annotations, passive Location emission, and safeguard disposition replacing
   in-memory state with native module durability.
-- Define the SkillsCatalogProvider adoption profile (RHIDP-18850): delta
-  reconciliation within the native lifecycle, with every existing safeguard
+- Define the SkillsCatalogProvider adoption profile (RHIDP-18850): source-specific reconciliation adapted to native page emission, with every existing safeguard
   explicitly dispositioned as retained, replaced, or adapted. Preserves
   conditional pending-delta replay, partial/ready snapshot safety, processed
   catalog visibility checks, OCI retention acknowledgments, and multi-source
-  ownership. The bounded snapshot consumer is not paginated.
+  ownership. The source API remains a bounded snapshot; the OCI pilot emits multiple native
+  pages over a stable durable observation.
 
 This change spans the accepted RHIDP-18843 inventory, RHIDP-18849 OGX
 profiles, and RHIDP-18850 ai-integrations profiles. The
@@ -139,7 +139,7 @@ Change type: **docs-only** planning.
 
 - Product PRDs under `specifications/prd/`: **None** modified. The current
   [RHDHPLAN-1507](https://redhat.atlassian.net/browse/RHDHPLAN-1507) issue and
-  RHIDP-18843/RHIDP-18849 define this story's scope.
+  RHIDP-18843/RHIDP-18849/RHIDP-18850 define this story's scope.
 - ADRs under `specifications/adr/`: **None** modified. No shared-SDK or ingestion
   architecture decision is made here; cohort/pilot planning is change-local.
 - Long-lived specifications under `openspec/specs/`: **None** modified in this
