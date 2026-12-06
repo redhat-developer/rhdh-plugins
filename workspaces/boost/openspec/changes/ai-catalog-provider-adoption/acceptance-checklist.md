@@ -292,7 +292,7 @@ pending. Original RHIDP-18843 evidence above is retained as historical evidence.
 - [x] 6.14 Complete formatting, OpenSpec, relative-link, task-ID and journal
       checks against the revised artifacts and record actual evidence.
 - [x] 6.15 Reconcile the fresh Fullsend review of the grill-me updates until no actionable findings remain.
-- [ ] 6.16 Complete the later independent audit after the maintainer's review.
+- [x] 6.16 Complete the independent Fullsend audit after the maintainer's grill-me review.
 - [x] 6.17 Confirm the grill-me decisions: qualify a specific ordinary rollback
       build before adoption, retain adopted metadata/Locations for both providers,
       and distinguish normal native restarts from separately qualified native
@@ -300,7 +300,7 @@ pending. Original RHIDP-18843 evidence above is retained as historical evidence.
       remains implementation work; no runtime mode switch is introduced.
 
 Current local verification (2026-12-06): formatting and OpenSpec **21/21** pass;
-**91** local links/fragments resolve. The OGX profile has **8 requirements / 25
+**92** local links/fragments resolve. The OGX profile has **8 requirements / 25
 scenarios**, and the inventory retains **8 / 17**. All **20** future implementation
 tasks are unchecked, including separate ordinary rollback task 1.9 and packaged
 host integration task 3.4. The journals are append-only. Related version-semantics
@@ -315,5 +315,19 @@ The maintainer confirmed shared understanding of the three grill-me decisions
 and authorized a fresh Fullsend review followed by the independent audit.
 The post-grill review is reconciled: duplicate OGX task ownership is superseded,
 the profile's canonical consolidation is explicit, and remaining scope/granularity
-advisories have recorded dispositions in the PR. The independent audit and final
-maintainer acceptance remain pending.
+advisories have recorded dispositions in the PR. The independent audit is
+complete; final maintainer acceptance remains separate.
+
+## Independent Fullsend audit — December 6
+
+The [Fullsend audit report](https://github.com/redhat-developer/rhdh-plugins/pull/5824#issuecomment-7464182210)
+checked snapshot `7f0227ecaf818f96aaa0f582a706dc8eb01269e7` and reported
+**0 CRITICAL, 0 WARNING, 0 SUGGESTION** at 2026-12-06T20:17:09Z. All eight
+categories were evaluated against the complete change and 14 sibling ownership
+claims; none ran degraded. The version-semantics ownership handoff is covered.
+
+This checkpoint changes evidence only. The linked Fullsend comment is the
+authoritative current-head audit report and will be refreshed for this final
+evidence revision. The separate [historical audit](audit.md) retains the
+RHIDP-18843 record. All 20 implementation tasks remain unchecked; audit
+completion does not create coding stories or establish runtime qualification.

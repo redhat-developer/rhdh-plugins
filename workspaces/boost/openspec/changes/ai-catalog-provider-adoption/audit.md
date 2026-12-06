@@ -2,7 +2,9 @@
 
 > Historical RHIDP-18843 inventory/port audit only. The dated results below do
 > not cover RHIDP-18849's OGX profiles or its implementation tasks. Their
-> independent audit remains pending in acceptance-checklist.md item 6.16.
+> current independent verdict is in the
+> [Fullsend audit report](https://github.com/redhat-developer/rhdh-plugins/pull/5824#issuecomment-7464182210)
+> and acceptance-checklist.md item 6.16. Keep this dated body as inventory history.
 
 **Last audited:** 2026-11-13T21:55:23Z
 
