@@ -227,6 +227,50 @@ source-branch decisions are carried forward by explicit journal records.
 Presentation changes and the RHIDP-18850 bridge-schema follow-up do not add
 runtime or implementation scope. No implementation tasks have been created.
 
+## 6. RHIDP-18849 OGX provider adoption profiles
+
+- [x] 6.1 Both OGX profiles grounded in
+      [canonical 2.1 OGX specification](../../specs/ogx-entity-provider/spec.md),
+      actual provider implementation evidence
+      ([model](../../../plugins/ogx-entity-provider/src/providers/OgxModelEntityProvider.ts),
+      [agent](../../../plugins/ogx-entity-provider/src/providers/OgxAgentEntityProvider.ts),
+      [helpers](../../../plugins/ogx-entity-provider/src/providers/entityHelpers.ts)),
+      test coverage, and
+      [config schema](../../../plugins/ogx-entity-provider/config.d.ts).
+- [x] 6.2 OGX model profile specifies nonpaged `/v1/models` to one aggregate
+      `AiModelServerAPI` via native `next()`/`around()`, including zero-models
+      case producing one entity with empty `spec.models.available`.
+- [x] 6.3 OGX agent profile specifies startup config to `AiResource` via native
+      registration; no invented agent REST API or change feed.
+- [x] 6.4 Metadata/version/source compliance consumes accepted RHIDP-18844
+      (Location entity reference for source, passive Location emission) and
+      RHIDP-18845 (scheme/original annotations, `classifyVersionScheme()`).
+- [x] 6.5 Native registration and lifecycle consume accepted RHIDP-18846
+      (single-page completion, Backstage-owned scheduling) and RHIDP-18847
+      (`AIAssetIncrementalEntityProvider` adapter,
+      `incrementalIngestionProvidersExtensionPoint`).
+- [x] 6.6 Safety profile consumes accepted RHIDP-18848 minimum: failed-read
+      does not sweep, valid-empty permitted, per-record isolation, no SDK
+      last-good store or mandatory empty-source veto; Backstage owns all
+      scheduling/backoff/replica coordination.
+- [x] 6.7 Cutover with provider-name continuity (`getProviderName()` returns
+      existing provider ID), no concurrent owners, and rollback reversal
+      specified in design D10 and profile spec.
+- [x] 6.8 `serverVersion` config gap documented (D6): `readOgxEntityProviderConfig`
+      never reads the field; implementation task 1.2 resolves this.
+- [x] 6.9 Implementation tasks are individually verifiable `x.y` tasks
+      separating code, tests, and code documentation for 1:1 RHIDP-18842
+      story mapping. 18 tasks across 3 groups; no coding stories created.
+- [x] 6.10 Agent name sanitization/truncation collision risk documented as
+      accepted limitation with follow-up detection task (D7, task 2.4).
+- [x] 6.11 No TS/runtime/config/package/changeset changes, canonical
+      promotion, coding Jira creation, generated schema/config templates, or
+      Neo4j/bundle/stretch scope in this spec-only change.
+- [ ] 6.12 Pending: RHIDP-18844 through RHIDP-18848 final contract acceptance
+      gates before OGX implementation begins.
+- [ ] 6.13 Pending: maintainer acceptance of OGX adoption profiles and
+      implementation task breakdown.
+
 Port results (2026-11-13):
 
 - OpenSpec validation: **16/16 items passed**; formatting passed.

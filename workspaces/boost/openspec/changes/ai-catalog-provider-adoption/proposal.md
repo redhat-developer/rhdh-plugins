@@ -9,6 +9,11 @@ Current providers differ in source protocols, entity identity, catalog mutation
 mode, and recovery state; backend source services must not be mistaken for
 catalog entity providers.
 
+[RHIDP-18849](https://redhat.atlassian.net/browse/RHIDP-18849), under the same
+RHIDP-18841, defines the concrete OGX model and agent provider adoption profiles
+that consume the accepted inventory and the merged RHIDP-18844 through RHIDP-18848
+metadata/version/lifecycle/SDK/minimum-safety contracts.
+
 ## What Changes
 
 - Record current provider registration, configuration, identity, metadata,
@@ -31,6 +36,20 @@ catalog entity providers.
 - Feed the accepted inventory into RHIDP-18849 and RHIDP-18850. Those stories
   specify concrete adoption after the metadata/SDK and incremental-ingestion
   contracts from RHIDP-18839 and RHIDP-18840 are accepted.
+- Define the OGX model provider adoption profile (RHIDP-18849): nonpaged
+  `/v1/models` to one aggregate `AiModelServerAPI` via native
+  `next()`/`around()` registration, with metadata/version/source annotations,
+  passive Location emission, `serverVersion` config gap resolution, and
+  failed-read safety.
+- Define the OGX agent provider adoption profile (RHIDP-18849): startup config
+  to `AiResource` entities via native registration, with the same annotation
+  and Location compliance, valid-empty handling, and documented name collision
+  limitation.
+- Specify initialization, cutover with provider-name continuity, no concurrent
+  owners, identity preservation, and rollback for both OGX providers.
+- Record individually verifiable implementation tasks for future code, tests,
+  and code documentation mapped 1:1 to RHIDP-18842 stories. Leave RHIDP-18850
+  ai-integrations profiles pending.
 
 This inventory-stage change is being authored incrementally. The
 [design](design.md) records the accepted cohort and pilot selection;
@@ -47,6 +66,12 @@ defined yet. File presence does not establish implementation readiness.
 - `ai-catalog-provider-adoption`: An evidence-backed provider inventory, explicit
   cohort/pilot decisions, and inputs to later provider adoption specifications.
   The initial stage defines planning acceptance, not new runtime behavior.
+- `ogx-provider-adoption`: Concrete adoption profiles for OGX model and agent
+  providers. Specifies native incremental registration, metadata/version/source
+  compliance, source Location emission, identity preservation, cutover, and
+  safety behavior grounded in the
+  [canonical 2.1 OGX specification](../../specs/ogx-entity-provider/spec.md)
+  and actual provider implementations.
 
 ### Modified Capabilities
 
@@ -59,21 +84,26 @@ Change type: **docs-only** planning.
 
 - Product PRDs under `specifications/prd/`: **None** modified. The current
   [RHDHPLAN-1507](https://redhat.atlassian.net/browse/RHDHPLAN-1507) issue and
-  RHIDP-18843 define this story's scope.
+  RHIDP-18843/RHIDP-18849 define this story's scope.
 - ADRs under `specifications/adr/`: **None** modified. No shared-SDK or ingestion
   architecture decision is made here; cohort/pilot planning is change-local.
-- Long-lived specifications under `openspec/specs/`: **None** modified. The
+- Long-lived specifications under `openspec/specs/`: **None** modified in this
+  spec-only change. The
   [implemented OGX specification](../../specs/ogx-entity-provider/spec.md) remains
-  the Boost release behavior reference; inventory observations do not replace
-  it with a future adoption contract.
+  the Boost release behavior reference. Implementation task 3.3 specifies a
+  future update to that specification after code delivery; it is not performed
+  here.
 
 ## Non-goals
 
-No production code, runtime migration, SDK API design, annotation naming,
-incremental-ingestion engine, package publication, or coding Jira stories.
-Experimental OCI/NPX skills work is an input, not an automatic RHDH 2.2
-commitment. No registry product selection, Neo4j/SkillBundle contract, or
-abandoned provider restoration is introduced.
+No production code, runtime migration, SDK API design, incremental-ingestion
+engine, package publication, or coding Jira stories. No TS/runtime/config/
+package/changeset changes, canonical specification promotion, generated
+schema/config templates, or Neo4j/bundle/stretch scope. Experimental OCI/NPX
+skills work is an input, not an automatic RHDH 2.2 commitment. No registry
+product selection, Neo4j/SkillBundle contract, or abandoned provider
+restoration is introduced. RHIDP-18850 ai-integrations profiles are not
+defined here.
 
 ## Impact
 
