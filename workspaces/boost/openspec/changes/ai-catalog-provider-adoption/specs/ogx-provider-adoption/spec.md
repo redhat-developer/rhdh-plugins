@@ -1,7 +1,7 @@
 # OGX provider adoption profiles
 
 > **Status: Planning** — RHIDP-18849 defines the OGX model and agent provider
-> adoption profiles under RHDHPLAN-1507. These profiles consume the accepted
+> adoption profiles under RHDHPLAN-1507. These profiles consume the merged planning
 > metadata ([RHIDP-18844](https://redhat.atlassian.net/browse/RHIDP-18844)),
 > version ([RHIDP-18845](https://redhat.atlassian.net/browse/RHIDP-18845)),
 > incremental-ingestion
@@ -90,6 +90,12 @@ fixed entity name `ogx-model-server` and the provider identity
 No pagination cursor, change feed, source watermark, or conditional fetch
 SHALL be introduced for this nonpaged source.
 
+This profile is limited to deployments whose configured endpoint returns one
+complete nonpaged list. Client code proves envelope handling, not server-side
+completeness across every remote behind OGX. Deployment qualification must
+establish that capability; a paginated/truncated deployment is not supported by
+this single-page adapter until separately adapted.
+
 #### Scenario: Model provider completes a single-page enumeration
 
 - **WHEN** the OGX model provider's `around()` executes
@@ -132,7 +138,7 @@ continue to use the sanitized `ogx-agent-<agent.id>` pattern.
 
 #### Scenario: Valid configuration with agents
 
-- **GIVEN** the startup configuration includes one or more agent entries
+- **GIVEN** the startup configuration includes valid agent entries with distinct normalized names
 - **WHEN** the agent provider processes the configuration
 - **THEN** it emits one `AiResource` entity per configured agent
 - **AND** each entity name follows the `ogx-agent-<agent.id>` sanitization pattern
@@ -142,14 +148,14 @@ continue to use the sanitized `ogx-agent-<agent.id>` pattern.
 
 - **GIVEN** the startup configuration has no agents or an empty agents array
 - **WHEN** the agent provider processes the configuration
-- **THEN** it emits an empty entity set
+- **THEN** it emits only its passive source Location and no agent entities
 - **AND** prior agent entities are removed through normal catalog reconciliation
 
 ### Requirement: Metadata, version, and source annotation compliance
 
 Both OGX providers SHALL emit the three required `rhdh.io/ai-asset-*`
-annotations (category, version, source) and the two version annotations
-(`rhdh.io/ai-asset-version-scheme`, `rhdh.io/ai-asset-version-original`)
+annotations (category, version, source), required version-scheme annotation,
+and conditional version-original annotation
 defined by [RHIDP-18844](https://redhat.atlassian.net/browse/RHIDP-18844) and
 [RHIDP-18845](https://redhat.atlassian.net/browse/RHIDP-18845).
 
@@ -162,15 +168,20 @@ reference format accepted by RHIDP-18844.
 The model provider SHALL address the unread `serverVersion` configuration gap:
 the config reader SHALL read `serverVersion` from
 `ai-catalog.entityProviders.ogx.serverVersion` when present. The version
-scheme SHALL be classified using the SDK's `classifyVersionScheme()`. When
-`serverVersion` is absent, the version SHALL remain `0.0.0-unknown` with
-scheme `unknown`.
+annotations SHALL be built together by `buildVersionAnnotations` from the raw
+configured string or `undefined`, without supplying a synthetic fallback token.
+Absent/blank input yields `0.0.0-unknown`, scheme `unknown`, and no original.
+The agent applies the same rule to `agent.version`. No OGX date-format override
+is declared here; date-shaped values without context follow the SDK's opaque
+classification. No calendar format is guessed.
 
 The existing `config.d.ts` declares no `serverVersion` field; that declaration
 is an implementation task, not an inventory observation.
 
-The SDK's `validateAIAssetMetadata()` SHALL validate annotations on every
-emitted entity before submission.
+The SDK's `validateAIAssetMetadata(entity, { warn, sourceOptions })` SHALL
+validate AI assets before submission, with the builder's source options and a
+warning callback bound to the provider logger. Passive Locations SHALL instead
+use `validateSourceLocation`; they do not carry the AI asset annotation trio.
 
 #### Scenario: Model entity metadata compliance
 
@@ -215,9 +226,13 @@ configured logical source, with `spec: {}` (no targets) and the
 reference SHALL match the `rhdh.io/ai-asset-source` annotation on all asset
 entities from that source.
 
-The model provider's Location SHALL represent the OGX `/v1/models` endpoint.
-The agent provider's Location SHALL represent the OGX startup configuration
-source. Each Location is submitted as part of its provider's entity set within
+The model source SHALL be `location:default/ai-source-ogx-models`, representing
+the configured OGX model collection; the agent source SHALL be
+`location:default/ai-source-ogx-agents`, representing startup configuration at
+`ai-catalog.entityProviders.ogx.agents`. These identities cover the existing
+singleton configuration, not invented per-remote discovery or extra instances.
+Locations expose safe source descriptions, never secrets/serialized config.
+Each Location is submitted as part of its provider's entity set within
 the same `next()`/`around()` cycle.
 
 Passive Locations with `spec: {}` remain even when a valid empty enumeration
@@ -251,7 +266,8 @@ by the RHIDP-18848 safety contract.
 
 ### Requirement: Identity and ownership preservation
 
-Entity identity inputs — the fixed model name `ogx-model-server`, the
+Both OGX providers SHALL preserve their entity identity and catalog provider ownership.
+These inputs include the fixed model name `ogx-model-server`, the
 sanitized agent names `ogx-agent-<agent.id>`, the default namespace, the
 provider IDs `ogx-model-entity-provider` and `ogx-agent-entity-provider`, and
 their respective `locationKey` values — SHALL be preserved through native
@@ -259,16 +275,17 @@ registration. Changes to any identity input that affects entity references or
 persisted catalog state SHALL require an explicit migration plan in this
 profile before implementation.
 
-Mutation ownership SHALL continue through the existing `locationKey` values.
-Ownership and provenance SHALL remain distinct: `locationKey` determines
-catalog mutation partitioning; `ANNOTATION_LOCATION`,
+Mutation ownership SHALL continue through the existing catalog provider names.
+Ownership and provenance SHALL remain distinct: provider identity scopes the
+mutation-owned set; `locationKey` is a conflict-resolution key, not a separate
+sweep partition. `ANNOTATION_LOCATION`,
 `ANNOTATION_ORIGIN_LOCATION`, and the `rhdh.io/ai-asset-source` Location
 reference determine provenance attribution.
 
-The existing agent name sanitization/truncation collision risk (distinct
-`agent.id` values can produce the same 63-character entity name) SHALL be
-documented as an accepted limitation with a follow-up task, not silently
-ignored.
+The agent adapter SHALL detect distinct configured IDs that normalize to the
+same entity name, log context and omit the colliding records while processing
+valid peers. It SHALL NOT silently rename references or choose an input-order
+winner. Normal completed-scan omission outcomes apply without last-good storage.
 
 #### Scenario: Model entity identity preserved
 
@@ -284,42 +301,54 @@ ignored.
 - **AND** the namespace remains `default`
 - **AND** `locationKey` remains `ogx-agent-entity-provider`
 
-#### Scenario: Agent name collision documented
+#### Scenario: Colliding agent names are isolated without silent renaming
 
 - **GIVEN** two configured agents whose IDs sanitize to the same 63-character
   entity name
-- **WHEN** the adoption profile is reviewed
-- **THEN** the collision risk is documented as an accepted limitation
-- **AND** a follow-up detection/mitigation task is recorded
+- **AND** a third agent has a distinct normalized name
+- **WHEN** the adapter builds its page
+- **THEN** it logs the colliding source IDs and emits neither colliding entry
+- **AND** it emits the third agent and source Location without changing their names
 
 ### Requirement: Initialization, cutover, and rollback
 
-Cutover from direct catalog mutation to native incremental registration SHALL
-ensure no concurrent ownership of the same entities. The old provider's
-`locationKey` and the new native registration's provider name SHALL match so
-that entity ownership transfers implicitly. No period of dual registration for
-the same entity set SHALL occur.
+Cutover SHALL use the stop/start sequence in design D10: fixed configuration,
+successful final legacy full reconciliation, quiescence of every old replica
+and write, then exclusive native registration with the same provider identities.
+Legacy `${getProviderName()}:refresh` and native `getProviderName()` task IDs
+differ; global scheduling alone SHALL NOT be claimed to exclude their overlap.
+Native marks do not discover untracked legacy roots, so initial native operation
+requires that reconciled legacy baseline and complete first enumeration,
+including source Locations. No private mark-table seeding is introduced.
+Migration preflight must establish that target mapping/validation covers all
+legacy asset references in that baseline; otherwise resolve the source/config
+before cutover. This does not impose a runtime completion veto for individually
+rejected records after adoption.
 
-Initialization SHALL follow the native module lifecycle: register, then wait
-for Backstage-scheduled first poll. Rollback SHALL reverse the module
-registration — no durable state needs to be migrated since neither OGX provider
-has persistent cursor or checkpoint state today.
+Initialization SHALL wait for Backstage-scheduled enumeration. Rollback SHALL
+quiesce native execution before restoring a qualified ordinary-provider artifact
+with the original identities and safe failed-read handling. Unmodified 2.1's
+known startup-failure empty replacement is not a supported safe rollback target.
+Native records/marks remain platform-owned; do not claim they do not exist after
+adoption. Automatic native re-entry after ordinary-provider operation is outside
+this supported transition. It requires later qualification of a platform
+reset/restart path and fresh baseline; saved marks must not be blindly resumed.
 
 #### Scenario: Cutover without concurrent owners
 
-- **WHEN** the OGX model provider cuts over to native registration
-- **THEN** the old direct-mutation provider is removed in the same module change
-- **AND** the native provider's `getProviderName()` returns the same
-  `ogx-model-entity-provider` to inherit ownership
-- **AND** no period of dual entity ownership exists
+- **GIVEN** legacy full reconciliation succeeded against unchanged configuration
+- **WHEN** all old replicas and in-flight writes have stopped before native startup
+- **THEN** only native OGX registration is active under the existing provider names
+- **AND** its first complete page marks the current assets and source Locations
+- **AND** no old refresh task can submit a competing mutation
 
-#### Scenario: Rollback reverses native registration
+#### Scenario: Qualified rollback preserves assets on failed reads
 
-- **WHEN** a rollback from native to direct mutation is needed
-- **THEN** the native module registration is removed
-- **AND** the direct-mutation provider is restored with its original
-  `locationKey`
-- **AND** no durable cursor or checkpoint state needs migration
+- **GIVEN** native replicas/writes are stopped and a qualified ordinary artifact uses the original provider identities
+- **WHEN** the restored provider's collection read fails
+- **THEN** it reports failure without submitting an empty authoritative replacement
+- **AND** previously stored AI asset references remain
+- **AND** native checkpoint/mark tables are not edited or copied by the provider
 
 ### Requirement: Failed-read and valid-empty safety
 
@@ -348,7 +377,7 @@ SHALL be introduced. Backstage platform retry and scheduling policies apply.
 - **GIVEN** the model provider has previously emitted entities
 - **WHEN** the `/v1/models` fetch fails with a network or HTTP error
 - **THEN** the provider reports the failure
-- **AND** it does not submit an empty entity set
+- **AND** it reports no completed page, including no Location-only completed page
 - **AND** Backstage schedules the next poll normally
 
 #### Scenario: Malformed model response does not sweep
@@ -357,13 +386,13 @@ SHALL be introduced. Backstage platform retry and scheduling policies apply.
   shape
 - **WHEN** the model provider processes the response
 - **THEN** the provider treats it as a failed read
-- **AND** it does not submit an empty entity set
+- **AND** it reports no completed page or authoritative replacement for that failed read
 
 #### Scenario: Valid empty agents configuration removes prior entities
 
 - **GIVEN** the startup configuration has an empty agents array
 - **WHEN** the agent provider processes the configuration
-- **THEN** it submits an empty entity set through normal reconciliation
+- **THEN** it submits only the passive source Location through normal reconciliation
 - **AND** previously emitted agent entities are removed by catalog sweep
 - **AND** the passive source Location entity is retained
 

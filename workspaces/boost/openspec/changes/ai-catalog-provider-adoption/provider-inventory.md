@@ -342,6 +342,15 @@ guarantee: obtain supporting contract/deployment evidence or define an accepted
 safe limitation first. None of these dispositions approves observed unsafe
 failure/deletion behavior or establishes runtime migration readiness.
 
+**RHIDP-18849 follow-up:** The draft OGX model profile (design D6) is limited to
+configured deployments providing one complete nonpaged `/v1/models` response.
+It does not attest paging, change feeds, hidden remotes or live deployment
+completeness. Deployment qualification must establish that response contract;
+paged/truncated deployments remain unsupported by the single-page adapter.
+The agent profile retains its observed startup-configuration source boundary.
+The source observations above remain historical evidence; final profile and
+runtime qualification are not claimed by this follow-up.
+
 ## Provider coverage and profile handoff
 
 All five providers below remain in eventual adoption/conformance coverage.

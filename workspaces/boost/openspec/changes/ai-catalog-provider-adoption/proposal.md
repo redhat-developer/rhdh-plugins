@@ -43,8 +43,7 @@ metadata/version/lifecycle/SDK/minimum-safety contracts.
   failed-read safety.
 - Define the OGX agent provider adoption profile (RHIDP-18849): startup config
   to `AiResource` entities via native registration, with the same annotation
-  and Location compliance, valid-empty handling, and documented name collision
-  limitation.
+  and Location compliance, valid-empty handling, and name-collision isolation.
 - Specify initialization, cutover with provider-name continuity, no concurrent
   owners, identity preservation, and rollback for both OGX providers.
 - Record individually verifiable implementation tasks for future code, tests,
@@ -55,9 +54,10 @@ This inventory-stage change is being authored incrementally. The
 [design](design.md) records the accepted cohort and pilot selection;
 the [behavioral specification](specs/ai-catalog-provider-adoption/spec.md)
 defines planning acceptance. The [acceptance checklist](acceptance-checklist.md)
-tracks planning verification and handoff; [tasks](tasks.md) is reserved for later
-code, associated tests, and code documentation, with no implementation tasks
-defined yet. File presence does not establish implementation readiness.
+tracks planning verification and handoff. RHIDP-18849 now defines the OGX
+future code/test/code-documentation tasks in [tasks](tasks.md); RHIDP-18850
+ai-integrations profiles/tasks remain pending. No coding stories are created,
+and file presence does not establish runtime implementation readiness.
 
 ## Capabilities
 
@@ -75,8 +75,10 @@ defined yet. File presence does not establish implementation readiness.
 
 ### Modified Capabilities
 
-None in this initial inventory stage. Later adoption work must explicitly name
-any implemented capability whose behavior it proposes to change.
+None under `openspec/specs/` is modified here. The OGX profile plans future
+changes to the implemented OGX provider capability, whose canonical specification
+remains the 2.1 behavior reference until code delivery and the corresponding
+documentation update. This planning PR does not promote future behavior.
 
 ## Canonical Touchpoints
 
