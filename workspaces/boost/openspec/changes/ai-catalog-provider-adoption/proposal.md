@@ -50,6 +50,11 @@ metadata/version/lifecycle/SDK/minimum-safety contracts.
   deployable native host wiring/packaging (task 3.4) as adoption prerequisites.
   These implement the story's rollback and configuration/dynamic-plugin wiring
   acceptance criteria; they are not production changes in this planning PR.
+- Qualify a specific ordinary rollback build before native adoption, retaining
+  adopted annotations and passive source Locations for both providers. Keep
+  stop/start cutover and separately qualified native re-adoption distinct from
+  normal Backstage-owned native restart recovery. Exact rollback version and
+  packaging remain implementation choices; no new runtime mode is introduced.
 - Record individually verifiable implementation tasks for future code, tests,
   and code documentation mapped 1:1 to RHIDP-18842 stories. Leave RHIDP-18850
   ai-integrations profiles pending.

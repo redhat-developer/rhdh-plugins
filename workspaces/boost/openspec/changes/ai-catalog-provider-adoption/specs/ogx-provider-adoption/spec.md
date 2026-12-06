@@ -320,6 +320,9 @@ requires that reconciled legacy baseline and complete first enumeration,
 including source Locations. No private mark-table seeding is introduced.
 The ordinary-provider rollback artifact from task 1.9 SHALL be qualified before
 cutover starts; unimplemented rollback safety is not a valid deployment fallback.
+Qualification SHALL identify a specific separately deployable build/version.
+Its version and packaging are implementation choices. This adoption SHALL NOT
+introduce a runtime legacy/native mode switch.
 Migration preflight must establish that target mapping/validation covers all
 legacy asset references in that baseline; otherwise resolve the source/config
 before cutover. This does not impose a runtime completion veto for individually
@@ -329,10 +332,17 @@ Initialization SHALL wait for Backstage-scheduled enumeration. Rollback SHALL
 quiesce native execution before restoring a qualified ordinary-provider artifact
 with the original identities and safe failed-read handling. Unmodified 2.1's
 known startup-failure empty replacement is not a supported safe rollback target.
+The qualified ordinary artifact SHALL retain the adopted annotations, version
+metadata and passive source Locations for both OGX providers. Source annotations
+SHALL continue to equal the corresponding Location self-reference. Rollback
+SHALL NOT revert source annotations to bare `ogx` or remove the source Locations.
 Native records/marks remain platform-owned; do not claim they do not exist after
 adoption. Automatic native re-entry after ordinary-provider operation is outside
 this supported transition. It requires later qualification of a platform
 reset/restart path and fresh baseline; saved marks must not be blindly resumed.
+Normal native-provider restarts without intervening ordinary-provider operation
+SHALL use Backstage's supported recovery and scheduling path. They are not a
+native re-adoption and require no provider-owned reset or state transfer.
 
 #### Scenario: Cutover without concurrent owners
 
@@ -349,6 +359,15 @@ reset/restart path and fresh baseline; saved marks must not be blindly resumed.
 - **THEN** it reports failure without submitting an empty authoritative replacement
 - **AND** previously stored AI asset references remain
 - **AND** native checkpoint/mark tables are not edited or copied by the provider
+
+#### Scenario: Ordinary rollback retains adopted metadata and source Locations
+
+- **GIVEN** the native providers emitted assets and passive source Locations
+- **AND** native execution is quiescent and the qualified ordinary build uses the same source configuration
+- **WHEN** the ordinary model and agent providers reconcile successfully
+- **THEN** their asset references and adopted asset/version/source annotations are preserved
+- **AND** both passive source Locations remain with the matching self-reference annotations
+- **AND** asset source annotations are not replaced with bare `ogx` values
 
 ### Requirement: Failed-read and valid-empty safety
 

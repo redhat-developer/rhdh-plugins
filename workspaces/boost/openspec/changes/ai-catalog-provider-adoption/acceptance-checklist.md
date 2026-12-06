@@ -291,21 +291,24 @@ pending. Original RHIDP-18843 evidence above is retained as historical evidence.
       no final profile, feature-architect or merge approval is implied.
 - [x] 6.14 Complete formatting, OpenSpec, relative-link, task-ID and journal
       checks against the revised artifacts and record actual evidence.
-- [x] 6.15 Reconcile Fullsend review until no actionable findings remain.
+- [ ] 6.15 Reconcile the fresh Fullsend review of the grill-me updates until no actionable findings remain.
 - [ ] 6.16 Complete the later independent audit after the maintainer's review.
+- [x] 6.17 Confirm the grill-me decisions: qualify a specific ordinary rollback
+      build before adoption, retain adopted metadata/Locations for both providers,
+      and distinguish normal native restarts from separately qualified native
+      re-adoption after ordinary operation. Exact artifact packaging/version
+      remains implementation work; no runtime mode switch is introduced.
 
 Current local verification (2026-12-06): formatting and OpenSpec **21/21** pass;
-**85** local links/fragments resolve. The OGX profile has **8 requirements / 24
+**85** local links/fragments resolve. The OGX profile has **8 requirements / 25
 scenarios**, and the inventory retains **8 / 17**. All **20** future implementation
 tasks are unchecked, including separate ordinary rollback task 1.9 and packaged
 host integration task 3.4. The journal is append-only. Changes remain confined to
 this planning directory; runtime and canonical specifications are unchanged.
 This evidence does not establish independent audit or maintainer acceptance.
 
-Fullsend review reconciliation (2026-12-06): the
-[latest review](https://github.com/redhat-developer/rhdh-plugins/pull/5824#issuecomment-7452470400)
-reported five low findings. Registration-versus-cutover prerequisites and task
-execution order are clarified. Jira authorization, the deliberate multi-story
-layout and retained platform evidence are documented advisory dispositions;
-no further change is warranted from those findings. Maintainer inspection and
-the independent audit remain pending.
+The pre-grill Fullsend review findings are reconciled in the
+[PR discussion](https://github.com/redhat-developer/rhdh-plugins/pull/5824).
+The maintainer confirmed shared understanding of the three grill-me decisions
+and authorized a fresh Fullsend review followed by the independent audit.
+Those post-grill results and final maintainer acceptance remain pending.

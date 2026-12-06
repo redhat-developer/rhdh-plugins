@@ -452,6 +452,12 @@ cutover or migration qualification (task 3.2). Task 3.1 wires registration after
 1.9; task 3.4 packages that wiring before 3.2. These are future implementation
 prerequisites, not artifacts delivered by this story.
 
+Task 1.9 identifies and qualifies a specific, separately deployable ordinary
+build/version as the rollback target. Choose its exact version and packaging
+during implementation; this adoption adds no runtime legacy/native switch. That
+artifact must retain the adopted metadata and passive Locations for both OGX
+providers, so qualification follows the corresponding metadata-mapping work.
+
 1. Keep the current configuration fixed and obtain a successful final legacy
    full reconciliation against valid inputs. This establishes the initial
    catalog set; failed/ambiguous collection reads abort cutover. The model still
@@ -475,9 +481,11 @@ must first validate inputs and preserve existing assets on a failed collection
 read. The unmodified 2.1 model provider's known startup-failure empty-full-set
 behavior is not a safe rollback target; task 1.9 covers the compatible guard
 needed before that artifact can be selected. Do not claim to repair shipped 2.1
-behavior in this planning PR. Removing passive Locations/reverting annotations
-under an explicitly selected legacy metadata contract is an intentional
-downgrade effect, distinct from deleting AI asset identities.
+behavior in this OpenSpec PR. For both providers, the qualified ordinary build
+retains the adopted asset/version/source annotations and passive Locations,
+including source-to-Location equality. Reverting to bare `ogx` source values or
+removing the Locations is not part of supported rollback. Qualification covers
+successful reconciliation as well as failed/malformed reads after restart.
 
 Native ingestion records/marks now exist even though the original OGX providers
 had no cursor store. Preserve platform-owned state while ordinary providers run;
@@ -486,6 +494,10 @@ re-entry after ordinary providers have run is outside this supported transition:
 saved marks must not be blindly resumed. A later re-adoption requires a qualified
 platform reset/restart procedure and a fresh baseline; block that operation until
 qualified rather than promise stateless reversal or invent an SDK reset API.
+This boundary applies to switching implementations after ordinary-provider
+operation. Normal native-provider restarts remain on Backstage's supported
+checkpoint recovery and scheduling path; they do not require this re-adoption
+procedure or provider-owned reset/state-transfer machinery.
 
 **Rationale:** Preserve catalog identity while documenting the real scheduler
 and mark-history boundaries using existing platform and operational facilities.
