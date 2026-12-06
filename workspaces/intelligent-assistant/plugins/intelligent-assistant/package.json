@@ -65,7 +65,7 @@
     "prettier:fix": "prettier --ignore-unknown --write ."
   },
   "dependencies": {
-    "@adobe/react-spectrum": "3.47.7",
+    "@adobe/react-spectrum": "3.47.8",
     "@backstage/core-components": "^0.18.13",
     "@backstage/core-plugin-api": "^1.12.9",
     "@backstage/frontend-plugin-api": "^0.18.0",
@@ -116,15 +116,15 @@
     "react-router-dom": "^6.30.6"
   },
   "resolutions": {
-    "@yarnpkg/core": "4.9.2",
-    "@adobe/react-spectrum": "3.47.7",
+    "@yarnpkg/core": "4.9.3",
+    "@adobe/react-spectrum": "3.47.8",
     "react-aria": "3.53.1",
     "react-stately": "3.51.0",
     "@react-stately/layout": "4.7.1",
     "@react-stately/overlays": "3.7.1",
     "@react-stately/table": "3.16.1",
     "@react-types/table": "3.14.0",
-    "@react-types/shared": "3.37.0",
+    "@react-types/shared": "3.37.1",
     "react-aria-components": "1.22.1"
   },
   "files": [
