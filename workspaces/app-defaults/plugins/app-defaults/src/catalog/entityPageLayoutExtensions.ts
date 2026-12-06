@@ -15,14 +15,19 @@
  */
 
 import { entityDependenciesLayoutExtension } from './entityDependenciesLayoutExtension';
+import { entityOverviewContentExtension } from './entityOverviewContentExtension';
 import { entityOverviewLayoutExtension } from './entityOverviewLayoutExtension';
 
 /**
  * Catalog entity page layout overrides for app-defaults (RHIDP-16564).
  *
+ * Includes the Overview content override that adds the `alerts` input for
+ * multi-plugin validation messages.
+ *
  * @internal
  */
 export const entityPageLayoutExtensions = [
+  entityOverviewContentExtension,
   entityOverviewLayoutExtension,
   entityDependenciesLayoutExtension,
 ];

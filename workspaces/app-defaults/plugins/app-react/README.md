@@ -196,6 +196,57 @@ export default createFrontendPlugin({
 | `to`       | `string`                  | No       | Optional link target for the group entry itself            |
 | `priority` | `number`                  | No       | Ordering, higher renders first (default: `0`)              |
 
+### Contributing Overview Entity Alerts
+
+Use `EntityAlertBlueprint` with the shared `EntityAlert` component so plugin
+alerts match catalog system warnings (`EntityRelationWarning`,
+`EntityOrphanWarning`). Title renders as `{plugin}: {title}`. Return `null`
+when inactive.
+
+`EntityAlert` props: `plugin`, `type` (`critical` | `warning` | `info`),
+`title`, optional `description`. Filter resolution priority: app-config
+`config.filter` string, then `params.filter` function, then `params.filter`
+string.
+
+```tsx
+import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
+import {
+  EntityAlert,
+  EntityAlertBlueprint,
+} from '@red-hat-developer-hub/backstage-plugin-app-react';
+
+const failingMetricsAlert = EntityAlertBlueprint.make({
+  name: 'failing-metrics',
+  params: {
+    filter: 'kind:component',
+    loader: async () => (
+      <EntityAlert
+        plugin="Scorecard"
+        type="critical" // 'critical' | 'warning' | 'info'
+        title="2 metrics failing"
+        description="GitHub open PRs and code coverage are below threshold."
+      />
+    ),
+  },
+});
+
+export default createFrontendPlugin({
+  pluginId: 'scorecard',
+  extensions: [failingMetricsAlert],
+});
+```
+
+Disable or override filter from `app-config.yaml`:
+
+```yaml
+app:
+  extensions:
+    - entity-alert:scorecard/failing-metrics: false
+    - entity-alert:scorecard/failing-metrics:
+        config:
+          filter: kind:component
+```
+
 ### Contributing Custom Sidebar Elements
 
 Entries that need their own React component, such as the search modal or the
@@ -368,6 +419,8 @@ import {
 - `TemplateCardActionData` / `TemplateCardActionProps` / `TemplateCardBadgeData` types
 - `SidebarIcon` / `SidebarItemData` / `SidebarItemGroupData` / `SidebarElementData` types
 - `GlobalHeaderComponentData` / `GlobalHeaderMenuItemData` / `GlobalHeaderMenuItemParams` / `GlobalHeaderComponentParams` types
+- `EntityAlertBlueprint` / `EntityAlert` -- Overview entity alerts (shared BUI-matched UI)
+- `EntityAlertProps` / `EntityAlertType` types
 
 ### Legacy entry (`@red-hat-developer-hub/backstage-plugin-app-react/legacy`)
 
