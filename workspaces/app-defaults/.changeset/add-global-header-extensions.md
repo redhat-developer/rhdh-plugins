@@ -16,7 +16,8 @@ from `./global-header` (`globalHeaderPlugin`). Building-block UI
 (`GlobalHeaderMenuItem`, `GlobalHeaderIconButton`, `GlobalHeaderDropdown`,
 `GlobalHeaderCompanyLogo`) is exported from `/global-header-components`. The header
 logo export is named `GlobalHeaderCompanyLogo` so it does not collide with the sidebar
-`CompanyLogo` on the package root.
+`CompanyLogo` on the package root. `GlobalHeaderIconButton` accepts optional `to` and
+`onClick` so consumers can use it for click-only toolbar actions as well as links.
 
 `HeaderIcon` resolves icons via `iconsApi` and falls back to `useApp().getSystemIcon`
 so legacy host icon catalogs keep working. Header icon string ids (defaults such as
