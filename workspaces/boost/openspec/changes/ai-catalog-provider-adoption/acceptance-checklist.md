@@ -300,11 +300,13 @@ pending. Original RHIDP-18843 evidence above is retained as historical evidence.
       remains implementation work; no runtime mode switch is introduced.
 
 Current local verification (2026-12-06): formatting and OpenSpec **21/21** pass;
-**85** local links/fragments resolve. The OGX profile has **8 requirements / 25
+**91** local links/fragments resolve. The OGX profile has **8 requirements / 25
 scenarios**, and the inventory retains **8 / 17**. All **20** future implementation
 tasks are unchecked, including separate ordinary rollback task 1.9 and packaged
-host integration task 3.4. The journal is append-only. Changes remain confined to
-this planning directory; runtime and canonical specifications are unchanged.
+host integration task 3.4. The journals are append-only. Related version-semantics
+task/checklist/journal updates supersede three duplicate OGX placeholders and
+leave its 19 other tasks unchecked; no semantic contract changes. Runtime and
+canonical specifications are unchanged.
 This evidence does not establish independent audit or maintainer acceptance.
 
 The pre-grill Fullsend review findings are reconciled in the

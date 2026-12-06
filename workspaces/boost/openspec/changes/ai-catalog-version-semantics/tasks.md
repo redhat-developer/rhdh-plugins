@@ -7,7 +7,8 @@
 > [acceptance-checklist.md](acceptance-checklist.md).
 >
 > RHIDP-18847 first settles shared/per-kind SDK APIs for sections 1–2 and the
-> SDK portions of sections 5–6. RHIDP-18849 settles OGX adoption for section 3;
+> SDK portions of sections 5–6. RHIDP-18849 now owns OGX adoption through the
+> concrete task mappings recorded in superseded section 3 below;
 > RHIDP-18850 settles ai-integrations adoption for section 4. Their accepted
 > profiles and RHIDP-18846/18848 lifecycle/safety contracts constrain applicable
 > conformance work. Those are specification prerequisites, not coding stories
@@ -29,11 +30,17 @@
 - [ ] 2.3 Update SDK normalizer or provider-level helpers to populate original-value and scheme annotations according to the conditional rules (original omitted when it equals normalized; absent for missing, empty, or whitespace-only versions; documented whitespace cleanup precedes preservation)
 - [ ] 2.4 Add unit tests for original-value preservation, covering pass-through omission, lossy-transform inclusion, documented whitespace cleanup, and missing/empty/whitespace-only handling
 
-## 3. Provider Adoption — OGX
+## 3. ~~Provider Adoption — OGX~~ SUPERSEDED
 
-- [ ] 3.1 Update `OgxModelEntityProvider` to populate `rhdh.io/ai-asset-version-scheme` and conditional `rhdh.io/ai-asset-version-original` alongside existing `rhdh.io/ai-asset-version`
-- [ ] 3.2 Update `OgxAgentEntityProvider` to populate scheme and original annotations
-- [ ] 3.3 Add or update integration tests for OGX providers verifying version metadata completeness
+RHIDP-18849 defines these OGX implementation boundaries in
+[ai-catalog-provider-adoption/tasks.md](../ai-catalog-provider-adoption/tasks.md).
+The IDs below remain as history, not active implementation tasks. Do not create
+additional coding stories from them. This leaves 19 active unchecked tasks in
+this version-semantics change; shared semantics/conformance work is unchanged.
+
+- ~~3.1 Update `OgxModelEntityProvider` to populate `rhdh.io/ai-asset-version-scheme` and conditional `rhdh.io/ai-asset-version-original` alongside existing `rhdh.io/ai-asset-version`~~ **SUPERSEDED** by provider-adoption task **1.3**.
+- ~~3.2 Update `OgxAgentEntityProvider` to populate scheme and original annotations~~ **SUPERSEDED** by provider-adoption task **2.2**.
+- ~~3.3 Add or update integration tests for OGX providers verifying version metadata completeness~~ **SUPERSEDED** by provider-adoption tasks **1.7** and **2.6**.
 
 ## 4. Provider Adoption — ai-integrations
 

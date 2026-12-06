@@ -83,6 +83,12 @@ and file presence does not establish runtime implementation readiness.
   [canonical 2.1 OGX specification](../../specs/ogx-entity-provider/spec.md)
   and actual provider implementations.
 
+`ogx-provider-adoption` is a change-local adoption/migration profile, not a second
+permanent runtime capability. After runtime delivery, task 3.3 incorporates its
+durable behavior into the existing canonical `ogx-entity-provider` specification
+and reconciles the profile delta before sync/archive. Do not create a parallel
+canonical `ogx-provider-adoption` specification. No canonical sync occurs here.
+
 ### Modified Capabilities
 
 None under `openspec/specs/` is modified here. The OGX profile plans future

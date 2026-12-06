@@ -366,9 +366,11 @@ be a new capability, not adoption of the existing provider.
 
 ### D8: OGX metadata, version, and source compliance
 
-**Status: Profile defined, consuming
+**Status: Draft profile consuming merged shared contracts.**
+
+Consumes
 [RHIDP-18844](https://redhat.atlassian.net/browse/RHIDP-18844) and
-[RHIDP-18845](https://redhat.atlassian.net/browse/RHIDP-18845).**
+[RHIDP-18845](https://redhat.atlassian.net/browse/RHIDP-18845).
 
 Both OGX providers adopt the annotation requirements from RHIDP-18844 and
 RHIDP-18845. Pass the actual source version or `undefined` to
@@ -401,8 +403,9 @@ without redesigning them.
 
 ### D9: OGX source Location emission
 
-**Status: Profile defined, consuming
-[RHIDP-18844](https://redhat.atlassian.net/browse/RHIDP-18844) D3/D4.**
+**Status: Draft profile consuming merged shared contracts.**
+
+Consumes [RHIDP-18844](https://redhat.atlassian.net/browse/RHIDP-18844) D3/D4.
 
 Both OGX providers emit one passive `kind: Location` entity per configured
 logical source. Each Location has `spec: {}` (no targets) and carries
@@ -429,7 +432,7 @@ inventing target lists or point-to-point Location relationships.
 
 ### D10: OGX cutover, identity preservation, and rollback
 
-**Status: Profile defined.**
+**Status: Draft profile consuming merged shared contracts.**
 
 The native wrapper preserves `getProviderName()`, so use the existing provider
 IDs, entity names/default namespace and per-entity `locationKey` values.
@@ -508,8 +511,9 @@ entities during transition.
 
 ### D11: OGX safety profile
 
-**Status: Profile defined, consuming
-[RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848).**
+**Status: Draft profile consuming merged shared contracts.**
+
+Consumes [RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848).
 
 Both OGX providers adopt the RHIDP-18848 minimum safety contract:
 
