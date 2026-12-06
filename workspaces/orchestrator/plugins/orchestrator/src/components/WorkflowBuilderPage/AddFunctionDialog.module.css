@@ -1,0 +1,167 @@
+/* Add function modal: 640px, 12px field gaps. */
+
+:global(.bui-DialogOverlay[data-testid='add-function-dialog']) {
+  top: 0 !important;
+  height: 100% !important;
+  z-index: 2000 !important;
+  background: #242424cc !important;
+}
+
+.dialog {
+  --dialog-border-radius: 0.5rem;
+  --questions-surface: var(--bui-bg-surface-1, var(--bui-bg-neutral-1));
+  background: var(--questions-surface) !important;
+  border-radius: 0.5rem !important;
+  font-size: var(--bui-font-size-3);
+}
+
+:global([data-theme-mode='dark']) .dialog {
+  --questions-surface: var(
+    --bui-bg-surface-1,
+    var(--bui-redhat-theme-bg-primary, #292929)
+  );
+}
+
+.dialog :global(.bui-DialogContent) {
+  background: var(--questions-surface) !important;
+  border-radius: 0.5rem !important;
+}
+
+.dialogHeader {
+  background: var(--questions-surface) !important;
+  border-bottom: 1px solid var(--bui-border-1) !important;
+  padding-inline: var(--bui-space-4) !important;
+  padding-block: var(--bui-space-3) !important;
+}
+
+.dialogHeader :global(.bui-Button[slot='close']) {
+  color: var(--bui-fg-primary) !important;
+}
+
+.dialogFooter {
+  background: var(--questions-surface) !important;
+  border-top: 1px solid var(--bui-border-1) !important;
+  flex-direction: row !important;
+  justify-content: flex-end !important;
+  padding: var(--bui-space-3) var(--bui-space-4) !important;
+}
+
+.dialogBtn {
+  border-radius: calc(0.25rem) !important;
+  font-family: var(--bui-font-regular) !important;
+  font-size: var(--bui-font-size-3) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.dialogBtnCancel {
+  --bg: transparent !important;
+  --bg-hover: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 8%,
+    transparent
+  ) !important;
+  --bg-active: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 12%,
+    transparent
+  ) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-color: transparent !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.dialogBtnCancel:hover,
+.dialogBtnCancel[data-hovered] {
+  --bg: color-mix(in srgb, var(--bui-fg-primary) 8%, transparent) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 8%,
+    transparent
+  ) !important;
+  border: none !important;
+  outline: none !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.dialogBtnPrimary {
+  --bg: var(--bui-bg-solid) !important;
+  --bg-hover: var(--bui-bg-solid-hover) !important;
+  --bg-active: var(--bui-bg-solid-pressed) !important;
+  --fg: var(--bui-fg-solid) !important;
+  background-color: var(--bui-bg-solid) !important;
+  background-image: none !important;
+  border: none !important;
+  color: var(--bui-fg-solid) !important;
+}
+
+.dialogBtnPrimary:hover,
+.dialogBtnPrimary[data-hovered] {
+  --bg: var(--bui-bg-solid-hover) !important;
+  background-color: var(--bui-bg-solid-hover) !important;
+  outline: none !important;
+}
+
+.dialogBtnPrimary:disabled,
+.dialogBtnPrimary[aria-disabled='true'],
+.dialogBtnPrimary[data-disabled] {
+  --bg: var(--bui-bg-solid-disabled) !important;
+  --bg-hover: var(--bui-bg-solid-disabled) !important;
+  --fg: var(--bui-fg-solid-disabled) !important;
+  background-color: var(--bui-bg-solid-disabled) !important;
+  background-image: none !important;
+  color: var(--bui-fg-solid-disabled) !important;
+  border: none !important;
+  opacity: 1 !important;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bui-space-6);
+  padding-top: var(--bui-space-2);
+  font-size: var(--bui-font-size-3);
+  --bui-bg-neutral-1: transparent;
+  --bui-bg-neutral-2: transparent;
+  --bui-bg-neutral-3: transparent;
+  --bui-bg-neutral-4: transparent;
+  --bui-redhat-theme-bg-floating: transparent;
+  --pf-t--global--background--color--control--default: transparent;
+}
+
+.body input,
+.body textarea,
+.body button[aria-haspopup='listbox'],
+.body :global(.bui-Input),
+.body :global(.bui-SelectTrigger) {
+  color: var(--bui-fg-primary);
+  font-size: var(--bui-font-size-3);
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: inset 0 0 0 1px var(--bui-border-1) !important;
+  outline: none !important;
+}
+
+.body input[data-focused],
+.body textarea[data-focused],
+.body :global(.bui-Input[data-focused]) {
+  box-shadow: inset 0 0 0 1px var(--bui-bg-solid) !important;
+  outline: none !important;
+}
+
+.body [data-focused] button[aria-haspopup='listbox'],
+.body :global(.bui-Select[data-focused] .bui-SelectTrigger) {
+  box-shadow: inset 0 0 0 1px var(--bui-bg-solid) !important;
+  border-width: 0 !important;
+}
+
+.footer {
+  display: flex;
+  width: 100%;
+  justify-content: flex-end;
+  gap: var(--bui-space-2);
+}

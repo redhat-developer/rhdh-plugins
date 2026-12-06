@@ -1,33 +1,27 @@
-/*
- * BUI TextField/Select use fill (no resting border). Prototype wants
- * transparent fields with a visible outline — scoped here only.
- *
- * Transparent fill is done via BUI background tokens (inherited by hashed
- * input classes) so we avoid !important. Resting outline still needs
- * element targeting because BUI has no resting-border token.
- */
-
 .panel {
   flex-shrink: 0;
   min-height: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  border-left: 1px solid var(--bui-border-1, #d2d2d2);
-  background: var(--bui-white, #fff);
-  color: var(--bui-fg-primary, inherit);
+  border-left: 1px solid var(--bui-border-1);
+  background: var(--bui-white);
+  color: var(--bui-fg-primary);
 }
 
 :global([data-theme-mode='dark']) .panel {
-  background: var(--bui-bg-app, #151515);
+  background: var(
+    --builder-surface,
+    var(--bui-redhat-theme-bg-primary, #292929)
+  );
 }
 
 /*
- * Prototype tabs: Identity starts flush with form content (no BUI tab
- * padding-inline gap). Selected brand: light #06c, dark #92c5f9.
+ * Tabs: Identity starts flush with form content (no BUI tab
+ * padding-inline gap).
  */
 .tabs {
-  --builder-tab-selected: var(--pf-t--global--color--brand--default, #06c);
+  --builder-tab-selected: var(--bui-bg-solid);
   flex: 1;
   min-height: 0;
   display: flex;
@@ -35,36 +29,46 @@
   overflow: hidden;
 }
 
-:global([data-theme-mode='dark']) .tabs {
-  --builder-tab-selected: var(--pf-t--global--color--brand--default, #92c5f9);
-}
-
 .tabs [role='tablist'] {
   flex-shrink: 0;
   padding-inline: var(--bui-space-4);
-  gap: var(--bui-space-4);
+  /* Scroll the list, not the wrapper: the wrapper is the positioning context
+     for BUI's active bar, which must stay outside the scrolling box. */
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+/*
+ * Do not scroll this: it is the containing block for BUI's absolutely
+ * positioned active-tab bar, whose offset is measured unscrolled.
+ */
+.tabs [class*='TabListWrapper'] {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--bui-border-1);
 }
 
 .tabs [role='tab'] {
-  padding-inline: 0;
-  font-size: var(--bui-font-size-2, 0.75rem);
-  font-weight: var(--bui-font-weight-bold, 600);
-  height: 28px;
+  font-size: 0.75rem;
+  font-weight: var(--bui-font-weight-bold);
   line-height: 1.2;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .tabs [role='tab'][data-selected='true'] {
   color: var(--builder-tab-selected);
 }
 
-/* BUI TabActive is a sibling indicator; hashed class still contains TabActive. */
+/*
+ * No active bar: BUI measures it with getBoundingClientRect and never
+ * recomputes on scroll, so it desyncs whenever the strip is scrolled.
+ * The selected tab is still indicated by its colour.
+ */
 .tabs [class*='TabActive'] {
-  left: var(--active-tab-left);
-  width: var(--active-tab-width);
-  background-color: var(--builder-tab-selected);
+  display: none;
 }
 
-/* Prototype tabs have no hover pill — hide BUI TabHovered indicator. */
+/* Hide BUI TabHovered indicator (no hover pill on these tabs). */
 .tabs [class*='TabHovered'] {
   opacity: 0;
   pointer-events: none;
@@ -76,6 +80,9 @@
   overflow-y: auto;
   padding-inline: 0;
   padding-top: 0;
+  /* So .empty can flex-fill and center in the panel. */
+  display: flex;
+  flex-direction: column;
 }
 
 .outlinedFields {
@@ -85,25 +92,274 @@
   --bui-bg-neutral-4: transparent;
 }
 
-.outlinedFields input,
+.outlinedFields input:not([class*='SearchFieldInput']),
 .outlinedFields textarea,
 .outlinedFields button[aria-haspopup='listbox'] {
-  color: var(--bui-fg-primary, inherit);
-  box-shadow: inset 0 0 0 1px var(--bui-border-1, #c7c7c7);
+  color: var(--bui-fg-primary);
+  background-color: transparent !important;
+  border: none !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: inset 0 0 0 1px var(--bui-border-1) !important;
+  padding-block: 0 !important;
+  padding-inline: 12px !important;
+  min-height: 32px;
 }
 
-/* Unlayered module CSS beats BUI @layer components; keep focus/invalid rings. */
-.outlinedFields input[data-focused],
+.outlinedFields [class*='SearchFieldInputWrapper'] {
+  background-color: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: inset 0 0 0 1px var(--bui-border-1) !important;
+}
+
+.outlinedFields input:not([class*='SearchFieldInput'])[data-focused],
 .outlinedFields textarea[data-focused] {
-  box-shadow: inset 0 0 0 1px var(--builder-tab-selected, #06c);
+  box-shadow: inset 0 0 0 1px var(--bui-bg-solid) !important;
+  outline: none !important;
 }
 
 .outlinedFields [data-focused] button[aria-haspopup='listbox'] {
-  box-shadow: inset 0 0 0 1px var(--builder-tab-selected, #06c);
+  box-shadow: inset 0 0 0 1px var(--bui-bg-solid) !important;
+  outline: none !important;
 }
 
-.outlinedFields input[data-invalid],
+.outlinedFields [class*='SearchFieldInputWrapper']:has([data-focused]) {
+  box-shadow: inset 0 0 0 1px var(--bui-bg-solid) !important;
+}
+
+.outlinedFields input:not([class*='SearchFieldInput'])[data-invalid],
 .outlinedFields textarea[data-invalid],
 .outlinedFields [data-invalid] button[aria-haspopup='listbox'] {
-  box-shadow: inset 0 0 0 1px var(--bui-border-danger, #c9190b);
+  box-shadow: inset 0 0 0 1px var(--bui-border-danger) !important;
+}
+
+.outlinedFields [class*='SearchFieldInputWrapper']:has([data-invalid]) {
+  box-shadow: inset 0 0 0 1px var(--bui-border-danger) !important;
+}
+
+.outlinedFields input[class*='SearchFieldInput'] {
+  box-shadow: none !important;
+}
+
+/* one-line empty body when search filters the table to zero rows. */
+.tableEmptySearch {
+  padding: var(--bui-space-3) 0;
+  font-size: var(--bui-font-size-2);
+  color: var(--bui-fg-secondary);
+}
+
+.empty {
+  text-align: center;
+  /* Fill the tab panel so icon/title/CTA sit in the vertical middle. */
+  flex: 1 0 auto;
+  min-height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--bui-space-6) var(--bui-space-4);
+}
+
+.emptyIcon {
+  width: 24px !important;
+  height: 24px !important;
+  font-size: 24px !important;
+  margin-bottom: var(--bui-space-3);
+  color: var(--bui-fg-secondary);
+}
+
+.emptyTitle {
+  margin-bottom: var(--bui-space-2);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.emptyBody {
+  max-width: 280px;
+  margin-bottom: var(--bui-space-4);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--bui-fg-secondary);
+}
+
+.emptyButton {
+  --empty-button-bg: var(--builder-recessed);
+  --bg: var(--empty-button-bg) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: var(--empty-button-bg) !important;
+  border: none !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: calc(0.25rem) !important;
+  font-family: var(--bui-font-regular) !important;
+  font-size: var(--bui-font-size-3) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.emptyButton:hover {
+  --empty-button-bg: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  );
+  --bg: var(--empty-button-bg) !important;
+  --bg-hover: var(--empty-button-bg) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: var(--empty-button-bg) !important;
+  border: none !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+/* Advanced settings — sectioned layout. */
+.advancedSection {
+  padding-bottom: var(--bui-space-4);
+  margin-bottom: var(--bui-space-4);
+  border-bottom: 1px solid var(--bui-border-1);
+}
+
+.advancedSectionLast {
+  padding-bottom: var(--bui-space-2);
+}
+
+.runtimeTitle {
+  display: block;
+  margin-bottom: var(--bui-space-3);
+}
+
+.runtimeFields {
+  display: flex;
+  flex-direction: column;
+}
+
+.runtimeExpressionLang {
+  margin-bottom: var(--bui-space-6);
+}
+
+.runtimeTimeout {
+  margin-bottom: var(--bui-space-5);
+}
+
+.runtimeInterrupt {
+  margin-bottom: var(--bui-space-4);
+}
+
+.runtimeRunBefore {
+  margin-bottom: var(--bui-space-6);
+}
+
+.advancedSectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bui-space-2);
+  margin-bottom: var(--bui-space-2);
+}
+
+.advancedHelper {
+  display: block;
+  margin-bottom: var(--bui-space-3);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.advancedEmpty {
+  display: block;
+  font-size: 0.875rem;
+}
+
+.advancedCard {
+  border: 1px solid var(--bui-border-1);
+  border-radius: 8px;
+  padding: var(--bui-space-3);
+  margin-bottom: var(--bui-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--bui-space-6);
+}
+
+.advancedCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bui-space-2);
+  /* Pull back the card gap: 12px under the title, 24px between fields. */
+  margin-bottom: calc(-1 * var(--bui-space-3));
+}
+
+.advancedField {
+  display: flex;
+  flex-direction: column;
+}
+
+.fieldError {
+  display: inline-block;
+  color: var(--bui-fg-danger);
+  font-size: var(--bui-font-size-1);
+  font-weight: var(--bui-font-weight-regular);
+  line-height: 1.15;
+  margin-top: var(--bui-space-2);
+}
+
+/* Output schema tab */
+.outputSchemaTitle {
+  margin-bottom: var(--bui-space-2);
+}
+
+.outputSchemaDescription {
+  display: block;
+  margin-bottom: var(--bui-space-1);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.outputSchemaOption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bui-space-3);
+}
+
+.nextWorkflowsBox {
+  border: 1px solid var(--bui-border-1);
+  border-radius: 4px;
+  padding: var(--bui-space-3);
+}
+
+.nextWorkflowsBoxTitle {
+  display: block;
+}
+
+.nextWorkflowsList {
+  margin-top: 10px;
+}
+
+.outputSchemaOutputs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bui-space-3);
+}
+
+.outputSchemaOutputsEmpty {
+  display: block;
+  text-align: center;
+  padding: var(--bui-space-4) 0;
+  font-size: var(--bui-font-size-2);
+}
+
+.checkboxRow {
+  display: flex;
+  align-items: center;
+  gap: var(--bui-space-1);
+}
+
+.helpIcon {
+  color: var(--bui-fg-secondary);
+  font-size: 14px;
 }
