@@ -14,6 +14,7 @@ import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { RouteRef } from '@backstage/frontend-plugin-api';
 import { TranslationMessages } from '@backstage/frontend-plugin-api';
 import { TranslationRef } from '@backstage/frontend-plugin-api';
+import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 import { TranslationResource } from '@backstage/frontend-plugin-api';
 
 // @public (undocumented)
@@ -33,6 +34,7 @@ const _default: OverridableFrontendPlugin<
         title?: string | undefined;
       };
       output:
+        | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
         | ExtensionDataRef<string, 'core.routing.path', {}>
         | ExtensionDataRef<
             RouteRef<AnyRouteRefParams>,
@@ -41,10 +43,16 @@ const _default: OverridableFrontendPlugin<
               optional: true;
             }
           >
-        | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
         | ExtensionDataRef<
             string,
             'core.title',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<
+            TranslationRefTuple<undefined>,
+            'core.titleTranslation',
             {
               optional: true;
             }
@@ -75,6 +83,13 @@ const _default: OverridableFrontendPlugin<
               }
             >
           | ConfigurableExtensionDataRef<
+              TranslationRefTuple<undefined>,
+              'core.titleTranslation',
+              {
+                optional: true;
+              }
+            >
+          | ConfigurableExtensionDataRef<
               IconElement,
               'core.icon',
               {
@@ -90,7 +105,7 @@ const _default: OverridableFrontendPlugin<
       };
       params: {
         path: string;
-        title?: string;
+        title?: string | TranslationRefTuple<undefined>;
         icon?: IconElement;
         loader?: () => Promise<JSX_2.Element>;
         routeRef?: RouteRef;
@@ -129,6 +144,10 @@ export const translationsTestTranslationRef: TranslationRef<
   {
     readonly 'page.title': string;
     readonly 'page.subtitle': string;
+    readonly 'objects.tree.res': string;
+    readonly 'context.friend': string;
+    readonly 'context.friend_male': string;
+    readonly 'context.friend_female': string;
     readonly 'interpolation.key': string;
     readonly 'interpolation.nested.key': string;
     readonly 'interpolation.complex.message': string;
@@ -149,10 +168,6 @@ export const translationsTestTranslationRef: TranslationRef<
     readonly 'plurals.key_other': string;
     readonly 'plurals.keyWithCount_one': string;
     readonly 'plurals.keyWithCount_other': string;
-    readonly 'context.friend': string;
-    readonly 'context.friend_male': string;
-    readonly 'context.friend_female': string;
-    readonly 'objects.tree.res': string;
     readonly 'arrays.array': string;
   }
 >;
