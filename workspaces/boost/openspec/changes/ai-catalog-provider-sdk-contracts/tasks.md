@@ -38,7 +38,7 @@ temporary OGX readiness observations are not promoted to canonical specs.
 - [ ] 3.2 Implement `validateSourceLocation(entity: Entity): void` with `Error` throws for invalid source metadata, canonical self-reference equality, passive spec shape and exclusion from AI asset/version requirements; add public-signature, positive, mismatched-ref and active-reader-field tests.
 - [ ] 3.3 Wire dedicated passive-source Location validation separately from AI asset and ordinary Location processing, without globally enabling target asset checks; add target-host integration fixtures covering passive Locations, unchanged ordinary Location behavior and mixed legacy/target assets.
 - [ ] 3.4 Add `entityRef`/`kind`/`spec.type` to validation diagnostics where available and verify error output while preserving shared annotation rules and upstream `kind` validation.
-- [ ] 3.5 Add entity-scoped processor and provider-loop validation tests for mixed valid/invalid inputs; do not invent a batch `CatalogProcessor` API or treat isolated invalid records as safe-deletion evidence (RHIDP-18848).
+- [ ] 3.5 Add entity-scoped processor and provider-loop validation tests for mixed valid/invalid inputs, normal catalog outcomes for rejected/omitted records, and safe failed-collection handling under RHIDP-18848; add no batch `CatalogProcessor` API or SDK last-good retention store.
 
 ## 4. `CursorStore` and delta-sync adaptations
 
@@ -47,7 +47,7 @@ temporary OGX readiness observations are not promoted to canonical specs.
 - [ ] 4.3 Expose the type-only native incremental provider/page-result boundary using the selected compatible upstream package declarations; test that SDK imports do not register a module or start scheduling/database work.
 - [ ] 4.4 Add regression tests proving `DeltaSyncManager.getCursor()`/`clearCursor()` retain manager-scoped retrieval/deletion and start no source refresh, full mutation or sweep.
 - [ ] 4.5 Retain `ApplyDeltaOptions` `added`/`updated`/`removed`/optional-string-`nextCursor` behavior and add legacy consumer fixtures, including omitted-`cursor` preservation; do not silently relabel legacy cursors as source change tokens.
-- [ ] 4.6 Add native module integration tests for platform-owned burst/rest scheduling and page submission without a second SDK pacing policy, duplicate mutation writer or all-entities `completeScan` wrapper; qualify detailed safety under RHIDP-18848.
+- [ ] 4.6 Add native module integration tests for platform-owned burst/rest scheduling and page submission without a second SDK pacing policy, duplicate mutation writer or all-entities `completeScan` wrapper; verify the applied RHIDP-18848 minimum on the selected integration path.
 
 ## 5. Provider interface evolution
 

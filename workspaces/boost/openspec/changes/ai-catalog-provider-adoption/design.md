@@ -140,19 +140,26 @@ them and state any verified changes rather than copying conflicting snapshots.
 Evidence is pinned to the inspected revision. Refresh affected rows when source
 changes invalidate a claim before specification acceptance.
 
-| Owning story              | Input from this inventory                                                                         | Decision left to that story                                        |
-| ------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| RHIDP-18844               | Current identity, provenance, missing/generated annotations, absence of emitted Location entities | Metadata and Location correlation/lifecycle contract               |
-| RHIDP-18845               | Source/native version fields, hash/digest fallbacks, versioned versus unversioned identities      | Version scheme, original value, normalization, comparison contract |
-| RHIDP-18846               | Full/delta modes, source paging/watch protocols, in-memory versus durable state                   | Backstage incremental lifecycle and responsibility split           |
-| RHIDP-18847               | Actual SDK imports and provider-specific responsibilities                                         | Shared/per-kind API, validation, packaging, conformance            |
-| RHIDP-18848               | Empty/partial responses, restart, replay, deletion and ownership hazards                          | Approved recovery and safe-removal behavior                        |
-| RHIDP-18849 / RHIDP-18850 | Cohort, source capabilities, identity/state boundaries, pilot decision                            | Concrete provider adoption and upgrade/rollback profiles           |
+| Owning story              | Input from this inventory                                                                         | Decision left to that story                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| RHIDP-18844               | Current identity, provenance, missing/generated annotations, absence of emitted Location entities | Metadata and Location correlation/lifecycle contract                |
+| RHIDP-18845               | Source/native version fields, hash/digest fallbacks, versioned versus unversioned identities      | Version scheme, original value, normalization, comparison contract  |
+| RHIDP-18846               | Full/delta modes, source paging/watch protocols, in-memory versus durable state                   | Backstage incremental lifecycle and responsibility split            |
+| RHIDP-18847               | Actual SDK imports and provider-specific responsibilities                                         | Shared/per-kind API, validation, packaging, conformance             |
+| RHIDP-18848               | Empty/partial responses, restart, replay, deletion and ownership hazards                          | Minimum failed-read, normal-removal and supported recovery outcomes |
+| RHIDP-18849 / RHIDP-18850 | Cohort, source capabilities, identity/state boundaries, pilot decision                            | Concrete provider adoption and upgrade/rollback profiles            |
 
 The skills retention protocol is a reference case the shared design must account
 for, not an automatic requirement to add OCI acknowledgment APIs to every SDK.
-Likewise, existing in-memory safety gaps are inputs to the safety design, not
-accepted behavior for the eventual migration.
+Existing in-memory last-good/paging and restart-empty observations are inputs
+to the RHIDP-18849/RHIDP-18850 adoption profiles, assessed against the
+[RHIDP-18848 minimum](../ai-catalog-ingestion-safety/design.md). Failed collection
+reads must not become authoritative empty results; complete valid empty
+enumeration may remove all assets, and individually omitted records follow
+normal catalog outcomes. No SDK last-good store, mandatory empty-source veto,
+provider retry loop, or replica-transfer mechanism is implied. Each profile
+selects its supported recovery path through existing facilities, rather than
+promoting every current provider safeguard into a shared requirement.
 
 RHIDP-18850 must verify the model-catalog bridge response and field semantics
 against its consumed `@redhat-ai-dev/model-catalog-types` contract before

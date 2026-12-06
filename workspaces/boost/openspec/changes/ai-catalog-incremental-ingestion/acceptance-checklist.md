@@ -38,7 +38,7 @@ Change type: **docs-only** planning. No canonical document updates.
 | DeltaSyncManager API disposition and consumer migration                         | Design Decision 5 retains delta support as an input to RHIDP-18847 adaptation/deprecation decisions; native lifecycle reuse takes precedence; no current helper consumers to migrate.                      |
 | Target Backstage/RHDH version and compatibility verification                    | Design Context and Decision 8 distinguish Boost 1.57.4/catalog-node 3.x from ai-integrations 1.54.6/catalog-node 2.x, with published candidate types/runtime evidence and explicit qualification gates.    |
 | Defers SDK API details to RHIDP-18847                                           | Proposal/design deferrals and behavioral tasks leave new method names, config keys and physical schemas to RHIDP-18847.                                                                                    |
-| Defers safety policy to RHIDP-18848                                             | Lifecycle ownership is retained; detailed replay, authoritative completion, empty-result handling and deletion policy are gated on RHIDP-18848.                                                            |
+| Applies RHIDP-18848 minimum safety contract                                     | Complete valid enumeration permits normal removals, including all assets; failed reads do not sweep. Recovery uses existing facilities; additional native guards remain optional policy.                   |
 | Defers provider profiles to RHIDP-18849/RHIDP-18850                             | Proposal non-goals, design non-goals, and tasks file header defer provider adoption profiles.                                                                                                              |
 | tasks.md contains only unchecked provisional tasks                              | All task items are unchecked `- [ ]` with x.y numbering; no planning checkboxes or completion claims.                                                                                                      |
 
@@ -144,7 +144,8 @@ Change type: **docs-only** planning. No canonical document updates.
 
 - [x] 6.1 SDK API details deferred to RHIDP-18847 in proposal non-goals,
       design non-goals, and tasks header.
-- [x] 6.2 Safety policy deferred to RHIDP-18848.
+- [x] 6.2 Apply the RHIDP-18848 minimum safety contract. This supersedes the
+      original deferral; concrete source protocols remain profile-specific.
 - [x] 6.3 Provider profiles deferred to RHIDP-18849/RHIDP-18850.
 - [x] 6.4 No TypeScript, runtime migration, publication, coding-story
       creation, apply/archive, or graph/bundle scope in any artifact.
@@ -165,9 +166,10 @@ comparison, without claiming that catalog delta mutations imply a source feed.
 The related proposal, lifecycle design, spec and future tasks use that distinction.
 
 Future tasks retain their x.y identifiers and remain unchecked. New SDK API,
-configuration and physical schema choices are deferred to RHIDP-18847; detailed
-replay/deletion safety is subject to RHIDP-18848. Recovery and reconciliation
-responsibilities remain part of this lifecycle contract. Proposal touchpoints
+configuration and physical schema choices are deferred to RHIDP-18847. The
+RHIDP-18848 minimum now supersedes the earlier broader replay/deletion-policy
+framing. Recovery and reconciliation responsibilities remain part of this
+lifecycle contract. Proposal touchpoints
 and the descriptive spec heading now match the neighboring planning artifacts.
 
 These are scoped review corrections, not a full architecture review or an
@@ -214,11 +216,13 @@ temporary burst context now match that evidence. Existing planning checks
 above have been reconciled against those facts.
 
 This changes the lifecycle integration direction, not production code. The
-SDK contracts and additional state remain RHIDP-18847; detailed recovery,
-authoritative completion and deletion policy remain RHIDP-18848. In
-particular, v0.9.1 writes marks before catalog mutation submission, so persisted
-marks alone do not prove atomic delivery or safe crash recovery. That boundary
-is an explicit qualification input, not a newly selected replay algorithm.
+SDK contracts and additional state remain RHIDP-18847. The RHIDP-18848 minimum
+now defines authoritative completion, legitimate removals, and a supported safe
+recovery path. In particular, v0.9.1 writes marks before catalog mutation
+submission, so persisted marks alone do not prove atomic delivery or safe crash
+recovery. Adoption must select/test its actual supported path using existing
+facilities, without a universal SDK replay algorithm or every-window platform
+failure certification.
 
 All 33 future x.y task identifiers remain unchecked. Host installation,
 resolved dependencies, migration packaging and runtime behavior still require
@@ -239,15 +243,33 @@ includes its configured passive source Locations, even for empty sources,
 preserving RHIDP-18844's metadata lifecycle.
 
 RHIDP-18847 and adoption profiles still select how sources map to registered
-providers; RHIDP-18848 still owns authoritative completion, recovery and safe
-deletion, including qualification of native guards with source Locations in
-the marked set. The future tasks carry these requirements without introducing
-new SDK methods, partitioning APIs or recovery algorithms. All task IDs remain
+providers; RHIDP-18848 defines complete/failed-read and supported recovery
+outcomes. Complete valid enumeration permits normal removal of all assets while
+retaining configured passive Locations. Additional native guards are optional
+adoption/deployment policy, not mandatory per-source asset-only SDK protection.
+The future tasks carry this minimum without introducing new SDK methods,
+partitioning APIs or recovery algorithms. All task IDs remain
 unchanged and unchecked. These edits do not constitute a new independent audit
 or runtime qualification.
 
-Current coverage: **38 runtime scenarios**, including seven taxonomy
-scenarios, and the same **33 unchecked future task IDs**.
+Current coverage after RHIDP-18848 reconciliation: **41 runtime scenarios**,
+including seven taxonomy scenarios, and the same **33 unchecked future task
+IDs**.
+
+## RHIDP-18848 normative contract revision
+
+RHIDP-18848 revises the earlier lifecycle requirements and future tasks, not
+only references. Restart/stateless-context scenarios now cover both selected
+trustworthy resume and supported fresh enumeration. Rejected-token handling
+clears adapter state and returns control; missing-token startup enumerates when
+the source supports it. Backstage owns polling, native backoff, and all replica
+coordination. No provider retry loop or SDK last-good/replay/replica-transfer
+store is required. Individual rejected-record omission follows normal catalog
+outcomes; a failed/incomplete collection read cannot authorize sweeping.
+
+This supersedes the earlier broader guard/replay wording in this checklist.
+The historical verification counts above remain records of their original
+passes. These revisions do not claim runtime implementation or qualification.
 
 ## Scenario discipline reconciliation
 
@@ -257,4 +279,4 @@ or a newly required version gate. The pagination and skills snapshot scenarios
 now assert observable complete-source inputs, state comparison and catalog
 mutation outputs. The lifecycle summary uses the authoritative Phase 2 name,
 incremental polling. These wording corrections preserve the accepted lifecycle
-and the RHIDP-18847/RHIDP-18848 deferrals.
+and the RHIDP-18847 SDK boundary while applying the RHIDP-18848 minimum.
