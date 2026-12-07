@@ -45,11 +45,11 @@ const readyState = { skills, loading: false, error: null, denied: false };
 function setup(initialValue = '') {
   const onSendMessage = jest.fn();
   const user = userEvent.setup();
-  function ControlledInput() {
+  function ControlledInput({ replacement }: { replacement?: string }) {
     const [value, setValue] = useState(initialValue);
     return (
       <SkillsMessageBar
-        value={value}
+        value={replacement ?? value}
         onChange={setValue}
         onSendMessage={message => {
           onSendMessage(message);
@@ -61,7 +61,14 @@ function setup(initialValue = '') {
   }
   const result = render(<ControlledInput />);
   const input = screen.getByRole('combobox') as HTMLTextAreaElement;
-  return { ...result, input, user, onSendMessage };
+  return {
+    ...result,
+    input,
+    user,
+    onSendMessage,
+    replaceDraft: (draft: string) =>
+      result.rerender(<ControlledInput replacement={draft} />),
+  };
 }
 
 const getSkill = (name: string) =>
@@ -304,6 +311,21 @@ describe('SkillsMessageBar', () => {
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     });
     expect(input).toHaveValue('/su');
+  });
+
+  it('dismisses stale matches when a saved prompt replaces the draft', async () => {
+    const { input, user, replaceDraft, onSendMessage } = setup();
+    await user.type(input, '/su');
+    expect(getSkill('summarize')).toBeVisible();
+
+    replaceDraft('Explain how to deploy this service');
+
+    await waitFor(() => {
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+    expect(input).toHaveValue('Explain how to deploy this service');
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(onSendMessage).not.toHaveBeenCalled();
   });
 
   it('closes the typeahead when focus is moved away with Tab', async () => {

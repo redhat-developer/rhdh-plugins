@@ -23,6 +23,7 @@ import {
   useState,
 } from 'react';
 
+import { styled } from '@mui/material/styles';
 import { MessageBar, MessageBarProps } from '@patternfly/chatbot';
 import {
   Menu,
@@ -45,8 +46,30 @@ type SkillsMessageBarProps = Omit<
   onChange: (value: string) => void;
 };
 
+// The popup is portaled outside the chat's scoped resets. Remove browser list
+// and heading margins while keeping PatternFly's title and item padding.
+const SkillsMenu = styled(Menu)({
+  '& .pf-v6-c-menu__list': {
+    paddingInlineStart: 0,
+    marginBlockStart: 0,
+    marginBlockEnd: 0,
+  },
+  '& .pf-v6-c-menu__group-title': {
+    marginBlockStart: 0,
+    marginBlockEnd: 0,
+  },
+});
+
+const SkillsStatusItem = styled(MenuItem)({
+  '& .pf-v6-c-menu__item-text': {
+    whiteSpace: 'normal',
+    overflowWrap: 'anywhere',
+    textOverflow: 'clip',
+  },
+});
+
 const findTrigger = (value: string, cursor: number) => {
-  const match = value.slice(0, cursor).match(/(?:^|\s)\/([^\s/]*)$/);
+  const match = /(?:^|\s)\/([^\s/]*)$/.exec(value.slice(0, cursor));
   return match
     ? { start: cursor - match[1].length - 1, cursor, search: match[1] }
     : null;
@@ -193,7 +216,7 @@ export const SkillsMessageBar = ({
   };
 
   const menu = (
-    <Menu
+    <SkillsMenu
       ref={menuRef}
       role="listbox"
       onMouseDown={event => event.preventDefault()}
@@ -206,11 +229,9 @@ export const SkillsMessageBar = ({
         <MenuGroup label={t('skills.title')}>
           <MenuList id={menuId} aria-label={t('skills.title')}>
             {status ? (
-              <MenuItem isDisabled>
-                <div id={`${menuId}-status`} role="status">
-                  {status}
-                </div>
-              </MenuItem>
+              <SkillsStatusItem isDisabled>
+                <output id={`${menuId}-status`}>{status}</output>
+              </SkillsStatusItem>
             ) : (
               filteredSkills.map((skill, index) => (
                 <MenuItem
@@ -227,7 +248,7 @@ export const SkillsMessageBar = ({
           </MenuList>
         </MenuGroup>
       </MenuContent>
-    </Menu>
+    </SkillsMenu>
   );
 
   return (

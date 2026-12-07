@@ -34,6 +34,8 @@ If you are upgrading from a previous version, the configuration namespace and RB
 
 The Lightspeed plugin has support for the permission framework.
 
+Skills access uses the existing `intelligent-assistant.skills` permission. If a user is denied this permission, typing `/` in the chat input displays a permission-denied message. The user can continue chatting if they have chat access.
+
 - When [RBAC permission](https://github.com/backstage/community-plugins/tree/main/workspaces/rbac/plugins/rbac-backend#installation) framework is enabled, for non-admin users to access lightspeed UI, the role associated with your user should have the following permission policies associated with it. Add the following in your permission policies configuration file named `rbac-policy.csv`:
 
 ```CSV
@@ -154,6 +156,21 @@ Lightspeed is a front-end plugin that enables you to interact with any LLM serve
 
 1. Open your Backstage application and select the **Intelligent assistant** nav item from the **Navigation**.
 2. Ask your questions to the intelligent assistant chatbot.
+
+### Skills slash commands
+
+When Skills are configured, the chat input offers available commands from the Skills catalog (`GET /v1/skills`), with a name and description for each entry.
+
+1. Type `/` at the start of a word, either at the beginning of your message or after whitespace, to open the Skills suggestions.
+2. Continue typing after `/` to filter by skill name or description. Matching is case-insensitive.
+3. Use **Arrow Up** and **Arrow Down** to highlight a skill, then press **Enter** to insert it, or select it with the pointer. Selecting a skill preserves the rest of your message as context; it does not send the message.
+4. Add any further context and send your message when ready. You can insert multiple skills in the same message.
+
+Press **Escape** or **Tab** to close the suggestions without changing your draft. **Shift+Enter** continues to insert a new line. Slashes within URLs do not open the suggestions.
+
+The suggestions display a message while Skills are loading, when no Skills are available, when no Skills match the filter, or when the catalog cannot be loaded. If you lack the `intelligent-assistant.skills` permission, a permission-denied message is displayed. These states leave the input available so you can continue chatting.
+
+The Skills menu and status messages follow the selected application language. Skill command names and descriptions appear as supplied by the server.
 
 ### Display modes and chat continuity
 

@@ -19,6 +19,7 @@ import { useApi } from '@backstage/core-plugin-api';
 import { useQuery } from '@tanstack/react-query';
 
 import { lightspeedApiRef } from '../api/api';
+import { HttpError } from '../api/HttpError';
 import { Skill } from '../types';
 import { useIaSkillsPermission } from './useIaSkillsPermission';
 
@@ -37,15 +38,13 @@ export const useSkills = (
     queryKey: ['skills'],
     queryFn: () => api.getSkills(),
     enabled: enabled && allowed,
-    staleTime: 1000 * 60 * 5,
+    staleTime: 1000 * 60 * 5, // 5 minutes
     retry: false,
     refetchOnWindowFocus: false,
   });
   const denied =
     (!permission.loading && !permission.allowed) ||
-    (query.error !== null &&
-      'status' in query.error &&
-      query.error.status === 403);
+    (query.error instanceof HttpError && query.error.status === 403);
 
   return {
     skills: allowed && !query.error ? (query.data ?? []) : [],

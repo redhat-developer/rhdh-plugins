@@ -29,6 +29,7 @@ import {
 } from '../const';
 import { Attachment, CaptureFeedback, Skill } from '../types';
 import { LightspeedAPI } from './api';
+import { HttpError } from './HttpError';
 
 /**
  * @public
@@ -113,8 +114,9 @@ export class LightspeedApiClient implements LightspeedAPI {
       },
     });
     if (!response.ok) {
-      throw new Error(
+      throw new HttpError(
         `failed to fetch data, status ${response.status}: ${response.statusText}`,
+        response.status,
       );
     }
     return response;
@@ -161,20 +163,7 @@ export class LightspeedApiClient implements LightspeedAPI {
 
   async getSkills(): Promise<Skill[]> {
     const baseUrl = await this.getBaseUrl();
-    const result = await this.fetchApi.fetch(`${baseUrl}/v1/skills`, {
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!result.ok) {
-      throw Object.assign(
-        new Error(
-          `failed to get skills, status ${result.status}: ${result.statusText}`,
-        ),
-        { status: result.status },
-      );
-    }
+    const result = await this.fetcher(`${baseUrl}/v1/skills`);
 
     const response = await result.json();
     if (

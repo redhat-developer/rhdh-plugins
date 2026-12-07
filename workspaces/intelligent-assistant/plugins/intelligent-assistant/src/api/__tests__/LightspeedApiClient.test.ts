@@ -17,6 +17,7 @@
 import { ConfigApi, FetchApi } from '@backstage/core-plugin-api';
 
 import { TEMP_CONVERSATION_ID } from '../../const';
+import { HttpError } from '../HttpError';
 import { LightspeedApiClient } from '../LightspeedApiClient';
 
 describe('LightspeedApiClient', () => {
@@ -91,9 +92,12 @@ describe('LightspeedApiClient', () => {
         statusText: 'Internal Server Error',
       } as unknown as Response);
 
-      await expect(client.getAllModels()).rejects.toThrow(
-        'failed to fetch data, status 500: Internal Server Error',
-      );
+      const result = client.getAllModels();
+      await expect(result).rejects.toBeInstanceOf(HttpError);
+      await expect(result).rejects.toMatchObject({
+        message: 'failed to fetch data, status 500: Internal Server Error',
+        status: 500,
+      });
     });
   });
 
@@ -161,8 +165,10 @@ describe('LightspeedApiClient', () => {
           statusText,
         } as unknown as Response);
 
-        await expect(client.getSkills()).rejects.toMatchObject({
-          message: `failed to get skills, status ${status}: ${statusText}`,
+        const result = client.getSkills();
+        await expect(result).rejects.toBeInstanceOf(HttpError);
+        await expect(result).rejects.toMatchObject({
+          message: `failed to fetch data, status ${status}: ${statusText}`,
           status,
         });
       },

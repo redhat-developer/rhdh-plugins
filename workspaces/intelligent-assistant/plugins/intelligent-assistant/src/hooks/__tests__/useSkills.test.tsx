@@ -19,6 +19,7 @@ import { useApi } from '@backstage/core-plugin-api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
+import { HttpError } from '../../api/HttpError';
 import { Skill } from '../../types';
 import { useIaSkillsPermission } from '../useIaSkillsPermission';
 import { useSkills } from '../useSkills';
@@ -150,16 +151,22 @@ describe('useSkills', () => {
     expect(mockGetSkills).toHaveBeenCalledTimes(1);
   });
 
-  it('distinguishes an HTTP 403 from other catalog failures', async () => {
-    const error = Object.assign(new Error('Forbidden'), { status: 403 });
-    mockGetSkills.mockRejectedValue(error);
-    const { result } = renderHook(() => useSkills(true), { wrapper });
+  it.each([
+    { status: 403, message: 'Forbidden', denied: true },
+    { status: 500, message: 'Internal Server Error', denied: false },
+  ])(
+    'reports HTTP $status with denied=$denied',
+    async ({ status, message, denied }) => {
+      const error = new HttpError(message, status);
+      mockGetSkills.mockRejectedValue(error);
+      const { result } = renderHook(() => useSkills(true), { wrapper });
 
-    await waitFor(() => expect(result.current.denied).toBe(true));
-    expect(result.current.error).toBe(error);
-    expect(result.current.skills).toEqual([]);
-    expect(result.current.loading).toBe(false);
-  });
+      await waitFor(() => expect(result.current.error).toBe(error));
+      expect(result.current.denied).toBe(denied);
+      expect(result.current.skills).toEqual([]);
+      expect(result.current.loading).toBe(false);
+    },
+  );
 
   it('reports catalog failures immediately without retries', async () => {
     const error = new Error('Network unavailable');
