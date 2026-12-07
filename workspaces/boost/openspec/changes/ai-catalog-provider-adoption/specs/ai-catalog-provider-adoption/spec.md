@@ -236,6 +236,11 @@ ai-integrations subset in the [ai-integrations workspace change](../../../../../
 Provider-adoption tasks MUST remain unchecked through planning
 merges; coding-story creation waits for their final accepted revision.
 
+The bridge/type verification required for RHIDP-18850 is now recorded in
+[ai-integrations design D12](../../../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md#d12-model-catalog-bridge-response-verification).
+The prerequisite below remains part of the handoff contract, not an assertion
+that verification is still unassigned.
+
 #### Scenario: Prepare later provider profiles
 
 - **WHEN** the inventory and plan are handed to RHIDP-18849 or RHIDP-18850

@@ -288,8 +288,8 @@ instead of maintaining a divergent provider display fallback.
 ## Migration Plan
 
 This relocation changes planning ownership only. No live catalog/store/config
-migration occurs. [Tasks](../../../../boost/openspec/changes/ai-catalog-provider-adoption/tasks.md) specify later runtime qualification and
-rollback work; [acceptance checks](../../../../boost/openspec/changes/ai-catalog-provider-adoption/acceptance-checklist.md) verify planning.
+migration occurs. [Tasks](tasks.md) specify later runtime qualification and
+rollback work; [acceptance checks](acceptance-checklist.md) verify planning.
 The previous review history remains append-only in the Boost journal, with
 provenance recorded in this change's own journal. Source contracts and behavior
 have not changed as part of the move.
