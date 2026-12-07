@@ -245,7 +245,12 @@ describe('createUpdateRoleAction', () => {
       },
     });
 
-    await expect(invoke()).rejects.toMatchObject({ name: 'NotAllowedError' });
+    await expect(invoke()).rejects.toMatchObject({
+      name: 'NotAllowedError',
+      message: expect.stringContaining(
+        "consider making changes to the 'CONFIGURATION'",
+      ),
+    });
     expect(fetchApi).toHaveBeenCalledTimes(1);
   });
 

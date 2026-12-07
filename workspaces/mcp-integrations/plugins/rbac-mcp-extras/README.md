@@ -59,6 +59,19 @@ Role `metadata` fields (`description`, `source`, `author`, `modifiedBy`,
 backend reports them. They may be missing or `null`, for example `owner` on
 migrated roles.
 
+The write actions check their input before sending any request, and these
+checks mirror the RBAC backend's role validation:
+
+- Role names, members and owners must be full entity references such as
+  `role:default/developers`, `user:default/alice` or `group:default/platform`.
+- `memberReferences` must list at least one member, in both `oldRole` and
+  `newRole` for `update-role`.
+- The owner must be a user or group reference.
+
+There is one intentional difference. The RBAC backend also accepts role
+references as members, but it does not support role inheritance, so the write
+actions accept only user and group members.
+
 Example `get-role` input:
 
 ```json
@@ -157,8 +170,9 @@ but receives a `NotAllowedError` from the write actions.
 
 The RBAC backend also rejects writes to roles managed by another source, such
 as roles defined in a CSV file or in configuration (including the default
-role), with a `NotAllowedError`. The write actions pass these rejections
-through unchanged.
+role), with a `NotAllowedError`. The write actions return these rejections as
+a `NotAllowedError` that includes the RBAC backend's message, so the different
+causes can be told apart.
 
 The Backstage actions registry only accepts basic permissions as an action
 `visibilityPermission`, while `policy.entity.read`, `policy.entity.update` and

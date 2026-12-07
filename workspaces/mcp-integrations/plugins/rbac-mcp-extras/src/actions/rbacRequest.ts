@@ -134,10 +134,16 @@ async function toActionError(
       return new AuthenticationError(
         'The caller is not authenticated for the RBAC backend.',
       );
-    case 403:
+    case 403: {
+      // The backend's message tells apart rejections such as a denied
+      // permission, a non-user principal or a role managed by another source.
+      const detail = await readSafeDetail(response);
       return new NotAllowedError(
-        'The caller is not permitted to perform this RBAC operation.',
+        detail
+          ? `The caller is not permitted to perform this RBAC operation: ${detail}`
+          : 'The caller is not permitted to perform this RBAC operation.',
       );
+    }
     case 404:
       return new NotFoundError(NOT_FOUND_OR_NOT_VISIBLE);
     case 409: {

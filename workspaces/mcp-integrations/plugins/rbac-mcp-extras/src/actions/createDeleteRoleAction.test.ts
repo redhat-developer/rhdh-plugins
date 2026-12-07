@@ -113,6 +113,7 @@ describe('createDeleteRoleAction', () => {
 
     await expect(invoke()).rejects.toMatchObject({
       name: 'NotAllowedError',
+      message: expect.stringContaining(message),
     });
     expect(fetchApi).toHaveBeenCalledTimes(1);
   });

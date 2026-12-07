@@ -44,10 +44,9 @@ Only the backend's role deletion is performed; assigned permissions are not remo
           roleEntityRef: roleEntityRefSchema(z),
         }),
       output: z =>
-        roleWriteAcknowledgementSchema(z, {
-          roleEntityRef: 'Role entity reference of the deleted role.',
-          status: '204 when deleted.',
-        }),
+        roleWriteAcknowledgementSchema(z).describe(
+          'roleEntityRef is the role entity reference of the deleted role. status is 204 when deleted.',
+        ),
     },
     examples: [
       {

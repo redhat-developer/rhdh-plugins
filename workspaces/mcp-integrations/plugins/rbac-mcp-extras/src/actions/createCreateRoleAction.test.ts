@@ -170,7 +170,12 @@ describe('createCreateRoleAction', () => {
       },
     });
 
-    await expect(invoke()).rejects.toMatchObject({ name: 'NotAllowedError' });
+    await expect(invoke()).rejects.toMatchObject({
+      name: 'NotAllowedError',
+      message: expect.stringContaining(
+        'Unable to add role: source does not match originating role',
+      ),
+    });
   });
 
   it('preserves the backend restriction of writes to user principals', async () => {
@@ -188,6 +193,9 @@ describe('createCreateRoleAction', () => {
 
     await expect(invoke(validInput, service)).rejects.toMatchObject({
       name: 'NotAllowedError',
+      message: expect.stringContaining(
+        "Only credential principal with type 'user' permitted to modify permissions",
+      ),
     });
     expect(auth.getPluginRequestToken).toHaveBeenCalledWith({
       onBehalfOf: service,

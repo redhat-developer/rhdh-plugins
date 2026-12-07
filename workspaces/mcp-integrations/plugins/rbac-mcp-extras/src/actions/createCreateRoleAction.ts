@@ -47,10 +47,9 @@ Does not assign permissions. Fails with a conflict if the role or a membership a
           metadata: roleWriteMetadataSchema(z).optional(),
         }),
       output: z =>
-        roleWriteAcknowledgementSchema(z, {
-          roleEntityRef: 'Role entity reference of the created role.',
-          status: '201 when created.',
-        }),
+        roleWriteAcknowledgementSchema(z).describe(
+          'roleEntityRef is the role entity reference of the created role. status is 201 when created.',
+        ),
     },
     examples: [
       {

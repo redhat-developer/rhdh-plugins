@@ -63,21 +63,18 @@ oldRole must list the current members (see get-role); stale values are rejected,
               memberReferences: memberReferencesSchema(z).describe(
                 'The new member list, which replaces the members listed in oldRole.',
               ),
-              metadata: roleWriteMetadataSchema(z, {
-                description:
-                  'Role description. The current description is kept when omitted.',
-                owner:
-                  'User or group entity reference that owns the role. The RBAC backend clears the owner when omitted, so pass the current owner to keep it.',
-              }).optional(),
+              metadata: roleWriteMetadataSchema(z)
+                .optional()
+                .describe(
+                  'Role metadata. The current description is kept when description is omitted. The RBAC backend clears the owner when owner is omitted, so pass the current owner to keep it.',
+                ),
             })
             .describe('The new role values.'),
         }),
       output: z =>
-        roleWriteAcknowledgementSchema(z, {
-          roleEntityRef: 'Role entity reference after the update.',
-          status:
-            '200 when updated, 204 when the backend found nothing to change.',
-        }),
+        roleWriteAcknowledgementSchema(z).describe(
+          'roleEntityRef is the role entity reference after the update. status is 200 when updated, or 204 when the RBAC backend found nothing to change.',
+        ),
     },
     examples: [
       {

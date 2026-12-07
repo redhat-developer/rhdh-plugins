@@ -149,7 +149,12 @@ describe('rbacRequest', () => {
       true,
     ],
     [401, 'AuthenticationError', 'not authenticated', false],
-    [403, 'NotAllowedError', 'not permitted', false],
+    [
+      403,
+      'NotAllowedError',
+      'The caller is not permitted to perform this RBAC operation: bad field',
+      true,
+    ],
     [404, 'NotFoundError', 'not found or is not visible to the caller', false],
     [
       409,
