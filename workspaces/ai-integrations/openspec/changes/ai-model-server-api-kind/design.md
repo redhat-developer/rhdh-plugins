@@ -44,13 +44,18 @@ Registering the same `kind: API` + `specType: ai-model-server` combination in rh
 
 **Rationale**: `addKind` declares the kind with its group, names, description, and versions in a single call.
 
-### D3 — Bare `CatalogModelSource` instead of `CatalogModelSources.static()`
+The resulting `aiModelServerApiEntityModel` layer is exported from `catalog-model-ai-model-server` as public API. The backend module does not register it with the catalog; catalog registration uses a processor (D3).
 
-**Choice**: Implement `CatalogModelSource` directly with an async generator that yields only the custom layer.
+### D3 — Processor registration via `catalogProcessingExtensionPoint`
 
-**Alternatives considered**: `CatalogModelSources.static([layer])` as documented in the Backstage API. Rejected because `static()` auto-includes the `default-entity-model` layer. When multiple modules each call `static()`, annotations like `backstage.io/managed-by-location` get declared multiple times, crashing the catalog plugin.
+**Choice**: Register the kind by adding an `AiModelServerApiProcessor` through `catalogProcessingExtensionPoint.addProcessor()`. The processor's `validateEntityKind` returns `false` for any entity whose `kind` is not `AiModelServerAPI` and otherwise delegates to the existing `aiModelServerApiEntityValidator` schema validator.
 
-**Rationale**: Lets the catalog plugin provide the default model once. Applied to both `ai-model-server` and `ai-resource-agent` modules.
+**Alternatives considered**:
+
+- `catalogModelExtensionPoint.addModelSource()` with a bare `CatalogModelSource` that yields only the custom layer. This was the original implementation and was replaced in PR #4320. Registering any model source causes the catalog builder to replace the built-in kind processor (`BuiltinKindsEntityProcessor`) with a model-based processor. The custom source did not include the default entity model, so standard kinds (User, Group, Component, etc.) were rejected, which broke SSO login and catalog ingestion.
+- `catalogModelExtensionPoint.addModelSource()` with `CatalogModelSources.static([layer])`. Rejected because `static()` auto-includes the `default-entity-model` layer. When multiple modules each call `static()`, annotations like `backstage.io/managed-by-location` get declared multiple times, crashing the catalog plugin.
+
+**Rationale**: Keeps the catalog's built-in kind validation active while adding validation for the dedicated kind. Applied to both modules: `catalog-backend-module-ai-resource-agent` registers `AiResourceAgentProcessor` the same way.
 
 ### D4 — Register under `backstage.io` group
 
@@ -92,13 +97,13 @@ Registering the same `kind: API` + `specType: ai-model-server` combination in rh
 
 ## Risks / Trade-offs
 
-| Risk                                                                  | Mitigation                                                                                            |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Upstream kind shape diverges from our schema                          | Schema mirrors #34476 exactly; only `kind` differs. Monitor upstream PR.                              |
-| `backstage.io` group conflicts with upstream at registration time     | Dedicated kind name prevents `kind` + `specType` collision. When upstream merges, retire this module. |
-| Entity provider breaking change impacts consumers                     | Major changeset bump signals the break. Only known in-repo consumer (ai-experience) tracked in #4254. |
-| `CatalogModelSources.static()` pattern restored by future contributor | Bare `CatalogModelSource` pattern is documented in code comments and this design.                     |
-| Multiple models' techdocs silently dropped                            | First model's techdocs used as representative. Entity represents the server, not individual models.   |
+| Risk                                                                          | Mitigation                                                                                            |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Upstream kind shape diverges from our schema                                  | Schema mirrors #34476 exactly; only `kind` differs. Monitor upstream PR.                              |
+| `backstage.io` group conflicts with upstream at registration time             | Dedicated kind name prevents `kind` + `specType` collision. When upstream merges, retire this module. |
+| Entity provider breaking change impacts consumers                             | Major changeset bump signals the break. Only known in-repo consumer (ai-experience) tracked in #4254. |
+| Model-source registration (`addModelSource()`) restored by future contributor | Processor registration rationale is documented in module and processor code comments and in D3.       |
+| Multiple models' techdocs silently dropped                                    | First model's techdocs used as representative. Entity represents the server, not individual models.   |
 
 ## Migration Plan
 
@@ -107,7 +112,6 @@ When upstream backstage/backstage#34476 merges:
 1. Write a catalog processor that reads `AiModelServerAPI` entities and emits `API` entities with `spec.type: 'ai-model-server'` (change kind field only)
 2. Switch entity provider to emit `kind: 'API'` instead of `kind: 'AiModelServerAPI'`
 3. Retire `catalog-model-ai-model-server` and `catalog-backend-module-ai-model-server` packages
-4. Revert `catalog-backend-module-ai-resource-agent` to `CatalogModelSources.static()` if upstream fixes the duplicate default-model issue
 
 Rollback: Remove the new packages and revert `ModelCatalogGenerator` to the Component + Resource + API output. The kserve connector interface is unchanged.
 

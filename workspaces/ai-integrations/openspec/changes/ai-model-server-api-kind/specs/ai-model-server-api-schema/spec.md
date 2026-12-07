@@ -2,12 +2,17 @@
 
 ### Requirement: AiModelServerAPI kind declaration
 
-The catalog model MUST declare a new `AiModelServerAPI` kind under the `backstage.io` group using `addKind` (not `addKindVersion`). The kind MUST support versions `v1alpha1` and `v1beta1` with `specType: 'ai-model-server'`. Relation fields MUST include `ownedBy` (spec.owner → Group/User) and `partOf` (spec.system → System).
+The `catalog-model-ai-model-server` package MUST export a `CatalogModelLayer` definition that declares a new `AiModelServerAPI` kind under the `backstage.io` group using `addKind` (not `addKindVersion`). The kind MUST support versions `v1alpha1` and `v1beta1` with `specType: 'ai-model-server'`. Relation fields MUST include `ownedBy` (spec.owner → Group/User) and `partOf` (spec.system → System).
 
-#### Scenario: Kind registered without collision
+#### Scenario: Exported model layer declares the kind
 
-- **WHEN** the `catalog-backend-module-ai-model-server` backend module initializes alongside other custom kind modules (e.g. `ai-resource-agent`)
-- **THEN** the catalog plugin starts without annotation collision errors and logs `Loaded catalog model layer: redhat.com/kind-ai-model-server-api`
+- **WHEN** a consumer imports `aiModelServerApiEntityModel` (layer ID `redhat.com/kind-ai-model-server-api`) from `catalog-model-ai-model-server`
+- **THEN** the layer declares the `AiModelServerAPI` kind in the `backstage.io` group with versions `v1alpha1` and `v1beta1`, `specType: 'ai-model-server'`, and the `ownedBy` and `partOf` relation fields
+
+#### Scenario: Layer exported but not registered by the backend module
+
+- **WHEN** `catalog-backend-module-ai-model-server` initializes
+- **THEN** it does not register `aiModelServerApiEntityModel` with the catalog; catalog registration uses the processor described in "Catalog processor registration"
 
 #### Scenario: Kind accepts v1alpha1 and v1beta1
 
@@ -16,19 +21,29 @@ The catalog model MUST declare a new `AiModelServerAPI` kind under the `backstag
 
 ---
 
-### Requirement: Bare CatalogModelSource registration
+### Requirement: Catalog processor registration
 
-The backend module MUST register the `AiModelServerAPI` kind via `catalogModelExtensionPoint.addModelSource()` using a bare `CatalogModelSource` implementation. The module MUST NOT use `CatalogModelSources.static()`, which auto-includes the default entity model layer and causes duplicate annotation declarations when multiple custom kind modules are loaded.
+The backend module MUST register the `AiModelServerAPI` kind with the catalog by adding an `AiModelServerApiProcessor` through `catalogProcessingExtensionPoint.addProcessor()`, whose `validateEntityKind` delegates to the existing `aiModelServerApiEntityValidator`. The module MUST NOT register a model source via `catalogModelExtensionPoint.addModelSource()` (see design D3 and PR #4320).
 
-#### Scenario: No duplicate default-entity-model
+#### Scenario: Built-in kind validation preserved
 
-- **WHEN** the catalog plugin loads model sources from `ai-model-server`, `ai-resource-agent`, and the built-in catalog
-- **THEN** the `catalog.backstage.io/default-entity-model` layer appears exactly once in the loaded layers
+- **WHEN** the catalog plugin starts with `catalog-backend-module-ai-model-server` installed
+- **THEN** the built-in kind processor (`BuiltinKindsEntityProcessor`) is not replaced, and standard entity kinds (e.g. User, Group, Component) continue to be validated by it
+
+#### Scenario: AiModelServerAPI entity validated by processor
+
+- **WHEN** `AiModelServerApiProcessor.validateEntityKind` receives an entity with `kind: AiModelServerAPI`
+- **THEN** it returns the result of `aiModelServerApiEntityValidator`, accepting valid entities and rejecting entities that fail the schema
+
+#### Scenario: Other kinds left to other processors
+
+- **WHEN** `AiModelServerApiProcessor.validateEntityKind` receives an entity whose `kind` is not `AiModelServerAPI`
+- **THEN** it returns `false` so other processors can validate the entity
 
 #### Scenario: Multiple custom kind modules coexist
 
-- **WHEN** both `catalog-backend-module-ai-model-server` and `catalog-backend-module-ai-resource-agent` register their layers using bare `CatalogModelSource` implementations
-- **THEN** the catalog plugin starts without `Annotation declared more than once` errors
+- **WHEN** both `catalog-backend-module-ai-model-server` and `catalog-backend-module-ai-resource-agent` are installed, registering `AiModelServerApiProcessor` and `AiResourceAgentProcessor` respectively via `addProcessor()`
+- **THEN** the catalog plugin starts and both custom kinds and the built-in kinds are validated
 
 ---
 

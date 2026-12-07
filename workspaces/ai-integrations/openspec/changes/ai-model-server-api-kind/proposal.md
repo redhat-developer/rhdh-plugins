@@ -8,16 +8,16 @@ Additionally, the model catalog entity provider currently emits three entity typ
 
 ## What Changes
 
-- Add a dedicated `AiModelServerAPI` catalog kind with JSON schema, TypeScript types, KindValidator, type guard, and CatalogModelLayer registration using `addKind`.
-- Add a backend module that registers the kind via `catalogModelExtensionPoint` using a bare `CatalogModelSource` (avoiding annotation collisions from `CatalogModelSources.static()` re-including the default entity model).
+- Add a dedicated `AiModelServerAPI` catalog kind with JSON schema, TypeScript types, KindValidator, type guard, and an exported CatalogModelLayer definition that declares the kind using `addKind`.
+- Add a backend module that registers the kind by adding an `AiModelServerApiProcessor` via `catalogProcessingExtensionPoint.addProcessor()`. The processor's `validateEntityKind` delegates to the existing schema validator, so the catalog's built-in kind validation stays active (see PR #4320). The backend module does not register the exported CatalogModelLayer.
 - **BREAKING**: Rewrite `ModelCatalogGenerator` to emit a single `AiModelServerAPI` entity per model server instead of separate Component, Resource, and API entities. Model names collected into `spec.models.available`.
-- Fix the existing `catalog-backend-module-ai-resource-agent` module to also use a bare `CatalogModelSource` (prevents the same annotation collision when multiple custom kind modules are loaded).
+- Update the existing `catalog-backend-module-ai-resource-agent` module to use the same processor-based registration, adding `AiResourceAgentProcessor` via `addProcessor()`, so that loading custom kind modules does not replace the built-in kind processor.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `ai-model-server-api-schema`: Typed schema, TypeScript types, KindValidator, type guard, CatalogModelLayer registration, and backend module for the `AiModelServerAPI` kind with `spec.type: 'ai-model-server'`.
+- `ai-model-server-api-schema`: Typed schema, TypeScript types, KindValidator, type guard, exported CatalogModelLayer definition, and processor-based backend module for the `AiModelServerAPI` kind with `spec.type: 'ai-model-server'`.
 - `ai-model-server-entity-provider`: Entity provider consolidation — `ModelCatalogGenerator` emits a single `AiModelServerAPI` entity per model server with models, tags, links, annotations, and techdocs merged from the `ModelCatalog` data.
 
 ### Modified Capabilities
@@ -37,6 +37,6 @@ _(none — no existing specs in `openspec/specs/` are modified by this change)_
 - **Schema / types**: New TypeScript types and JSON schema in `catalog-model-ai-model-server` package
 - **Backend module**: New `catalog-backend-module-ai-model-server` package registers the kind
 - **Entity provider**: `catalog-backend-module-model-catalog` output changes from Component + Resource + API to single `AiModelServerAPI` (major version bump)
-- **Side-effect fix**: `catalog-backend-module-ai-resource-agent` module updated to bare `CatalogModelSource` (patch version bump)
+- **Side-effect fix**: `catalog-backend-module-ai-resource-agent` module registers `AiResourceAgentProcessor` via `addProcessor()` (patch version bump)
 - **Dev backend**: `packages/backend/src/index.ts` wires the new module
 - **Config**: `app-config.yaml` adds `AiModelServerAPI` to allowed kinds and catalog locations

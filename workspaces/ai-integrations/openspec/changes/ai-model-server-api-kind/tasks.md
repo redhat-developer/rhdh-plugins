@@ -14,13 +14,13 @@
 ## 2. Backend module package
 
 - [x] 2.1 Scaffold `plugins/catalog-backend-module-ai-model-server/` with package.json, tsconfig, eslintrc mirroring `catalog-backend-module-ai-resource-agent`
-- [x] 2.2 Implement `catalogModuleAiModelServer` using `createBackendModule` with `pluginId: 'catalog'`, registering via bare `CatalogModelSource` (not `CatalogModelSources.static()`) per design D3
+- [x] 2.2 Implement `catalogModuleAiModelServer` using `createBackendModule` with `pluginId: 'catalog'`, registering `AiModelServerApiProcessor` via `catalogProcessingExtensionPoint.addProcessor()` per design D3 _(Originally delivered with a bare `CatalogModelSource` via `addModelSource()`; switched to processor registration in PR #4320.)_
 - [x] 2.3 Add module test verifying export is defined (matching sibling pattern)
 - [x] 2.4 Wire into `packages/backend/src/index.ts` and `packages/backend/package.json`
 
-## 3. Bare CatalogModelSource fix for ai-resource-agent
+## 3. Processor registration fix for ai-resource-agent
 
-- [x] 3.1 Update `catalog-backend-module-ai-resource-agent/src/module.ts` to use bare `CatalogModelSource` instead of `CatalogModelSources.static()` per design D3
+- [x] 3.1 Update `catalog-backend-module-ai-resource-agent/src/module.ts` to register `AiResourceAgentProcessor` via `catalogProcessingExtensionPoint.addProcessor()` instead of `CatalogModelSources.static()` per design D3 _(Originally delivered with a bare `CatalogModelSource`; switched to processor registration in PR #4320.)_
 - [x] 3.2 Add patch changeset entry for `catalog-backend-module-ai-resource-agent`
 - [x] 3.3 Verify module test still passes
 
