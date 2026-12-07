@@ -46,6 +46,7 @@
     "@backstage/core-components": "^0.18.15",
     "@backstage/core-plugin-api": "^1.12.11",
     "@backstage/frontend-plugin-api": "^0.18.2",
+    "@backstage/plugin-app-react": "^0.2.8",
     "@backstage/theme": "^0.7.3",
     "react-use": "^17.2.4"
   },

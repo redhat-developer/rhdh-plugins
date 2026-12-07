@@ -214,6 +214,7 @@ export const x2aPluginMessages = {
       collapseRow: 'Collapse row',
     },
     projectsCount: 'Projects ({{count}})',
+    searchPlaceholder: 'Search projects',
   },
   project: {
     description: 'Description',

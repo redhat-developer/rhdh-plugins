@@ -118,6 +118,7 @@ export type ProjectsGet = {
       | 'moduleErrors'
       | 'description'
       | 'ownedBy';
+    search?: string;
   };
 };
 /**
@@ -434,6 +435,7 @@ export class DefaultApiClient {
    * @param pageSize - Page size
    * @param order - Sort order, either ascending (\&quot;asc\&quot;) or descending (\&quot;desc\&quot;)
    * @param sort - Sort by field
+   * @param search - Case-insensitive substring search over the project name and the source/target repository URL and branch. Blank values are ignored.
    */
   public async projectsGet(
     // @ts-ignore
@@ -442,7 +444,7 @@ export class DefaultApiClient {
   ): Promise<TypedResponse<ProjectsGet200Response>> {
     const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
 
-    const uriTemplate = `/projects{?page,pageSize,order,sort}`;
+    const uriTemplate = `/projects{?page,pageSize,order,sort,search}`;
 
     const uri = parser.parse(uriTemplate).expand({
       ...request.query,

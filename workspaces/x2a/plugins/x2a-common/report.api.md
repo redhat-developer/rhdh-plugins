@@ -710,6 +710,7 @@ export type ProjectsGet = {
       | 'moduleErrors'
       | 'description'
       | 'ownedBy';
+    search?: string;
   };
 };
 

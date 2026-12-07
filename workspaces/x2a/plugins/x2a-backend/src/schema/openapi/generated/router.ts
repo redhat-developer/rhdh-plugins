@@ -85,6 +85,16 @@ export const spec = {
             },
             "required": false,
             "description": "Sort by field"
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "required": false,
+            "description": "Case-insensitive substring search over the project name and the source/target repository URL and branch. Blank values are ignored."
           }
         ],
         "responses": {

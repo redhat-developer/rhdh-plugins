@@ -54,6 +54,7 @@ const x2aPluginTranslationEs = createTranslationMessages({
     'table.actions.expandRow': 'Expandir fila',
     'table.actions.collapseRow': 'Contraer fila',
     'table.projectsCount': 'Proyectos ({{count}})',
+    'table.searchPlaceholder': 'Buscar proyectos',
     empty: '-',
     'initPhaseCard.title': 'Fase de descubrimiento',
     'projectDetailsCard.title': 'Detalles del proyecto',

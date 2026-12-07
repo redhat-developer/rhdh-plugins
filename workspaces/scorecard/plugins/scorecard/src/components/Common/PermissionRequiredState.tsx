@@ -57,7 +57,7 @@ const PermissionRequiredState = () => {
               lineHeight: 1.5,
             })}
           >
-            {t('permissionRequired.description' as any, {
+            {t('permissionRequired.description', {
               permission: (
                 <Typography
                   component="span"

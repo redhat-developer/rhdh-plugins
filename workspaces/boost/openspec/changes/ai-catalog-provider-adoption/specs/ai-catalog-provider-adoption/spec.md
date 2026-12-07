@@ -124,8 +124,12 @@ failure/deletion behavior or qualification for migration.
 
 The inventory MUST record observed full/delta mutation, persistence, retry,
 restart, incomplete-enumeration, and deletion behavior for each provider. It MUST
-identify existing safety limitations as inputs to RHIDP-18848 and the provider
-profiles, not as fixes delivered by this story or accepted future behavior.
+identify existing safety limitations as inputs to the provider profiles under
+the RHIDP-18848 minimum, not as fixes delivered by this story. Failed collection
+reads cannot authorize sweeping. Valid complete empty enumeration and individual
+record omission follow normal catalog reconciliation; no SDK last-good store or
+universal empty-source veto is required. Profiles select supported recovery
+through existing facilities, with all scheduling/coordination Backstage-owned.
 
 #### Scenario: Preserve differences between current recovery mechanisms
 
@@ -226,9 +230,10 @@ stories or production migrations are delivered by RHIDP-18843.
 `tasks.md` MUST contain only implementation items for code delivering this
 change's RHDHPLAN-1507 functionality, associated automated tests, and
 documentation for that code. Planning checks MUST be tracked separately in
-`acceptance-checklist.md`. No numbered implementation tasks are defined in this
-inventory stage; later contract and provider-adoption stories refine the tasks
-before coding-story creation.
+`acceptance-checklist.md`. RHIDP-18843 introduced no numbered implementation
+tasks. RHIDP-18849 now defines the OGX subset, while RHIDP-18850 profiles/tasks
+remain pending. Provider-adoption tasks MUST remain unchecked through planning
+merges; coding-story creation waits for their final accepted revision.
 
 #### Scenario: Prepare later provider profiles
 
@@ -251,7 +256,9 @@ before coding-story creation.
 - **WHEN** RHIDP-18843's delivery scope is reviewed
 - **THEN** it contains no newly created coding stories or runtime package changes
 - **AND** planning checks are in `acceptance-checklist.md`, separate from the
-  implementation-only `tasks.md`, which has no numbered tasks at this stage
+  implementation-only `tasks.md`
+- **AND** numbered tasks introduced by later provider-profile stories remain
+  unchecked and have no coding-story mapping before final specification acceptance
 - **AND** it records the later requirement for exactly one coding story per
   in-scope change-local x.y implementation task at an accepted revision, and
   exactly one story for every such task
