@@ -45,7 +45,7 @@ The connector was merged in PR #3705 and rebased in RHIDP-15199. The url-reader 
 
 ## Canonical Touchpoints
 
-- **Parent openspec**: `openspec/changes/transition-oai-connector-to-kserve-plugin/` — Design Decision 6
+- **Parent openspec**: `openspec/changes/archive/2026-12-07-transition-oai-connector-to-kserve-plugin/` — Design Decision 6
 - **Jira**: [RHIDP-15205](https://redhat.atlassian.net/browse/RHIDP-15205)
 - **Plan**: RHDHPLAN-404
 

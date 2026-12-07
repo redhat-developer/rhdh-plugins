@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the `AiResource` entity schema and its validation. Synced from the archived change `ai-resource-catalog-entity-kind` (delivered in RHDH 2.1). Requirements below that carry a "Known limitation" note describe behavior that was only partly delivered; those limitations were accepted at closeout on 2026-12-07.
+Defines the `AiResource` entity schema and its validation. Synced from the archived change `ai-resource-catalog-entity-kind` (delivered in RHDH 2.1). Requirements below that carry a "Known limitation" note describe behavior that was only partly delivered; maintainer @gabemontero accepted those limitations at closeout on 2026-12-07 ([#5845](https://github.com/redhat-developer/rhdh-plugins/issues/5845)).
 
 ## Requirements
 
@@ -34,7 +34,7 @@ RHDH AiResource entities MAY declare `spec.scope` to indicate the intended audie
 
 RHDH SHALL NOT require or validate a `spec.location` struct for AiResource asset location. Git/HTTPS and OCI content references use `backstage.io/source-location` only.
 
-Known limitation (accepted at closeout, 2026-12-07): some legacy `spec.location` examples are still in the workspace (for example `examples/ai-resources-oci-skills.yaml`). This requirement covers validation behavior only. It does not claim that every legacy example was removed.
+Known limitation (accepted at closeout on 2026-12-07 by maintainer @gabemontero, [#5845](https://github.com/redhat-developer/rhdh-plugins/issues/5845)): some legacy `spec.location` examples are still in the workspace (for example `examples/ai-resources-oci-skills.yaml`). This requirement covers validation behavior only. It does not claim that every legacy example was removed.
 
 #### Scenario: Entity without `spec.location` accepted
 

@@ -8,7 +8,7 @@ Defines how typed agent `AiResource` entities are processed and ingested into th
 
 ### Requirement: Processor validates agent-specific fields
 
-When an AiResource entity declares `spec.type: agent`, the catalog processor MUST validate agent-specific fields from the design mapping. Validation MUST be limited to agent-specific fields and MUST NOT re-implement core entity validation for fields such as `spec.owner` or `spec.lifecycle`.
+When an AiResource entity declares `spec.type: agent`, the catalog processor MUST validate agent-specific fields from the agent field mapping defined in the `ai-resource-agent-schema` spec. Validation MUST be limited to agent-specific fields and MUST NOT re-implement core entity validation for fields such as `spec.owner` or `spec.lifecycle`.
 
 #### Scenario: Valid agent entity ingests
 

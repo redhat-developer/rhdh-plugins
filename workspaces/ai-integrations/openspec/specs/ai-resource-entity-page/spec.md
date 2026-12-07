@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the `AiResource` entity page, including its TechDocs tab. Synced from the archived change `ai-resource-catalog-entity-kind` (delivered in RHDH 2.1). The conditional Docs-tab behavior was not implemented; that limitation was accepted at closeout on 2026-12-07 and is noted on the affected requirement.
+Defines the `AiResource` entity page, including its TechDocs tab. Synced from the archived change `ai-resource-catalog-entity-kind` (delivered in RHDH 2.1). The conditional Docs-tab behavior was not implemented; that limitation is recorded in the non-normative [Known limitations](#known-limitations-non-normative) section.
 
 ## Requirements
 
@@ -61,16 +61,26 @@ The entity detail page SHALL include the standard catalog relationships graph sh
 
 ### Requirement: TechDocs displayed when `techdocs-ref` annotation is present
 
-If an AiResource entity declares `metadata.annotations["backstage.io/techdocs-ref"]`, the entity detail page SHALL include a TechDocs tab that renders the referenced documentation.
-
-Known limitation (accepted at closeout, 2026-12-07): the Docs tab is not hidden when the annotation is absent. Conditional entity-page routing was not implemented, so the "TechDocs tab absent" scenario below describes intended behavior that is not delivered.
+If an AiResource entity declares `metadata.annotations["backstage.io/techdocs-ref"]`, the entity detail page SHALL include a TechDocs tab that renders the referenced documentation. This requirement does not cover hiding the tab when the annotation is absent; see [Known limitations](#known-limitations-non-normative).
 
 #### Scenario: TechDocs tab present when annotation is set
 
 - **WHEN** an AiResource entity declares `backstage.io/techdocs-ref`
 - **THEN** the entity page includes a Docs tab and renders the TechDocs content
 
-#### Scenario: TechDocs tab absent when annotation is not set (not implemented — accepted limitation)
+## Known limitations (non-normative)
 
-- **WHEN** an AiResource entity does not declare `backstage.io/techdocs-ref`
-- **THEN** no Docs tab is shown
+This section is informational. It records behavior that was planned but not delivered. It does not add requirements.
+
+### Docs tab is not hidden when `techdocs-ref` is absent
+
+The archived change planned to hide the Docs tab when an AiResource entity does not declare `backstage.io/techdocs-ref`. Conditional entity-page routing was not implemented, so the tab is still shown when the annotation is absent. Tasks 4.4 and 4.4b in the archived [`ai-resource-catalog-entity-kind` tasks](../../changes/archive/2026-12-07-ai-resource-catalog-entity-kind/tasks.md) stay unchecked.
+
+Disposition: maintainer @gabemontero accepted this as a closeout limitation on 2026-12-07 ([#5845](https://github.com/redhat-developer/rhdh-plugins/issues/5845)). The acceptance means the gap does not block archival; it does not mean the behavior was implemented.
+
+Historical scenario (from the archived change; not delivered):
+
+> **Scenario: TechDocs tab absent when annotation is not set**
+>
+> - **WHEN** an AiResource entity does not declare `backstage.io/techdocs-ref`
+> - **THEN** no Docs tab is shown

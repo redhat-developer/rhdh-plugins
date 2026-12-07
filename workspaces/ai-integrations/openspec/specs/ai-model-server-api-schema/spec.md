@@ -29,7 +29,7 @@ The `catalog-model-ai-model-server` package MUST export a `CatalogModelLayer` de
 
 ### Requirement: Catalog processor registration
 
-The backend module MUST register the `AiModelServerAPI` kind with the catalog by adding an `AiModelServerApiProcessor` through `catalogProcessingExtensionPoint.addProcessor()`, whose `validateEntityKind` delegates to the existing `aiModelServerApiEntityValidator`. The module MUST NOT register a model source via `catalogModelExtensionPoint.addModelSource()` (see design D3 and PR #4320).
+The backend module MUST register the `AiModelServerAPI` kind with the catalog by adding an `AiModelServerApiProcessor` through `catalogProcessingExtensionPoint.addProcessor()`, whose `validateEntityKind` delegates to the existing `aiModelServerApiEntityValidator`. The module MUST NOT register a model source via `catalogModelExtensionPoint.addModelSource()` (see decision D3 in the [archived `ai-model-server-api-kind` design](../../changes/archive/2026-12-07-ai-model-server-api-kind/design.md#d3--processor-registration-via-catalogprocessingextensionpoint) and PR #4320).
 
 #### Scenario: Built-in kind validation preserved
 

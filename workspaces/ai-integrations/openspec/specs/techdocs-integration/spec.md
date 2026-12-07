@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines TechDocs model-card integration for AI model catalog entities. Synced from the archived change `techdocs-modelcard-finalization` (delivered in RHDH 2.1). Upstream KServe/Kubeflow integration was verified manually, as maintainer @gabemontero confirmed on 2026-12-07; there is no automated end-to-end coverage.
+Defines TechDocs model-card integration for AI model catalog entities. Synced from the archived change `techdocs-modelcard-finalization` (delivered in RHDH 2.1). Upstream KServe/Kubeflow integration was verified manually, as maintainer @gabemontero confirmed on 2026-12-07 ([#5845](https://github.com/redhat-developer/rhdh-plugins/issues/5845)); there is no automated end-to-end coverage.
 
 ## Requirements
 
@@ -190,7 +190,7 @@ The affected plugins SHALL pass TypeScript compilation, build, unit tests, forma
 
 ### Requirement: End-to-end model card rendering
 
-A model card for an annotated InferenceService SHALL render as TechDocs in RHDH. Upstream KServe/Kubeflow verification was performed manually (maintainer confirmation, 2026-12-07); no automated end-to-end coverage exists.
+A model card for an annotated InferenceService SHALL render as TechDocs in RHDH. Upstream KServe/Kubeflow verification was performed manually (confirmed by maintainer @gabemontero on 2026-12-07, recorded in [#5845](https://github.com/redhat-developer/rhdh-plugins/issues/5845)); no automated end-to-end coverage exists.
 
 #### Scenario: Model card renders as TechDocs
 

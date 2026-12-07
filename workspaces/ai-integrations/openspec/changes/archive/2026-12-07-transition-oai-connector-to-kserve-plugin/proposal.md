@@ -71,4 +71,4 @@ This change is a historical umbrella. Its proposal and design were never broken 
 
 The canonical requirements live in the specs synced from those child changes. This change adds no spec deltas (`skip_specs: true`). No task list was written after the fact to mark umbrella items complete.
 
-Maintainer-accepted residual gaps (2026-12-07) do not block closeout. These include the external deliverables listed above that this workspace did not produce, such as the upstream RFC/BEP, the RHDH Extensions Catalog entry replacement, the documentation rewrite, and blog content. Accepting closeout does not mean those deliverables were completed.
+Maintainer @gabemontero accepted the residual gaps on 2026-12-07 as not blocking closeout; the decision is recorded in [#5845](https://github.com/redhat-developer/rhdh-plugins/issues/5845). These include the external deliverables listed above that this workspace did not produce, such as the upstream RFC/BEP, the RHDH Extensions Catalog entry replacement, the documentation rewrite, and blog content. Accepting closeout does not mean those deliverables were completed.

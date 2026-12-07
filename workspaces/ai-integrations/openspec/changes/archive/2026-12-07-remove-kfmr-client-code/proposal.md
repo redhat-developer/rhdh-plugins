@@ -68,7 +68,7 @@ These enhancements build on the catalog route discovery, config-based `catalogUr
 
 ## Canonical Touchpoints
 
-- **Parent openspec**: `openspec/changes/transition-oai-connector-to-kserve-plugin/` — Design Decision 4
+- **Parent openspec**: `openspec/changes/archive/2026-12-07-transition-oai-connector-to-kserve-plugin/` — Design Decision 4
 - **Jira**: [RHIDP-15200](https://redhat.atlassian.net/browse/RHIDP-15200)
 - **Plan**: RHDHPLAN-404
 

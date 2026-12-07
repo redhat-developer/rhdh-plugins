@@ -184,7 +184,7 @@ The affected plugins SHALL pass TypeScript compilation, build, unit tests, forma
 
 ### Requirement: End-to-end model card rendering
 
-A model card for an annotated InferenceService SHALL render as TechDocs in RHDH. Upstream KServe/Kubeflow verification was performed manually (maintainer confirmation, 2026-12-07); no automated end-to-end coverage exists.
+A model card for an annotated InferenceService SHALL render as TechDocs in RHDH. Upstream KServe/Kubeflow verification was performed manually (confirmed by maintainer @gabemontero on 2026-12-07, recorded in [#5845](https://github.com/redhat-developer/rhdh-plugins/issues/5845)); no automated end-to-end coverage exists.
 
 #### Scenario: Model card renders as TechDocs
 

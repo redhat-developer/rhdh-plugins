@@ -68,7 +68,7 @@
 - [x] 9.5 Lint checks pass (`yarn lint:all`)
 - [x] 9.6 `curl http://localhost:7007/api/kserve-kubeflow-connector/modelcard/<sourceId>/<multi/segment/modelName>` returns 200 with model card markdown (assumes RHDH running locally via `yarn dev` from the `ai-integrations` workspace)
 - [x] 9.7 TechDocs page renders in RHDH UI for entities with auto-set `backstage.io/techdocs-ref`
-- [x] 9.8 Integration tested against upstream KServe/Kubeflow _(Performed manually; maintainer @gabemontero confirmed during the cleanup review on 2026-12-07.)_
+- [x] 9.8 Integration tested against upstream KServe/Kubeflow _(Performed manually; maintainer @gabemontero confirmed during the cleanup review on 2026-12-07, recorded in [#5845](https://github.com/redhat-developer/rhdh-plugins/issues/5845).)_
 - [x] 9.9 Integration tested against RHOAI on OCP
 - [x] 9.10 TechDocsKey annotation is auto-set as path only (no `url:` prefix) — entity provider prepends `svcUrl` via `discovery.getBaseUrl()` and wraps in `url:` prefix
 - [x] 9.11 Service-to-service token auth works without `RHDH_TOKEN` fallback — url-reader logs `Using service-to-service token for <url>`

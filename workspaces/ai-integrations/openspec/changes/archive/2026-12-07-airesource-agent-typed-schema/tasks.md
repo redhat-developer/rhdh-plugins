@@ -30,14 +30,15 @@
 - [x] 5.2 Accept omitted `spec.instructions`; reject wrong-type instructions and wrong optional agent field shapes with actionable errors
 - [x] 5.3 Do not enforce entity-ref format on `handoffs` / `tools`; do not add new owner/lifecycle processor rules
 - [x] 5.4 Add processor tests for accept and reject paths; ensure non-agent AiResources are unaffected
-- [x] 5.5 Register `AiResourceAgentProcessor` in the agent backend module alongside the model source
+- [x] 5.5 Register `AiResourceAgentProcessor` in the agent backend module
+  - Closeout note (2026-12-07): the task originally said "alongside the model source". As delivered in #4320, the module registers only the processor via `catalogProcessingExtensionPoint.addProcessor()` and does not register a model source; the exported `CatalogModelLayer` is not registered.
 
 ## 6. Docs and OpenSpec DoD
 
 - [x] 6.1 Record field mapping in design.md (D3), thin schema + ingestion requirements, dual-track + RHDHPLAN-1507 ownership
 - [x] 6.2 Update related workspace docs that still imply agent typing is blocked only on RHDHPLAN-1113
 - [x] 6.3 Update package README (if present) with agent field table / link to examples
-- [x] 6.4 Comment on RHIDP-15866 linking `openspec/changes/airesource-agent-typed-schema/` as spike deliverable
+- [x] 6.4 Comment on RHIDP-15866 linking `openspec/changes/airesource-agent-typed-schema/` as spike deliverable (now archived at `openspec/changes/archive/2026-12-07-airesource-agent-typed-schema/`)
 
 ## 7. Verification
 

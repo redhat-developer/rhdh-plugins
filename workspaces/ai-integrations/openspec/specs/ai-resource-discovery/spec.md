@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how `AiResource` entities are discovered and surfaced in the catalog. Synced from the archived change `ai-resource-catalog-entity-kind` (delivered in RHDH 2.1; residual limitations accepted at closeout on 2026-12-07 are recorded in the archived `tasks.md`).
+Defines how `AiResource` entities are discovered and surfaced in the catalog. Synced from the archived change `ai-resource-catalog-entity-kind` (delivered in RHDH 2.1; residual limitations accepted at closeout on 2026-12-07 by maintainer @gabemontero ([#5845](https://github.com/redhat-developer/rhdh-plugins/issues/5845)) are recorded in the archived `tasks.md`).
 
 ## Requirements
 

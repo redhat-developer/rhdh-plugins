@@ -7,7 +7,7 @@ Tracking note: schema/processor work originally landed against a `spec.location`
 - [x] 1.1 Investigate the upstream `AiResource` kind to confirm the merged model, schema shape, and extension points used by this workspace
 - [x] 1.2 Extend or wrap the AiResource schema to support optional `spec.scope` with allowed values `organization`, `product`, and `team`
 - [x] 1.3 Add validation for `spec.scope` that reports field path, received value, and accepted values
-- [ ] 1.4 Remove RHDH `spec.location` (types, schema, docs, examples) from AiResource OCI/git asset location support _(Closeout 2026-12-07: partially done. Validation no longer uses `spec.location`, but legacy `spec.location` blocks remain in `examples/ai-resources-oci-skills.yaml` and are mentioned in `examples/ai-resource-oci.yaml`. The maintainer accepted this as a closeout limitation; it is not complete.)_
+- [ ] 1.4 Remove RHDH `spec.location` (types, schema, docs, examples) from AiResource OCI/git asset location support _(Closeout 2026-12-07: partially done. Validation no longer uses `spec.location`, but legacy `spec.location` blocks remain in `examples/ai-resources-oci-skills.yaml` and are mentioned in `examples/ai-resource-oci.yaml`. Maintainer @gabemontero accepted this as a closeout limitation ([#5845](https://github.com/redhat-developer/rhdh-plugins/issues/5845)); it is not complete.)_
 - [x] 1.5 Retool OCI validation to enforce `backstage.io/source-location` location-ref form `url:oci://…` (type `url`, target starts with `oci://` and is a well-formed OCI reference) _(Closeout 2026-12-07: verified in `plugins/catalog-backend-module-ai-resource-extensions/src/collectOciErrors.ts`.)_
 - [x] 1.6 Ensure AiResource validation errors are actionable and can report multiple errors in one response
 - [x] 1.7 Add/update unit tests covering valid and invalid `spec.scope`, valid and invalid OCI source-location values (including bare `oci://…` without `url:`), and multi-error reporting
@@ -36,9 +36,9 @@ and was later consolidated into `AiResourceExtensionsProcessor` (alongside
 - [x] 4.1 Add AiResource kind support to the workspace entity page routing
 - [x] 4.2 Display asset location from `backstage.io/source-location`: HTTPS/git targets as links; `oci://` targets as copyable text
 - [x] 4.3 Ensure the standard relationships graph is present for AiResource entities
-- [ ] 4.4 Show a TechDocs tab when `backstage.io/techdocs-ref` is present and hide it when absent _(Closeout 2026-12-07: the tab is shown when the annotation is present, but it is not hidden when absent. Conditional entity-page routing was not implemented. The maintainer accepted this as a closeout limitation.)_
+- [ ] 4.4 Show a TechDocs tab when `backstage.io/techdocs-ref` is present and hide it when absent _(Closeout 2026-12-07: the tab is shown when the annotation is present, but it is not hidden when absent. Conditional entity-page routing was not implemented. Maintainer @gabemontero accepted this as a closeout limitation ([#5845](https://github.com/redhat-developer/rhdh-plugins/issues/5845)).)_
 - [x] 4.4a E2E verifies Docs tab is shown when `backstage.io/techdocs-ref` is present
-- [ ] 4.4b E2E verifies Docs tab is hidden when `backstage.io/techdocs-ref` is absent (blocked on entity page conditional routing) _(Closeout 2026-12-07: accepted limitation, not implemented.)_
+- [ ] 4.4b E2E verifies Docs tab is hidden when `backstage.io/techdocs-ref` is absent (blocked on entity page conditional routing) _(Closeout 2026-12-07: accepted limitation (maintainer @gabemontero, [#5845](https://github.com/redhat-developer/rhdh-plugins/issues/5845)), not implemented.)_
 - [x] 4.5 Add frontend tests covering graph presence and conditional TechDocs display
 
 ## 5. Discovery & Filtering
@@ -60,7 +60,7 @@ and was later consolidated into `AiResourceExtensionsProcessor` (alongside
 ## 7. Final Verification
 
 - [x] 7.1 Walk through each scenario in the local AiResource specs against the implementation
-- [ ] 7.2 Update release-facing documentation if the feature ships from this workspace _(Closeout 2026-12-07: no release-facing documentation update was identified. External blog, catalog and community deliverables are out of scope per maintainer decision. Left open.)_
+- [ ] 7.2 Update release-facing documentation if the feature ships from this workspace _(Closeout 2026-12-07: no release-facing documentation update was identified. External blog, catalog and community deliverables are out of scope per maintainer @gabemontero's decision ([#5845](https://github.com/redhat-developer/rhdh-plugins/issues/5845)). Left open.)_
 
 ## Explicitly out of scope (do not implement in this change)
 

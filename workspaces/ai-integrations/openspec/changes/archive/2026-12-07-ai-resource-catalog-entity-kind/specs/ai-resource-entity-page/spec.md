@@ -57,7 +57,7 @@ The entity detail page SHALL include the standard catalog relationships graph sh
 
 If an AiResource entity declares `metadata.annotations["backstage.io/techdocs-ref"]`, the entity detail page SHALL include a TechDocs tab that renders the referenced documentation.
 
-Known limitation (accepted at closeout, 2026-12-07): the Docs tab is not hidden when the annotation is absent. Conditional entity-page routing was not implemented, so the "TechDocs tab absent" scenario below describes intended behavior that is not delivered.
+Known limitation (accepted at closeout on 2026-12-07 by maintainer @gabemontero, [#5845](https://github.com/redhat-developer/rhdh-plugins/issues/5845)): the Docs tab is not hidden when the annotation is absent. Conditional entity-page routing was not implemented, so the "TechDocs tab absent" scenario below describes intended behavior that is not delivered.
 
 #### Scenario: TechDocs tab present when annotation is set
 

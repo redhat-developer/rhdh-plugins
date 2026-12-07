@@ -47,13 +47,30 @@ These are schema-layer requirements for agent authoring and tests; catalog proce
 
 ### Requirement: Optional fields per design mapping
 
-The agent schema MUST allow the optional agent fields defined in this change’s `design.md` mapping table (under `spec` / `metadata`, not agent-specific annotations). Optional field membership and shapes SHALL follow that mapping rather than a divergent inventory in code.
+The agent schema MUST allow the optional agent fields defined in the agent field mapping below (under `spec` / `metadata`, not agent-specific annotations). Optional field membership and shapes SHALL follow that mapping rather than a divergent inventory in code.
 
-At minimum, the mapping’s optional catalog fields include: `spec.instructions`, `spec.handoffDescription`, `spec.model`, `spec.handoffs` (`string[]`), `spec.tools` (`string[]`), `spec.toolUseBehavior`, `spec.resetToolChoice`, `spec.modelSettings` (`temperature`, `maxTokens`, `toolChoice` only for v1), and `spec.outputSchema`.
+Agent field mapping (v1). This table reproduces the catalog columns of decision D3 in the archived change design ([`D3 — Spike mapping`](../../changes/archive/2026-12-07-airesource-agent-typed-schema/design.md#d3--spike-mapping-research-reference--airesource-v1)), which also records the research-reference column and the out-of-scope fields:
+
+| AiResource field                 | Required | Shape                                                                                     |
+| -------------------------------- | -------- | ----------------------------------------------------------------------------------------- |
+| `metadata.name`                  | Yes      | Entity name; there is no `spec.name` (optional `metadata.title` for display)              |
+| `spec.instructions`              | No       | string (no function form)                                                                 |
+| `spec.handoffDescription`        | No       | string                                                                                    |
+| `spec.model`                     | No       | string model id                                                                           |
+| `spec.handoffs`                  | No       | `string[]`, opaque (no entity-ref format check)                                           |
+| `spec.tools`                     | No       | `string[]`, opaque (no entity-ref format check)                                           |
+| `spec.toolUseBehavior`           | No       | `'run_llm_again'` \| `'stop_on_first_tool'` \| `string[]`                                 |
+| `spec.resetToolChoice`           | No       | boolean                                                                                   |
+| `spec.modelSettings.temperature` | No       | number                                                                                    |
+| `spec.modelSettings.maxTokens`   | No       | number                                                                                    |
+| `spec.modelSettings.toolChoice`  | No       | string (`auto` / `none` / `required`) or structured object as typed in the schema         |
+| `spec.outputSchema`              | No       | JSON Schema object and/or simple string type name (not a runtime type or class reference) |
+
+Other `modelSettings` keys and function-valued `instructions` / `toolUseBehavior` are out of scope for v1.
 
 #### Scenario: Optional fields from mapping accepted
 
-- **WHEN** a valid agent entity includes optional fields from the design mapping with correctly typed values
+- **WHEN** a valid agent entity includes optional fields from the agent field mapping with correctly typed values
 - **THEN** the agent schema accepts the entity
 
 #### Scenario: Omitted optional fields accepted
@@ -75,7 +92,7 @@ At minimum, the mapping’s optional catalog fields include: `spec.instructions`
 
 ### Requirement: Agent fields in spec and metadata only
 
-Agent configuration fields from the design mapping MUST be represented on the entity as `metadata.*` / `spec.*` fields. The agent schema MUST NOT introduce agent-specific annotations for those configuration fields.
+Agent configuration fields from the agent field mapping MUST be represented on the entity as `metadata.*` / `spec.*` fields. The agent schema MUST NOT introduce agent-specific annotations for those configuration fields.
 
 #### Scenario: Spec-placed instructions accepted
 
@@ -97,7 +114,7 @@ The rhdh-plugins agent schema implementation MUST NOT import `@openai/agents-cor
 
 ### Requirement: Examples and fixtures for agent entities
 
-The workspace MUST provide example catalog YAML and/or test fixtures that demonstrate a representative agent entity covering required core fields and a non-empty subset of optional fields from the design mapping (including at least one of `handoffs` or `modelSettings`).
+The workspace MUST provide example catalog YAML and/or test fixtures that demonstrate a representative agent entity covering required core fields and a non-empty subset of optional fields from the agent field mapping (including at least one of `handoffs` or `modelSettings`).
 
 #### Scenario: Example catalog YAML exists
 
@@ -129,9 +146,9 @@ Unit or schema tests MUST cover acceptance of valid agent entities and rejection
 
 ### Requirement: Dual-track documentation for agent type
 
-In-repo OpenSpec/design materials for this change MUST describe AiResource agent typing as owned under RHDHPLAN-1507 in rhdh-plugins, with upstream contribution tracked in parallel and not a merge gate. Materials MUST NOT leave agent typing described as blocked solely on RHDHPLAN-1113. The field mapping table in `design.md` MUST remain the shared field-set source for RHIDP-15866, RHIDP-15867, and RHIDP-15868.
+In-repo OpenSpec/design materials for agent typing MUST describe AiResource agent typing as owned under RHDHPLAN-1507 in rhdh-plugins, with upstream contribution tracked in parallel and not a merge gate. Materials MUST NOT leave agent typing described as blocked solely on RHDHPLAN-1113. The agent field mapping in this spec (from decision D3 of the [archived change design](../../changes/archive/2026-12-07-airesource-agent-typed-schema/design.md)) MUST remain the shared field-set source for RHIDP-15866, RHIDP-15867, and RHIDP-15868.
 
 #### Scenario: Design states dual-track ownership and field mapping
 
-- **WHEN** a reader opens this change’s design/proposal artifacts
+- **WHEN** a reader opens the archived `airesource-agent-typed-schema` change's design/proposal artifacts
 - **THEN** they find explicit dual-track (rhdh-plugins + upstream) language, RHDHPLAN-1507 ownership for the agent type, and the AiResource agent field mapping table

@@ -52,7 +52,7 @@ Additionally, two type-level issues have accumulated:
 
 ## Canonical Touchpoints
 
-- **Parent openspec**: `openspec/changes/transition-oai-connector-to-kserve-plugin/` — Decision 2
+- **Parent openspec**: `openspec/changes/archive/2026-12-07-transition-oai-connector-to-kserve-plugin/` — Decision 2
 - **Jira**: [RHIDP-15201](https://redhat.atlassian.net/browse/RHIDP-15201)
 - **Reference**: [OCM plugin setup](https://github.com/backstage/community-plugins/tree/main/workspaces/ocm/plugins/ocm#setting-up-the-ocm-backend-package), [Backstage K8s plugin config](https://backstage.io/docs/features/kubernetes/configuration), [Backstage K8s plugin auth](https://backstage.io/docs/features/kubernetes/authentication), [Backstage K8s plugin config.d.ts](https://github.com/backstage/backstage/blob/master/plugins/kubernetes-backend/config.d.ts), [OCM config helper](https://github.com/backstage/community-plugins/blob/main/workspaces/ocm/plugins/ocm-backend/src/helpers/config.ts)
 

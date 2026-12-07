@@ -4,6 +4,8 @@
 
 Defines Kubernetes cluster configuration, credentials, and RBAC for the KServe/Kubeflow connector. Synced from the archived change `k8s-config-migration` (delivered in RHDH 2.1 via #4184). The credential paths are covered by mocked tests only. The live-cluster verification tasks (10.6–10.11) have no recorded evidence and remain open in the archived `tasks.md`.
 
+Design-decision references in this spec (D5 "ServiceAccount auth only" and D7 "Precedence", including its numbered steps) point to the [archived `k8s-config-migration` design](../../changes/archive/2026-12-07-k8s-config-migration/design.md).
+
 ## Requirements
 
 ### Requirement: Connector builds KubeConfig from direct config fields

@@ -90,7 +90,7 @@ Six `rhdh.io/` annotations on `modelServer.annotations` act as control annotatio
 | `rhdh.io/system`         | `spec.system`         | Set to the annotation value                                      | `spec.system` is omitted                              |
 | `rhdh.io/serverType`     | `spec.serverType`     | Overrides the API type                                           | Falls back to `modelServer.API.type` (or `'unknown'`) |
 | `rhdh.io/default`        | `spec.models.default` | Overrides with the annotation's sanitized value                  | Falls back to the first model's sanitized name        |
-| `rhdh.io/owner`          | `spec.owner`          | Overrides with the annotation's sanitized value                  | Falls back to `modelServer.owner`                     |
+| `rhdh.io/owner`          | `spec.owner`          | Set to `user:<annotation value>` (value not sanitized)           | Set to `user:<modelServer.owner>`                     |
 | `rhdh.io/lifecycle`      | `spec.lifecycle`      | Set to the annotation value                                      | Falls back to `modelServer.lifecycle`                 |
 | `rhdh.io/api-entity-ref` | `spec.apiEntityRef`   | Normalized to a fully qualified entity ref and set on the entity | `spec.apiEntityRef` is omitted                        |
 
@@ -127,12 +127,12 @@ Six `rhdh.io/` annotations on `modelServer.annotations` act as control annotatio
 #### Scenario: Owner overridden by annotation
 
 - **WHEN** `modelServer.annotations` contains `rhdh.io/owner: 'team-ai'` and `modelServer.owner` is `'default-owner'`
-- **THEN** the entity has `spec.owner: 'team-ai'` (the annotation value takes precedence, sanitized)
+- **THEN** the entity has `spec.owner: 'user:team-ai'` (the annotation value takes precedence and is not sanitized)
 
 #### Scenario: Owner falls back to modelServer when annotation absent
 
 - **WHEN** `modelServer.annotations` does not contain `rhdh.io/owner` and `modelServer.owner` is `'default-owner'`
-- **THEN** the entity has `spec.owner: 'default-owner'`
+- **THEN** the entity has `spec.owner: 'user:default-owner'`
 
 #### Scenario: Lifecycle overridden by annotation
 
@@ -162,7 +162,7 @@ Six `rhdh.io/` annotations on `modelServer.annotations` act as control annotatio
 #### Scenario: All six overrides applied together
 
 - **WHEN** `modelServer.annotations` contains `rhdh.io/system: 'ai-platform'`, `rhdh.io/serverType: 'openai-v1'`, `rhdh.io/default: 'gpt-4'`, `rhdh.io/owner: 'team-ai'`, `rhdh.io/lifecycle: 'experimental'`, and `rhdh.io/api-entity-ref: 'my-api'`
-- **THEN** the entity has `spec.system: 'ai-platform'`, `spec.serverType: 'openai-v1'`, `spec.models.default: 'gpt-4'`, `spec.owner: 'team-ai'`, `spec.lifecycle: 'experimental'`, and `spec.apiEntityRef: 'api:default/my-api'`
+- **THEN** the entity has `spec.system: 'ai-platform'`, `spec.serverType: 'openai-v1'`, `spec.models.default: 'gpt-4'`, `spec.owner: 'user:team-ai'`, `spec.lifecycle: 'experimental'`, and `spec.apiEntityRef: 'api:default/my-api'`
 - **AND** none of the six annotations appear in `metadata.annotations`
 
 ---

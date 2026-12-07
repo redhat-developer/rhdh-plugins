@@ -2,7 +2,7 @@
 
 ## Canonical Touchpoints
 
-- Parent design: `openspec/changes/transition-oai-connector-to-kserve-plugin/design.md` — Decision 6
+- Parent design: `openspec/changes/archive/2026-12-07-transition-oai-connector-to-kserve-plugin/design.md` — Decision 6
 - Jira: [RHIDP-15205](https://redhat.atlassian.net/browse/RHIDP-15205)
 
 ## Context
