@@ -85,7 +85,7 @@ legacy changes. A clean HEAD snapshot has the identical five failures and
 issue payloads (5/10 passing before adding this valid change), so they are
 inherited rather than relocation regressions. No unrelated specs are repaired.
 
-The relocation check resolves 167 local links/fragments and checks 39 external
+The relocation check resolves 168 local links/fragments and checks 39 external
 URL strings for syntax, proves no runtime/package/canonical changes, and
 verifies existing journal prefixes. This is local verification, not independent
 audit or maintainer approval. Audit freshness remains pending in `audit.md`.

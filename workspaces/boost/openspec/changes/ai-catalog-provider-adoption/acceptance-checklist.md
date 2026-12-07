@@ -9,8 +9,9 @@ planning work only. Final maintainer acceptance and merge remain separate.
 
 Sections 1–5 retain the completed RHIDP-18843 inventory evidence, including its
 historical no-numbered-tasks state. Section 6 tracks RHIDP-18849's OGX profile
-evidence and pending acceptance. Section 7 tracks RHIDP-18850's ai-integrations
-profile evidence and pending acceptance.
+evidence and pending acceptance. RHIDP-18850's profile evidence and pending
+acceptance are tracked in the
+[ai-integrations checklist](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/acceptance-checklist.md).
 
 Each numbered item is a bounded documentation or verification step intended to
 take at most two hours. If evidence or an owner decision is unavailable, record

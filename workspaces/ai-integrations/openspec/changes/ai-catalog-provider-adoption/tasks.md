@@ -1,4 +1,6 @@
-# ai-integrations Provider Adoption Implementation Tasks
+# Tasks: ai-integrations Provider Adoption
+
+<!-- After each completed implementation task, commit its verified changes. -->
 
 **Status: 33 future implementation tasks; planning only.** Tasks 4.1–7.5
 retain their pre-relocation IDs. This workspace-local change now owns them;
@@ -19,8 +21,6 @@ Docs-only planning. No runtime/package/canonical files change here. Task 7.4
 describes later canonical consolidation after implementation and ai-integrations
 maintainer confirmation. Shared contracts remain in Boost and are linked from
 [design](design.md#context).
-
-<!-- After each completed implementation task, commit its verified changes. -->
 
 ## 4. Model-catalog provider native adoption
 
