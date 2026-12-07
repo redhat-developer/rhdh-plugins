@@ -18,8 +18,12 @@ restored RHIDP-15258/RHIDP-18759 baseline. Both profiles are grounded in the
 the actual provider implementations, their tests, and configuration. The
 [OGX profile specification](specs/ogx-provider-adoption/spec.md) defines the
 behavioral contract; implementation tasks are individually verifiable and
-reserved for later 1:1 RHIDP-18842 story mapping. RHIDP-18850 profiles are not
-defined here.
+reserved for later 1:1 RHIDP-18842 story mapping.
+
+[RHIDP-18850](https://redhat.atlassian.net/browse/RHIDP-18850) owns the
+[ai-integrations workspace change](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md). Its D12–D17 profiles and tasks
+4.1–7.5 consume this shared inventory/cohort and the Boost contracts. Local
+Boost design D1–D11 continues to own inventory decisions and OGX adoption.
 
 The inventory distinguishes five catalog EntityProvider classes from three
 backend source services. Four providers currently submit full mutations; the
@@ -40,7 +44,7 @@ spec-only change.
 
 - Product PRDs under `specifications/prd/`: **None** modified. The current
   [RHDHPLAN-1507](https://redhat.atlassian.net/browse/RHDHPLAN-1507) issue and
-  RHIDP-18843/RHIDP-18849 provide the scope.
+  RHIDP-18843/RHIDP-18849/RHIDP-18850 provide the scope.
 - ADRs under `specifications/adr/`: **None** modified. This change does not decide
   the shared SDK or ingestion architecture.
 - Long-lived specifications under `openspec/specs/`: **None** modified in this
@@ -176,11 +180,10 @@ provider retry loop, or replica-transfer mechanism is implied. Each profile
 selects its supported recovery path through existing facilities, rather than
 promoting every current provider safeguard into a shared requirement.
 
-RHIDP-18850 must verify the model-catalog bridge response and field semantics
-against its consumed `@redhat-ai-dev/model-catalog-types` contract before
-specifying provider adaptation. Preserve the current evidence and coordinate
-metadata/version decisions with RHIDP-18844/RHIDP-18845; this does not select a
-replacement bridge API or make SDK adoption choices in this story.
+RHIDP-18850 now verifies the model-catalog bridge response/type in its [workspace-local profiles](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md). The original inventory did not select a
+replacement bridge API or preempt the shared metadata/version contracts.
+That inventory-stage boundary remains historical; the concrete profiles consume
+the merged RHIDP-18844/RHIDP-18845 decisions.
 
 **Alternative considered:** Specify SDK APIs and conversion steps immediately in 18843. That would preempt the metadata and ingestion stories on which the
 provider adoption profiles depend.
@@ -216,9 +219,10 @@ OCI or NPX sources to RHDH 2.2 product delivery.
 The OCI path has two separate enumeration boundaries today: the connector pages
 Quay discovery, while SkillsCatalogProvider makes one bounded snapshot request.
 Native discovery paging alone does not establish that catalog-provider paging,
-bursts, or checkpoints have been exercised. RHIDP-18846 and RHIDP-18850 must
-specify the pilot's source-service/catalog-provider adaptation and verification
-boundary. Do not invent a new page API, expose source cursors as SDK cursors,
+bursts, or checkpoints have been exercised. [ai-integrations design D16](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md#d16-skillscatalogprovider-native-pages-and-source-specific-safeguards) under RHIDP-18850 now specifies
+the pilot's source-service/catalog-provider adaptation and verification boundary,
+consuming the merged RHIDP-18846 contract without reopening that story.
+Do not invent a new page API, expose source cursors as SDK cursors,
 or relabel the current snapshot consumer as already incremental.
 
 The pilot must account for the snapshot's partial/ready distinction and size
@@ -249,8 +253,8 @@ when their work is verified; their IDs are not coding-story inputs.
 RHDHPLAN-1507 functionality, associated automated tests, and documentation for
 that code. RHIDP-18843's inventory stage introduced no numbered implementation
 tasks. The shared-contract stories are now merged; RHIDP-18849 adds the OGX
-tasks below using their contracts. RHIDP-18850 ai-integrations profiles/tasks
-remain pending. These tasks have not yet been mapped to coding stories.
+tasks using their contracts; RHIDP-18850 adds the ai-integrations tasks using
+the same contracts. These tasks have not yet been mapped to coding stories.
 
 Create coding Jira stories only after the corresponding final provider and
 shared-contract specifications are accepted. Each coding story maps to one
@@ -568,6 +572,9 @@ provider-level guards beyond the specified behavior.
   not runtime APIs already delivered → verify consumer compatibility when those
   APIs are implemented; final OGX-profile/architect acceptance is not implied.
 
+The [ai-integrations profiles](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md#risks--trade-offs) own their bridge/MCP/skills risks and
+host qualification. Shared evidence limits above remain inventory inputs.
+
 ## Migration Plan
 
 This story has no runtime migration, deployment, rollback operation, or package
@@ -580,18 +587,11 @@ profiles; then create implementation stories from accepted numbered tasks.
 Documentation correction is the recovery action if new evidence invalidates a
 claim; it is not permission to alter live catalog entities.
 
-## Open Questions
+## Cross-workspace follow-up
 
-1. **OCI pilot pagination boundary:** how will native OCI discovery paging and
-   the currently bounded snapshot consumer exercise the approved shared
-   ingestion lifecycle? RHIDP-18846 and RHIDP-18850 own the adaptation design;
-   this is an explicit pilot prerequisite, not an unrecorded assumption.
-2. **Source-capability follow-up:** broader upstream/deployment guarantees remain
-   unverified as recorded in the inventory. Q3 accepts these limits for this
-   inventory only. RHIDP-18849 defines the OGX profiles with the accepted
-   limitations (D6/D7/D11); RHIDP-18850 must obtain evidence or define accepted
-   safe limitations for ai-integrations providers before their profile acceptance.
-3. **Detailed rollout and qualification:** D6–D11 now define the draft OGX
-   profile, including cutover/rollback. Concrete ai-integrations rollout and
-   test environments remain RHIDP-18850 work. Unqualified runtime behavior is
-   not permission to invent those contracts here.
+The [ai-integrations profiles](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md) own D12–D17, the OCI paging adaptation,
+source-capability limitations and target-workspace Backstage qualification.
+Their maintainer acceptance and runtime qualification remain pending; relocating
+them does not reopen RHIDP-18846 or amend the shared cohort decision.
+OGX D6–D11 and tasks 1–3 remain local. The shared inventory retains its recorded
+evidence limitations, not a claim of deployed source guarantees.

@@ -231,9 +231,15 @@ stories or production migrations are delivered by RHIDP-18843.
 change's RHDHPLAN-1507 functionality, associated automated tests, and
 documentation for that code. Planning checks MUST be tracked separately in
 `acceptance-checklist.md`. RHIDP-18843 introduced no numbered implementation
-tasks. RHIDP-18849 now defines the OGX subset, while RHIDP-18850 profiles/tasks
-remain pending. Provider-adoption tasks MUST remain unchecked through planning
+tasks. RHIDP-18849 defines the OGX subset; RHIDP-18850 defines the
+ai-integrations subset in the [ai-integrations workspace change](../../../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md).
+Provider-adoption tasks MUST remain unchecked through planning
 merges; coding-story creation waits for their final accepted revision.
+
+The bridge/type verification required for RHIDP-18850 is now recorded in
+[ai-integrations design D12](../../../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md#d12-model-catalog-bridge-response-verification).
+The prerequisite below remains part of the handoff contract, not an assertion
+that verification is still unassigned.
 
 #### Scenario: Prepare later provider profiles
 

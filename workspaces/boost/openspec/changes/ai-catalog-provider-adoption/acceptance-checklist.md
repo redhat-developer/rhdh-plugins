@@ -9,7 +9,9 @@ planning work only. Final maintainer acceptance and merge remain separate.
 
 Sections 1–5 retain the completed RHIDP-18843 inventory evidence, including its
 historical no-numbered-tasks state. Section 6 tracks RHIDP-18849's OGX profile
-evidence and pending acceptance. RHIDP-18850 evidence will be added separately.
+evidence and pending acceptance. RHIDP-18850's profile evidence and pending
+acceptance are tracked in the
+[ai-integrations checklist](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/acceptance-checklist.md).
 
 Each numbered item is a bounded documentation or verification step intended to
 take at most two hours. If evidence or an owner decision is unavailable, record
@@ -28,7 +30,7 @@ qualification, package publication, and code changes remain deferred.
 Change type: **docs-only** planning. No canonical document updates.
 
 - Product PRDs under `specifications/prd/`: **None** modified. RHDHPLAN-1507 and
-  RHIDP-18843/RHIDP-18849 define the current scope.
+  RHIDP-18843/RHIDP-18849/RHIDP-18850 define the current scope.
 - ADRs under `specifications/adr/`: **None** modified. Shared SDK and ingestion
   architecture decisions remain with their owning stories.
 - Long-lived specifications under `openspec/specs/`: **None** modified. The
@@ -217,7 +219,7 @@ below describe their original revision.
   package, dependency, release, or canonical specification changes.
 - Journal and whitespace checks: passed. Journal history is append-only.
 - Independent source-branch OpenSpec audit: **0 CRITICAL, 0 WARNING, 0 SUGGESTION**.
-  The historical [RHIDP-18843 audit report](audit.md) covers the port verification below.
+  The historical [RHIDP-18843 audit report](audit-rhidp-18843.md) covers the port verification below.
   All required artifacts are present; apply remains blocked because implementation
   tasks are deferred. Audit completion does not imply implementation readiness.
 
@@ -278,9 +280,10 @@ pending. Original RHIDP-18843 evidence above is retained as historical evidence.
       final legacy baseline, quiescent stop/start cutover, qualified safe rollback
       and retained native state without claiming automatic stateless re-entry.
 - [x] 6.8 Verify the unread serverVersion config/schema gap maps to task 1.2.
-- [x] 6.9 Verify all 20 future implementation tasks have stable x.y IDs, remain
+- [x] 6.9 Verify all 20 OGX implementation tasks have stable x.y IDs, remain
       unchecked, and describe code, associated tests or code documentation.
-      RHIDP-18850 profiles and later 1:1 coding-story creation remain pending.
+      RHIDP-18850 defines ai-integrations tasks in its [workspace-local change](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md); later
+      1:1 coding-story creation remains pending for all tasks.
 - [x] 6.10 Verify collision handling logs/omits colliding agent IDs without
       changing names or blocking valid peers (D7, task 2.4).
 - [x] 6.11 Verify the diff contains no runtime/config/package/canonical changes,
@@ -328,6 +331,20 @@ claims; none ran degraded. The version-semantics ownership handoff is covered.
 
 This checkpoint changes evidence only. The linked Fullsend comment is the
 authoritative current-head audit report and will be refreshed for this final
-evidence revision. The separate [historical audit](audit.md) retains the
-RHIDP-18843 record. All 20 implementation tasks remain unchecked; audit
+evidence revision. The separate [historical audit](audit-rhidp-18843.md) retains the
+RHIDP-18843 record. All 20 OGX implementation tasks remain unchecked; audit
 completion does not create coding stories or establish runtime qualification.
+
+## RHIDP-18850 workspace ownership handoff
+
+The [ai-integrations change](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/proposal.md) now owns its profiles, D12–D17,
+33 tasks 4.1–7.5 and [acceptance checks](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/acceptance-checklist.md). Boost retains the original
+20 OGX tasks, shared inventory/cohort and contracts. Existing journal/review
+history is preserved. Local author verification is re-run in both workspaces;
+no prior audit or acceptance automatically transfers to the new local change.
+
+## RHIDP-18850 post-relocation Boost audit
+
+[Fullsend run 47910219688](https://github.com/redhat-developer/rhdh-plugins/actions/runs/47910219688) audited revision `4b33fa2c67`: 0 CRITICAL, 0 WARNING and 2 SUGGESTION. All eight categories were evaluated with 26 sibling ownership claims across three workspaces; none ran degraded. The [current report](audit.md) records the exact findings and dispositions. Both suggestions concern unchanged OGX material already specified by its normative requirement or D6/task 3.4; no further profile changes are warranted. The original inventory report remains at [audit-rhidp-18843.md](audit-rhidp-18843.md), byte-for-byte preserved.
+
+All 20 OGX tasks remain unchecked. This audit does not implement or qualify runtime behavior. The separate version-semantics ownership-handoff audit is also complete; its report is recorded in [version-semantics audit.md](../ai-catalog-version-semantics/audit.md).
