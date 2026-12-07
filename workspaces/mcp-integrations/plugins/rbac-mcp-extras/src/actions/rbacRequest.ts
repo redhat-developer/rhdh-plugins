@@ -135,9 +135,11 @@ async function toActionError(
         'The caller is not authenticated for the RBAC backend.',
       );
     case 403: {
-      // The backend's message tells apart rejections such as a denied
-      // permission, a non-user principal or a role managed by another source.
-      const detail = await readSafeDetail(response);
+      // For writes, the backend's message tells apart rejections such as a
+      // denied permission, a non-user principal or a role managed by another
+      // source. Reads keep the generic message.
+      const detail =
+        method === 'GET' ? undefined : await readSafeDetail(response);
       return new NotAllowedError(
         detail
           ? `The caller is not permitted to perform this RBAC operation: ${detail}`
