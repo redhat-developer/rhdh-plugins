@@ -47,7 +47,7 @@
     "@backstage/repo-tools": "^0.19.2",
     "@changesets/cli": "^2.27.1",
     "@jest/environment-jsdom-abstract": "^30.3.0",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@types/jest": "^30.0.0",
     "@types/jsdom": "^27.0.0",
     "jest": "^30.3.0",
@@ -60,7 +60,11 @@
   "resolutions": {
     "@types/react": "^18",
     "@types/react-dom": "^18",
-    "refractor@npm:3.6.0/prismjs": "^1.30.0"
+    "refractor@npm:3.6.0/prismjs": "^1.30.0",
+    "@backstage/core-plugin-api": "1.12.11",
+    "@backstage/plugin-home": "0.9.11",
+    "@backstage/plugin-home-react": "0.1.43",
+    "@backstage/plugin-user-settings": "0.9.8"
   },
   "prettier": "@backstage/cli/config/prettier",
   "lint-staged": {

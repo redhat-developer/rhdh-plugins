@@ -108,6 +108,7 @@ const x2aPluginTranslationJa = createTranslationMessages({
     'table.actions.expandRow': '行を展開する',
     'table.actions.collapseRow': '行を折りたたむ',
     'table.projectsCount': 'プロジェクト ({{count}})',
+    'table.searchPlaceholder': 'プロジェクトを検索',
     'common.newProject': '新しいプロジェクト',
     'emptyPage.noConversionInitiatedYet': '変換はまだ開始されていません',
     'emptyPage.noConversionInitiatedYetDescription':

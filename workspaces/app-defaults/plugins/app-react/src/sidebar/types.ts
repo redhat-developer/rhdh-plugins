@@ -15,7 +15,7 @@
  */
 
 import type { ComponentType } from 'react';
-import type { IconComponent } from '@backstage/frontend-plugin-api';
+import type { IconComponent } from '@backstage/core-plugin-api';
 
 /**
  * Icon accepted by sidebar items and groups: either a React icon component or

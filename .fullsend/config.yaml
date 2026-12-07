@@ -31,6 +31,10 @@ agents:
   # or /fs-cve-pr-review on a PR. Posts advisory PASS/FAIL/PARTIAL; no merge.
   - name: cve-reviewer
     source: rhdh/harness/cve-review.yaml
+  # Dependency-update risk rating on /fs-risk-rating against a PR. Posts an
+  # advisory risk comment; no labels, reviews, or merges.
+  - name: dependency-risk-rating
+    source: rhdh/harness/dependency-risk-rating.yaml
 roles:
   - triage
   - coder
@@ -42,8 +46,9 @@ allowed_remote_resources:
   - https://raw.githubusercontent.com/fullsend-ai/fullsend/
   - https://raw.githubusercontent.com/fullsend-ai/agents/
   - https://github.com/redhat-developer/rhdh-skills/
-create_issues:
-  allow_targets:
-    repos:
-      - redhat-developer/rhdh-plugins
-      - fullsend-ai/fullsend
+tracker:
+  # The agent job reads this config from its own checkout. Keep the site URL
+  # aligned with the JIRA_BASE_URL repository variable used by the poll job.
+  jira:
+    base_url: https://redhat.atlassian.net/
+    project: RHIDP

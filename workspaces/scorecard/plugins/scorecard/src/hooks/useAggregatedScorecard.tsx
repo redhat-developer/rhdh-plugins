@@ -43,7 +43,7 @@ export const useAggregatedScorecard = ({
           throw err;
         }
         throw new Error(
-          t('errors.fetchError' as any, {
+          t('errors.fetchError', {
             error: String(err),
           }),
         );

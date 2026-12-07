@@ -8,6 +8,19 @@ inventory, adoption cohort, and pilot inputs for RHIDP-18841. The
 [provider inventory](provider-inventory.md) records the inspected implementation
 and its evidence limits.
 
+[RHIDP-18849](https://redhat.atlassian.net/browse/RHIDP-18849) extends this
+change with the concrete OGX model and agent provider adoption profiles. These
+profiles consume the merged contracts from RHIDP-18844 (metadata/provenance),
+RHIDP-18845 (version semantics), RHIDP-18846 (incremental ingestion),
+RHIDP-18847 (SDK contracts), and RHIDP-18848 (ingestion safety), and the
+restored RHIDP-15258/RHIDP-18759 baseline. Both profiles are grounded in the
+[canonical 2.1 OGX specification](../../specs/ogx-entity-provider/spec.md) and
+the actual provider implementations, their tests, and configuration. The
+[OGX profile specification](specs/ogx-provider-adoption/spec.md) defines the
+behavioral contract; implementation tasks are individually verifiable and
+reserved for later 1:1 RHIDP-18842 story mapping. RHIDP-18850 profiles are not
+defined here.
+
 The inventory distinguishes five catalog EntityProvider classes from three
 backend source services. Four providers currently submit full mutations; the
 skills provider instead has durable source-scoped delta reconciliation and OCI
@@ -22,17 +35,19 @@ remains unresolved.
 
 ## Canonical Touchpoints
 
-Change type: **docs-only** planning. No canonical document updates.
+Change type: **docs-only** planning. No canonical document updates in this
+spec-only change.
 
 - Product PRDs under `specifications/prd/`: **None** modified. The current
   [RHDHPLAN-1507](https://redhat.atlassian.net/browse/RHDHPLAN-1507) issue and
-  RHIDP-18843 provide the scope.
+  RHIDP-18843/RHIDP-18849 provide the scope.
 - ADRs under `specifications/adr/`: **None** modified. This change does not decide
   the shared SDK or ingestion architecture.
-- Long-lived specifications under `openspec/specs/`: **None** modified. The
+- Long-lived specifications under `openspec/specs/`: **None** modified in this
+  spec-only change. The
   [implemented OGX specification](../../specs/ogx-entity-provider/spec.md) remains
-  the Boost release behavior reference. Describing an adoption candidate or
-  observed limitation does not change implemented release behavior.
+  the Boost release behavior reference. Implementation task 3.3 specifies a
+  future update after code delivery; it is not performed here.
 
 ## Goals / Non-Goals
 
@@ -140,19 +155,26 @@ them and state any verified changes rather than copying conflicting snapshots.
 Evidence is pinned to the inspected revision. Refresh affected rows when source
 changes invalidate a claim before specification acceptance.
 
-| Owning story              | Input from this inventory                                                                         | Decision left to that story                                        |
-| ------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| RHIDP-18844               | Current identity, provenance, missing/generated annotations, absence of emitted Location entities | Metadata and Location correlation/lifecycle contract               |
-| RHIDP-18845               | Source/native version fields, hash/digest fallbacks, versioned versus unversioned identities      | Version scheme, original value, normalization, comparison contract |
-| RHIDP-18846               | Full/delta modes, source paging/watch protocols, in-memory versus durable state                   | Backstage incremental lifecycle and responsibility split           |
-| RHIDP-18847               | Actual SDK imports and provider-specific responsibilities                                         | Shared/per-kind API, validation, packaging, conformance            |
-| RHIDP-18848               | Empty/partial responses, restart, replay, deletion and ownership hazards                          | Approved recovery and safe-removal behavior                        |
-| RHIDP-18849 / RHIDP-18850 | Cohort, source capabilities, identity/state boundaries, pilot decision                            | Concrete provider adoption and upgrade/rollback profiles           |
+| Owning story              | Input from this inventory                                                                         | Decision left to that story                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| RHIDP-18844               | Current identity, provenance, missing/generated annotations, absence of emitted Location entities | Metadata and Location correlation/lifecycle contract                |
+| RHIDP-18845               | Source/native version fields, hash/digest fallbacks, versioned versus unversioned identities      | Version scheme, original value, normalization, comparison contract  |
+| RHIDP-18846               | Full/delta modes, source paging/watch protocols, in-memory versus durable state                   | Backstage incremental lifecycle and responsibility split            |
+| RHIDP-18847               | Actual SDK imports and provider-specific responsibilities                                         | Shared/per-kind API, validation, packaging, conformance             |
+| RHIDP-18848               | Empty/partial responses, restart, replay, deletion and ownership hazards                          | Minimum failed-read, normal-removal and supported recovery outcomes |
+| RHIDP-18849 / RHIDP-18850 | Cohort, source capabilities, identity/state boundaries, pilot decision                            | Concrete provider adoption and upgrade/rollback profiles            |
 
 The skills retention protocol is a reference case the shared design must account
 for, not an automatic requirement to add OCI acknowledgment APIs to every SDK.
-Likewise, existing in-memory safety gaps are inputs to the safety design, not
-accepted behavior for the eventual migration.
+Existing in-memory last-good/paging and restart-empty observations are inputs
+to the RHIDP-18849/RHIDP-18850 adoption profiles, assessed against the
+[RHIDP-18848 minimum](../ai-catalog-ingestion-safety/design.md). Failed collection
+reads must not become authoritative empty results; complete valid empty
+enumeration may remove all assets, and individually omitted records follow
+normal catalog outcomes. No SDK last-good store, mandatory empty-source veto,
+provider retry loop, or replica-transfer mechanism is implied. Each profile
+selects its supported recovery path through existing facilities, rather than
+promoting every current provider safeguard into a shared requirement.
 
 RHIDP-18850 must verify the model-catalog bridge response and field semantics
 against its consumed `@redhat-ai-dev/model-catalog-types` contract before
@@ -225,10 +247,10 @@ when their work is verified; their IDs are not coding-story inputs.
 
 [tasks.md](tasks.md) is reserved for code that delivers this change's
 RHDHPLAN-1507 functionality, associated automated tests, and documentation for
-that code. No numbered implementation tasks are defined in this inventory
-stage. Stories under RHIDP-18839/RHIDP-18840 develop shared-contract tasks in
-their relevant changes; RHIDP-18849/RHIDP-18850 under RHIDP-18841 refine this
-change's provider adoption tasks using the accepted contracts.
+that code. RHIDP-18843's inventory stage introduced no numbered implementation
+tasks. The shared-contract stories are now merged; RHIDP-18849 adds the OGX
+tasks below using their contracts. RHIDP-18850 ai-integrations profiles/tasks
+remain pending. These tasks have not yet been mapped to coding stories.
 
 Create coding Jira stories only after the corresponding final provider and
 shared-contract specifications are accepted. Each coding story maps to one
@@ -240,6 +262,283 @@ required verification. No coding stories are created here.
 **Alternative considered:** Generate coding stories from the inventory now.
 That would freeze work before the shared contracts and source limitations have
 been resolved.
+
+### D6: OGX model native registration — the smoke adoption path
+
+**Status: Draft profile consuming merged shared contracts.**
+
+The [OGX behavioral spec](specs/ogx-provider-adoption/spec.md) is the normative
+acceptance contract. D6–D11 explain its mapping choices, platform evidence and
+operational procedure; they do not define a second independent contract. Keep
+these explanations consistent when that specification changes.
+
+The OGX model provider adopts native incremental registration as the
+RHDHPLAN-1507 smoke path (D4 stage 1). The provider implements
+`AIAssetIncrementalEntityProvider` from
+[RHIDP-18847](https://redhat.atlassian.net/browse/RHIDP-18847), registered via
+`incrementalIngestionProvidersExtensionPoint.addProvider({ provider, options })`.
+
+Enumeration is a single nonpaged GET to `<baseUrl>/v1/models`. `around()`
+issues the request and constructs one aggregate `AiModelServerAPI` entity with
+`spec.type: ai-model-server`. `next()` returns `done: true` immediately —
+single-page completion with no continuation cursor. This is the simplest
+possible source enumeration, suitable for validating the native module wiring
+before attempting providers with pagination or change feeds.
+
+Zero models in a valid response produces one entity with an empty
+`spec.models.available` array, not an empty entity set. The existing fixed
+entity name `ogx-model-server` is preserved.
+
+The provider addresses the unread `serverVersion` configuration gap: the
+config reader is extended to read `serverVersion` from
+`ai-catalog.entityProviders.ogx.serverVersion`. The existing
+`OgxEntityProviderConfig` type carries the field but
+`readOgxEntityProviderConfig` never reads it, so the version always falls
+back to `0.0.0-unknown`. When absent, that fallback is preserved with scheme
+`unknown`.
+
+No pagination cursor, change feed, source watermark, conditional fetch,
+provider retry loop, leader election, replica transfer, or SDK last-good store
+is introduced. Backstage owns scheduling, backoff, burst pacing, and replica
+coordination; the next scheduled poll is the normal recovery action.
+
+**Source-evidence boundary:** This profile supports the configured OGX
+deployment's complete, nonpaged `/v1/models` representation, not discovery of
+every remote hidden behind OGX. The client implementation proves its request
+and accepted envelope shapes, not a server-side completeness guarantee.
+Deployment qualification must establish that this endpoint returns one complete
+list; a paginated/truncated deployment is outside this profile until separately
+adapted. No page cursor or completeness guarantee is inferred from a plain GET.
+
+Retain `modelRefreshIntervalSeconds` (default 60) and
+`agentRefreshIntervalSeconds` (default 300) as the native per-provider rest
+intervals. Use platform burst scheduling/options; do not keep the legacy
+scheduled task alongside native scheduling. Installing/exporting the native
+module once, its host services and packaged migrations is a prerequisite;
+matching package versions alone does not qualify dynamic-plugin deployment.
+
+The v0.9.1 registration requires `burstInterval`, `burstLength` and `restLength`:
+use a 5-second native burst interval, model burst length 2 minutes and agent
+burst length 4 minutes, with rest lengths from the existing refresh keys above.
+The wrapper adds a one-minute scheduler timeout margin, matching the legacy
+3/5-minute task timeouts. These are platform burst/task settings, not a source
+request timeout or a requirement to pause between pages. Omit custom backoff and
+removal guards unless later deployment policy selects existing native options.
+Preserve published legacy class/API exports or apply RHIDP-18847's explicit
+breaking-change/migration policy; unchanged entity refs do not prove API
+compatibility.
+
+**Rationale:** OGX model is the smallest adoption case — one entity, one source
+request, no pagination — making it the natural first validation of native
+incremental wiring.
+
+**Alternatives considered:** Start with a provider that exercises pagination.
+That would delay validation of the base wiring with unnecessary complexity.
+
+### D7: OGX agent config-backed enumeration
+
+**Status: Draft profile consuming merged shared contracts.**
+
+The OGX agent provider adopts the same native incremental registration.
+`around()` reads the startup configuration's `agents` array and constructs one
+`AiResource` entity per agent with `spec.type: agent`. `next()` returns
+`done: true` immediately.
+
+No remote agent REST API, change feed, or admin-config reload mechanism is
+invented for this config-backed source. Configuration absence or an empty
+agents array is valid empty enumeration that removes prior entities through
+normal catalog reconciliation.
+
+Agent entity names continue to use the sanitized `ogx-agent-<agent.id>`
+pattern. The existing truncation/collision risk (distinct `agent.id` values can
+produce the same 63-character entity name after `sanitizeEntityName`) is
+handled by detecting colliding normalized names before emission, logging the
+conflicting source IDs, and omitting those colliding records while processing
+valid peers. Do not silently rename entities or let input order choose a winner.
+Normal completed-scan omission outcomes still apply; no last-good store is added.
+
+**Rationale:** Config-backed agents have no remote source to paginate or poll
+for changes. Inventing an agent REST API or change feed would expand scope
+beyond the actual OGX source behavior.
+
+**Alternative considered:** Introduce a remote agent management API. That would
+be a new capability, not adoption of the existing provider.
+
+### D8: OGX metadata, version, and source compliance
+
+**Status: Draft profile consuming merged shared contracts.**
+
+Consumes
+[RHIDP-18844](https://redhat.atlassian.net/browse/RHIDP-18844) and
+[RHIDP-18845](https://redhat.atlassian.net/browse/RHIDP-18845).
+
+Both OGX providers adopt the annotation requirements from RHIDP-18844 and
+RHIDP-18845. Pass the actual source version or `undefined` to
+`buildVersionAnnotations`; never prefill its input with `0.0.0-unknown`.
+The builder's fallback is output metadata, not an invented source version:
+
+| Annotation                          | Model value                                          | Agent value                                          |
+| ----------------------------------- | ---------------------------------------------------- | ---------------------------------------------------- |
+| `rhdh.io/ai-asset-category`         | `model-server` (unchanged)                           | `agent` (unchanged)                                  |
+| `rhdh.io/ai-asset-version`          | Normalized `serverVersion` or `0.0.0-unknown`        | Normalized `agent.version` or `0.0.0-unknown`        |
+| `rhdh.io/ai-asset-source`           | Location entity reference (migrated from bare `ogx`) | Location entity reference (migrated from bare `ogx`) |
+| `rhdh.io/ai-asset-version-scheme`   | Classified from `serverVersion`                      | Classified from `agent.version`                      |
+| `rhdh.io/ai-asset-version-original` | Set when original differs from normalized            | Set when original differs from normalized            |
+
+The source annotation migrates from the current bare `ogx` string to a
+canonical Location entity reference (`location:<namespace>/<location-name>`).
+The Location reference matches the `rhdh.io/ai-source-ref` self-reference on
+the corresponding passive Location entity (see D9).
+
+The builder constructs version, scheme and conditional original together.
+Original is omitted for absent/blank or unchanged versions. OGX declares no
+date-format override here, so date-shaped input without context follows the
+SDK's opaque classification rather than a guessed calendar format.
+`validateAIAssetMetadata(entity, { warn, sourceOptions })` validates AI assets
+with the same source options and a warning callback bound to the provider logger.
+Passive Locations use `validateSourceLocation`, not the AI-asset validator.
+
+**Rationale:** Directly consumes the accepted metadata and version contracts
+without redesigning them.
+
+### D9: OGX source Location emission
+
+**Status: Draft profile consuming merged shared contracts.**
+
+Consumes [RHIDP-18844](https://redhat.atlassian.net/browse/RHIDP-18844) D3/D4.
+
+Both OGX providers emit one passive `kind: Location` entity per configured
+logical source. Each Location has `spec: {}` (no targets) and carries
+`rhdh.io/ai-source-ref` matching the source annotation on its asset entities.
+
+The model provider's Location is `location:default/ai-source-ogx-models` and
+represents the configured OGX `/v1/models` collection. The agent source is
+`location:default/ai-source-ogx-agents`, representing
+`ai-catalog.entityProviders.ogx.agents` startup configuration, not an OGX agent
+REST endpoint or remotes inferred from agent runtime use. These names are stable
+for the existing singleton OGX configuration; adding instances needs a separate
+identity/migration design. Use safe source descriptions without credentials or
+serialized configuration. Keep existing managed-by/origin annotation values
+separate from these new source references.
+Locations are submitted as part of the same entity set in each
+`next()`/`around()` cycle.
+
+Passive Locations with `spec: {}` remain even when a valid empty enumeration
+removes all asset entities. They are part of the complete enumeration defined
+by the RHIDP-18848 safety contract.
+
+**Rationale:** Passive Locations satisfy the RHIDP-18844 D4 requirement without
+inventing target lists or point-to-point Location relationships.
+
+### D10: OGX cutover, identity preservation, and rollback
+
+**Status: Draft profile consuming merged shared contracts.**
+
+The native wrapper preserves `getProviderName()`, so use the existing provider
+IDs, entity names/default namespace and per-entity `locationKey` values.
+Catalog provider identity scopes its mutation-owned set; `locationKey` resolves
+entity conflicts and is not a separate sweep partition. Provenance annotations
+do not transfer ownership. No provider rename or implicit transfer is needed.
+
+**Platform evidence:** In published native module v0.9.1,
+`dist/module/WrapperProviders.cjs.js` preserves the provider name and schedules
+task ID `getProviderName()`. Legacy OGX schedules `${getProviderName()}:refresh`.
+Global scope does not serialize these different task IDs across old/new replicas.
+The native database tracks only entities it has marked; its first scan cannot
+discover stale legacy-owned roots merely from catalog ownership continuity.
+
+Use a deliberate stop/start upgrade, not an overlapping rolling conversion:
+
+**Cutover prerequisite:** First qualify the failed-read-safe ordinary artifact
+from task 1.9 and the packaged host integration from task 3.4 before operational
+cutover or migration qualification (task 3.2). Task 3.1 wires registration after
+1.9; task 3.4 packages that wiring before 3.2. These are future implementation
+prerequisites, not artifacts delivered by this story.
+
+Task 1.9 identifies and qualifies a specific, separately deployable ordinary
+build/version as the rollback target. Choose its exact version and packaging
+during implementation; this adoption adds no runtime legacy/native switch. That
+artifact must retain the adopted metadata and passive Locations for both OGX
+providers, so qualification follows the corresponding metadata-mapping work.
+
+1. Keep the current configuration fixed and obtain a successful final legacy
+   full reconciliation against valid inputs. This establishes the initial
+   catalog set; failed/ambiguous collection reads abort cutover. The model still
+   emits its aggregate for a valid zero-model list.
+   Preflight must establish that target mapping/validation emits every legacy
+   asset reference in that baseline; resolve collisions or rejected target
+   records before proceeding. This is a migration gate, not a general runtime
+   completion veto for rejected records after adoption.
+2. Stop every old backend replica and wait for its tasks/in-flight writes to
+   finish before enabling native registration. Never register old and native
+   providers together or rely on the differing task IDs to exclude each other.
+3. Start the supported host with the native module and exclusive native OGX
+   registration. First enumeration includes every current asset and passive
+   Location, establishing native marks. If source/configuration changed since
+   the final legacy reconciliation or extra legacy roots remain, reconcile
+   through the legacy supported path first; do not seed private native tables.
+
+**Rollback:** Quiesce all native replicas/writes before restoring the same
+provider identities through a qualified ordinary-provider artifact. Rollback
+must first validate inputs and preserve existing assets on a failed collection
+read. The unmodified 2.1 model provider's known startup-failure empty-full-set
+behavior is not a safe rollback target; task 1.9 covers the compatible guard
+needed before that artifact can be selected. Do not claim to repair shipped 2.1
+behavior in this OpenSpec PR. For both providers, the qualified ordinary build
+retains the adopted asset/version/source annotations and passive Locations,
+including source-to-Location equality. Reverting to bare `ogx` source values or
+removing the Locations is not part of supported rollback. Qualification covers
+successful reconciliation as well as failed/malformed reads after restart.
+
+Native ingestion records/marks now exist even though the original OGX providers
+had no cursor store. Preserve platform-owned state while ordinary providers run;
+never copy/edit native tables or transfer replica state. Automatic native
+re-entry after ordinary providers have run is outside this supported transition:
+saved marks must not be blindly resumed. A later re-adoption requires a qualified
+platform reset/restart procedure and a fresh baseline; block that operation until
+qualified rather than promise stateless reversal or invent an SDK reset API.
+This boundary applies to switching implementations after ordinary-provider
+operation. Normal native-provider restarts remain on Backstage's supported
+checkpoint recovery and scheduling path; they do not require this re-adoption
+procedure or provider-owned reset/state-transfer machinery.
+
+**Rationale:** Preserve catalog identity while documenting the real scheduler
+and mark-history boundaries using existing platform and operational facilities.
+
+**Alternative considered:** Use a different provider name and migrate
+ownership. That would require catalog migration coordination and could orphan
+entities during transition.
+
+### D11: OGX safety profile
+
+**Status: Draft profile consuming merged shared contracts.**
+
+Consumes [RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848).
+
+Both OGX providers adopt the RHIDP-18848 minimum safety contract:
+
+- **Failed model fetch:** Network error, HTTP error, or malformed `/v1/models`
+  response does not authorize removal of previously known entities. The
+  provider reports the failure and returns control to Backstage for the next
+  scheduled poll.
+- **Valid empty models:** A valid response with zero models produces one
+  aggregate entity with an empty available-models list. This is not an empty
+  entity set.
+- **Valid empty agents:** Absent or empty `agents` configuration is valid empty
+  enumeration. Prior agent entities are removed through normal catalog
+  reconciliation.
+- **Per-record isolation:** A malformed model entry is logged and skipped;
+  valid peer entries are emitted normally. The agent provider processes each
+  configured agent independently.
+- **No SDK last-good store or mandatory empty-source veto.** Backstage platform
+  may retain prior processed output; no provider-level last-good cache is
+  required.
+- **No provider retry loops, leader election, or replica transfer.** Backstage
+  owns all scheduling, backoff, and replica coordination. Next poll is normal
+  recovery.
+
+**Rationale:** Directly consumes the minimum safety contract without adding
+provider-level guards beyond the specified behavior.
 
 ## Risks / Trade-offs
 
@@ -259,6 +558,15 @@ been resolved.
 - **Hidden identity migration:** source, provider, namespace, or version changes
   are treated as cosmetic → carry the inventory's identity and persisted-state
   constraints into each provider's reviewed migration profile.
+- **Agent name collision:** sanitization/truncation can produce identical names
+  from distinct IDs → task 2.4 detects/logs collisions without silent renaming;
+  valid peers continue and ordinary omission outcomes remain explicit.
+- **serverVersion config gap regression:** the unread `serverVersion` field may
+  be exercised before the config reader is extended → implementation task 1.2
+  resolves this before the model entity emits version metadata.
+- **Sibling contract drift:** shared contracts are merged planning baselines,
+  not runtime APIs already delivered → verify consumer compatibility when those
+  APIs are implemented; final OGX-profile/architect acceptance is not implied.
 
 ## Migration Plan
 
@@ -280,9 +588,10 @@ claim; it is not permission to alter live catalog entities.
    this is an explicit pilot prerequisite, not an unrecorded assumption.
 2. **Source-capability follow-up:** broader upstream/deployment guarantees remain
    unverified as recorded in the inventory. Q3 accepts these limits for this
-   inventory only. RHIDP-18849/RHIDP-18850 must obtain evidence or define accepted
-   safe limitations for relied-on guarantees before profile acceptance.
-3. **Detailed rollout and qualification:** exact order after the smoke/pilot,
-   runtime compatibility, safe-removal policies, upgrade/rollback behavior, and
-   test environments belong to the later owning stories in D3. Their absence is
+   inventory only. RHIDP-18849 defines the OGX profiles with the accepted
+   limitations (D6/D7/D11); RHIDP-18850 must obtain evidence or define accepted
+   safe limitations for ai-integrations providers before their profile acceptance.
+3. **Detailed rollout and qualification:** D6–D11 now define the draft OGX
+   profile, including cutover/rollback. Concrete ai-integrations rollout and
+   test environments remain RHIDP-18850 work. Unqualified runtime behavior is
    not permission to invent those contracts here.

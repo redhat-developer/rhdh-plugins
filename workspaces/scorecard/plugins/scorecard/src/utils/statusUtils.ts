@@ -25,6 +25,7 @@ import type { ThemeConfig } from '@red-hat-developer-hub/backstage-plugin-theme/
 import { scorecardTranslationRef } from '../translations';
 import { SCORECARD_ERROR_STATE_COLOR } from './constants';
 import { getThresholdRuleColor, getThresholdRuleIcon } from './thresholdUtils';
+import { translateDynamic } from './translationUtils';
 
 export type StatusConfig = {
   color: string;
@@ -40,7 +41,7 @@ export const getTranslatedStatus = (
   }
 
   const translationKey = `thresholds.${status}`;
-  const translatedStatus = t(translationKey as any, {});
+  const translatedStatus = translateDynamic(t, translationKey);
   if (translatedStatus === translationKey) {
     return status.charAt(0).toUpperCase() + status.slice(1);
   }

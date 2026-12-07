@@ -63,6 +63,14 @@ describe('ai-catalog-common', () => {
       expect(exportNames).not.toContain('boostFunctionalPermissions');
       expect(exportNames).not.toContain('boostPermissions');
 
+      // Committed RHDHPLAN-1508 visibility uses catalog.entity.read — these
+      // overlapping AI Catalog grants must not reappear as public exports.
+      expect(exportNames).not.toContain('aiCatalogAdminPermission');
+      expect(exportNames).not.toContain('aiCatalogManagePermission');
+      expect(exportNames).not.toContain('aiCatalogAssetAccessPermission');
+      expect(exportNames).not.toContain('aiCatalogPermissions');
+      expect(exportNames).not.toContain('aiCatalogResourcePermissions');
+
       // Deleted ingestion-health types
       expect(exportNames).not.toContain('HealthStatus');
       expect(exportNames).not.toContain('ConnectorHealthStatus');
