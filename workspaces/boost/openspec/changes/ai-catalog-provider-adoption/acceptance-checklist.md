@@ -219,7 +219,7 @@ below describe their original revision.
   package, dependency, release, or canonical specification changes.
 - Journal and whitespace checks: passed. Journal history is append-only.
 - Independent source-branch OpenSpec audit: **0 CRITICAL, 0 WARNING, 0 SUGGESTION**.
-  The historical [RHIDP-18843 audit report](audit.md) covers the port verification below.
+  The historical [RHIDP-18843 audit report](audit-rhidp-18843.md) covers the port verification below.
   All required artifacts are present; apply remains blocked because implementation
   tasks are deferred. Audit completion does not imply implementation readiness.
 
@@ -331,7 +331,7 @@ claims; none ran degraded. The version-semantics ownership handoff is covered.
 
 This checkpoint changes evidence only. The linked Fullsend comment is the
 authoritative current-head audit report and will be refreshed for this final
-evidence revision. The separate [historical audit](audit.md) retains the
+evidence revision. The separate [historical audit](audit-rhidp-18843.md) retains the
 RHIDP-18843 record. All 20 OGX implementation tasks remain unchecked; audit
 completion does not create coding stories or establish runtime qualification.
 
@@ -342,3 +342,9 @@ The [ai-integrations change](../../../../ai-integrations/openspec/changes/ai-cat
 20 OGX tasks, shared inventory/cohort and contracts. Existing journal/review
 history is preserved. Local author verification is re-run in both workspaces;
 no prior audit or acceptance automatically transfers to the new local change.
+
+## RHIDP-18850 post-relocation Boost audit
+
+[Fullsend run 47910219688](https://github.com/redhat-developer/rhdh-plugins/actions/runs/47910219688) audited revision `4b33fa2c67`: 0 CRITICAL, 0 WARNING and 2 SUGGESTION. All eight categories were evaluated with 26 sibling ownership claims across three workspaces; none ran degraded. The [current report](audit.md) records the exact findings and dispositions. Both suggestions concern unchanged OGX material already specified by its normative requirement or D6/task 3.4; no further profile changes are warranted. The original inventory report remains at [audit-rhidp-18843.md](audit-rhidp-18843.md), byte-for-byte preserved.
+
+All 20 OGX tasks remain unchecked. This audit does not implement or qualify runtime behavior. The separate version-semantics ownership-handoff audit follows.
