@@ -347,4 +347,4 @@ no prior audit or acceptance automatically transfers to the new local change.
 
 [Fullsend run 47910219688](https://github.com/redhat-developer/rhdh-plugins/actions/runs/47910219688) audited revision `4b33fa2c67`: 0 CRITICAL, 0 WARNING and 2 SUGGESTION. All eight categories were evaluated with 26 sibling ownership claims across three workspaces; none ran degraded. The [current report](audit.md) records the exact findings and dispositions. Both suggestions concern unchanged OGX material already specified by its normative requirement or D6/task 3.4; no further profile changes are warranted. The original inventory report remains at [audit-rhidp-18843.md](audit-rhidp-18843.md), byte-for-byte preserved.
 
-All 20 OGX tasks remain unchecked. This audit does not implement or qualify runtime behavior. The separate version-semantics ownership-handoff audit follows.
+All 20 OGX tasks remain unchecked. This audit does not implement or qualify runtime behavior. The separate version-semantics ownership-handoff audit is also complete; its report is recorded in [version-semantics audit.md](../ai-catalog-version-semantics/audit.md).

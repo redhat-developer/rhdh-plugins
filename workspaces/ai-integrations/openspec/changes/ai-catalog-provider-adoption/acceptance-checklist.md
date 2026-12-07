@@ -72,7 +72,7 @@ remains historical in the Boost journal/checklist.
 ## Remaining acceptance
 
 Maintainer grill-me consensus and the sanity check are complete. The independent
-audit cycle is in progress, followed by final profile approval. The
+audit cycle is complete, with final profile approval still pending. The
 [audit report](audit.md) records the actual snapshot and findings. No production
 readiness, runtime migration or completion of implementation tasks is implied.
 
@@ -116,4 +116,19 @@ independent ai-integrations audit (run 47906503262, revision `00730a7bb5`) repor
 0 CRITICAL, 0 WARNING and 3 SUGGESTION. Their source-grounded dispositions are
 recorded in `audit.md`; none requires another profile change. Earlier task and
 terminology clarifications are covered by this snapshot. Separate audits of
-the changed Boost areas follow; final maintainer approval remains pending.
+the changed Boost areas are also complete; final maintainer approval remains pending.
+
+### Complete cross-workspace audit evidence
+
+| Selected change                   | Audited revision | Workflow run | CRITICAL | WARNING | SUGGESTION |
+| --------------------------------- | ---------------- | ------------ | -------- | ------- | ---------- |
+| ai-integrations provider adoption | `00730a7bb5`     | 47906503262  | 0        | 0       | 3          |
+| Boost provider adoption           | `4b33fa2c67`     | 47910219688  | 0        | 0       | 2          |
+| Boost version-semantics handoff   | `98e2109073`     | 47915927926  | 0        | 0       | 2          |
+
+Each workspace-local audit report preserves the independent counts and records
+why its remaining suggestions are not actionable for this PR. Subsequent commits
+record evidence/checklist/journal updates only; the audited profile and task
+contracts have not changed. All future implementation tasks remain unchecked.
+AC-12 remains the final maintainer gate; this evidence does not claim runtime
+qualification or authorize merge.
