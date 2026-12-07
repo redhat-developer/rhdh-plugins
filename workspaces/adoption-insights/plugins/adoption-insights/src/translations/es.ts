@@ -75,7 +75,21 @@ const adoptionInsightsTranslationEs = createTranslationMessages({
     'homepage.topPlugins.title': 'Plugins principales',
     'homepage.topPlugins.trendTooltip':
       'Tendencia calculada en función de los últimos 28 días',
+    'homepage.noChange': 'Sin cambios',
     'homepage.topPlugins.visits': 'visitas',
+    'homepage.topTemplates.empty': 'Aún no hay datos de uso de plantillas',
+    'homepage.topTemplates.emptyDescription':
+      'Cuando se usen plantillas de software en su organización, las más populares aparecerán aquí. Este es el uso de toda la organización, no su historial personal.',
+    'homepage.topTemplates.error':
+      'No se pudieron cargar los datos de plantillas',
+    'homepage.topTemplates.errorDescription':
+      'Algo salió mal al cargar el uso de plantillas. Compruebe su conexión e inténtelo de nuevo.',
+    'homepage.topTemplates.permissionDenied':
+      'No tiene permiso para ver los datos de Adoption Insights.',
+    'homepage.topTemplates.title': 'Plantillas principales',
+    'homepage.topTemplates.trendTooltip':
+      'Tendencia calculada en función de los últimos 28 días',
+    'homepage.topTemplates.uses': 'usos',
     'page.title': 'Adoption Insights',
     'permission.description':
       'Para ver el complemento "Adoption Insights", comuníquese con su administrador para que le otorgue permisos a adoption-insights.events.read.',
