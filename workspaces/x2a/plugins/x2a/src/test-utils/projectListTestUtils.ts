@@ -133,6 +133,8 @@ export const defaultTableProps = (
     setOrderDirection: jest.fn(),
     page,
     pageSize,
+    searchTerm: '',
+    onSearchChange: jest.fn(),
     onPageChange: jest.fn(),
     onRowsPerPageChange: jest.fn(),
   };
