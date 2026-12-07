@@ -188,6 +188,33 @@ describe('rbacRequest', () => {
     },
   );
 
+  it('includes the backend message in a 403 for writes only', async () => {
+    const { auth, discovery } = createMockServices();
+    const fetchApi = mockFetch({
+      '/roles': {
+        status: 403,
+        body: {
+          error: { name: 'NotAllowedError', message: 'source mismatch' },
+        },
+      },
+    });
+
+    const error = await rbacRequest({
+      auth,
+      discovery,
+      fetchApi: fetchApi as any,
+      credentials,
+      method: 'POST',
+      path: ['roles'],
+      body: {},
+    }).catch(e => e);
+
+    expect(error.name).toBe('NotAllowedError');
+    expect(error.message).toBe(
+      'The caller is not permitted to perform this RBAC operation: source mismatch',
+    );
+  });
+
   it('reports an unreachable backend for reads', async () => {
     const { auth, discovery } = createMockServices();
     const fetchApi = mockFetch({
