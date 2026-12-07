@@ -13,21 +13,27 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { createCreatePermissionsAction } from './createCreatePermissionsAction';
 import { createCreateRoleAction } from './createCreateRoleAction';
+import { createDeletePermissionsAction } from './createDeletePermissionsAction';
 import { createDeleteRoleAction } from './createDeleteRoleAction';
 import { createGetRoleAction } from './createGetRoleAction';
 import { createListConditionRulesAction } from './createListConditionRulesAction';
 import { createListPermissionsAction } from './createListPermissionsAction';
 import { createListRolesAction } from './createListRolesAction';
+import { createUpdatePermissionsAction } from './createUpdatePermissionsAction';
 import { createUpdateRoleAction } from './createUpdateRoleAction';
 import { RbacActionOptions } from './rbacRequest';
 
+export { createCreatePermissionsAction } from './createCreatePermissionsAction';
 export { createCreateRoleAction } from './createCreateRoleAction';
+export { createDeletePermissionsAction } from './createDeletePermissionsAction';
 export { createDeleteRoleAction } from './createDeleteRoleAction';
 export { createGetRoleAction } from './createGetRoleAction';
 export { createListConditionRulesAction } from './createListConditionRulesAction';
 export { createListPermissionsAction } from './createListPermissionsAction';
 export { createListRolesAction } from './createListRolesAction';
+export { createUpdatePermissionsAction } from './createUpdatePermissionsAction';
 export { createUpdateRoleAction } from './createUpdateRoleAction';
 
 export const createRbacActions = (options: RbacActionOptions) => {
@@ -38,4 +44,7 @@ export const createRbacActions = (options: RbacActionOptions) => {
   createCreateRoleAction(options);
   createUpdateRoleAction(options);
   createDeleteRoleAction(options);
+  createCreatePermissionsAction(options);
+  createUpdatePermissionsAction(options);
+  createDeletePermissionsAction(options);
 };

@@ -170,6 +170,22 @@ export const rolePermissionSchema = (z: Zod) =>
 const permissionActionSchema = (z: Zod) =>
   z.enum(['create', 'read', 'update', 'delete', 'use']);
 
+/**
+ * Permission rule accepted by the RBAC permission-rule write operations. The
+ * role is given separately, as the request path or `entityReference`.
+ */
+export const permissionRuleSchema = (z: Zod) =>
+  z.object({
+    permission: z
+      .string()
+      .min(1)
+      .describe(
+        'Permission name or resource type, e.g. catalog-entity or catalog.entity.create (see list-permissions).',
+      ),
+    policy: permissionActionSchema(z).describe('Permission action.'),
+    effect: z.enum(['allow', 'deny']),
+  });
+
 export const conditionalPolicySchema = (z: Zod) =>
   z.object({
     id: z

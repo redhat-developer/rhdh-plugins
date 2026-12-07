@@ -25,7 +25,14 @@ const READ_ACTIONS = [
   'list-roles',
 ];
 
-const WRITE_ACTIONS = ['create-role', 'delete-role', 'update-role'];
+const WRITE_ACTIONS = [
+  'create-permissions',
+  'create-role',
+  'delete-permissions',
+  'delete-role',
+  'update-permissions',
+  'update-role',
+];
 
 const ALL_ACTIONS = [...READ_ACTIONS, ...WRITE_ACTIONS].sort((a, b) =>
   a.localeCompare(b),
@@ -67,13 +74,36 @@ describe('createRbacActions', () => {
         .map(a => [a.name, a.attributes]),
     );
 
-    // Repeating a role write fails or has a different effect, e.g. a
-    // repeated create conflicts, so none of them is idempotent.
+    // Repeating a role or permission-rule write fails or has a different
+    // effect, e.g. a repeated create conflicts, so none of them is idempotent.
     expect(attributes).toEqual({
       'create-role': { readOnly: false, destructive: false, idempotent: false },
       'update-role': { readOnly: false, destructive: true, idempotent: false },
       'delete-role': { readOnly: false, destructive: true, idempotent: false },
+      'create-permissions': {
+        readOnly: false,
+        destructive: false,
+        idempotent: false,
+      },
+      'update-permissions': {
+        readOnly: false,
+        destructive: true,
+        idempotent: false,
+      },
+      'delete-permissions': {
+        readOnly: false,
+        destructive: true,
+        idempotent: false,
+      },
     });
+  });
+
+  it('describes the immediate effect of every write action', async () => {
+    const { actions } = await setup().list();
+
+    for (const action of actions.filter(a => WRITE_ACTIONS.includes(a.name))) {
+      expect(action.description).toContain('takes effect immediately');
+    }
   });
 
   it('publishes typed input and output schemas and examples', async () => {
