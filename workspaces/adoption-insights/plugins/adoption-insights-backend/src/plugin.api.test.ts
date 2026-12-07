@@ -769,6 +769,85 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
   });
 });
 
+describe('GET /api/adoption-insights/events?type=top_templates trend percentage', () => {
+  const databases = TestDatabases.create({ ids: ['SQLITE_3'] });
+  let server: Server;
+
+  beforeAll(async () => {
+    const knex = await databases.init('SQLITE_3');
+    ({ server } = await startAdoptionInsightsBackend({ knex }));
+    await knex('events').insert([
+      templateCreate(
+        'alice',
+        'template:default/rising',
+        '2025-06-03T10:00:00.000Z',
+      ),
+      templateCreate(
+        'bob',
+        'template:default/rising',
+        '2025-06-04T10:00:00.000Z',
+      ),
+      templateCreate(
+        'carol',
+        'template:default/rising',
+        '2025-06-04T11:00:00.000Z',
+      ),
+      templateCreate(
+        'alice',
+        'template:default/falling',
+        '2025-06-03T10:00:00.000Z',
+      ),
+      templateCreate(
+        'bob',
+        'template:default/falling',
+        '2025-06-03T11:00:00.000Z',
+      ),
+      templateCreate(
+        'carol',
+        'template:default/falling',
+        '2025-06-04T10:00:00.000Z',
+      ),
+    ]);
+  });
+
+  afterAll(() => {
+    server.close();
+  });
+
+  it('compares unequal first and last Create-click buckets', async () => {
+    const res = await request(server).get(seededEventsUrl('top_templates'));
+
+    expect(res.status).toBe(200);
+    const byRef = Object.fromEntries(
+      res.body.data.map((row: { entityref: string }) => [row.entityref, row]),
+    );
+    expect(byRef['template:default/rising']).toEqual({
+      entityref: 'template:default/rising',
+      count: 3,
+      last_used: '2025-06-04T11:00:00Z',
+      runs: 0,
+      minutes: 0,
+      trend: [
+        { date: '2025-06-03', count: 1 },
+        { date: '2025-06-04', count: 2 },
+      ],
+      trend_percentage: 100,
+    });
+    expect(byRef['template:default/falling']).toEqual({
+      entityref: 'template:default/falling',
+      count: 3,
+      last_used: '2025-06-04T10:00:00Z',
+      runs: 0,
+      minutes: 0,
+      trend: [
+        { date: '2025-06-03', count: 2 },
+        { date: '2025-06-04', count: 1 },
+      ],
+      trend_percentage: -50,
+    });
+  });
+});
+
 describe('GET /api/adoption-insights/events?type=top_templates with runs', () => {
   const databases = TestDatabases.create({ ids: ['SQLITE_3'] });
   let server: Server;
