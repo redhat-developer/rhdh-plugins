@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { Entity } from '@backstage/catalog-model';
+import { mockEntity } from '../../__fixtures__/mockEntity';
 import { GithubIssuesProvider } from './GithubIssuesProvider';
 import { GithubClient } from '../github/GithubClient';
 import { GITHUB_ISSUES_METRIC_IDS, GITHUB_PROVIDER_IDS } from './GithubConfig';
@@ -26,17 +26,6 @@ jest.mock('@backstage/catalog-model', () => ({
     target: 'https://github.com/org/orgRepo/tree/main/',
   }),
 }));
-
-const mockEntity: Entity = {
-  apiVersion: 'backstage.io/v1alpha1',
-  kind: 'Component',
-  metadata: {
-    name: 'test-component',
-    annotations: {
-      'github.com/project-slug': 'org/orgRepo',
-    },
-  },
-};
 
 describe('GithubIssuesProvider', () => {
   const githubClient = {
@@ -66,7 +55,7 @@ describe('GithubIssuesProvider', () => {
       .mockResolvedValueOnce(3)
       .mockResolvedValueOnce(2);
 
-    const results = await provider.calculateMetrics(mockEntity);
+    const results = await provider.calculateMetrics(mockEntity());
 
     expect(results.get(GITHUB_ISSUES_METRIC_IDS.OPEN_ISSUES)).toBe(5);
     expect(results.get(GITHUB_ISSUES_METRIC_IDS.OPENED_ISSUES_7D)).toBe(3);

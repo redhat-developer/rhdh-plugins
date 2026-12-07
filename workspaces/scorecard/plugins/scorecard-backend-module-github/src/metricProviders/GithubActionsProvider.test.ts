@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
-import type { Entity } from '@backstage/catalog-model';
-import { DateHelper } from '@red-hat-developer-hub/backstage-plugin-scorecard-node';
+import { daysAgoAt } from '../../__fixtures__/daysAgoAt';
+import { mockEntity } from '../../__fixtures__/mockEntity';
+import { workflowRun } from '../../__fixtures__/workflowRun';
 import { GithubActionsProvider } from './GithubActionsProvider';
 import { GithubClient } from '../github/GithubClient';
 import { GITHUB_ACTIONS_METRIC_IDS, GITHUB_PROVIDER_IDS } from './GithubConfig';
@@ -27,24 +28,6 @@ jest.mock('@backstage/catalog-model', () => ({
     target: 'https://github.com/org/orgRepo/tree/main/',
   }),
 }));
-
-const mockEntity: Entity = {
-  apiVersion: 'backstage.io/v1alpha1',
-  kind: 'Component',
-  metadata: {
-    name: 'test-component',
-    annotations: {
-      'github.com/project-slug': 'org/orgRepo',
-    },
-  },
-};
-
-/** Timestamps aligned with DateHelper (avoids Jest fake-timer + Date subclass issues). */
-function daysAgoAt(days: number, time: string): string {
-  return `${new DateHelper()
-    .getNthDaysAgo(days)
-    .toISOStringWithoutTime()}T${time}`;
-}
 
 describe('GithubActionsProvider', () => {
   const githubClient = {
@@ -76,51 +59,44 @@ describe('GithubActionsProvider', () => {
 
   it('should count by runStartedAt and updatedAt and calculates ratios', async () => {
     (githubClient.getWorkflowRunsSince as jest.Mock).mockResolvedValue([
-      {
-        status: 'completed',
-        conclusion: 'success',
+      workflowRun({
         createdAt: daysAgoAt(5, '10:00:00.000Z'),
         runStartedAt: daysAgoAt(5, '10:01:00.000Z'),
         updatedAt: daysAgoAt(5, '11:00:00.000Z'),
-      },
-      {
-        status: 'completed',
+      }),
+      workflowRun({
         conclusion: 'failure',
         createdAt: daysAgoAt(3, '10:00:00.000Z'),
         runStartedAt: daysAgoAt(3, '10:01:00.000Z'),
         updatedAt: daysAgoAt(3, '11:00:00.000Z'),
-      },
-      {
-        status: 'completed',
-        conclusion: 'success',
+      }),
+      workflowRun({
         createdAt: daysAgoAt(0, '08:00:00.000Z'),
         runStartedAt: daysAgoAt(0, '08:01:00.000Z'),
         updatedAt: daysAgoAt(0, '09:00:00.000Z'),
-      },
-      {
-        status: 'completed',
+      }),
+      workflowRun({
         conclusion: 'failure',
         createdAt: daysAgoAt(0, '10:00:00.000Z'),
         runStartedAt: daysAgoAt(0, '10:01:00.000Z'),
         updatedAt: daysAgoAt(0, '10:30:00.000Z'),
-      },
-      {
+      }),
+      workflowRun({
         status: 'in_progress',
         conclusion: null,
         createdAt: daysAgoAt(0, '11:00:00.000Z'),
         runStartedAt: daysAgoAt(0, '11:01:00.000Z'),
         updatedAt: daysAgoAt(0, '11:01:00.000Z'),
-      },
-      {
-        status: 'completed',
+      }),
+      workflowRun({
         conclusion: 'cancelled',
         createdAt: daysAgoAt(1, '10:00:00.000Z'),
         runStartedAt: daysAgoAt(1, '10:01:00.000Z'),
         updatedAt: daysAgoAt(1, '10:05:00.000Z'),
-      },
+      }),
     ]);
 
-    const results = await provider.calculateMetrics(mockEntity);
+    const results = await provider.calculateMetrics(mockEntity());
 
     // started: all with runStartedAt in 7d (includes cancelled + in_progress)
     expect(results.get(GITHUB_ACTIONS_METRIC_IDS.STARTED_7D)).toBe(6);
@@ -134,16 +110,16 @@ describe('GithubActionsProvider', () => {
 
   it('should omit ratio metrics when there are no success or failure completions', async () => {
     (githubClient.getWorkflowRunsSince as jest.Mock).mockResolvedValue([
-      {
+      workflowRun({
         status: 'in_progress',
         conclusion: null,
         createdAt: daysAgoAt(0, '11:00:00.000Z'),
         runStartedAt: daysAgoAt(0, '11:01:00.000Z'),
         updatedAt: daysAgoAt(0, '11:01:00.000Z'),
-      },
+      }),
     ]);
 
-    const results = await provider.calculateMetrics(mockEntity);
+    const results = await provider.calculateMetrics(mockEntity());
 
     expect(results.get(GITHUB_ACTIONS_METRIC_IDS.STARTED_7D)).toBe(1);
     expect(results.has(GITHUB_ACTIONS_METRIC_IDS.SUCCESS_RATIO_7D)).toBe(false);

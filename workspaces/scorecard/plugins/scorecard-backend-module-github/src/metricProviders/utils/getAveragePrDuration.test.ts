@@ -21,7 +21,7 @@ import {
   getTimeToMerge,
 } from './getAveragePrDuration';
 
-function pr(
+function mockPullRequest(
   overrides: Partial<PullRequestWithReviews> &
     Pick<PullRequestWithReviews, 'createdAt'>,
 ): PullRequestWithReviews {
@@ -40,7 +40,7 @@ describe('getAveragePrDuration', () => {
       expect(
         getAverageTimeToFirstReview(
           [
-            pr({
+            mockPullRequest({
               createdAt: '2024-01-17T10:00:00.000Z',
               reviews: {
                 nodes: [
@@ -55,7 +55,7 @@ describe('getAveragePrDuration', () => {
                 ],
               },
             }),
-            pr({
+            mockPullRequest({
               createdAt: '2024-01-01T10:00:00.000Z',
               reviews: {
                 nodes: [
@@ -76,7 +76,7 @@ describe('getAveragePrDuration', () => {
       expect(
         getAverageTimeToFirstReview(
           [
-            pr({
+            mockPullRequest({
               createdAt: '2024-01-01T10:00:00.000Z',
               reviews: { nodes: [] },
             }),
@@ -92,7 +92,7 @@ describe('getAveragePrDuration', () => {
       expect(
         getTimeToFirstApproval(
           [
-            pr({
+            mockPullRequest({
               createdAt: '2024-01-17T10:00:00.000Z',
               reviews: {
                 nodes: [
@@ -119,15 +119,15 @@ describe('getAveragePrDuration', () => {
       expect(
         getTimeToMerge(
           [
-            pr({
+            mockPullRequest({
               createdAt: '2024-01-17T10:00:00.000Z',
               mergedAt: '2024-01-19T10:00:00.000Z',
             }),
-            pr({
+            mockPullRequest({
               createdAt: '2024-01-01T10:00:00.000Z',
               mergedAt: '2024-01-03T10:00:00.000Z',
             }),
-            pr({
+            mockPullRequest({
               createdAt: '2024-01-17T10:00:00.000Z',
               mergedAt: null,
             }),

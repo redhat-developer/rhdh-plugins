@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import type { Entity } from '@backstage/catalog-model';
-import { DateHelper } from '@red-hat-developer-hub/backstage-plugin-scorecard-node';
+import { daysAgoAt } from '../../__fixtures__/daysAgoAt';
+import { mockEntity } from '../../__fixtures__/mockEntity';
 import { GithubPRPassRateProvider } from './GithubPRPassRateProvider';
 import { GithubClient } from '../github/GithubClient';
 import {
@@ -30,24 +30,6 @@ jest.mock('@backstage/catalog-model', () => ({
     target: 'https://github.com/org/orgRepo/tree/main/',
   }),
 }));
-
-const mockEntity: Entity = {
-  apiVersion: 'backstage.io/v1alpha1',
-  kind: 'Component',
-  metadata: {
-    name: 'test-component',
-    annotations: {
-      'github.com/project-slug': 'org/orgRepo',
-    },
-  },
-};
-
-/** Timestamps aligned with DateHelper (avoids Jest fake-timer + Date subclass issues). */
-function daysAgoAt(days: number, time: string): string {
-  return `${new DateHelper()
-    .getNthDaysAgo(days)
-    .toISOStringWithoutTime()}T${time}`;
-}
 
 describe('GithubPRPassRateProvider', () => {
   const githubClient = {
@@ -77,7 +59,7 @@ describe('GithubPRPassRateProvider', () => {
     }
   });
 
-  it('calculates pass rates and omits empty windows', async () => {
+  it('should calculate pass rates and omits empty windows', async () => {
     (
       githubClient.getPullRequestsWithCommitStatuses as jest.Mock
     ).mockResolvedValue([
@@ -99,7 +81,7 @@ describe('GithubPRPassRateProvider', () => {
       },
     ]);
 
-    const results = await provider.calculateMetrics(mockEntity);
+    const results = await provider.calculateMetrics(mockEntity());
 
     // 7d with CI: 2 success / 3 = 67
     expect(results.get(GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_7D)).toBe(67);
@@ -112,7 +94,7 @@ describe('GithubPRPassRateProvider', () => {
     );
   });
 
-  it('omits metrics when no PRs have CI checks', async () => {
+  it('should omit metrics when no PRs have CI checks', async () => {
     (
       githubClient.getPullRequestsWithCommitStatuses as jest.Mock
     ).mockResolvedValue([
@@ -122,7 +104,7 @@ describe('GithubPRPassRateProvider', () => {
       },
     ]);
 
-    const results = await provider.calculateMetrics(mockEntity);
+    const results = await provider.calculateMetrics(mockEntity());
 
     expect(results.has(GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_7D)).toBe(false);
     expect(results.has(GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_24H)).toBe(false);

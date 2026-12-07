@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { Entity } from '@backstage/catalog-model';
+import { mockEntity } from '../../__fixtures__/mockEntity';
 import { GithubPullRequestsProvider } from './GithubPullRequestsProvider';
 import { GithubClient } from '../github/GithubClient';
 import {
@@ -29,17 +29,6 @@ jest.mock('@backstage/catalog-model', () => ({
     target: 'https://github.com/org/orgRepo/tree/main/',
   }),
 }));
-
-const mockEntity: Entity = {
-  apiVersion: 'backstage.io/v1alpha1',
-  kind: 'Component',
-  metadata: {
-    name: 'test-component',
-    annotations: {
-      'github.com/project-slug': 'org/orgRepo',
-    },
-  },
-};
 
 describe('GithubPullRequestsProvider', () => {
   const githubClient = {
@@ -66,7 +55,7 @@ describe('GithubPullRequestsProvider', () => {
       .mockResolvedValueOnce(4)
       .mockResolvedValueOnce(1);
 
-    const results = await provider.calculateMetrics(mockEntity);
+    const results = await provider.calculateMetrics(mockEntity());
 
     expect(results.get(GITHUB_PULL_REQUESTS_METRIC_IDS.OPENED_PRS_7D)).toBe(4);
     expect(results.get(GITHUB_PULL_REQUESTS_METRIC_IDS.CLOSED_PRS_7D)).toBe(1);

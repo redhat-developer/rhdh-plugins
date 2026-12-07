@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import type { Entity } from '@backstage/catalog-model';
-import { DateHelper } from '@red-hat-developer-hub/backstage-plugin-scorecard-node';
+import { daysAgoAt } from '../../__fixtures__/daysAgoAt';
+import { mockEntity } from '../../__fixtures__/mockEntity';
 import { GithubPRLifecycleProvider } from './GithubPRLifecycleProvider';
 import { GithubClient } from '../github/GithubClient';
 import {
@@ -30,24 +30,6 @@ jest.mock('@backstage/catalog-model', () => ({
     target: 'https://github.com/org/orgRepo/tree/main/',
   }),
 }));
-
-const mockEntity: Entity = {
-  apiVersion: 'backstage.io/v1alpha1',
-  kind: 'Component',
-  metadata: {
-    name: 'test-component',
-    annotations: {
-      'github.com/project-slug': 'org/orgRepo',
-    },
-  },
-};
-
-/** Timestamps aligned with DateHelper (avoids Jest fake-timer + Date subclass issues). */
-function daysAgoAt(days: number, time: string): string {
-  return `${new DateHelper()
-    .getNthDaysAgo(days)
-    .toISOStringWithoutTime()}T${time}`;
-}
 
 describe('GithubPRLifecycleProvider', () => {
   const githubClient = {
@@ -106,7 +88,7 @@ describe('GithubPRLifecycleProvider', () => {
       },
     ]);
 
-    const results = await provider.calculateMetrics(mockEntity);
+    const results = await provider.calculateMetrics(mockEntity());
 
     expect(results.get(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_REVIEW)).toBe(1);
     expect(results.get(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_APPROVE)).toBe(
@@ -129,7 +111,7 @@ describe('GithubPRLifecycleProvider', () => {
       },
     ]);
 
-    const results = await provider.calculateMetrics(mockEntity);
+    const results = await provider.calculateMetrics(mockEntity());
 
     expect(results.get(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_REVIEW)).toBe(0);
     expect(results.get(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_APPROVE)).toBe(0);

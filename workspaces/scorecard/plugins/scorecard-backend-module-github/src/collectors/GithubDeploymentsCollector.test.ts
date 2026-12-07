@@ -16,20 +16,17 @@
 
 import { mockServices } from '@backstage/backend-test-utils';
 import { ConfigReader } from '@backstage/config';
+import { mockEntity } from '../../__fixtures__/mockEntity';
 import { GithubClient } from '../github/GithubClient';
 import { GithubDeploymentsCollector } from './GithubDeploymentsCollector';
 
-const testEntity = {
-  apiVersion: 'backstage.io/v1alpha1',
-  kind: 'Component',
-  metadata: {
-    name: 'service-a',
-    annotations: {
-      'github.com/project-slug': 'owner/repo',
-      'backstage.io/source-location': 'url:https://github.com/owner/repo',
-    },
+const testEntity = mockEntity({
+  name: 'service-a',
+  annotations: {
+    'github.com/project-slug': 'owner/repo',
+    'backstage.io/source-location': 'url:https://github.com/owner/repo',
   },
-};
+});
 
 describe('GithubDeploymentsCollector', () => {
   let collector: GithubDeploymentsCollector;

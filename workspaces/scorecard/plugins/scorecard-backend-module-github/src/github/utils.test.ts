@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { type Entity } from '@backstage/catalog-model';
+import { mockEntity } from '../../__fixtures__/mockEntity';
 import { getRepositoryInformationFromEntity } from './utils';
 
 jest.mock('@backstage/catalog-model', () => ({
@@ -23,27 +23,15 @@ jest.mock('@backstage/catalog-model', () => ({
 }));
 
 describe('utils', () => {
-  const mockEntity: Entity = {
-    apiVersion: 'backstage.io/v1alpha1',
-    kind: 'Component',
-    metadata: {
-      name: 'test-component',
-    },
-  };
-
   describe('getRepositoryInformationFromEntity', () => {
     it('should extract owner and repo from github.com/project-slug annotation', () => {
-      const entity = {
-        ...mockEntity,
-        metadata: {
-          ...mockEntity.metadata,
+      const result = getRepositoryInformationFromEntity(
+        mockEntity({
           annotations: {
             'github.com/project-slug': 'owner/repo-name',
           },
-        },
-      };
-
-      const result = getRepositoryInformationFromEntity(entity);
+        }),
+      );
       expect(result).toEqual({
         owner: 'owner',
         repo: 'repo-name',
@@ -53,7 +41,7 @@ describe('utils', () => {
     it.each([
       {
         description: 'annotation is missing entirely',
-        annotations: undefined,
+        annotations: null,
       },
       {
         description: 'project-slug is missing',
@@ -62,13 +50,8 @@ describe('utils', () => {
         },
       },
     ])('should throw error when $description', ({ annotations }) => {
-      const entity = {
-        ...mockEntity,
-        metadata: { ...mockEntity.metadata, annotations },
-      };
-
       expect(() =>
-        getRepositoryInformationFromEntity(entity as Entity),
+        getRepositoryInformationFromEntity(mockEntity({ annotations })),
       ).toThrow('');
     });
 
@@ -88,17 +71,15 @@ describe('utils', () => {
     ])(
       'should throw error when project-slug has $description',
       ({ projectSlug }) => {
-        const entity = {
-          ...mockEntity,
-          metadata: {
-            ...mockEntity.metadata,
-            annotations: {
-              'github.com/project-slug': projectSlug,
-            },
-          },
-        };
-
-        expect(() => getRepositoryInformationFromEntity(entity)).toThrow(
+        expect(() =>
+          getRepositoryInformationFromEntity(
+            mockEntity({
+              annotations: {
+                'github.com/project-slug': projectSlug,
+              },
+            }),
+          ),
+        ).toThrow(
           `Invalid format of 'github.com/project-slug' ${projectSlug} for entity component:default/test-component`,
         );
       },

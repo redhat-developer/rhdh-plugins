@@ -14,19 +14,8 @@
  * limitations under the License.
  */
 
-import { WorkflowRun } from '../../github/types';
+import { workflowRun } from '../../../__fixtures__/workflowRun';
 import { countStartedInWindow } from './countStartedInWindow';
-
-function workflowRun(overrides: Partial<WorkflowRun>): WorkflowRun {
-  return {
-    status: 'completed',
-    conclusion: 'success',
-    createdAt: '2024-06-01T00:00:00.000Z',
-    runStartedAt: '2024-06-10T10:01:00.000Z',
-    updatedAt: '2024-06-10T11:00:00.000Z',
-    ...overrides,
-  };
-}
 
 describe('countStartedInWindow', () => {
   const since = '2024-06-08T00:00:00.000Z';
