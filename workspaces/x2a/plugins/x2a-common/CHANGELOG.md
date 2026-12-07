@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-x2a-common
 
+## 2.2.0
+
+### Minor Changes
+
+- b84dc8d: Add a backend-powered search box to the project list. It matches, case-insensitively, the project name and the source/target repository URL and branch, and works together with pagination and sorting.
+
 ## 2.1.0
 
 ### Minor Changes
