@@ -49,22 +49,22 @@ These are schema-layer requirements for agent authoring and tests; catalog proce
 
 The agent schema MUST allow the optional agent fields defined in the agent field mapping below (under `spec` / `metadata`, not agent-specific annotations). Optional field membership and shapes SHALL follow that mapping rather than a divergent inventory in code.
 
-Agent field mapping (v1). This table reproduces the catalog columns of decision D3 in the archived change design ([`D3 — Spike mapping`](../../changes/archive/2026-12-07-airesource-agent-typed-schema/design.md#d3--spike-mapping-research-reference--airesource-v1)), which also records the research-reference column and the out-of-scope fields:
+Agent field mapping (v1). This table reproduces the catalog columns of decision D3 in the archived change design ([`D3 — Spike mapping`](../../changes/archive/2026-12-07-airesource-agent-typed-schema/design.md#d3--spike-mapping-research-reference--airesource-v1)), which also records the research-reference column and the out-of-scope fields. The `spec.toolUseBehavior` row describes the delivered validator, which does not restrict string values to the presets D3 lists:
 
-| AiResource field                 | Required | Shape                                                                                     |
-| -------------------------------- | -------- | ----------------------------------------------------------------------------------------- |
-| `metadata.name`                  | Yes      | Entity name; there is no `spec.name` (optional `metadata.title` for display)              |
-| `spec.instructions`              | No       | string (no function form)                                                                 |
-| `spec.handoffDescription`        | No       | string                                                                                    |
-| `spec.model`                     | No       | string model id                                                                           |
-| `spec.handoffs`                  | No       | `string[]`, opaque (no entity-ref format check)                                           |
-| `spec.tools`                     | No       | `string[]`, opaque (no entity-ref format check)                                           |
-| `spec.toolUseBehavior`           | No       | `'run_llm_again'` \| `'stop_on_first_tool'` \| `string[]`                                 |
-| `spec.resetToolChoice`           | No       | boolean                                                                                   |
-| `spec.modelSettings.temperature` | No       | number                                                                                    |
-| `spec.modelSettings.maxTokens`   | No       | number                                                                                    |
-| `spec.modelSettings.toolChoice`  | No       | string (`auto` / `none` / `required`) or structured object as typed in the schema         |
-| `spec.outputSchema`              | No       | JSON Schema object and/or simple string type name (not a runtime type or class reference) |
+| AiResource field                 | Required | Shape                                                                                                                                                                              |
+| -------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `metadata.name`                  | Yes      | Entity name; there is no `spec.name` (optional `metadata.title` for display)                                                                                                       |
+| `spec.instructions`              | No       | string (no function form)                                                                                                                                                          |
+| `spec.handoffDescription`        | No       | string                                                                                                                                                                             |
+| `spec.model`                     | No       | string model id                                                                                                                                                                    |
+| `spec.handoffs`                  | No       | `string[]`, opaque (no entity-ref format check)                                                                                                                                    |
+| `spec.tools`                     | No       | `string[]`, opaque (no entity-ref format check)                                                                                                                                    |
+| `spec.toolUseBehavior`           | No       | Any non-empty string or an array of non-empty strings (`'run_llm_again'` and `'stop_on_first_tool'` are example presets, not an enum); function/object callback forms out of scope |
+| `spec.resetToolChoice`           | No       | boolean                                                                                                                                                                            |
+| `spec.modelSettings.temperature` | No       | number                                                                                                                                                                             |
+| `spec.modelSettings.maxTokens`   | No       | number                                                                                                                                                                             |
+| `spec.modelSettings.toolChoice`  | No       | string (`auto` / `none` / `required`) or structured object as typed in the schema                                                                                                  |
+| `spec.outputSchema`              | No       | JSON Schema object and/or simple string type name (not a runtime type or class reference)                                                                                          |
 
 Other `modelSettings` keys and function-valued `instructions` / `toolUseBehavior` are out of scope for v1.
 
