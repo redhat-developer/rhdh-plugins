@@ -36,7 +36,7 @@ describe('adoption-insights NFS exports', () => {
   });
 
   it('should have the correct plugin id', () => {
-    expect(plugin.id).toBe('adoption-insights');
+    expect(plugin.pluginId).toBe('adoption-insights');
   });
 
   it('should have routes defined', () => {
