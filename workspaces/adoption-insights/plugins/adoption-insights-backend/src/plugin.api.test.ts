@@ -466,6 +466,12 @@ const templateCreate = (user: string, entityRef: string, at: string) =>
     context: { entityRef },
   });
 
+const nodejsClickTrend = [
+  { date: '2025-06-03', count: 1 },
+  { date: '2025-06-04', count: 1 },
+];
+const pythonClickTrend = [{ date: '2025-06-05', count: 1 }];
+
 const timeSavedRun = (
   user: string,
   at: string,
@@ -616,6 +622,8 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
           last_used: '2025-06-04T10:00:00Z',
           runs: 0,
           minutes: 0,
+          trend: nodejsClickTrend,
+          trend_percentage: 0,
         },
         {
           entityref: 'template:default/python',
@@ -623,6 +631,8 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
           last_used: '2025-06-05T10:00:00Z',
           runs: 0,
           minutes: 0,
+          trend: pythonClickTrend,
+          trend_percentage: 0,
         },
       ],
     });
@@ -738,6 +748,8 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
           last_used: '2025-06-04T10:00:00Z',
           runs: 0,
           minutes: 0,
+          trend: nodejsClickTrend,
+          trend_percentage: 0,
         },
       ],
     });
@@ -754,6 +766,85 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
       'adoption_insights_top_searches.csv',
     );
     expect(res.text).toBe('date,count\n2025-06-03,2\n2025-06-05,1');
+  });
+});
+
+describe('GET /api/adoption-insights/events?type=top_templates trend percentage', () => {
+  const databases = TestDatabases.create({ ids: ['SQLITE_3'] });
+  let server: Server;
+
+  beforeAll(async () => {
+    const knex = await databases.init('SQLITE_3');
+    ({ server } = await startAdoptionInsightsBackend({ knex }));
+    await knex('events').insert([
+      templateCreate(
+        'alice',
+        'template:default/rising',
+        '2025-06-03T10:00:00.000Z',
+      ),
+      templateCreate(
+        'bob',
+        'template:default/rising',
+        '2025-06-04T10:00:00.000Z',
+      ),
+      templateCreate(
+        'carol',
+        'template:default/rising',
+        '2025-06-04T11:00:00.000Z',
+      ),
+      templateCreate(
+        'alice',
+        'template:default/falling',
+        '2025-06-03T10:00:00.000Z',
+      ),
+      templateCreate(
+        'bob',
+        'template:default/falling',
+        '2025-06-03T11:00:00.000Z',
+      ),
+      templateCreate(
+        'carol',
+        'template:default/falling',
+        '2025-06-04T10:00:00.000Z',
+      ),
+    ]);
+  });
+
+  afterAll(() => {
+    server.close();
+  });
+
+  it('compares unequal first and last Create-click buckets', async () => {
+    const res = await request(server).get(seededEventsUrl('top_templates'));
+
+    expect(res.status).toBe(200);
+    const byRef = Object.fromEntries(
+      res.body.data.map((row: { entityref: string }) => [row.entityref, row]),
+    );
+    expect(byRef['template:default/rising']).toEqual({
+      entityref: 'template:default/rising',
+      count: 3,
+      last_used: '2025-06-04T11:00:00Z',
+      runs: 0,
+      minutes: 0,
+      trend: [
+        { date: '2025-06-03', count: 1 },
+        { date: '2025-06-04', count: 2 },
+      ],
+      trend_percentage: 100,
+    });
+    expect(byRef['template:default/falling']).toEqual({
+      entityref: 'template:default/falling',
+      count: 3,
+      last_used: '2025-06-04T10:00:00Z',
+      runs: 0,
+      minutes: 0,
+      trend: [
+        { date: '2025-06-03', count: 2 },
+        { date: '2025-06-04', count: 1 },
+      ],
+      trend_percentage: -50,
+    });
   });
 });
 
@@ -841,6 +932,8 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
           last_used: '2025-06-04T10:00:00Z',
           runs: 3,
           minutes: 135.5,
+          trend: nodejsClickTrend,
+          trend_percentage: 0,
         },
         {
           entityref: 'template:default/python',
@@ -848,6 +941,8 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
           last_used: '2025-06-05T10:00:00Z',
           runs: 4,
           minutes: 40,
+          trend: pythonClickTrend,
+          trend_percentage: 0,
         },
       ],
     });
@@ -866,6 +961,8 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
         last_used: '2025-06-04T10:00:00Z',
         runs: 3,
         minutes: 135.5,
+        trend: nodejsClickTrend,
+        trend_percentage: 0,
       },
     ]);
   });
@@ -883,6 +980,8 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
         last_used: '2025-06-04T10:00:00Z',
         runs: 3,
         minutes: 135.5,
+        trend: nodejsClickTrend,
+        trend_percentage: 0,
       },
     ]);
   });
@@ -900,6 +999,8 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
         last_used: '2025-06-05T10:00:00Z',
         runs: 4,
         minutes: 40,
+        trend: pythonClickTrend,
+        trend_percentage: 0,
       },
     ]);
   });
@@ -917,6 +1018,8 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
         last_used: '2025-06-05T10:00:00Z',
         runs: 4,
         minutes: 40,
+        trend: pythonClickTrend,
+        trend_percentage: 0,
       },
       {
         entityref: 'template:default/nodejs',
@@ -924,6 +1027,8 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
         last_used: '2025-06-04T10:00:00Z',
         runs: 3,
         minutes: 135.5,
+        trend: nodejsClickTrend,
+        trend_percentage: 0,
       },
       {
         entityref: 'template:default/run-only',
@@ -931,6 +1036,8 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
         last_used: null,
         runs: 1,
         minutes: 200,
+        trend: null,
+        trend_percentage: null,
       },
     ]);
   });
@@ -952,7 +1059,7 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('text/csv');
     expect(res.text).toBe(
-      'entityref,count,last_used,runs,minutes\ntemplate:default/nodejs,2,2025-06-04T10:00:00Z,3,135.5',
+      'entityref,count,last_used,runs,minutes,trend,trend_percentage\ntemplate:default/nodejs,2,2025-06-04T10:00:00Z,3,135.5,"[{""date"":""2025-06-03"",""count"":1},{""date"":""2025-06-04"",""count"":1}]",0',
     );
   });
 
@@ -1097,6 +1204,8 @@ describe('GET /api/adoption-insights/events value aggregation across databases',
           last_used: null,
           runs: 3,
           minutes: 150,
+          trend: null,
+          trend_percentage: null,
         },
       ]);
     });
