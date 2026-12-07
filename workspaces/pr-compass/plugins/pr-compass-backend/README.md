@@ -104,7 +104,33 @@ The header value must not exceed 4,096 bytes.
 | `total`            | Total number of gathered pull requests after filtering.               |
 | `sources`          | Per-source outcome, including truncation or an error when applicable. |
 
-A source without a token is reported with `SCM_SESSION_REQUIRED`. Providers can report `UNAUTHORIZED`, `FORBIDDEN`, `RATE_LIMITED`, or `FETCH_FAILED` using `PullRequestProviderError`. Other failures are reported with `FETCH_FAILED` as well. Tokens for unknown sources are ignored. When no providers are registered, the response contains no source statuses.
+A source without a token is reported with `SCM_SESSION_REQUIRED`. Providers can report `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `RATE_LIMITED`, or `FETCH_FAILED` using `PullRequestProviderError`. Other failures are reported with `FETCH_FAILED` as well. Tokens for unknown sources are ignored. When no providers are registered, the response contains no source statuses.
+
+### `GET /pull-request`
+
+Returns a single pull request details, retrieved with the caller's SCM token. This endpoint requires the `pr-compass.pull-request.read` permission.
+
+| Query      | Meaning                                                                                       |
+| ---------- | --------------------------------------------------------------------------------------------- |
+| `id`       | Pull request ID in the form of `host/owner/repo#number`, as returned by `GET /pull-requests`. |
+| `provider` | SCM provider type matching the source, e.g. `github`, as returned by `GET /pull-requests`.    |
+
+Provide SCM tokens in the `x-scm-tokens` header as a JSON-encoded map from source ID to token:
+
+```text
+X-SCM-Tokens: {"github:github.com":"ghu_..."}
+```
+
+The header value must not exceed 4,096 bytes.
+
+The response is the pull request with these additional fields:
+
+| Response field      | Meaning                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `description`       | The pull request description as written by its author.                                                          |
+| `ciStatus`          | The CI status of the pull request, aggregated across its checks: `Success`, `Failure`, `Pending`, or `Unknown`. |
+| `comments`          | The most recent comments, at most 50, in chronological order.                                                   |
+| `commentsTruncated` | Whether older comments were omitted because of the limit.                                                       |
 
 ### `GET /sources`
 

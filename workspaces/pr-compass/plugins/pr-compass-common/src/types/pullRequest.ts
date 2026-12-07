@@ -17,6 +17,26 @@
 import type { ScmUser, SourceStatus, PullRequestBadge } from '../types';
 
 /**
+ * States of the CI checks of a pull request.
+ *
+ * @public
+ */
+export const PullRequestCIStates = {
+  Success: 'Success',
+  Failure: 'Failure',
+  Pending: 'Pending',
+  Unknown: 'Unknown',
+} as const;
+
+/**
+ * A state of the CI checks of a pull request.
+ *
+ * @public
+ */
+export type PullRequestCIState =
+  (typeof PullRequestCIStates)[keyof typeof PullRequestCIStates];
+
+/**
  * A pull request retrieved from an SCM.
  *
  * @public
@@ -49,4 +69,47 @@ export type ListPullRequestsResponse = {
   pageSize: number;
   total: number;
   sources: SourceStatus[];
+};
+
+/**
+ * The CI status of a pull request, aggregated across its checks.
+ *
+ * @public
+ */
+export type PullRequestCIStatus = {
+  /** Aggregated state of the CI checks of the pull request. */
+  state: PullRequestCIState;
+};
+
+/**
+ * A comment on a pull request.
+ *
+ * @public
+ */
+export type PullRequestComment = {
+  id: string;
+  author: ScmUser;
+  body: string;
+  /** ISO 8601 UTC timestamp of when the comment was created. */
+  createdAt: string;
+  /** ISO 8601 UTC timestamp of when the comment was last edited. */
+  updatedAt?: string;
+};
+
+/**
+ * Details of a single pull request, in addition to
+ * {@link PullRequest}.
+ *
+ * @public
+ */
+export type PullRequestDetails = PullRequest & {
+  description: string;
+  ciStatus: PullRequestCIStatus;
+  /**
+   * The most recent comments, at most the requested number, in
+   * chronological order.
+   */
+  comments: PullRequestComment[];
+  /** Whether older comments were omitted because of the requested limit. */
+  commentsTruncated: boolean;
 };

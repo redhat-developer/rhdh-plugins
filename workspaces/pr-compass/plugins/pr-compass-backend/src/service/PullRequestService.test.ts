@@ -17,19 +17,26 @@
 import { mockCredentials, mockServices } from '@backstage/backend-test-utils';
 import { ConfigReader } from '@backstage/config';
 import {
+  AuthenticationError,
+  NotAllowedError,
+  NotFoundError,
+} from '@backstage/errors';
+import {
   PullRequestBadges,
   SourceErrorCodes,
   type PullRequest,
+  type PullRequestDetails,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import {
   PullRequestProviderError,
   type PullRequestProvider,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-node';
-import { pr } from '../../__fixtures__';
+import { pr, prDetails } from '../../__fixtures__';
 import { createMockPullRequestProvider } from '../../__fixtures__/mockPullRequestProvider';
 import { PullRequestProvidersRegistry } from '../providers/PullRequestProvidersRegistry';
 import type { CatalogRepositoryService } from './CatalogRepositoryService';
 import { PullRequestService } from './PullRequestService';
+import { RateLimitedError } from '../errors';
 import { SourceResolver } from './SourceResolver';
 
 const options = {
@@ -636,6 +643,256 @@ describe('PullRequestService', () => {
     expect(logger.error).toHaveBeenCalledWith('Failed to list pull requests', {
       source: 'github:github.com',
       code: SourceErrorCodes.FETCH_FAILED,
+    });
+  });
+
+  describe('get', () => {
+    const getOptions = {
+      provider: 'github',
+      host: 'github.com',
+      repo: 'acme/repo',
+      number: 1,
+    };
+
+    it('returns the details from the source selected by provider and host', async () => {
+      const expected = prDetails({
+        number: 1,
+        updatedAt: '2026-01-01T00:00:00Z',
+      });
+      github.getPullRequest.mockResolvedValue(expected);
+
+      const details = await service.get({
+        scmTokens: {
+          'github:github.com': 'github-token',
+          'gitlab:gitlab.com': 'gitlab-token',
+        },
+        ...getOptions,
+      });
+
+      expect(details).toEqual(expected);
+      expect(github.getPullRequest).toHaveBeenCalledWith({
+        host: 'github.com',
+        token: 'github-token',
+        repo: 'acme/repo',
+        number: 1,
+        commentsLimit: 50,
+      });
+      expect(gitlab.getPullRequest).not.toHaveBeenCalled();
+    });
+
+    it('matches the host case-insensitively', async () => {
+      github.getPullRequest.mockResolvedValue(prDetails({ number: 1 }));
+
+      await service.get({
+        scmTokens: { 'github:github.com': 'github-token' },
+        ...getOptions,
+        host: 'GitHub.com',
+      });
+
+      expect(github.getPullRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ host: 'github.com' }),
+      );
+    });
+
+    it('throws NotFoundError for an unknown host', async () => {
+      await expect(
+        service.get({
+          scmTokens: { 'github:github.com': 'github-token' },
+          ...getOptions,
+          host: 'unknown.example',
+        }),
+      ).rejects.toThrow(NotFoundError);
+      expect(github.getPullRequest).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFoundError when no source combines the provider and host', async () => {
+      await expect(
+        service.get({
+          scmTokens: {
+            'github:github.com': 'github-token',
+            'gitlab:gitlab.com': 'gitlab-token',
+          },
+          ...getOptions,
+          provider: 'gitlab',
+        }),
+      ).rejects.toThrow(NotFoundError);
+      expect(github.getPullRequest).not.toHaveBeenCalled();
+      expect(gitlab.getPullRequest).not.toHaveBeenCalled();
+    });
+
+    it('throws when no token is supplied for the host', async () => {
+      await expect(
+        service.get({ scmTokens: {}, ...getOptions }),
+      ).rejects.toThrow(AuthenticationError);
+      expect(github.getPullRequest).not.toHaveBeenCalled();
+    });
+
+    it('ignores tokens for sources on other hosts', async () => {
+      await expect(
+        service.get({
+          scmTokens: { 'gitlab:gitlab.com': 'gitlab-token' },
+          ...getOptions,
+        }),
+      ).rejects.toThrow(AuthenticationError);
+      expect(github.getPullRequest).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFoundError when the provider reports NOT_FOUND', async () => {
+      github.getPullRequest.mockRejectedValue(
+        new PullRequestProviderError(
+          SourceErrorCodes.NOT_FOUND,
+          'upstream details: github-token',
+        ),
+      );
+
+      await expect(
+        service.get({
+          scmTokens: { 'github:github.com': 'github-token' },
+          ...getOptions,
+        }),
+      ).rejects.toThrow(NotFoundError);
+    });
+
+    it('selects among sources sharing a host by the provider', async () => {
+      const sharedHostResolver = SourceResolver.fromConfig(
+        new ConfigReader({
+          integrations: {
+            github: [{ host: 'scm.example', token: 'unused' }],
+            gitlab: [
+              {
+                host: 'scm.example',
+                apiBaseUrl: 'https://scm.example/api/v4',
+                token: 'unused',
+              },
+            ],
+          },
+        }),
+        { providersRegistry: registry },
+      );
+      service = new PullRequestService({
+        sourceResolver: sharedHostResolver,
+        providersRegistry: registry,
+        catalogRepositoryService: {
+          getOwnedRepositories,
+        } as unknown as CatalogRepositoryService,
+        logger,
+        maxPullRequests: 100,
+      });
+
+      const expected = prDetails({
+        number: 1,
+        host: 'scm.example',
+        updatedAt: '2026-01-01T00:00:00Z',
+      });
+      gitlab.getPullRequest.mockResolvedValue(expected);
+
+      const details = await service.get({
+        scmTokens: {
+          'github:scm.example': 'github-token',
+          'gitlab:scm.example': 'gitlab-token',
+        },
+        ...getOptions,
+        provider: 'gitlab',
+        host: 'scm.example',
+      });
+
+      expect(details).toEqual(expected);
+      expect(gitlab.getPullRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ token: 'gitlab-token' }),
+      );
+      expect(github.getPullRequest).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [
+        SourceErrorCodes.UNAUTHORIZED,
+        AuthenticationError,
+        'The SCM rejected the credentials',
+      ],
+      [
+        SourceErrorCodes.FORBIDDEN,
+        NotAllowedError,
+        'The SCM denied access to pull request',
+      ],
+      [SourceErrorCodes.RATE_LIMITED, RateLimitedError, 'rate limited'],
+      [
+        SourceErrorCodes.FETCH_FAILED,
+        Error,
+        "Failed to retrieve pull request 'github.com/acme/repo#1'",
+      ],
+    ])('maps provider error %s', async (code, errorType, message) => {
+      github.getPullRequest.mockRejectedValue(
+        new PullRequestProviderError(code, 'upstream details: github-token'),
+      );
+
+      const call = () =>
+        service.get({
+          scmTokens: { 'github:github.com': 'github-token' },
+          ...getOptions,
+        });
+
+      await expect(call()).rejects.toThrow(message);
+      await expect(call()).rejects.toThrow(errorType);
+    });
+
+    it('does not leak the provider error message', async () => {
+      github.getPullRequest.mockRejectedValue(
+        new PullRequestProviderError(
+          SourceErrorCodes.FETCH_FAILED,
+          'upstream details: github-token',
+        ),
+      );
+
+      await expect(
+        service.get({
+          scmTokens: { 'github:github.com': 'github-token' },
+          ...getOptions,
+        }),
+      ).rejects.toThrow(
+        "Failed to retrieve pull request 'github.com/acme/repo#1' from source 'github:github.com'",
+      );
+      expect(JSON.stringify(logger.error.mock.calls)).not.toContain(
+        'github-token',
+      );
+    });
+
+    it('throws when the provider returns an invalid payload', async () => {
+      github.getPullRequest.mockResolvedValue({
+        ...prDetails({ number: 1 }),
+        number: 2,
+      } as unknown as PullRequestDetails);
+
+      await expect(
+        service.get({
+          scmTokens: { 'github:github.com': 'github-token' },
+          ...getOptions,
+        }),
+      ).rejects.toThrow(
+        "Failed to retrieve pull request 'github.com/acme/repo#1'",
+      );
+      expect(logger.warn).toHaveBeenCalledWith(
+        "Provider 'github' returned an invalid payload for pull request 'github.com/acme/repo#1'",
+      );
+    });
+
+    it('throws when the provider omits the comments truncation flag', async () => {
+      const { commentsTruncated, ...withoutFlag } = prDetails({
+        number: 1,
+        updatedAt: '2026-01-01T00:00:00Z',
+      });
+      expect(commentsTruncated).toBe(false);
+      github.getPullRequest.mockResolvedValue(
+        withoutFlag as unknown as PullRequestDetails,
+      );
+
+      await expect(
+        service.get({
+          scmTokens: { 'github:github.com': 'github-token' },
+          ...getOptions,
+        }),
+      ).rejects.toThrow(
+        "Failed to retrieve pull request 'github.com/acme/repo#1'",
+      );
     });
   });
 });

@@ -18,7 +18,7 @@ yarn workspace @red-hat-developer-hub/backstage-plugin-pr-compass-backend start
 
 The harness loads the package's [`app-config.yaml`](./app-config.yaml) and listens on port 7007. Stop it with Ctrl-C. To exercise truncation, set `prCompass.maxPullRequests` in [`app-config.yaml`](./app-config.yaml) below the number of fixture pull requests; the maximum is divided equally, rounding down, across the queried sources.
 
-Mocked authentication accepts the Backstage mock user token `mock-user-token`. The read permission is allowed by default. List the available sources with:
+Mocked authentication accepts the Backstage mock user token `mock-user-token`. Requests without credentials are rejected with `401`. The read permission is allowed by default. List the available sources with:
 
 ```sh
 curl -sS -H 'Authorization: Bearer mock-user-token' \
@@ -44,6 +44,17 @@ curl -sS \
 ```
 
 A source omitted from `X-SCM-Tokens` is reported with `SCM_SESSION_REQUIRED`; unknown source IDs are ignored.
+
+Fetch the pull request details by its ID and provider, both as returned by `GET /pull-requests`:
+
+```sh
+curl -sS \
+  -H 'Authorization: Bearer mock-user-token' \
+  -H 'X-SCM-Tokens: {"github:github.com":"dummy"}' \
+  'http://localhost:7007/api/pr-compass/pull-request?id=github.com/acme/platform%23841&provider=github'
+```
+
+The request fails with `400` when `id` or `provider` is missing or malformed, `404` when no source found or no pull request found, and `401` when no token is supplied for the source.
 
 Include pull requests from the repositories the mock user owns. Each owned repository contributes one additional pull request:
 

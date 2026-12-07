@@ -14,12 +14,8 @@
  * limitations under the License.
  */
 
-import { z } from 'zod';
-import {
-  PullRequestBadges,
-  ScmUserAccountTypes,
-  type PullRequest,
-} from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
+import type { PullRequest } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
+import { pullRequestSchema } from './schemas';
 
 export function validatePullRequests(items: unknown[]): {
   valid: PullRequest[];
@@ -27,36 +23,6 @@ export function validatePullRequests(items: unknown[]): {
 } {
   const valid: PullRequest[] = [];
   let invalidCount = 0;
-
-  const pullRequestSchema = z
-    .object({
-      id: z.string().min(1),
-      provider: z.string().min(1),
-      host: z.string().min(1),
-      url: z.string().url(),
-      title: z.string(),
-      repo: z.string().min(1),
-      number: z.number().int().positive(),
-      updatedAt: z.string().datetime(),
-      badge: z.nativeEnum(PullRequestBadges),
-      author: z.object({
-        id: z.string().min(1),
-        username: z.string().min(1),
-        accountType: z.nativeEnum(ScmUserAccountTypes),
-        displayName: z.string().optional(),
-        avatarUrl: z.string().optional(),
-      }),
-    })
-    .refine(
-      pullRequest =>
-        pullRequest.id ===
-        `${pullRequest.host}/${pullRequest.repo}#${pullRequest.number}`,
-      {
-        message:
-          "must be 'host/owner/repo#number' and match host, repo and number",
-        path: ['id'],
-      },
-    );
 
   items.forEach(item => {
     const result = pullRequestSchema.safeParse(item);

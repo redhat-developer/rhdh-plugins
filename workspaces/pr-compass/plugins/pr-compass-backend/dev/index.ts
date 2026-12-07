@@ -16,7 +16,7 @@
 
 import { createBackend } from '@backstage/backend-defaults';
 import { createBackendModule } from '@backstage/backend-plugin-api';
-import { mockServices } from '@backstage/backend-test-utils';
+import { mockCredentials, mockServices } from '@backstage/backend-test-utils';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { prCompassProvidersExtensionPoint } from '@red-hat-developer-hub/backstage-plugin-pr-compass-node';
 import {
@@ -55,7 +55,11 @@ const testProvidersModule = createBackendModule({
 const backend = createBackend();
 
 backend.add(mockServices.auth.factory());
-backend.add(mockServices.httpAuth.factory());
+backend.add(
+  mockServices.httpAuth.factory({
+    defaultCredentials: mockCredentials.none(),
+  }),
+);
 backend.add(mockServices.userInfo.factory());
 backend.add(catalogServiceMock.factory({ entities: catalogEntities }));
 

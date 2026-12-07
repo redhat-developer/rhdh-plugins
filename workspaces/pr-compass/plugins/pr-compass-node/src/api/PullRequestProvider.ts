@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import type { PullRequest } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
+import type {
+  PullRequest,
+  PullRequestDetails,
+} from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 
 /**
  * Options for listing pull requests for the authenticated user.
@@ -33,6 +36,24 @@ export interface ListPullRequestsOptions {
    * catalog. An empty list means review requests only.
    */
   ownedRepositories: string[];
+}
+
+/**
+ * Options for retrieving a single pull request.
+ *
+ * @public
+ */
+export interface GetPullRequestOptions {
+  /** Hostname of the configured SCM integration to retrieve the pull request from. */
+  host: string;
+  /** Access token for the authenticated user. */
+  token: string;
+  /** Repository in the form of `owner/repo`. */
+  repo: string;
+  /** Pull request number. */
+  number: number;
+  /** Maximum number of recent comments to return. */
+  commentsLimit: number;
 }
 
 /**
@@ -62,11 +83,18 @@ export interface PullRequestProvider {
   readonly type: string;
 
   /**
-   * Retrieves unique pull requests for the authenticated user from the given SCM host.
+   * Retrieves unique pull requests on behalf of the authenticated user from the given SCM host.
    *
    * @throws {@link PullRequestProviderError} to report a specific source error.
    */
   listPullRequests(
     options: ListPullRequestsOptions,
   ): Promise<ListPullRequestsResult>;
+
+  /**
+   * Retrieves a single pull request on behalf of the authenticated user.
+   *
+   * @throws {@link PullRequestProviderError} to report a source error (e.g. `NOT_FOUND`).
+   */
+  getPullRequest(options: GetPullRequestOptions): Promise<PullRequestDetails>;
 }

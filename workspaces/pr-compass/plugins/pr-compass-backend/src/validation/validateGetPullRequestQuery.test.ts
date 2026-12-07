@@ -1,0 +1,91 @@
+/*
+ * Copyright Red Hat, Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { InputError } from '@backstage/errors';
+import {
+  parsePullRequestId,
+  validateGetPullRequestQuery,
+} from './validateGetPullRequestQuery';
+
+describe('validateGetPullRequestQuery', () => {
+  it('parses a pull request ID and provider into their parts', () => {
+    expect(
+      validateGetPullRequestQuery({
+        id: 'github.com/acme/repo#42',
+        provider: 'github',
+      }),
+    ).toEqual({
+      id: 'github.com/acme/repo#42',
+      provider: 'github',
+      parts: { host: 'github.com', repo: 'acme/repo', number: 42 },
+    });
+  });
+
+  it('parses a pull request ID with a nested repo', () => {
+    expect(
+      validateGetPullRequestQuery({
+        id: 'gitlab.com/group/subgroup/repo#7',
+        provider: 'gitlab',
+      }).parts,
+    ).toEqual({
+      host: 'gitlab.com',
+      repo: 'group/subgroup/repo',
+      number: 7,
+    });
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['empty', ''],
+    ['without a number', 'github.com/acme/repo'],
+    ['without a repo', 'github.com/#42'],
+    ['with a non-numeric number', 'github.com/acme/repo#abc'],
+    ['with a query string', 'github.com/acme/repo#42?x=1'],
+  ])('rejects %s', (_name, id) => {
+    expect(() =>
+      validateGetPullRequestQuery({ id, provider: 'github' }),
+    ).toThrow(InputError);
+  });
+
+  it('rejects a missing provider', () => {
+    expect(() =>
+      validateGetPullRequestQuery({ id: 'github.com/acme/repo#42' }),
+    ).toThrow(InputError);
+  });
+
+  it('rejects an empty provider', () => {
+    expect(() =>
+      validateGetPullRequestQuery({
+        id: 'github.com/acme/repo#42',
+        provider: '',
+      }),
+    ).toThrow(InputError);
+  });
+
+  describe('parsePullRequestId', () => {
+    it('parses a pull request ID', () => {
+      expect(parsePullRequestId('github.com/acme/repo#42')).toEqual({
+        host: 'github.com',
+        repo: 'acme/repo',
+        number: 42,
+      });
+    });
+
+    it('rejects a malformed pull request ID', () => {
+      expect(() => parsePullRequestId('not-an-id')).toThrow(InputError);
+    });
+  });
+});

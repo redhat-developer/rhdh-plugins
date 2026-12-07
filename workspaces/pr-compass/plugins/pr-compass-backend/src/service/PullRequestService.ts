@@ -19,15 +19,26 @@ import type {
   LoggerService,
 } from '@backstage/backend-plugin-api';
 import {
+  AuthenticationError,
+  NotAllowedError,
+  NotFoundError,
+} from '@backstage/errors';
+import {
   SourceErrorCodes,
   type PullRequest,
   type ListPullRequestsResponse,
+  type PullRequestDetails,
   type SourceStatus,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import { PullRequestProviderError } from '@red-hat-developer-hub/backstage-plugin-pr-compass-node';
+import { RECENT_COMMENTS_LIMIT } from '../constants';
+import { RateLimitedError } from '../errors';
 import type { PullRequestFilters } from '../types';
 import { sortPullRequests } from '../utils';
-import { validatePullRequests } from '../validation';
+import {
+  validatePullRequests,
+  validatePullRequestDetails,
+} from '../validation';
 import type { CatalogRepositoryService } from './CatalogRepositoryService';
 import type { SourceResolver } from './SourceResolver';
 import type { PullRequestProvidersRegistry } from '../providers/PullRequestProvidersRegistry';
@@ -51,6 +62,17 @@ export interface ListPullRequestsOptions {
   filters: PullRequestFilters;
   page: number;
   pageSize: number;
+}
+
+export interface GetPullRequestOptions {
+  /** Source id to token */
+  scmTokens: Record<string, string>;
+  /** SCM provider type matching the Backstage integration type, e.g. `github`. */
+  provider: string;
+  host: string;
+  /** Repository in the form of `owner/repo`. */
+  repo: string;
+  number: number;
 }
 
 export class PullRequestService {
@@ -181,5 +203,77 @@ export class PullRequestService {
         (status): status is SourceStatus => status !== undefined,
       ),
     };
+  }
+
+  /**
+   * Retrieves a single pull request details using the caller's SCM token.
+   */
+  async get(options: GetPullRequestOptions): Promise<PullRequestDetails> {
+    const { scmTokens, provider, host, repo, number } = options;
+    const id = `${host}/${repo}#${number}`;
+
+    const source =
+      this.sourceResolver.resolve(`${provider}:${host}`) ??
+      this.sourceResolver.resolve(`${provider}:${host.toLowerCase()}`);
+    if (!source) {
+      throw new NotFoundError(`Pull request not found: ${id}`);
+    }
+
+    const prProvider = this.providersRegistry.getProvider(source.type);
+    if (!prProvider) {
+      throw new NotFoundError(`Pull request not found: ${id}`);
+    }
+
+    const token = scmTokens[source.id];
+    if (!token) {
+      throw new AuthenticationError(
+        `An SCM session is required to retrieve pull request '${id}'`,
+      );
+    }
+
+    try {
+      const details = await prProvider.getPullRequest({
+        host: source.host,
+        token,
+        repo,
+        number,
+        commentsLimit: RECENT_COMMENTS_LIMIT,
+      });
+      const valid = validatePullRequestDetails(details);
+      if (valid) {
+        return valid;
+      }
+      const message = `Provider '${source.type}' returned an invalid payload for pull request '${id}'`;
+      this.logger.warn(message);
+      throw new Error(message);
+    } catch (error) {
+      const code = PullRequestProviderError.is(error)
+        ? error.code
+        : SourceErrorCodes.FETCH_FAILED;
+      this.logger.error(`Failed to retrieve pull request '${id}'`, {
+        source: source.id,
+        code,
+      });
+      switch (code) {
+        case SourceErrorCodes.NOT_FOUND:
+          throw new NotFoundError(`Pull request not found: ${id}`);
+        case SourceErrorCodes.UNAUTHORIZED:
+          throw new AuthenticationError(
+            `The SCM rejected the credentials for source '${source.id}'`,
+          );
+        case SourceErrorCodes.FORBIDDEN:
+          throw new NotAllowedError(
+            `The SCM denied access to pull request '${id}'`,
+          );
+        case SourceErrorCodes.RATE_LIMITED:
+          throw new RateLimitedError(
+            `Source '${source.id}' is rate limited, try again later`,
+          );
+        default:
+          throw new Error(
+            `Failed to retrieve pull request '${id}' from source '${source.id}'`,
+          );
+      }
+    }
   }
 }

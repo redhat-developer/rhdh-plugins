@@ -14,10 +14,16 @@
  * limitations under the License.
  */
 
-import type { PullRequest } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
-import type {
-  ListPullRequestsOptions,
-  PullRequestProvider,
+import {
+  PullRequestCIStates,
+  SourceErrorCodes,
+  type PullRequest,
+} from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
+import {
+  PullRequestProviderError,
+  type GetPullRequestOptions,
+  type ListPullRequestsOptions,
+  type PullRequestProvider,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-node';
 
 // The development backend runs outside Jest, so this provider must not use Jest mocks.
@@ -44,6 +50,41 @@ export function createFixturePullRequestProvider(
       return {
         items: items.slice(0, limit),
         truncated: items.length > limit,
+      };
+    },
+    async getPullRequest({
+      host,
+      repo,
+      number,
+      commentsLimit,
+    }: GetPullRequestOptions) {
+      const pullRequest = [
+        ...pullRequests,
+        ...ownedRepositoryPullRequests,
+      ].find(
+        item =>
+          item.host === host && item.repo === repo && item.number === number,
+      );
+      if (!pullRequest) {
+        throw new PullRequestProviderError(
+          SourceErrorCodes.NOT_FOUND,
+          `Pull request not found in provider: ${host}/${repo}#${number}`,
+        );
+      }
+      const comments = [
+        {
+          id: `${pullRequest.id}/comment/1`,
+          author: pullRequest.author,
+          body: 'Comment body',
+          createdAt: pullRequest.updatedAt,
+        },
+      ];
+      return {
+        ...pullRequest,
+        description: `Description of '${pullRequest.title}'`,
+        ciStatus: { state: PullRequestCIStates.Success },
+        comments: comments.slice(0, commentsLimit),
+        commentsTruncated: comments.length > commentsLimit,
       };
     },
   };

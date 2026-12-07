@@ -27,6 +27,7 @@ export function createMockPullRequestProvider(
   return {
     type,
     listPullRequests: jest.fn(provider.listPullRequests),
+    getPullRequest: jest.fn(provider.getPullRequest),
   };
 }
 

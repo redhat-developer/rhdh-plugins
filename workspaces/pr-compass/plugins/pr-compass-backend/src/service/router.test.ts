@@ -29,7 +29,7 @@ import {
 import express from 'express';
 import request from 'supertest';
 import { createMockPullRequestProvider } from '../../__fixtures__/mockPullRequestProvider';
-import { pr } from '../../__fixtures__';
+import { pr, prDetails } from '../../__fixtures__';
 import { PullRequestProvidersRegistry } from '../providers/PullRequestProvidersRegistry';
 import type { CatalogRepositoryService } from './CatalogRepositoryService';
 import { PullRequestService } from './PullRequestService';
@@ -293,6 +293,125 @@ describe('createRouter', () => {
         `must not exceed maximum allowed size ${SCM_TOKENS_MAX_BYTES}`,
       );
       expect(provider.listPullRequests).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('GET /pull-request', () => {
+    it('returns the pull request details', async () => {
+      const details = prDetails({
+        number: 42,
+        title: 'Add retry to the API client',
+        updatedAt: '2026-01-01T00:00:00Z',
+      });
+      provider.getPullRequest.mockResolvedValue(details);
+
+      const res = await request(app)
+        .get('/pull-request')
+        .query('id=github.com/acme/repo%2342&provider=github')
+        .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual(details);
+      expect(provider.getPullRequest).toHaveBeenCalledWith({
+        host: 'github.com',
+        token: 'dummy_token',
+        repo: 'acme/repo',
+        number: 42,
+        commentsLimit: 50,
+      });
+    });
+
+    it('rejects an invalid pull request ID', async () => {
+      const res = await request(app)
+        .get('/pull-request')
+        .query('id=not-an-id&provider=github')
+        .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
+
+      expect(res.status).toBe(400);
+      expect(provider.getPullRequest).not.toHaveBeenCalled();
+    });
+
+    it('requires the id query parameter', async () => {
+      const res = await request(app)
+        .get('/pull-request')
+        .query('provider=github')
+        .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
+
+      expect(res.status).toBe(400);
+      expect(provider.getPullRequest).not.toHaveBeenCalled();
+    });
+
+    it('requires the provider query parameter', async () => {
+      const res = await request(app)
+        .get('/pull-request')
+        .query('id=github.com/acme/repo%2342')
+        .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
+
+      expect(res.status).toBe(400);
+      expect(provider.getPullRequest).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 when no source found for host and provider type', async () => {
+      const res = await request(app)
+        .get('/pull-request')
+        .query('id=github.com/acme/repo%2342&provider=gitlab')
+        .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
+
+      expect(res.status).toBe(404);
+      expect(provider.getPullRequest).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 when the pull request is not found', async () => {
+      provider.getPullRequest.mockRejectedValue(
+        new PullRequestProviderError(
+          SourceErrorCodes.NOT_FOUND,
+          'upstream details: dummy_token',
+        ),
+      );
+
+      const res = await request(app)
+        .get('/pull-request')
+        .query('id=github.com/acme/repo%2342&provider=github')
+        .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
+
+      expect(res.status).toBe(404);
+      expect(JSON.stringify(res.body)).not.toContain('dummy_token');
+    });
+
+    it('returns 401 when no SCM session is supplied', async () => {
+      const res = await request(app)
+        .get('/pull-request')
+        .query('id=github.com/acme/repo%2342&provider=github');
+
+      expect(res.status).toBe(401);
+      expect(provider.getPullRequest).not.toHaveBeenCalled();
+    });
+
+    it('returns 429 when the source is rate limited', async () => {
+      provider.getPullRequest.mockRejectedValue(
+        new PullRequestProviderError(SourceErrorCodes.RATE_LIMITED),
+      );
+
+      const res = await request(app)
+        .get('/pull-request')
+        .query('id=github.com/acme/repo%2342&provider=github')
+        .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
+
+      expect(res.status).toBe(429);
+    });
+
+    it('denies user without the read permission', async () => {
+      permissions.authorize.mockResolvedValue([
+        { result: AuthorizeResult.DENY },
+      ]);
+
+      const res = await request(app)
+        .get('/pull-request')
+        .query('id=github.com/acme/repo%2342&provider=github')
+        .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
+
+      expect(res.status).toBe(403);
+      expect(provider.getPullRequest).not.toHaveBeenCalled();
     });
   });
 

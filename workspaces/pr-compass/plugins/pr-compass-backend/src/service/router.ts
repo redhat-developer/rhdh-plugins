@@ -24,7 +24,10 @@ import { pullRequestReadPermission } from '@red-hat-developer-hub/backstage-plug
 import express from 'express';
 import Router from 'express-promise-router';
 import { createScmTokensMiddleware, getScmTokens } from '../middlewares';
-import { validatePullRequestQuery } from '../validation';
+import {
+  validateGetPullRequestQuery,
+  validatePullRequestQuery,
+} from '../validation';
 import type { PullRequestService } from './PullRequestService';
 import type { SourceResolver } from './SourceResolver';
 
@@ -98,6 +101,32 @@ export async function createRouter(
       res.json(response);
     },
   );
+
+  router.get('/pull-request', createScmTokensMiddleware(), async (req, res) => {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+
+    const decision = (
+      await permissions.authorize([{ permission: pullRequestReadPermission }], {
+        credentials,
+      })
+    )[0];
+
+    if (decision.result !== AuthorizeResult.ALLOW) {
+      throw new NotAllowedError('Unauthorized');
+    }
+
+    const { provider, parts } = validateGetPullRequestQuery(req.query);
+
+    const details = await pullRequestService.get({
+      scmTokens: getScmTokens(res),
+      provider,
+      host: parts.host,
+      repo: parts.repo,
+      number: parts.number,
+    });
+
+    res.json(details);
+  });
 
   return router;
 }
