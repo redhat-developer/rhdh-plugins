@@ -2,8 +2,8 @@
 
 **Change:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
 **Schema:** spec-driven | **Status:** draft
-**Last audited:** 2026-12-07T19:06:37Z
-**Audited revision:** `676e633c06ffc96a5b361acb193f1801c4a51979`
+**Last audited:** 2026-12-07T19:58:03Z
+**Audited revision:** `476fd4bb16620ef9e46b2145e6a073efaeef944b`
 
 ### Apply-ready minimum
 
@@ -20,20 +20,20 @@ All required artifacts present. Audit proceeds.
 
 | Category                               | CRITICAL | WARNING | SUGGESTION |
 | -------------------------------------- | -------- | ------- | ---------- |
-| A — Entity propagation                 | 0        | 0       | 3          |
+| A — Entity propagation                 | 0        | 0       | 0          |
 | B — Enum / vocabulary                  | 0        | 0       | 0          |
 | C — Semantic contradiction             | 0        | 0       | 0          |
 | D — Codebase & convention grounding    | 0        | 0       | 0          |
-| E — Namespace & cross-change ownership | 0        | 1       | 1          |
+| E — Namespace & cross-change ownership | 0        | 1       | 0          |
 | F — Template/copy-paste residue        | 0        | 0       | 0          |
-| G — Extended coherence                 | 0        | 0       | 0          |
+| G — Extended coherence                 | 0        | 0       | 1          |
 | H — Security lint                      | 0        | 0       | 0          |
 
 | Severity   | Count |
 | ---------- | ----- |
 | CRITICAL   | 0     |
 | WARNING    | 1     |
-| SUGGESTION | 4     |
+| SUGGESTION | 1     |
 
 ### CRITICAL findings
 
@@ -43,13 +43,13 @@ All required artifacts present. Audit proceeds.
 
 #### W1 — [E] One-directional canonical-destination reconciliation (task 7.4)
 
-**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md` (line 82)
+**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md` (line 86)
 
 > consolidate runtime-delivered model-catalog/MCP behavior into ai-integrations canonical destinations ... reconcile originating ai-integrations changes (`ai-model-server-api-kind`, `mcp-registry-provider`)
 
-The sibling changes `ai-model-server-api-kind` and `mcp-registry-provider` do not acknowledge the planned incoming consolidation into their canonical spec destinations. Task 7.4 plans to consolidate shipped behavior into those destinations after code delivery, but those sibling changes' designs/tasks contain no reciprocal acknowledgment. This creates a future merge conflict risk over canonical spec ownership.
+Sibling changes `ai-model-server-api-kind` (which claims `ai-model-server-entity-provider` capability) and `mcp-registry-provider` (which claims `mcp-registry-provider` canonical specs) have no reciprocal acknowledgment of task 7.4's planned consolidation into their canonical spec destinations. While task 7.4 itself requires explicit acceptance from originating capability owners before canonical writes/sync/archive, the absence of a reciprocal note in those sibling changes creates coordination risk: the siblings could evolve their canonical specs in ways that complicate future consolidation.
 
-**Recommendation:** Add a cross-reference or coordination note to the sibling changes' tasks/designs acknowledging task 7.4's planned consolidation, or document in this change that the reconciliation requires explicit sibling-side acceptance before execution.
+**Recommendation:** Add a cross-reference note or open question in both sibling changes (`ai-model-server-api-kind` and `mcp-registry-provider`) acknowledging that task 7.4 of `ai-catalog-provider-adoption` plans future consolidation into their canonical destinations, or document in this change that the reconciliation requires explicit sibling-side acceptance before execution.
 
 **Autofixable:** No (requires cross-change coordination outside this artifact set)
 
@@ -57,59 +57,17 @@ The sibling changes `ai-model-server-api-kind` and `mcp-registry-provider` do no
 
 ### SUGGESTION findings
 
-#### S1 — [A] MCP cursor loop-detection naming inconsistency
+#### S1 — [G] Task 6.7 incomplete builder signature reference
 
-**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md` (line 125)
+**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md` (line 66)
 
-> visited cursor values for loop detection
+> Replace legacy `resolveVersion` display fallback with `buildVersionAnnotations(record.version or undefined)` and matching metadata validation
 
-The MCP cursor loop-detection component is named differently across artifacts: "visited cursor values" (design D14 line 125), "visited cursor information" (spec line 164), and "loop-detection history" (task 5.2 line 40). These refer to the same concept but use inconsistent terminology.
+Task 6.7 shows only the first argument of `buildVersionAnnotations`, while the canonical signature in design D17 (line 282) and the spec (line 357–358) is `buildVersionAnnotations(rawVersion, sourceOptions)` with two arguments. Sibling tasks 4.7 and 5.7 explicitly mention "source options" for their metadata integration, but 6.7 does not. The phrase "matching metadata validation" implies alignment but does not explicitly name `sourceOptions` for the builder call.
 
-**Recommendation:** Align on a single term — e.g. "visited cursor values" from design D14 — across all three artifacts (design, spec, tasks) for precise entity propagation.
+**Recommendation:** Expand task 6.7 to `buildVersionAnnotations(record.version or undefined, sourceOptions)` or append "with matching source options" to align with sibling tasks and the design/spec canonical signature.
 
-**Autofixable:** Yes (the value is unambiguous from design D14)
-
----
-
-#### S2 — [A] syncStatus annotation shorthand vs full key
-
-**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md` (line 174)
-
-> `syncStatus` annotation
-
-Design D15 safeguard table uses the shorthand "syncStatus annotation" while the spec (line 188) uses the full annotation key `redhat.com/rhdh-mcp-registry-sync-status`. The shorthand is unambiguous in context but reduces cross-artifact traceability.
-
-**Recommendation:** Use the full annotation key `redhat.com/rhdh-mcp-registry-sync-status` in the design safeguard table for unambiguous entity propagation.
-
-**Autofixable:** Yes (the full key is established in the spec)
-
----
-
-#### S3 — [A] Asset source annotation generic reference
-
-**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md` (line 299)
-
-> Every asset source annotation equals its passive Location's canonical full ref
-
-Design D17 refers generically to "asset source annotation" while the spec (line 398) uses the specific annotation key `rhdh.io/ai-asset-source`. Including the full key improves cross-artifact traceability.
-
-**Recommendation:** Include the full annotation key `rhdh.io/ai-asset-source` in the design prose alongside the generic reference.
-
-**Autofixable:** Yes (the full key is established in the spec)
-
----
-
-#### S4 — [E] Skills provider overlap with oci-npx-skills-registry-demo
-
-**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/specs/ai-integrations-provider-adoption/spec.md` (line 62)
-
-> Provider names SHALL remain ... `SkillsCatalogProvider:<config.id>`
-
-The skills provider behavior specified here overlaps with the sibling change `oci-npx-skills-registry-demo` which owns the `skills-catalog-provider` capability. Task 7.4 reconciliation explicitly covers only model-catalog and MCP canonical destinations, not skills. While the gated nonshipping pilot status (section 6) mitigates immediate conflict, the reconciliation path for skills canonical ownership after pilot acceptance is unspecified.
-
-**Recommendation:** Add a brief note in section 6 or task 6.1 acknowledging the overlap with `oci-npx-skills-registry-demo` and stating that skills canonical reconciliation is deferred until pilot acceptance and shipping commitment.
-
-**Autofixable:** No (requires cross-change coordination)
+**Autofixable:** No (judgment call — the task text's "matching" may be intentionally terse; expanding to include `sourceOptions` explicitly requires confirming the author's intent)
 
 ---
 
@@ -119,17 +77,13 @@ This audit was performed by an isolated subagent with no access to authoring rat
 
 ### Outcome
 
-**Audit clean (no CRITICAL)** — 0 CRITICAL, 1 WARNING, 4 SUGGESTION findings remain.
+**Audit clean (no CRITICAL)** — 0 CRITICAL, 1 WARNING, 1 SUGGESTION findings remain.
 
 Fixes to one file can introduce new drift elsewhere — re-run the audit after resolving remaining findings.
 
 ### Disposition after this independent snapshot
 
-Source: [Fullsend run 47895798094](https://github.com/redhat-developer/rhdh-plugins/actions/runs/47895798094). The 0 CRITICAL / 1 WARNING / 4 SUGGESTION counts above are the actual independent result, not a local re-audit.
+Source: [Fullsend run 47902613239](https://github.com/redhat-developer/rhdh-plugins/actions/runs/47902613239). Counts above are the actual independent result for the stated snapshot.
 
-- W1: Task 7.4 now explicitly requires the originating capability owners' acceptance before canonical writes/sync/archive. This clarifies the existing reconciliation/maintainer gate within this plan, without speculative edits to older sibling changes.
-- S1: Unified the native cursor term as `visited cursor values` across design, specification and task 5.2.
-- S2/S3: Expanded the MCP sync-status and AI asset-source annotation references to their exact full keys in design.
-- S4: Section 6 explicitly identifies `oci-npx-skills-registry-demo` ownership and defers skills canonical reconciliation until pilot acceptance plus a separate shipping commitment.
-
-These clarifications require a fresh independent audit before this phase is complete. Earlier audit evidence remains in git history and the workflow links.
+- W1: No further change. The finding explicitly acknowledges task 7.4 already requires acceptance from originating capability owners before canonical writes/sync/archive, which is the local-documentation alternative its recommendation requests. Future coordination remains gated; no present canonical change or ownership conflict is being introduced. Reciprocal edits to older sibling plans are not necessary for this planning PR.
+- S1: Task 6.7 now includes `sourceOptions` in both the version-builder call and its matching metadata validation. This propagates the accepted D17/spec signature without changing behavior or task IDs. A fresh audit follows.
