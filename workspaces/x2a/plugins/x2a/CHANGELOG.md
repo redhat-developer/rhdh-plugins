@@ -1,5 +1,22 @@
 # @red-hat-developer-hub/backstage-plugin-x2a
 
+## 2.2.0
+
+### Minor Changes
+
+- 7cf6fb6: Add `x2a.scm.authHosts.bitbucket` (no default) so Bitbucket Cloud is offered only when the deployment declares it.
+
+  When the repository picker requests credentials, `bitbucket.org` is no longer offered unless `x2a.scm.authHosts.bitbucket` is set (to `bitbucket.org`); it is hidden silently, without the notice GitHub and GitLab get. Without `requestUserCredentials`, `bitbucket.org` is still offered like the other integration hosts.
+
+  **BREAKING:** Bitbucket Cloud tokens are refused until the key is set, on every token path: the repository picker, running phases, bulk runs and the CSV bulk import. Before upgrading, set `x2a.scm.authHosts.bitbucket: bitbucket.org` if you use Bitbucket Cloud. This is required even though `bitbucket.org` is the only valid value, because the frontend cannot see whether `integrations.bitbucketCloud` is configured and Backstage always injects a default `bitbucket.org` integration.
+
+- b84dc8d: Add a backend-powered search box to the project list. It matches, case-insensitively, the project name and the source/target repository URL and branch, and works together with pagination and sorting.
+
+### Patch Changes
+
+- Updated dependencies [b84dc8d]
+  - @red-hat-developer-hub/backstage-plugin-x2a-common@2.2.0
+
 ## 2.1.0
 
 ### Minor Changes
