@@ -90,3 +90,4 @@
 {"ts":"2026-12-07T17:15:31Z","phase":"any","event":"turn.start","input":"Update inventory handoff for the four maintainer-approved ai-integrations profile refinements; preserve OGX and shared contracts."}
 {"ts":"2026-12-07T17:21:18Z","phase":"authoring","event":"artifact.revised","ref":"provider-inventory.md","input":"Reflect the ai-integrations grill consensus in the inventory handoff.","output":"Linked profile refinements; retained legacy evidence, OGX profiles and shared contracts unchanged."}
 {"ts":"2026-12-07T17:21:18Z","phase":"any","event":"turn.end","output":"Inventory handoff updated for AI-local refinements; formatting and Boost OpenSpec 21/21 pass. OGX unchanged; no independent audit performed."}
+{"ts":"2026-12-07T20:19:58Z","phase":"any","event":"turn.start","input":"Maintainer requested separate audit of changed Boost provider-adoption paths after AI-local audit cycle; preserve accepted OGX behavior and history."}
