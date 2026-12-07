@@ -61,7 +61,7 @@ export class GithubActionsProvider implements MetricProvider<'number'> {
         id: GITHUB_ACTIONS_METRIC_IDS.STARTED_7D,
         title: 'GitHub Actions started (7d)',
         description:
-          'Number of GitHub Actions workflow runs started in the last 7 days (runStartedAt).',
+          'Number of GitHub Actions workflow runs started in the last 7 days.',
         type: 'number',
         thresholds: GITHUB_ACTIVITY_THRESHOLDS,
         history: true,
@@ -70,7 +70,7 @@ export class GithubActionsProvider implements MetricProvider<'number'> {
         id: GITHUB_ACTIONS_METRIC_IDS.SUCCESSFUL_7D,
         title: 'GitHub Actions successful (7d)',
         description:
-          'Number of successfully completed GitHub Actions workflow runs in the last 7 days (updatedAt on completed runs).',
+          'Number of successfully completed GitHub Actions workflow runs in the last 7 days.',
         type: 'number',
         thresholds: GITHUB_ACTIVITY_THRESHOLDS,
         history: true,
@@ -79,7 +79,7 @@ export class GithubActionsProvider implements MetricProvider<'number'> {
         id: GITHUB_ACTIONS_METRIC_IDS.FAILED_7D,
         title: 'GitHub Actions failed (7d)',
         description:
-          'Number of failed GitHub Actions workflow runs in the last 7 days (updatedAt on completed runs).',
+          'Number of failed GitHub Actions workflow runs in the last 7 days.',
         type: 'number',
         thresholds: GITHUB_FAILED_COUNT_THRESHOLDS,
         history: true,
@@ -88,7 +88,7 @@ export class GithubActionsProvider implements MetricProvider<'number'> {
         id: GITHUB_ACTIONS_METRIC_IDS.SUCCESS_RATIO_7D,
         title: 'GitHub Actions success ratio (7d)',
         description:
-          'Ratio of successful to successful+failed GitHub Actions workflow runs in the last 7 days (percentage). Cancelled and skipped runs are excluded.',
+          'Ratio of successful to successful + failed GitHub Actions workflow runs in the last 7 days. Cancelled and skipped runs are excluded.',
         type: 'number',
         thresholds: GITHUB_PERCENTAGE_THRESHOLDS,
         unit: '%',
@@ -98,7 +98,7 @@ export class GithubActionsProvider implements MetricProvider<'number'> {
         id: GITHUB_ACTIONS_METRIC_IDS.SUCCESS_RATIO_24H,
         title: 'GitHub Actions success ratio (24h)',
         description:
-          'Ratio of successful to successful+failed GitHub Actions workflow runs in the last 24 hours (percentage). Cancelled and skipped runs are excluded.',
+          'Ratio of successful to successful + failed GitHub Actions workflow runs in the last 24 hours. Cancelled and skipped runs are excluded.',
         type: 'number',
         thresholds: GITHUB_PERCENTAGE_THRESHOLDS,
         unit: '%',

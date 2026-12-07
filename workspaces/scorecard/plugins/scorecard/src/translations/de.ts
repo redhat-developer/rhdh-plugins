@@ -125,7 +125,7 @@ const scorecardTranslationDe = createTranslationMessages({
     'metric.github.openPRs.title': 'GitHub – offene PRs',
     'metric.github.openIssues.title': 'GitHub – offene Issues',
     'metric.github.openIssues.description':
-      'Aktuelle Anzahl offener Issues (keine PRs) für ein bestimmtes GitHub-Repository.',
+      'Aktuelle Anzahl offener Issues für ein bestimmtes GitHub-Repository.',
     'metric.github.openedIssues7d.title': 'GitHub – geöffnete Issues (7 T.)',
     'metric.github.openedIssues7d.description':
       'Anzahl der in den letzten 7 Tagen geöffneten Issues für ein bestimmtes GitHub-Repository.',
@@ -149,31 +149,31 @@ const scorecardTranslationDe = createTranslationMessages({
       'Durchschnittliche Tage von PR-Erstellung bis zum Merge für in den letzten 7 Tagen gemergte PRs.',
     'metric.github.actionsStarted7d.title': 'GitHub Actions – gestartet (7 T.)',
     'metric.github.actionsStarted7d.description':
-      'Anzahl der in den letzten 7 Tagen gestarteten GitHub-Actions-Workflow-Läufe (run_started_at).',
+      'Anzahl der in den letzten 7 Tagen gestarteten GitHub-Actions-Workflow-Läufe.',
     'metric.github.actionsSuccessful7d.title':
       'GitHub Actions – erfolgreich (7 T.)',
     'metric.github.actionsSuccessful7d.description':
-      'Anzahl der in den letzten 7 Tagen erfolgreich abgeschlossenen GitHub-Actions-Workflow-Läufe (updated_at bei abgeschlossenen Läufen).',
+      'Anzahl der in den letzten 7 Tagen erfolgreich abgeschlossenen GitHub-Actions-Workflow-Läufe.',
     'metric.github.actionsFailed7d.title':
       'GitHub Actions – fehlgeschlagen (7 T.)',
     'metric.github.actionsFailed7d.description':
-      'Anzahl der in den letzten 7 Tagen fehlgeschlagenen GitHub-Actions-Workflow-Läufe (updated_at bei abgeschlossenen Läufen).',
+      'Anzahl der in den letzten 7 Tagen fehlgeschlagenen GitHub-Actions-Workflow-Läufe.',
     'metric.github.actionsSuccessRatio7d.title':
       'GitHub Actions – Erfolgsrate (7 T.)',
     'metric.github.actionsSuccessRatio7d.description':
-      'Verhältnis erfolgreicher zu erfolgreichen+fehlgeschlagenen GitHub-Actions-Läufen in den letzten 7 Tagen (Prozent). Abgebrochene und übersprungene Läufe werden ausgeschlossen.',
+      'Verhältnis erfolgreicher zu erfolgreichen + fehlgeschlagenen GitHub-Actions-Läufen in den letzten 7 Tagen. Abgebrochene und übersprungene Läufe werden ausgeschlossen.',
     'metric.github.actionsSuccessRatio24h.title':
       'GitHub Actions – Erfolgsrate (24 Std.)',
     'metric.github.actionsSuccessRatio24h.description':
-      'Verhältnis erfolgreicher zu erfolgreichen+fehlgeschlagenen GitHub-Actions-Läufen in den letzten 24 Stunden (Prozent). Abgebrochene und übersprungene Läufe werden ausgeschlossen.',
+      'Verhältnis erfolgreicher zu erfolgreichen + fehlgeschlagenen GitHub-Actions-Läufen in den letzten 24 Stunden. Abgebrochene und übersprungene Läufe werden ausgeschlossen.',
     'metric.github.prCiFirstTimePassRate7d.title':
       'GitHub PR CI Erstversuch-Erfolgsrate (7 T.)',
     'metric.github.prCiFirstTimePassRate7d.description':
-      'Erstversuch-Erfolgsrate: Prozentsatz der in den letzten 7 Tagen geöffneten PRs, bei denen alle CI-Status beim ersten Push bestanden haben (Prozent). PRs ohne CI-Checks werden ausgeschlossen. Wird weggelassen, wenn im Zeitraum keine PRs mit CI vorhanden sind.',
+      'Erstversuch-Erfolgsrate: Prozentsatz der in den letzten 7 Tagen geöffneten PRs, bei denen alle CI-Status beim ersten Push bestanden haben.',
     'metric.github.prCiFirstTimePassRate24h.title':
       'GitHub PR CI Erstversuch-Erfolgsrate (24 Std.)',
     'metric.github.prCiFirstTimePassRate24h.description':
-      'Erstversuch-Erfolgsrate: Prozentsatz der in den letzten 24 Stunden geöffneten PRs, bei denen alle CI-Status beim ersten Push bestanden haben (Prozent). PRs ohne CI-Checks werden ausgeschlossen. Wird weggelassen, wenn im Zeitraum keine PRs mit CI vorhanden sind.',
+      'Erstversuch-Erfolgsrate: Prozentsatz der in den letzten 24 Stunden geöffneten PRs, bei denen alle CI-Status beim ersten Push bestanden haben.',
     'metric.homepageEntityCalculationHealth':
       '{{healthy}} / {{total}} Entitäten ohne Metrikberechnungsfehler',
     'metric.homepageEntityHealthRatio': '{{healthy}}/{{total}} Entitäten',

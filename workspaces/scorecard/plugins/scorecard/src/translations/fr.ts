@@ -126,7 +126,7 @@ const scorecardTranslationFr = createTranslationMessages({
     'metric.github.openPRs.title': 'GitHub pull requests ouvertes',
     'metric.github.openIssues.title': 'Issues GitHub ouvertes',
     'metric.github.openIssues.description':
-      "Nombre actuel d'issues ouvertes (hors PR) pour un référentiel GitHub donné.",
+      "Nombre actuel d'issues ouvertes pour un référentiel GitHub donné.",
     'metric.github.openedIssues7d.title': 'Issues GitHub ouvertes (7 j)',
     'metric.github.openedIssues7d.description':
       "Nombre d'issues ouvertes au cours des 7 derniers jours pour un référentiel GitHub donné.",
@@ -154,31 +154,31 @@ const scorecardTranslationFr = createTranslationMessages({
     'metric.github.actionsStarted7d.title':
       'Exécutions GitHub Actions démarrées (7 j)',
     'metric.github.actionsStarted7d.description':
-      'Nombre d’exécutions de workflows GitHub Actions démarrées au cours des 7 derniers jours (run_started_at).',
+      'Nombre d’exécutions de workflows GitHub Actions démarrées au cours des 7 derniers jours.',
     'metric.github.actionsSuccessful7d.title':
       'Exécutions GitHub Actions réussies (7 j)',
     'metric.github.actionsSuccessful7d.description':
-      'Nombre d’exécutions de workflows GitHub Actions terminées avec succès au cours des 7 derniers jours (updated_at sur les exécutions terminées).',
+      'Nombre d’exécutions de workflows GitHub Actions terminées avec succès au cours des 7 derniers jours.',
     'metric.github.actionsFailed7d.title':
       'Exécutions GitHub Actions en échec (7 j)',
     'metric.github.actionsFailed7d.description':
-      'Nombre d’exécutions de workflows GitHub Actions en échec au cours des 7 derniers jours (updated_at sur les exécutions terminées).',
+      'Nombre d’exécutions de workflows GitHub Actions en échec au cours des 7 derniers jours.',
     'metric.github.actionsSuccessRatio7d.title':
       'Taux de réussite des GitHub Actions (7 j)',
     'metric.github.actionsSuccessRatio7d.description':
-      'Ratio des exécutions réussies par rapport aux réussies+échouées de GitHub Actions sur les 7 derniers jours (pourcentage). Les exécutions annulées et ignorées sont exclues.',
+      'Ratio des exécutions réussies par rapport aux réussies + échouées de GitHub Actions sur les 7 derniers jours. Les exécutions annulées et ignorées sont exclues.',
     'metric.github.actionsSuccessRatio24h.title':
       'Taux de réussite des GitHub Actions (24 h)',
     'metric.github.actionsSuccessRatio24h.description':
-      'Ratio des exécutions réussies par rapport aux réussies+échouées de GitHub Actions sur les 24 dernières heures (pourcentage). Les exécutions annulées et ignorées sont exclues.',
+      'Ratio des exécutions réussies par rapport aux réussies + échouées de GitHub Actions sur les 24 dernières heures. Les exécutions annulées et ignorées sont exclues.',
     'metric.github.prCiFirstTimePassRate7d.title':
       'Taux de réussite CI au premier essai des PR GitHub (7 j)',
     'metric.github.prCiFirstTimePassRate7d.description':
-      'Taux de réussite au premier essai : pourcentage des PR ouvertes au cours des 7 derniers jours pour lesquelles tous les statuts CI ont réussi dès le premier push (pourcentage). Les PR sans contrôles CI sont exclues. Omise lorsqu’aucune PR avec CI n’existe dans la fenêtre.',
+      'Taux de réussite au premier essai : pourcentage des PR ouvertes au cours des 7 derniers jours pour lesquelles tous les statuts CI ont réussi dès le premier push.',
     'metric.github.prCiFirstTimePassRate24h.title':
       'Taux de réussite CI au premier essai des PR GitHub (24 h)',
     'metric.github.prCiFirstTimePassRate24h.description':
-      'Taux de réussite au premier essai : pourcentage des PR ouvertes au cours des 24 dernières heures pour lesquelles tous les statuts CI ont réussi dès le premier push (pourcentage). Les PR sans contrôles CI sont exclues. Omise lorsqu’aucune PR avec CI n’existe dans la fenêtre.',
+      'Taux de réussite au premier essai : pourcentage des PR ouvertes au cours des 24 dernières heures pour lesquelles tous les statuts CI ont réussi dès le premier push.',
     'metric.homepageEntityCalculationHealth':
       '{{healthy}} / {{total}} entités sans erreurs de calcul de métrique',
     'metric.homepageEntityHealthRatio': '{{healthy}}/{{total}} entités',

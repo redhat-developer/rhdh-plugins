@@ -58,7 +58,7 @@ export class GithubIssuesProvider implements MetricProvider<'number'> {
         id: GITHUB_ISSUES_METRIC_IDS.OPEN_ISSUES,
         title: 'GitHub open issues',
         description:
-          'Current count of open issues (not PRs) for a given GitHub repository.',
+          'Current count of open issues for a given GitHub repository.',
         type: 'number',
         thresholds: DEFAULT_NUMBER_THRESHOLDS,
         history: true,

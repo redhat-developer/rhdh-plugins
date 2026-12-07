@@ -123,7 +123,7 @@ const scorecardTranslationJa = createTranslationMessages({
     'metric.github.openPRs.title': 'GitHub のオープン状態の PR',
     'metric.github.openIssues.title': 'GitHub のオープン状態のイシュー',
     'metric.github.openIssues.description':
-      '特定の GitHub リポジトリーにおけるオープン状態のイシュー (PR を除く) の現在の数。',
+      '特定の GitHub リポジトリーにおけるオープン状態のイシューの現在の数。',
     'metric.github.openedIssues7d.title':
       'GitHub でオープンされたイシュー (7 日)',
     'metric.github.openedIssues7d.description':
@@ -149,28 +149,28 @@ const scorecardTranslationJa = createTranslationMessages({
       '過去 7 日間にマージされた PR について、PR 作成からマージまでの平均日数。',
     'metric.github.actionsStarted7d.title': '開始された GitHub Actions (7 日)',
     'metric.github.actionsStarted7d.description':
-      '過去 7 日間に開始された GitHub Actions ワークフロー実行の数 (run_started_at)。',
+      '過去 7 日間に開始された GitHub Actions ワークフロー実行の数。',
     'metric.github.actionsSuccessful7d.title': '成功した GitHub Actions (7 日)',
     'metric.github.actionsSuccessful7d.description':
-      '過去 7 日間に正常に完了した GitHub Actions ワークフロー実行の数 (完了済み実行の updated_at)。',
+      '過去 7 日間に正常に完了した GitHub Actions ワークフロー実行の数。',
     'metric.github.actionsFailed7d.title': '失敗した GitHub Actions (7 日)',
     'metric.github.actionsFailed7d.description':
-      '過去 7 日間に失敗した GitHub Actions ワークフロー実行の数 (完了済み実行の updated_at)。',
+      '過去 7 日間に失敗した GitHub Actions ワークフロー実行の数。',
     'metric.github.actionsSuccessRatio7d.title': 'GitHub Actions 成功率 (7 日)',
     'metric.github.actionsSuccessRatio7d.description':
-      '過去 7 日間の成功実行と成功+失敗実行の比率 (パーセンテージ)。キャンセルおよびスキップされた実行は除外されます。',
+      '過去 7 日間の成功実行と成功 + 失敗実行の比率。キャンセルおよびスキップされた実行は除外されます。',
     'metric.github.actionsSuccessRatio24h.title':
       'GitHub Actions 成功率 (24 時間)',
     'metric.github.actionsSuccessRatio24h.description':
-      '過去 24 時間の成功実行と成功+失敗実行の比率 (パーセンテージ)。キャンセルおよびスキップされた実行は除外されます。',
+      '過去 24 時間の成功実行と成功 + 失敗実行の比率。キャンセルおよびスキップされた実行は除外されます。',
     'metric.github.prCiFirstTimePassRate7d.title':
       'GitHub PR CI 初回合格率 (7 日)',
     'metric.github.prCiFirstTimePassRate7d.description':
-      '初回合格率: 過去 7 日間にオープンされた PR のうち、最初のプッシュですべての CI ステータスが合格した割合 (パーセンテージ)。CI チェックのない PR は除外されます。期間内に CI 付き PR がない場合は省略されます。',
+      '初回合格率: 過去 7 日間にオープンされた PR のうち、最初のプッシュですべての CI ステータスが合格した割合。',
     'metric.github.prCiFirstTimePassRate24h.title':
       'GitHub PR CI 初回合格率 (24 時間)',
     'metric.github.prCiFirstTimePassRate24h.description':
-      '初回合格率: 過去 24 時間にオープンされた PR のうち、最初のプッシュですべての CI ステータスが合格した割合 (パーセンテージ)。CI チェックのない PR は除外されます。期間内に CI 付き PR がない場合は省略されます。',
+      '初回合格率: 過去 24 時間にオープンされた PR のうち、最初のプッシュですべての CI ステータスが合格した割合。',
     'metric.homepageEntityCalculationHealth':
       'メトリクス計算エラーのないエンティティー: {{healthy}} / {{total}}',
     'metric.homepageEntityHealthRatio': '{{healthy}}/{{total}} エンティティー',

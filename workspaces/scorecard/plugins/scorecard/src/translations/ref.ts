@@ -110,7 +110,7 @@ export const scorecardMessages = {
     'github.openIssues': {
       title: 'GitHub open issues',
       description:
-        'Current count of open issues (not PRs) for a given GitHub repository.',
+        'Current count of open issues for a given GitHub repository.',
     },
     'github.openedIssues7d': {
       title: 'GitHub opened issues (7d)',
@@ -150,37 +150,37 @@ export const scorecardMessages = {
     'github.actionsStarted7d': {
       title: 'GitHub Actions started (7d)',
       description:
-        'Number of GitHub Actions workflow runs started in the last 7 days (run_started_at).',
+        'Number of GitHub Actions workflow runs started in the last 7 days.',
     },
     'github.actionsSuccessful7d': {
       title: 'GitHub Actions successful (7d)',
       description:
-        'Number of successfully completed GitHub Actions workflow runs in the last 7 days (updated_at on completed runs).',
+        'Number of successfully completed GitHub Actions workflow runs in the last 7 days.',
     },
     'github.actionsFailed7d': {
       title: 'GitHub Actions failed (7d)',
       description:
-        'Number of failed GitHub Actions workflow runs in the last 7 days (updated_at on completed runs).',
+        'Number of failed GitHub Actions workflow runs in the last 7 days.',
     },
     'github.actionsSuccessRatio7d': {
       title: 'GitHub Actions success ratio (7d)',
       description:
-        'Ratio of successful to successful+failed GitHub Actions workflow runs in the last 7 days (percentage). Cancelled and skipped runs are excluded.',
+        'Ratio of successful to successful + failed GitHub Actions workflow runs in the last 7 days. Cancelled and skipped runs are excluded.',
     },
     'github.actionsSuccessRatio24h': {
       title: 'GitHub Actions success ratio (24h)',
       description:
-        'Ratio of successful to successful+failed GitHub Actions workflow runs in the last 24 hours (percentage). Cancelled and skipped runs are excluded.',
+        'Ratio of successful to successful + failed GitHub Actions workflow runs in the last 24 hours. Cancelled and skipped runs are excluded.',
     },
     'github.prCiFirstTimePassRate7d': {
       title: 'GitHub PR CI first time pass rate (7d)',
       description:
-        'First time pass rate: percentage of PRs opened in the last 7 days where all CI statuses passed on the first push (percentage). PRs without CI checks are excluded. Omitted when no PRs with CI exist in the window.',
+        'First time pass rate: percentage of PRs opened in the last 7 days where all CI statuses passed on the first push.',
     },
     'github.prCiFirstTimePassRate24h': {
       title: 'GitHub PR CI first time pass rate (24h)',
       description:
-        'First time pass rate: percentage of PRs opened in the last 24 hours where all CI statuses passed on the first push (percentage). PRs without CI checks are excluded. Omitted when no PRs with CI exist in the window.',
+        'First time pass rate: percentage of PRs opened in the last 24 hours where all CI statuses passed on the first push.',
     },
     'jira.openIssues': {
       title: 'Jira open blocking tickets',

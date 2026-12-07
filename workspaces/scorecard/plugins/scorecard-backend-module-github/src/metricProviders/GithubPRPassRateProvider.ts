@@ -57,7 +57,7 @@ export class GithubPRPassRateProvider implements MetricProvider<'number'> {
         id: GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_7D,
         title: 'GitHub PR CI first time pass rate (7d)',
         description:
-          'First time pass rate: percentage of PRs opened in the last 7 days where all CI statuses passed on the first push (percentage). PRs without CI checks are excluded. Omitted when no PRs with CI exist in the window.',
+          'First time pass rate: percentage of PRs opened in the last 7 days where all CI statuses passed on the first push.',
         type: 'number',
         thresholds: GITHUB_PERCENTAGE_THRESHOLDS,
         unit: '%',
@@ -67,7 +67,7 @@ export class GithubPRPassRateProvider implements MetricProvider<'number'> {
         id: GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_24H,
         title: 'GitHub PR CI first time pass rate (24h)',
         description:
-          'First time pass rate: percentage of PRs opened in the last 24 hours where all CI statuses passed on the first push (percentage). PRs without CI checks are excluded. Omitted when no PRs with CI exist in the window.',
+          'First time pass rate: percentage of PRs opened in the last 24 hours where all CI statuses passed on the first push.',
         type: 'number',
         thresholds: GITHUB_PERCENTAGE_THRESHOLDS,
         unit: '%',

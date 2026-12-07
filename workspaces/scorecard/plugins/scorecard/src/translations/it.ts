@@ -128,7 +128,7 @@ const scorecardTranslationIt = createTranslationMessages({
     'metric.github.openPRs.title': 'RP aperte su GitHub',
     'metric.github.openIssues.title': 'Issue aperte su GitHub',
     'metric.github.openIssues.description':
-      'Numero attuale di issue aperte (non PR) per un determinato repository di GitHub.',
+      'Numero attuale di issue aperte per un determinato repository di GitHub.',
     'metric.github.openedIssues7d.title': 'Issue aperte su GitHub (7g)',
     'metric.github.openedIssues7d.description':
       'Numero di issue aperte negli ultimi 7 giorni per un determinato repository di GitHub.',
@@ -156,31 +156,31 @@ const scorecardTranslationIt = createTranslationMessages({
     'metric.github.actionsStarted7d.title':
       'Esecuzioni GitHub Actions avviate (7g)',
     'metric.github.actionsStarted7d.description':
-      'Numero di esecuzioni di workflow GitHub Actions avviate negli ultimi 7 giorni (run_started_at).',
+      'Numero di esecuzioni di workflow GitHub Actions avviate negli ultimi 7 giorni.',
     'metric.github.actionsSuccessful7d.title':
       'Esecuzioni GitHub Actions riuscite (7g)',
     'metric.github.actionsSuccessful7d.description':
-      'Numero di esecuzioni di workflow GitHub Actions completate correttamente negli ultimi 7 giorni (updated_at sulle esecuzioni completate).',
+      'Numero di esecuzioni di workflow GitHub Actions completate correttamente negli ultimi 7 giorni.',
     'metric.github.actionsFailed7d.title':
       'Esecuzioni GitHub Actions non riuscite (7g)',
     'metric.github.actionsFailed7d.description':
-      'Numero di esecuzioni di workflow GitHub Actions non riuscite negli ultimi 7 giorni (updated_at sulle esecuzioni completate).',
+      'Numero di esecuzioni di workflow GitHub Actions non riuscite negli ultimi 7 giorni.',
     'metric.github.actionsSuccessRatio7d.title':
       'Tasso di successo di GitHub Actions (7g)',
     'metric.github.actionsSuccessRatio7d.description':
-      'Rapporto tra esecuzioni riuscite e riuscite+non riuscite di GitHub Actions negli ultimi 7 giorni (percentuale). Le esecuzioni annullate e ignorate sono escluse.',
+      'Rapporto tra esecuzioni riuscite e riuscite + non riuscite di GitHub Actions negli ultimi 7 giorni. Le esecuzioni annullate e ignorate sono escluse.',
     'metric.github.actionsSuccessRatio24h.title':
       'Tasso di successo di GitHub Actions (24h)',
     'metric.github.actionsSuccessRatio24h.description':
-      'Rapporto tra esecuzioni riuscite e riuscite+non riuscite di GitHub Actions nelle ultime 24 ore (percentuale). Le esecuzioni annullate e ignorate sono escluse.',
+      'Rapporto tra esecuzioni riuscite e riuscite + non riuscite di GitHub Actions nelle ultime 24 ore. Le esecuzioni annullate e ignorate sono escluse.',
     'metric.github.prCiFirstTimePassRate7d.title':
       'Tasso di successo CI al primo tentativo delle RP GitHub (7g)',
     'metric.github.prCiFirstTimePassRate7d.description':
-      'Tasso di successo al primo tentativo: percentuale di RP aperte negli ultimi 7 giorni in cui tutti gli stati CI sono passati al primo push (percentuale). Le RP senza controlli CI sono escluse. Omesso quando non esistono RP con CI nella finestra.',
+      'Tasso di successo al primo tentativo: percentuale di RP aperte negli ultimi 7 giorni in cui tutti gli stati CI sono passati al primo push.',
     'metric.github.prCiFirstTimePassRate24h.title':
       'Tasso di successo CI al primo tentativo delle RP GitHub (24h)',
     'metric.github.prCiFirstTimePassRate24h.description':
-      'Tasso di successo al primo tentativo: percentuale di RP aperte nelle ultime 24 ore in cui tutti gli stati CI sono passati al primo push (percentuale). Le RP senza controlli CI sono escluse. Omesso quando non esistono RP con CI nella finestra.',
+      'Tasso di successo al primo tentativo: percentuale di RP aperte nelle ultime 24 ore in cui tutti gli stati CI sono passati al primo push.',
     'metric.homepageEntityCalculationHealth':
       '{{healthy}} / {{total}} entità senza errori di calcolo della metrica',
     'metric.homepageEntityHealthRatio': '{{healthy}}/{{total}} entità',
