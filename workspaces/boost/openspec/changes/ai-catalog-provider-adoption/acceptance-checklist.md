@@ -339,24 +339,25 @@ completion does not create coding stories or establish runtime qualification.
 These checks accept planning evidence, not future runtime implementation.
 Checked items 7.1–7.11 record the author's local verification only, not
 independent review, audit or maintainer sign-off. Item 7.12 is the separate
-maintainer acceptance gate. The merged shared contracts are inputs; final ai-integrations profile
-acceptance remains pending. RHIDP-18849 OGX evidence above is retained as
-historical evidence.
+maintainer acceptance gate. The merged shared contracts are inputs; final ai-
+integrations profile acceptance remains pending. RHIDP-18849 OGX evidence above
+is retained as historical evidence.
 
 - [x] 7.1 Verify all three ai-integrations profiles against the actual provider
       implementations, their tests, configuration, and ai-integrations
       conventions (design D12–D17).
 - [x] 7.2 Verify the model-catalog profile maps the bridge two-step protocol to
-      a single-page enumeration distinguishing failed detail reads from record rejection, bridge response
-      verification against consumed `ModelCatalog` types, and the version-gap
-      safe limitation (D12/D13).
+      a single-page enumeration distinguishing failed detail reads from record
+      rejection, bridge response verification against consumed `ModelCatalog`
+      types, and the version-gap safe limitation (D12/D13).
 - [x] 7.3 Verify the MCP-registry profile maps cursor pagination to native
       multi-page enumeration, replaces in-memory state with native persistence,
       and preserves per-entry isolation and loop detection (D14/D15).
 - [x] 7.4 Verify the SkillsCatalogProvider profile dispositions every existing
       safeguard as retained/replaced/adapted, preserving pending-delta replay,
-      partial/ready completion barriers, native multi-page OCI views, OCI acknowledgments, cross-source collision
-      detection, and visibility checks (D16).
+      partial/ready completion barriers, native multi-page OCI views, OCI
+      acknowledgments, cross-source collision detection, and visibility checks
+      (D16).
 - [x] 7.5 Verify metadata/version/source annotation compliance for all three
       providers, including source annotation migration, version input sources,
       and passive Location emission (D17).
@@ -367,58 +368,49 @@ historical evidence.
       against the RHIDP-18848 minimum contract.
 - [x] 7.8 Verify all new implementation tasks have unique x.y IDs, remain
       unchecked, and describe code, associated tests, or code documentation.
-      Confirm no duplicate with the 20 existing OGX tasks or four superseded version-adoption placeholders.
+      Confirm no duplicate with the 20 existing OGX tasks or four superseded
+      version-adoption placeholders.
 - [x] 7.9 Verify the diff contains no runtime/config/package/canonical changes,
       generated schema/config scaffolding, or expanded stretch scope.
 - [x] 7.10 Verify RHIDP-18850 deferral language is updated across all artifacts
-      and current owning-artifact deferrals are closed; earlier checkpoints/journals remain history.
+      and current owning-artifact deferrals are closed; earlier
+      checkpoints/journals remain history.
 - [x] 7.11 Complete formatting, OpenSpec validation, relative-link, task-ID, and
       journal checks against the revised artifacts and record actual evidence.
 - [ ] 7.12 Obtain maintainer acceptance of the final ai-integrations
-      profiles/tasks; no final profile, feature-architect, or merge approval
-      is implied.
+      profiles/tasks; no final profile, feature-architect, or merge approval is
+      implied.
 
-### RHIDP-18850 initial local verification — December 6
+### Current RHIDP-18850 verification and remaining acceptance
 
-The source-grounded correction pass against generated commit `bc305fa` verifies
-D12–D17 and the three profiles. OpenSpec validation passes **21/21**; workspace
-Prettier passes; **79 local links/fragments** resolve. The new profile contains
-**9 requirements / 28 scenarios**. All **52 adoption implementation tasks** remain
-unchecked; the original **20 OGX tasks and OGX behavioral spec are unchanged**.
-Four duplicate ai-integrations version placeholders are superseded, leaving
-**15 version-semantics tasks unchecked**. Both journals preserve their existing
-prefixes. No runtime/package/canonical/schema scaffolding is in the final diff.
+Local verification passes: OpenSpec **21/21**, workspace Prettier, **80 local
+links/fragments**, task IDs, scope and append-only journals. The ai-integrations
+profile has **9 requirements / 29 scenarios**. All **53 adoption implementation
+tasks** remain unchecked, including the unchanged **20 OGX tasks**. OGX
+behavioral requirements/scenarios are unchanged. The four duplicate ai-
+integrations version placeholders are superseded; **15 version-semantics tasks**
+remain unchecked. Journal entries preserve earlier snapshot counts; they are not
+current-count assertions.
 
-The initial Fullsend findings are addressed alongside source-evidence corrections
-for incomplete bridge/MCP reads, native skills pages, conditional OCI recovery,
-version mapping and per-provider rollback qualification. Independent audit,
-maintainer grill-me and final profile approval have **not** occurred for RHIDP-18850.
-Earlier RHIDP-18843/RHIDP-18849 audit checkpoints above are historical and do not
-certify this extension. Checklist 7.12 remains pending.
+The source-grounded pass covers bridge detail-read failure versus record
+rejection, MCP caps/native completion, native OCI pages, conditional retention/
+recovery, version/Location mapping and per-provider migration qualification.
+Cross-config duplicate skills retention owners remain rejected before
+registration. Config-specific Location derivation does not permit duplicate
+active owners. Model-catalog/MCP shipping tasks and isolated pilot tasks are
+separate; the latter require maintainer acceptance of D16/D17 and their task
+group before coding-story creation or pilot activation.
 
-### Initial review follow-up: pilot and evidence boundaries
+The [Fullsend review](https://github.com/redhat-developer/rhdh-
+plugins/pull/5827#issuecomment-7467186986) and thread dispositions record the
+external findings and responses. Source and semantic corrections have been made;
+suggestions to split the already gated pilot or renumber stable task IDs are not
+adopted in this pass. Future ai-integrations canonical destinations require its
+maintainer's confirmation. Jira RHIDP-18850 supplies authorization; no duplicate
+GitHub issue is required.
 
-Model-catalog/MCP own shipping section 7. Skills tasks 6.1–6.10 describe isolated
-nonshipping validation, including safe lab host/recovery fixtures, without
-shipping rollout or canonical promotion. D16/D17's display/removal adaptations
-remain draft pending maintainer review. GIVEN is optional when a scenario has
-no additional precondition. Authorization is the linked Jira scope and maintainer
-instruction, not a required duplicate GitHub issue.
-
-Generated journal entries reporting 31 new tasks/7.1–7.4 are historical. The
-first local correction added rollback task 7.5 (32 new tasks); this follow-up
-separates pilot task 6.10, for **33 new / 53 total unchecked adoption tasks**.
-Earlier counts/validation evidence describe their recorded snapshots, not the
-current task count. Journals remain append-only.
-
-### Low-only review follow-up
-
-Section 6 is explicitly gated pending maintainer acceptance; shipping canonical
-destinations are named in task 7.4 under ai-integrations. The source check also
-retains cross-config duplicate retention-owner rejection and provider-scoped
-store isolation; the Location helper scenario does not imply those duplicate
-owners may register. The new duplicate-owner scenario brings this profile to
-**9 requirements / 29 scenarios** and **80 local links/fragments**. Task counts
-remain 53 adoption and 15 version-semantics, all unchecked. Earlier evidence
-counts describe their snapshots. The working journal turn remains open while
-the authorized review cycle runs; it closes at the maintainer handoff.
+**Still pending:** maintainer sanity check, grill-me, the independent audit for
+this extension and final profile approval (7.12). Historical audit evidence
+above applies to RHIDP-18843/RHIDP-18849, not this extension. This verification
+does not establish runtime qualification, production delivery or completed
+implementation tasks.
