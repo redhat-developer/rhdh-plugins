@@ -337,7 +337,9 @@ completion does not create coding stories or establish runtime qualification.
 ## 7. RHIDP-18850 ai-integrations provider adoption profiles
 
 These checks accept planning evidence, not future runtime implementation.
-The merged shared contracts are inputs; final ai-integrations profile
+Checked items 7.1–7.11 record the author's local verification only, not
+independent review, audit or maintainer sign-off. Item 7.12 is the separate
+maintainer acceptance gate. The merged shared contracts are inputs; final ai-integrations profile
 acceptance remains pending. RHIDP-18849 OGX evidence above is retained as
 historical evidence.
 
@@ -393,3 +395,18 @@ version mapping and per-provider rollback qualification. Independent audit,
 maintainer grill-me and final profile approval have **not** occurred for RHIDP-18850.
 Earlier RHIDP-18843/RHIDP-18849 audit checkpoints above are historical and do not
 certify this extension. Checklist 7.12 remains pending.
+
+### Initial review follow-up: pilot and evidence boundaries
+
+Model-catalog/MCP own shipping section 7. Skills tasks 6.1–6.10 describe isolated
+nonshipping validation, including safe lab host/recovery fixtures, without
+shipping rollout or canonical promotion. D16/D17's display/removal adaptations
+remain draft pending maintainer review. GIVEN is optional when a scenario has
+no additional precondition. Authorization is the linked Jira scope and maintainer
+instruction, not a required duplicate GitHub issue.
+
+Generated journal entries reporting 31 new tasks/7.1–7.4 are historical. The
+first local correction added rollback task 7.5 (32 new tasks); this follow-up
+separates pilot task 6.10, for **33 new / 53 total unchecked adoption tasks**.
+Earlier counts/validation evidence describe their recorded snapshots, not the
+current task count. Journals remain append-only.

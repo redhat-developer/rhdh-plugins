@@ -2,8 +2,11 @@
 
 RHIDP-18850 specifies `ModelCatalogResourceEntityProvider`,
 `McpRegistryEntityProvider` and `SkillsCatalogProvider` adoption. It consumes
-the accepted metadata (RHIDP-18844), version (18845), native lifecycle (18846),
-SDK (18847), and minimum safety (18848) contracts. This is planning only:
+the accepted [metadata](https://redhat.atlassian.net/browse/RHIDP-18844),
+[version](https://redhat.atlassian.net/browse/RHIDP-18845),
+[native lifecycle](https://redhat.atlassian.net/browse/RHIDP-18846),
+[SDK](https://redhat.atlassian.net/browse/RHIDP-18847), and
+[minimum safety](https://redhat.atlassian.net/browse/RHIDP-18848) contracts. This is planning only:
 no TypeScript, runtime migration, package publication, coding Jira creation,
 or canonical-spec promotion is delivered here. Future tasks remain unchecked.
 
@@ -31,6 +34,9 @@ The public native type and v0.9.1 implementation boundary are recorded in
 [SDK lifecycle](../../../ai-catalog-provider-sdk-contracts/specs/sdk-delta-sync-contracts/spec.md)
 and [recovery](../../../ai-catalog-ingestion-safety/specs/crash-recovery-boundaries/spec.md).
 Target ai-integrations dependency/host qualification remains implementation work.
+
+Scenarios use WHEN/THEN directly where no separate precondition is needed;
+GIVEN is used when state or prior observations matter. Each step is testable.
 
 ## ADDED Requirements
 
@@ -285,6 +291,10 @@ copied source annotations. Passive Locations use separate validation.
 | MCP           | `mcp-server`   | Raw `serverDoc.version`                                  | Raw MCP version annotation and raw-version-derived name                   |
 | Skills        | `skill`        | Actual `record.version` or `undefined`                   | Tuple/hash name, verified full digest and OCI/NPX URI/TechDocs references |
 
+This skills display change and the whole-instance removal timing adaptation
+remain draft adoption choices pending maintainer review; they do not amend the
+nonshipping cohort decision or shared semantic contract.
+
 Skills SHALL replace legacy `resolveVersion` display fallback with the accepted
 builder output, never prefill a digest fallback as a declared version. An absent
 version becomes unknown with no original; opaque supplied values retain their
@@ -370,10 +380,11 @@ remain an explicit limitation; this story does not silently rename assets.
 
 ### Requirement: Cutover and rollback for ai-integrations providers
 
-Before native activation, each provider SHALL qualify a separately deployable
-ordinary rollback artifact retaining adopted metadata/Locations and safe failed
-reads. Skills artifacts SHALL understand the compatible committed/pending/view/
-ACK store records. Qualification is a coding prerequisite, not an operation
+Before native activation, shipping model-catalog/MCP providers SHALL qualify
+separately deployable ordinary rollback artifacts retaining adopted metadata/
+Locations and safe failed reads. Skills uses isolated pilot host/recovery
+artifacts under task 6.10, not shipping rollout tasks 7.1–7.5. Its pilot artifacts
+SHALL understand compatible committed/pending/view/ACK store records. Qualification is a coding prerequisite, not an operation
 performed by this planning PR. No runtime legacy/native toggle is required.
 
 Per provider: fix configuration, complete a successful ordinary reconciliation

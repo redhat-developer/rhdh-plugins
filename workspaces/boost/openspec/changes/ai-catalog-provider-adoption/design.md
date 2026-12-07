@@ -224,9 +224,10 @@ OCI or NPX sources to RHDH 2.2 product delivery.
 The OCI path has two separate enumeration boundaries today: the connector pages
 Quay discovery, while SkillsCatalogProvider makes one bounded snapshot request.
 Native discovery paging alone does not establish that catalog-provider paging,
-bursts, or checkpoints have been exercised. RHIDP-18846 and RHIDP-18850 must
-specify the pilot's source-service/catalog-provider adaptation and verification
-boundary. Do not invent a new page API, expose source cursors as SDK cursors,
+bursts, or checkpoints have been exercised. D16 under RHIDP-18850 now specifies
+the pilot's source-service/catalog-provider adaptation and verification boundary,
+consuming the merged RHIDP-18846 contract without reopening that story.
+Do not invent a new page API, expose source cursors as SDK cursors,
 or relabel the current snapshot consumer as already incremental.
 
 The pilot must account for the snapshot's partial/ready distinction and size
@@ -550,6 +551,8 @@ provider-level guards beyond the specified behavior.
 
 ### D12: Model-catalog bridge response verification
 
+**Status: Draft profile consuming merged shared contracts; maintainer review pending.**
+
 The [ai-integrations profile](specs/ai-integrations-provider-adoption/spec.md)
 is the normative contract; D12–D17 explain its source evidence and choices.
 Profiles remain planning inputs until maintainer acceptance.
@@ -577,7 +580,11 @@ failed detail reads are incomplete collection reads. A successfully fetched
 individual record that cannot map is logged/skipped; this differs from a key
 whose fetch failed. The existing client does not enforce this distinction.
 
+**Rationale:** The consumed type/route does not establish a declared version; absence is safer than inventing a field.
+
 ### D13: Model-catalog native registration
+
+**Status: Draft profile consuming merged shared contracts; maintainer review pending.**
 
 Register each configured instance independently with the existing name and
 locationKey `ModelCatalogResourceEntityProvider:<config.id>`. Preserve discovery
@@ -593,7 +600,11 @@ from an otherwise complete page. No last-good cache or retry loop is added.
 The legacy single batch is retained rather than inventing bridge pagination.
 This does not qualify the representative multi-page pilot.
 
+**Rationale:** The existing bridge is a batch protocol. Failed detail reads cannot safely be treated as rejected fetched records.
+
 ### D14: MCP-registry native multi-page registration
+
+**Status: Draft profile consuming merged shared contracts; maintainer review pending.**
 
 Each `next` fetches one registry page and returns mapped `API` entities plus
 an opaque continuation cursor, or `done: true` only at natural source exhaustion.
@@ -624,7 +635,11 @@ version-derived names. Validate the list envelope; individual mapping rejection
 is logged/skipped. Completion can remove a previously emitted rejected record;
 the platform does not synthesize the removed `lastGoodIndex` fallback.
 
+**Rationale:** Natural source exhaustion qualifies completion; the rejected alternative was capped completion with assumed native last-good retention.
+
 ### D15: MCP-registry safeguard disposition
+
+**Status: Draft profile consuming merged shared contracts; maintainer review pending.**
 
 | Safeguard                                           | Disposition                                          | Rationale                                                                                            |
 | --------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -642,7 +657,11 @@ catalog mutation. Qualification must demonstrate a supported subsequent full
 enumeration/recovery repairs a missed page; no direct native-table edits, hidden
 SDK replay queue, or exactly-once claim is permitted.
 
+**Rationale:** Native lifecycle replaces pagination buffers, while source filters and diagnostics remain provider responsibilities.
+
 ### D16: SkillsCatalogProvider native pages and source-specific safeguards
+
+**Status: Draft profile consuming merged shared contracts; maintainer review pending.**
 
 Today's OCI/NPX API returns one bounded observation (1,000 records / 5 MiB).
 Quay/NPX discovery pagination inside a connector is not catalog-provider paging.
@@ -651,6 +670,12 @@ reconciliation data as a stable observation for **multiple native pages**.
 The source API is not silently changed to a paginated endpoint. The nonshipping
 OCI pilot must exercise a continuation across bursts and a supported restart,
 after OGX smoke and before MCP qualification.
+
+This is a proposed **nonshipping validation design**, not a new 2.2 delivery
+commitment. Its changed display fallback and whole-instance removal timing are
+explicitly pending maintainer review. Section 7 tasks apply to model-catalog/MCP;
+skills task 6.10 supplies isolated pilot hosting/recovery fixtures only. No skills
+production rollout, release publication or canonical promotion is authorized.
 
 The existing store already holds full owned entities, pending upserts/removals,
 intended next state and OCI acknowledgment context. Retain its Backstage
@@ -698,11 +723,15 @@ expected removals, retained full digests, connector plugin ID and revision are
 durable before emission; no release on partial data or mere page return.
 Unresolved ACK blocks only newer source observation. ACK 409 supersession
 discards that ACK and permits later polling. Healthy peers may still upsert.
-Rollback may require a compatible evolution of the source store; package a
-qualified ordinary artifact that understands the retained records before
-native cutover. No automatic migration of private native state is implied.
+For isolated pilot validation, package compatible ordinary/native test artifacts
+that understand the retained source records before replacing an existing lab
+provider. This is not shipping rollout, publication or product qualification. No automatic migration of private native state is implied.
+
+**Rationale:** The selected nonshipping pilot must exercise native paging while preserving its existing conditional retention/recovery protocol. A direct-mutation wrapper would bypass the accepted lifecycle.
 
 ### D17: ai-integrations metadata, version, and source compliance
+
+**Status: Draft profile consuming merged shared contracts; maintainer review pending.**
 
 Use `buildVersionAnnotations(rawVersion, sourceOptions)` and matching
 `validateAIAssetMetadata(entity, { warn, sourceOptions })`; bind warn to the
@@ -733,6 +762,8 @@ the one supported reserved registry instance, and
 the other profiles use `default`. This separates configs without embedding
 URLs/credentials and remains stable through rollback.
 Location names do not rename existing assets.
+
+**Rationale:** Use the accepted shared builder and preserve raw identity inputs instead of maintaining a divergent provider display fallback.
 
 ## Risks / Trade-offs
 
