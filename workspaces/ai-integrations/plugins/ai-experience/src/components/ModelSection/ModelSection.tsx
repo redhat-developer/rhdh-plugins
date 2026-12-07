@@ -133,9 +133,13 @@ export const ModelSection = () => {
       </Grid>
       <Box sx={{ pt: 2 }}>
         <ViewMoreLink to={catalogModelLink}>
-          {t('sections.viewAllModels' as any, {
-            count: data?.totalItems ? data?.totalItems.toString() : '',
-          })}
+          {t(
+            'sections.viewAllModels' as any,
+            {
+              // A string count renders empty while loading instead of "0".
+              count: data?.totalItems ? data?.totalItems.toString() : '',
+            } as any,
+          )}
         </ViewMoreLink>
       </Box>
     </>

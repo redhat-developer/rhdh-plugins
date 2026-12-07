@@ -135,7 +135,7 @@ describe('verified acquisition to normalization', () => {
       const digest = url.split('/blobs/')[1];
       const content = current.blobs.get(digest);
       if (!content) throw new Error(`Unexpected registry request: ${url}`);
-      return new Response(content);
+      return new Response(new Uint8Array(content));
     });
   });
   afterEach(async () => {
