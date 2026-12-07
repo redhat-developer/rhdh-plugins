@@ -321,30 +321,14 @@ describe('createRouter', () => {
       });
     });
 
-    it('rejects an invalid pull request ID', async () => {
+    it.each([
+      ['rejects an invalid pull request ID', 'id=not-an-id&provider=github'],
+      ['requires the id query parameter', 'provider=github'],
+      ['requires the provider query parameter', 'id=github.com/acme/repo%2342'],
+    ])('%s', async (_name, query) => {
       const res = await request(app)
         .get('/pull-request')
-        .query('id=not-an-id&provider=github')
-        .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
-
-      expect(res.status).toBe(400);
-      expect(provider.getPullRequest).not.toHaveBeenCalled();
-    });
-
-    it('requires the id query parameter', async () => {
-      const res = await request(app)
-        .get('/pull-request')
-        .query('provider=github')
-        .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
-
-      expect(res.status).toBe(400);
-      expect(provider.getPullRequest).not.toHaveBeenCalled();
-    });
-
-    it('requires the provider query parameter', async () => {
-      const res = await request(app)
-        .get('/pull-request')
-        .query('id=github.com/acme/repo%2342')
+        .query(query)
         .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
 
       expect(res.status).toBe(400);
