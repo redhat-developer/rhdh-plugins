@@ -14,11 +14,10 @@ RHIDP-18841, defines the concrete OGX model and agent provider adoption profiles
 that consume the accepted inventory and the merged RHIDP-18844 through RHIDP-18848
 metadata/version/lifecycle/SDK/minimum-safety contracts.
 
-[RHIDP-18850](https://redhat.atlassian.net/browse/RHIDP-18850), under the same
-RHIDP-18841, defines the concrete ai-integrations provider adoption profiles for
-ModelCatalogResourceEntityProvider, McpRegistryEntityProvider, and
-SkillsCatalogProvider. These profiles consume the same merged contracts and the
-accepted inventory, grounded in the actual ai-integrations implementations.
+[RHIDP-18850](https://redhat.atlassian.net/browse/RHIDP-18850) owns the
+[workspace-local ai-integrations adoption change](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/proposal.md). This Boost change
+supplies its shared inventory/cohort and contract references, while its
+provider-specific design, tasks and acceptance checks live with those plugins.
 
 ## What Changes
 
@@ -63,36 +62,15 @@ accepted inventory, grounded in the actual ai-integrations implementations.
   packaging remain implementation choices; no new runtime mode is introduced.
 - Record individually verifiable implementation tasks for future code, tests,
   and code documentation mapped 1:1 to RHIDP-18842 stories.
-- Define the model-catalog provider adoption profile (RHIDP-18850): bridge-backed
-  single-page enumeration to `AiModelServerAPI` via native `next()`/`around()`
-  registration, with metadata/version/source annotations, passive Location
-  emission, incomplete-read safety versus record isolation, and bridge response verification against
-  the consumed `@redhat-ai-dev/model-catalog-types` contract.
-- Define the MCP-registry provider adoption profile (RHIDP-18850): multi-page
-  cursor enumeration to `API` entities with `spec.type: mcp-server` via native
-  registration, with AI asset annotations alongside existing MCP-namespace
-  annotations, passive Location emission, and safeguard disposition replacing
-  in-memory state with native module durability.
-- Define the SkillsCatalogProvider adoption profile (RHIDP-18850): source-specific reconciliation adapted to native page emission, with every existing safeguard
-  explicitly dispositioned as retained, replaced, or adapted. Preserves
-  conditional pending-delta replay, partial/ready snapshot safety, processed
-  catalog visibility checks, OCI retention acknowledgments, and multi-source
-  ownership. The source API remains a bounded snapshot; the OCI pilot emits multiple native
-  pages over a stable durable observation.
+- Link the [ai-integrations adoption profiles](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/specs/ai-integrations-provider-adoption/spec.md), whose provider-specific
+  material and 33 tasks are owned in that workspace under RHIDP-18850.
 
-This change spans the accepted RHIDP-18843 inventory, RHIDP-18849 OGX
-profiles, and RHIDP-18850 ai-integrations profiles. The
-[design](design.md) records the accepted cohort and pilot selection;
-the [behavioral specification](specs/ai-catalog-provider-adoption/spec.md)
-defines planning acceptance, the
-[OGX profile specification](specs/ogx-provider-adoption/spec.md)
-defines OGX adoption, and the
-[ai-integrations profile specification](specs/ai-integrations-provider-adoption/spec.md)
-defines ai-integrations adoption. The [acceptance checklist](acceptance-checklist.md)
-tracks planning verification and handoff. RHIDP-18849 defines the OGX
-future code/test/code-documentation tasks in [tasks](tasks.md); RHIDP-18850
-defines the ai-integrations tasks. No coding stories are created,
-and file presence does not establish runtime implementation readiness.
+This change owns the RHIDP-18843 inventory, RHIDP-18849 OGX profiles and 20 OGX
+tasks. [Design](design.md), [planning spec](specs/ai-catalog-provider-adoption/spec.md),
+[OGX spec](specs/ogx-provider-adoption/spec.md), [tasks](tasks.md) and
+[acceptance checks](acceptance-checklist.md) retain those responsibilities.
+RHIDP-18850 consumes the shared inputs from its own workspace change. No coding
+stories are created and planning merge establishes no runtime readiness.
 
 ## Capabilities
 
@@ -114,17 +92,8 @@ durable behavior into the existing canonical `ogx-entity-provider` specification
 and reconciles the profile delta before sync/archive. Do not create a parallel
 canonical `ogx-provider-adoption` specification. No canonical sync occurs here.
 
-- `ai-integrations-provider-adoption`: Concrete adoption profiles for
-  model-catalog, MCP-registry, and SkillsCatalogProvider. Specifies native
-  incremental registration, metadata/version/source compliance, source Location
-  emission, identity preservation, cutover, safeguard disposition, and safety
-  behavior grounded in the ai-integrations implementations. The skills provider
-  profile dispositions every existing safeguard under the native lifecycle.
-
-`ai-integrations-provider-adoption` is a change-local adoption/migration
-profile, not a permanent runtime capability. After runtime delivery,
-implementation tasks specify updates to relevant canonical specifications.
-No canonical sync occurs here.
+The `ai-integrations-provider-adoption` capability is owned by the linked
+ai-integrations change. It is not a Boost capability or duplicate spec here.
 
 ### Modified Capabilities
 

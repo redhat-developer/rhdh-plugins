@@ -110,3 +110,11 @@ Shared semantic contracts and runtime/canonical files are unchanged. MCP raw
 version handling is specified in adoption D17; its stale open question is closed
 as a planning ownership update. This handoff is not a new independent audit or
 maintainer approval of RHIDP-18850.
+
+### Workspace relocation of the RHIDP-18850 handoff
+
+The section 4 supersession now targets
+[ai-integrations tasks](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md), qualified by the full workspace path.
+Its D17 profile and 33 tasks moved out of Boost; the 15 active shared version
+tasks and semantic contracts are unchanged. Historical handoff/audit counts
+above retain their recorded scope and do not certify the relocated change.

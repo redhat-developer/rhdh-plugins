@@ -232,7 +232,8 @@ change's RHDHPLAN-1507 functionality, associated automated tests, and
 documentation for that code. Planning checks MUST be tracked separately in
 `acceptance-checklist.md`. RHIDP-18843 introduced no numbered implementation
 tasks. RHIDP-18849 defines the OGX subset; RHIDP-18850 defines the
-ai-integrations subset. Provider-adoption tasks MUST remain unchecked through planning
+ai-integrations subset in the [ai-integrations workspace change](../../../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md).
+Provider-adoption tasks MUST remain unchecked through planning
 merges; coding-story creation waits for their final accepted revision.
 
 #### Scenario: Prepare later provider profiles

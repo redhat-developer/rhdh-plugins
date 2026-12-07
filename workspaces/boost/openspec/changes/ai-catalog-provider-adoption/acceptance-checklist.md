@@ -281,7 +281,7 @@ pending. Original RHIDP-18843 evidence above is retained as historical evidence.
 - [x] 6.8 Verify the unread serverVersion config/schema gap maps to task 1.2.
 - [x] 6.9 Verify all 20 OGX implementation tasks have stable x.y IDs, remain
       unchecked, and describe code, associated tests or code documentation.
-      RHIDP-18850 defines the ai-integrations tasks (sections 4–7); later
+      RHIDP-18850 defines ai-integrations tasks in its [workspace-local change](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md); later
       1:1 coding-story creation remains pending for all tasks.
 - [x] 6.10 Verify collision handling logs/omits colliding agent IDs without
       changing names or blocking valid peers (D7, task 2.4).
@@ -334,83 +334,10 @@ evidence revision. The separate [historical audit](audit.md) retains the
 RHIDP-18843 record. All 20 OGX implementation tasks remain unchecked; audit
 completion does not create coding stories or establish runtime qualification.
 
-## 7. RHIDP-18850 ai-integrations provider adoption profiles
+## RHIDP-18850 workspace ownership handoff
 
-These checks accept planning evidence, not future runtime implementation.
-Checked items 7.1–7.11 record the author's local verification only, not
-independent review, audit or maintainer sign-off. Item 7.12 is the separate
-maintainer acceptance gate. The merged shared contracts are inputs; final ai-
-integrations profile acceptance remains pending. RHIDP-18849 OGX evidence above
-is retained as historical evidence.
-
-- [x] 7.1 Verify all three ai-integrations profiles against the actual provider
-      implementations, their tests, configuration, and ai-integrations
-      conventions (design D12–D17).
-- [x] 7.2 Verify the model-catalog profile maps the bridge two-step protocol to
-      a single-page enumeration distinguishing failed detail reads from record
-      rejection, bridge response verification against consumed `ModelCatalog`
-      types, and the version-gap safe limitation (D12/D13).
-- [x] 7.3 Verify the MCP-registry profile maps cursor pagination to native
-      multi-page enumeration, replaces in-memory state with native persistence,
-      and preserves per-entry isolation and loop detection (D14/D15).
-- [x] 7.4 Verify the SkillsCatalogProvider profile dispositions every existing
-      safeguard as retained/replaced/adapted, preserving pending-delta replay,
-      partial/ready completion barriers, native multi-page OCI views, OCI
-      acknowledgments, cross-source collision detection, and visibility checks
-      (D16).
-- [x] 7.5 Verify metadata/version/source annotation compliance for all three
-      providers, including source annotation migration, version input sources,
-      and passive Location emission (D17).
-- [x] 7.6 Verify cutover/rollback for all three providers, including identity
-      preservation, durable-state continuity for skills, fresh MCP traversal,
-      and retained metadata/Locations on rollback.
-- [x] 7.7 Verify failed-read versus valid-empty safety for all three providers
-      against the RHIDP-18848 minimum contract.
-- [x] 7.8 Verify all new implementation tasks have unique x.y IDs, remain
-      unchecked, and describe code, associated tests, or code documentation.
-      Confirm no duplicate with the 20 existing OGX tasks or four superseded
-      version-adoption placeholders.
-- [x] 7.9 Verify the diff contains no runtime/config/package/canonical changes,
-      generated schema/config scaffolding, or expanded stretch scope.
-- [x] 7.10 Verify RHIDP-18850 deferral language is updated across all artifacts
-      and current owning-artifact deferrals are closed; earlier
-      checkpoints/journals remain history.
-- [x] 7.11 Complete formatting, OpenSpec validation, relative-link, task-ID, and
-      journal checks against the revised artifacts and record actual evidence.
-- [ ] 7.12 Obtain maintainer acceptance of the final ai-integrations
-      profiles/tasks; no final profile, feature-architect, or merge approval is
-      implied.
-
-### Current RHIDP-18850 verification and remaining acceptance
-
-Local verification passes: OpenSpec **21/21**, workspace Prettier, **80 local
-links/fragments**, task IDs, scope and append-only journals. The ai-integrations
-profile has **9 requirements / 29 scenarios**. All **53 adoption implementation
-tasks** remain unchecked, including the unchanged **20 OGX tasks**. OGX
-behavioral requirements/scenarios are unchanged. The four duplicate ai-
-integrations version placeholders are superseded; **15 version-semantics tasks**
-remain unchecked. Journal entries preserve earlier snapshot counts; they are not
-current-count assertions.
-
-The source-grounded pass covers bridge detail-read failure versus record
-rejection, MCP caps/native completion, native OCI pages, conditional retention/
-recovery, version/Location mapping and per-provider migration qualification.
-Cross-config duplicate skills retention owners remain rejected before
-registration. Config-specific Location derivation does not permit duplicate
-active owners. Model-catalog/MCP shipping tasks and isolated pilot tasks are
-separate; the latter require maintainer acceptance of D16/D17 and their task
-group before coding-story creation or pilot activation.
-
-The [Fullsend review](https://github.com/redhat-developer/rhdh-
-plugins/pull/5827#issuecomment-7467186986) and thread dispositions record the
-external findings and responses. Source and semantic corrections have been made;
-suggestions to split the already gated pilot or renumber stable task IDs are not
-adopted in this pass. Future ai-integrations canonical destinations require its
-maintainer's confirmation. Jira RHIDP-18850 supplies authorization; no duplicate
-GitHub issue is required.
-
-**Still pending:** maintainer sanity check, grill-me, the independent audit for
-this extension and final profile approval (7.12). Historical audit evidence
-above applies to RHIDP-18843/RHIDP-18849, not this extension. This verification
-does not establish runtime qualification, production delivery or completed
-implementation tasks.
+The [ai-integrations change](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/proposal.md) now owns its profiles, D12–D17,
+33 tasks 4.1–7.5 and [acceptance checks](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/acceptance-checklist.md). Boost retains the original
+20 OGX tasks, shared inventory/cohort and contracts. Existing journal/review
+history is preserved. Local author verification is re-run in both workspaces;
+no prior audit or acceptance automatically transfers to the new local change.

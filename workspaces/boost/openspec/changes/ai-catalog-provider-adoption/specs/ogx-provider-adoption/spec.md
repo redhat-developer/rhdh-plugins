@@ -36,7 +36,8 @@ pattern. Neither profile invents new REST APIs, change feeds, or provider
 retry mechanisms.
 
 RHIDP-18850 owns the ai-integrations provider profiles (model-catalog,
-MCP-registry, SkillsCatalogProvider). Those profiles are not defined here.
+MCP-registry, SkillsCatalogProvider) in the
+[ai-integrations workspace change](../../../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/specs/ai-integrations-provider-adoption/spec.md).
 
 ## ADDED Requirements
 

@@ -46,8 +46,9 @@ semantics/conformance work is unchanged.
 
 ## 4. ~~Provider Adoption — ai-integrations~~ SUPERSEDED
 
-RHIDP-18850 owns the concrete implementation in
-[provider-adoption tasks](../ai-catalog-provider-adoption/tasks.md).
+RHIDP-18850 owns the proposed implementation in the ai-integrations workspace
+`workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`, linked from
+[provider-adoption tasks](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md).
 Preserve these IDs as history, not additional coding-story inputs. The handoff
 records the proposed owner; coding still requires acceptance of the adoption
 profile/task revision, including D16/D17 and the section 6 pilot gate. It does

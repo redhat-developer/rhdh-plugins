@@ -477,7 +477,7 @@ can address it.
    40-character `commit` scheme? Deferred to RHIDP-18847.
 
 3. **MCP version adoption — specified by RHIDP-18850:** The
-   [adoption profile D17](../ai-catalog-provider-adoption/design.md#d17-ai-integrations-metadata-version-and-source-compliance)
+   [adoption profile D17](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md#d17-ai-integrations-metadata-version-and-source-compliance)
    passes raw `serverDoc.version` to the SDK builder while preserving the native
    MCP version annotation and raw-version-derived entity identity. Adoption tasks
    5.4/5.8 own its code/tests; section 4 placeholders are superseded, not additional

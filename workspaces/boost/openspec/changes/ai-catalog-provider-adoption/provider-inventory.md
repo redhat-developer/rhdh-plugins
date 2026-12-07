@@ -397,3 +397,11 @@ stories.
 No coding stories, final implementation task mapping, source modifications,
 runtime qualification, or architect/stakeholder approvals are delivered by this
 initial inventory draft.
+
+## Workspace-local ai-integrations profiles
+
+RHIDP-18850's [design D12–D17](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md) and
+[behavioral profile](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/specs/ai-integrations-provider-adoption/spec.md) now live with the plugins in ai-integrations.
+The evidence/closure tables above retain their inventory-stage observations
+and limits; their future-tense owners resolve through these profiles. Final
+profile acceptance and runtime deployment qualification remain separate.

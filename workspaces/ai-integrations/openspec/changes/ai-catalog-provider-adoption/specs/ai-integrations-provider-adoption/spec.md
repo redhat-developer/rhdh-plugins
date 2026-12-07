@@ -14,26 +14,26 @@ Model-catalog and MCP are the initial 2.2 adoption cohort; skills/OCI/NPX are
 reference-only, with the nonshipping OCI representative pilot following OGX
 smoke and preceding MCP qualification. Eventually all providers in both
 workspaces are covered. KServe, OCI skill-image and NPX backends remain source
-services, not entity providers. See [design D1–D4](../../design.md#decisions).
+services, not entity providers. See [design D1–D4](../../../../../../boost/openspec/changes/ai-catalog-provider-adoption/design.md#decisions).
 
-Evidence: the [inventory](../../provider-inventory.md),
-[model-catalog provider](../../../../../../ai-integrations/plugins/catalog-backend-module-model-catalog/src/providers/ModelCatalogResourceEntityProvider.ts),
-[generator](../../../../../../ai-integrations/plugins/catalog-backend-module-model-catalog/src/clients/ModelCatalogGenerator.ts),
-[bridge client](../../../../../../ai-integrations/plugins/catalog-backend-module-model-catalog/src/clients/BridgeResourceConnector.ts),
-[KServe router](../../../../../../ai-integrations/plugins/kserve-kubeflow-connector-backend/src/router.ts),
-[MCP provider](../../../../../../ai-integrations/plugins/catalog-backend-module-mcp-registry-provider/src/McpRegistryEntityProvider.ts),
-[MCP config](../../../../../../ai-integrations/plugins/catalog-backend-module-mcp-registry-provider/src/config.ts),
-[MCP client](../../../../../../ai-integrations/plugins/catalog-backend-module-mcp-registry-provider/src/client.ts),
-[MCP mapping](../../../../../../ai-integrations/plugins/catalog-mcp-registry-server-mapping/src/mapServerToEntity.ts),
-[skills provider](../../../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/SkillsCatalogProvider.ts),
-[skills module](../../../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/module.ts),
-[store](../../../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/reconciliation-store.ts),
-[planner](../../../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/reconciliation-planner.ts),
-[snapshot consumer](../../../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/snapshot-consumer.ts),
-and [workspace conventions](../../../../../../ai-integrations/AGENTS.md).
+Evidence: the [inventory](../../../../../../boost/openspec/changes/ai-catalog-provider-adoption/provider-inventory.md),
+[model-catalog provider](../../../../../plugins/catalog-backend-module-model-catalog/src/providers/ModelCatalogResourceEntityProvider.ts),
+[generator](../../../../../plugins/catalog-backend-module-model-catalog/src/clients/ModelCatalogGenerator.ts),
+[bridge client](../../../../../plugins/catalog-backend-module-model-catalog/src/clients/BridgeResourceConnector.ts),
+[KServe router](../../../../../plugins/kserve-kubeflow-connector-backend/src/router.ts),
+[MCP provider](../../../../../plugins/catalog-backend-module-mcp-registry-provider/src/McpRegistryEntityProvider.ts),
+[MCP config](../../../../../plugins/catalog-backend-module-mcp-registry-provider/src/config.ts),
+[MCP client](../../../../../plugins/catalog-backend-module-mcp-registry-provider/src/client.ts),
+[MCP mapping](../../../../../plugins/catalog-mcp-registry-server-mapping/src/mapServerToEntity.ts),
+[skills provider](../../../../../plugins/catalog-backend-module-skills-catalog-provider/src/SkillsCatalogProvider.ts),
+[skills module](../../../../../plugins/catalog-backend-module-skills-catalog-provider/src/module.ts),
+[store](../../../../../plugins/catalog-backend-module-skills-catalog-provider/src/reconciliation-store.ts),
+[planner](../../../../../plugins/catalog-backend-module-skills-catalog-provider/src/reconciliation-planner.ts),
+[snapshot consumer](../../../../../plugins/catalog-backend-module-skills-catalog-provider/src/snapshot-consumer.ts),
+and [workspace conventions](../../../../../AGENTS.md).
 The public native type and v0.9.1 implementation boundary are recorded in
-[SDK lifecycle](../../../ai-catalog-provider-sdk-contracts/specs/sdk-delta-sync-contracts/spec.md)
-and [recovery](../../../ai-catalog-ingestion-safety/specs/crash-recovery-boundaries/spec.md).
+[SDK lifecycle](../../../../../../boost/openspec/changes/ai-catalog-provider-sdk-contracts/specs/sdk-delta-sync-contracts/spec.md)
+and [recovery](../../../../../../boost/openspec/changes/ai-catalog-ingestion-safety/specs/crash-recovery-boundaries/spec.md).
 Target ai-integrations dependency/host qualification remains implementation work.
 
 Scenarios use WHEN/THEN directly where no separate precondition is needed;
@@ -448,7 +448,7 @@ operator procedure rather than fabricated completion or a provider retry engine.
 ### Requirement: Failed-read and valid-empty safety for ai-integrations
 
 Each profile SHALL consume the
-[minimum completion contract](../../../ai-catalog-ingestion-safety/specs/authoritative-completion/spec.md).
+[minimum completion contract](../../../../../../boost/openspec/changes/ai-catalog-ingestion-safety/specs/authoritative-completion/spec.md).
 Failed/incomplete collection reads SHALL NOT authorize sweep. Earlier healthy
 native pages may already be applied; failure does not mean zero mutations in
 the whole scan. Successfully fetched invalid records are logged/skipped without
