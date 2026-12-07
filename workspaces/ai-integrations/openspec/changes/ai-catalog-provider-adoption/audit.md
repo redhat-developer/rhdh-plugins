@@ -3,8 +3,9 @@
 Status: **Pending; no independent audit performed for this workspace-local change.**
 Last audited: **Not yet**.
 
-The maintainer requested workspace relocation and autonomous Fullsend review
-first, then a sanity check before grill-me and the independent audit cycle.
+Workspace relocation and maintainer grill-me consensus are incorporated. The
+maintainer requested another autonomous Fullsend review cycle, then a sanity
+check before the independent audit cycle.
 The normal ai-integrations audit-freshness gate is therefore still pending;
 this file is a status marker, not a passing audit or a timestamp refresh.
 The audit remains required before merge and has not been waived. Ready for

@@ -87,3 +87,6 @@
 {"ts":"2026-12-07T16:43:18Z","phase":"any","event":"turn.end","output":"Provider-specific adoption moved to ai-integrations; 20 OGX tasks/shared contracts retained here. Cross-links and review findings reconciled. Pause for sanity check; PR draft pending later audit."}
 {"ts":"2026-12-07T16:44:47Z","phase":"any","event":"turn.start","input":"Maintainer requires keeping PR5827 non-draft."}
 {"ts":"2026-12-07T16:44:47Z","phase":"any","event":"turn.end","output":"PR restored to ready-for-review. Shared inventory/contracts and 20 OGX tasks remain in Boost; 33 AI tasks live with their plugins. Sanity check and later grill/audit remain pending."}
+{"ts":"2026-12-07T17:15:31Z","phase":"any","event":"turn.start","input":"Update inventory handoff for the four maintainer-approved ai-integrations profile refinements; preserve OGX and shared contracts."}
+{"ts":"2026-12-07T17:21:18Z","phase":"authoring","event":"artifact.revised","ref":"provider-inventory.md","input":"Reflect the ai-integrations grill consensus in the inventory handoff.","output":"Linked profile refinements; retained legacy evidence, OGX profiles and shared contracts unchanged."}
+{"ts":"2026-12-07T17:21:18Z","phase":"any","event":"turn.end","output":"Inventory handoff updated for AI-local refinements; formatting and Boost OpenSpec 21/21 pass. OGX unchanged; no independent audit performed."}

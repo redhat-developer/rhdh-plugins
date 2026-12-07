@@ -12,11 +12,14 @@ corrections and source-specific safeguards are carried forward.
 ## What Changes
 
 - Relocate the source-grounded adoption profiles and design D12–D17 into this
-  change, preserving existing behavior decisions and their pending approvals.
+  change, then refine them through the maintainer grill-me decisions below.
 - Specify model-catalog list/detail validation, native MCP pages/completion,
   skills native pages over bounded observations, and retained source safeguards.
 - Specify metadata/version/Location correlation, identity, native registration,
   migration/rollback and host/recovery qualification for these plugins.
+- Require a narrow KServe producer/consumer completeness gate, independent
+  healthy-source skills updates while release is deferred, MCP cursor/config
+  compatibility and native burst pacing without the legacy whole-scan cap.
 - Own the 33 unchecked future tasks 4.1–7.5 and separate planning checks.
   Section 6 is a gated nonshipping OCI pilot; section 7 is model-catalog/MCP
   shipping-cohort work. No coding stories or runtime changes are made here.
@@ -49,8 +52,9 @@ delivery. The existing source changes remain implementation evidence.
 No TypeScript implementation, package/configuration changes, runtime migration,
 publication, coding Jira creation, shared SDK redefinition or canonical promotion.
 Skills/OCI/NPX is not added to RHDH 2.2 shipping scope. No connector backend is
-converted to an entity provider. Grill-me and independent audit follow the
-maintainer sanity check; neither is claimed complete by this relocation.
+converted to an entity provider. Maintainer grill-me consensus is incorporated;
+Fullsend review follows, then maintainer sanity check before independent audit.
+No audit or final acceptance is claimed here.
 
 ## Impact
 

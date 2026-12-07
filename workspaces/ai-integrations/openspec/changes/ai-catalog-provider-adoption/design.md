@@ -61,7 +61,7 @@ returns discovery keys and model-catalog objects; `/models/:model/:version`
 reconstructs a lookup key. That route parameter is not evidence of a declared
 model-server version. The adoption selects `undefined` for the version helper
 until a separately verified source contract supplies one; it does not invent
-a field or require bridge evolution in this story.
+a version field. The narrow bridge completeness adaptation below is required.
 
 Preserve `GenerateCatalogEntities`: `AiModelServerAPI`, whitespace-stripped
 name, default namespace, `spec.type: ai-model-server`, available/default
@@ -69,14 +69,29 @@ models, TechDocs/artifact links, and annotation-driven overrides. Source
 annotations are copied, control annotations projected/removed, then adopted
 SDK annotations take precedence so source metadata cannot overwrite them.
 
-Validate the list envelope at runtime. Only a valid `uris: []` is authoritative
-empty. Null, missing/non-array `uris`, unreadable JSON, transport errors and
+Validate the list envelope at runtime, but do not mistake its shape for source
+completeness. Today's KServe source starts asynchronously with an empty map,
+and failed collection reads can also become empty arrays and clear that map.
+Adapt the KServe source service to return `/list` HTTP 503 until initial
+enumeration is complete and whenever a collection observation is incomplete
+or failed. Return HTTP 200 `{ uris: string[] }` only for a trustworthy complete
+observation; its `uris: []` then means genuine complete empty. Initialization
+must not mark a caught failure as success. Optional absent resource kinds may
+be complete only when their absence is established, not on transient errors.
+This is inventory completeness, not individual workloads' Kubernetes `Ready`.
+The catalog consumer must honor 503 as incomplete; producer/consumer deployment
+compatibility is a prerequisite to native activation. A legacy producer's
+shape-valid 200 is not sufficient proof. Preserve the successful wire shape;
+KServe remains a source service, not an EntityProvider.
+
+Null, missing/non-array `uris`, unreadable JSON, transport errors and
 failed detail reads are incomplete collection reads. A successfully fetched
 individual record that cannot map is logged/skipped; this differs from a key
 whose fetch failed. The existing client does not enforce this distinction.
 
-**Rationale:** The consumed type/route does not establish a declared version;
-absence is safer than inventing a field.
+**Rationale:** The consumed type/route does not establish a declared version
+or distinguish startup/failure from empty. Preserve version absence and make
+source completeness explicit before allowing catalog deletion.
 
 ### D13: Model-catalog native registration
 
@@ -89,7 +104,7 @@ reference ID. `around(burst)` supplies the client/context and invokes `burst`;
 `next` owns enumeration. Successful list/detail reads yield one final page of
 mapped assets plus the passive Location. A collection/detail failure throws
 to Backstage without `done: true`; do not return an empty final page or omit
-the `burst` invocation. `/list` 404 is a logged not-ready failure with the same
+the `burst` invocation. `/list` 404 or 503 is a logged not-ready/incomplete failure with the same
 non-completion outcome. Successfully read but unmappable records may be omitted
 from an otherwise complete page. No last-good cache or retry loop is added.
 
@@ -105,20 +120,28 @@ cannot safely be treated as rejected fetched records.
 
 Each `next` fetches one registry page and returns mapped `API` entities plus
 an opaque continuation cursor, or `done: true` only at natural source exhaustion.
-The cursor carries source continuation, accepted entry count and visited cursor
-values needed for loop detection across bursts/restarts. These are pagination
+The cursor carries source continuation, visited cursor values for loop detection,
+and a nonsecret source/traversal configuration identity across bursts/restarts.
+These are pagination
 state in the native cursor, never a source change-token store. Invalid/expired
 or repeated source cursors fail the invocation; later scheduled recovery uses
 only a qualified supported platform reset/re-enumeration procedure.
 
-`maxEntries` becomes an incomplete-scan safety bound, replacing the legacy
-soft-stop full publication and cached outside-window retention. Do not truncate
-a source page and call it complete. If accepting a page would exceed the bound,
-or the bound is reached with a continuation outstanding, fail without completing
-that page; previously accepted pages stay platform-owned and no sweep is
-authorized. Raising the bound allows a later scheduled invocation to resume
-the saved cursor. A full enumeration ending exactly at the bound may complete.
-This changed limit behavior must be explicit in migration/configuration docs.
+Bind a saved cursor to the source and traversal that produced it before emitting
+a resumed page: endpoint/API version, selection/filter and entity-mapping
+configuration, including source page size where it affects continuation.
+Use a deterministic nonsecret configuration projection/fingerprint; exclude
+native pacing options and credentials rotated without changing source scope.
+An incompatible configuration fails incomplete and requires a qualified
+Backstage-supported fresh scan. Do not reuse a cursor against another source,
+invent a reset API or edit private tables.
+
+Retire `maxEntries` in native adoption with a migration warning. Its old purpose
+was bounding an all-page buffer which native paging removes. Do not replace it
+with a new whole-scan failure threshold or require an operator to raise a limit
+for normal progress. Enumerate to natural exhaustion across native bursts,
+including sources larger than the former default of 5,000 entries. An accepted
+entry count is not required cursor state. Source errors still fail incomplete.
 
 The native API has time-based bursts, not an exact pages-per-burst option.
 `pageSize` remains the registry request size. Retire `pageLimit` as a native
@@ -142,8 +165,9 @@ alternative was capped completion with assumed native last-good retention.
 | Safeguard                                           | Disposition                                          | Rationale                                                                                            |
 | --------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `resumeCursor`/`pendingEntries`                     | **Replaced** by native pages/cursor                  | No all-page in-memory buffer; no duplicate provider checkpoint store                                 |
-| `endCursor`/`endCursorMaxEntries` soft-stop         | **Adapted** to incomplete limit failure              | A capped observation cannot authorize sweep; raise limit before progress resumes                     |
+| `maxEntries`/`endCursor`/`endCursorMaxEntries`      | **Retired** in native adoption                       | Warn on legacy configuration; enumerate to natural end without an all-scan cap                       |
 | `seenCursors`                                       | **Adapted** into serializable native cursor          | Detection survives a new burst/process without a second database                                     |
+| Cursor/configuration compatibility                  | **Adapted** into native cursor identity              | An incompatible source/traversal requires supported fresh enumeration, never stale-cursor reuse      |
 | `pageLimit` pacing                                  | **Replaced** by native time budgets                  | Warn/document changed configuration semantics; no exact count promise                                |
 | `lastGoodIndex` and mapping-failure cached fallback | **Replaced** by normal complete/incomplete semantics | Incomplete scans do not sweep; completed omission may remove an invalid record                       |
 | Per-record mapping isolation                        | **Retained**                                         | Healthy records continue, invalid records get diagnostics                                            |
@@ -206,27 +230,43 @@ their owned entities for marking; legacy no-op does not mean an empty native
 page. Only a trusted ready/recovered complete source view participates in final
 completion. Unknown initial state is not a ready empty baseline.
 
-Pending recovery precedes newer work for that source. Keep replayable plans
-until application is established, using normal idempotent pages and processed
-catalog visibility. Native marks alone do not prove delivery. `around` always
-invokes `burst`. Partial upsert-only work can finalize after its pages' successful
-application/visibility without claiming provider completion; that source may
-then read a newer observation on a later scheduled invocation. Do not deadlock
-a partial view waiting for a final sweep it cannot authorize. Removal/ready-OCI
-finalization additionally waits for a successful final scan mutation and
-existing visibility/removal checks before release. Failed finalization remains
-durable for a later Backstage poll. A replacement source view starts at its own
-page boundary, not at an old view's offset; native marks from an earlier partial
-view may defer absence cleanup until a subsequent complete scan.
-No busy retry or new coordinator is introduced. The implementation fixtures
-must cover interrupted page application and uncertain cursor delivery using
-the supported platform recovery path before this pilot is qualified.
+Separate pending **application** from deferred **removal/content release**.
+Recover undelivered application for a source before replacing its in-flight
+view. Native marks alone do not prove delivery: retain replayable plans until
+successful page application and processed visibility establish the upserts.
+`around` always invokes `burst`. Once established, both ready and partial
+upsert work may advance to a newer source observation on a later Backstage
+invocation even while another source blocks provider completion. Do not hold
+a healthy source at v1 because v1's removal/OCI release is waiting for B; v2
+and v3 upserts must continue. Refresh eligible views at their own page boundary,
+never use an old view's offset for a replacement, and qualify this progress
+with a persisted native cursor already positioned at the incomplete peer.
 
-Retain the OCI acknowledgment/reconcile protocol: expected TechDocs URLs,
-expected removals, retained full digests, connector plugin ID and revision are
-durable before emission; no release on partial data or mere page return.
-Unresolved ACK blocks only newer source observation. ACK 409 supersession
-discards that ACK and permits later polling. Healthy peers may still upsert.
+Keep deferred removal/release obligations in the existing source store,
+including full digests and entities/TechDocs references still potentially
+visible from prior applied views. Coalesce those obligations into the latest
+eligible ready-source reconciliation, not a FIFO ACK queue. Replacing a target
+must not forget content referenced by an earlier applied view. Existing OCI
+content storage retains content until an authorized reconcile; retain that
+behavior and its existing capacity limits. An exhausted capacity is a reported
+source failure, not permission to delete still-referenced content.
+
+Removal/content release waits for a successful complete provider scan and
+processed visibility/removal checks covering accumulated obligations. Only
+then POST the current ready revision with the complete retained-digest set.
+No early ACK releases old content to unblock ingestion. ACK 409 supersession
+discards the obsolete request, not its unfulfilled retention obligations;
+later polling reconciles them with the latest eligible view. A failed ACK or
+peer-delayed cleanup alone must not block newer healthy-source upserts.
+Persist release context (expected URLs/removals, full digests, connector ID,
+revision) before emission. Do not send differing retain sets for the same
+already-ACKed revision: the existing connector rejects that with 409.
+No generic SDK ACK/replay engine, new connector protocol, busy retry or
+coordinator is introduced. Native pages and Backstage polls remain the only
+ingestion path; earlier marks can defer cleanup until a subsequent full scan.
+Qualify interrupted application and uncertain cursor delivery using supported
+platform recovery before the pilot is accepted.
+
 For isolated pilot validation, package compatible ordinary/native test artifacts
 that understand the retained source records before replacing an existing lab
 provider. This is not shipping rollout, publication or product qualification. No automatic migration of private native state is implied.
@@ -274,11 +314,14 @@ instead of maintaining a divergent provider display fallback.
 
 ## Risks / Trade-offs
 
-- **Risk:** capped MCP reads or failed bridge details look complete → fail
-  incomplete, document changed cap semantics, and qualify no-sweep fixtures.
+- **Risk:** legacy bridge startup/errors look empty → gate producer HTTP 200
+  on trustworthy completeness and qualify its consumer before activation.
+- **Risk:** MCP resumes an incompatible cursor or stops at a legacy cap → bind
+  source/traversal identity and retire whole-scan caps in favor of native pacing.
 - **Risk:** source-specific skills deltas are confused with native per-provider
   sweep → native pages only; healthy upserts progress but removals wait for
-  whole-instance completion. Preserve durable source recovery/OCI visibility.
+  whole-instance completion. Separate source application progress from deferred
+  release, preserving durable recovery/OCI visibility through multiple updates.
 - **Risk:** saved native marks precede mutation delivery → qualify supported
   recovery before adoption; never infer delivery from cursor presence.
 - **Risk:** independently versioned dynamic plugins use an incompatible host →
@@ -287,12 +330,14 @@ instead of maintaining a divergent provider display fallback.
 
 ## Migration Plan
 
-This relocation changes planning ownership only. No live catalog/store/config
+This PR changes planning ownership and adoption profiles only. No live catalog/store/config
 migration occurs. [Tasks](tasks.md) specify later runtime qualification and
 rollback work; [acceptance checks](acceptance-checklist.md) verify planning.
 The previous review history remains append-only in the Boost journal, with
-provenance recorded in this change's own journal. Source contracts and behavior
-have not changed as part of the move.
+provenance recorded in this change's own journal. The relocation preserved prior
+profiles; subsequent maintainer grill-me refined completeness, healthy-source
+progress, cursor compatibility and native pacing. These are future code
+requirements, not runtime changes delivered by this PR.
 
 ## Open Questions
 

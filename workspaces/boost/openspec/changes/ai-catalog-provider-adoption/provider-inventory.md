@@ -405,3 +405,10 @@ RHIDP-18850's [design D12–D17](../../../../ai-integrations/openspec/changes/ai
 The evidence/closure tables above retain their inventory-stage observations
 and limits; their future-tense owners resolve through these profiles. Final
 profile acceptance and runtime deployment qualification remain separate.
+
+The subsequent ai-integrations maintainer grill-me requires a KServe inventory
+completeness gate, healthy-source skills updates independent of deferred
+cleanup, source/config-compatible MCP continuation and retirement of native
+whole-scan caps in favor of Backstage burst pacing. These are adoption
+requirements in the linked profiles, not claims about the inspected legacy
+code or changes to OGX/shared contracts.

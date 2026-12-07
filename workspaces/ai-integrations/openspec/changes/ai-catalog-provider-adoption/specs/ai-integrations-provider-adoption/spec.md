@@ -88,9 +88,19 @@ control-annotation removal.
 
 Only successful complete reads SHALL yield a single `done: true` page with
 mapped entities and the passive source Location. A valid explicit `uris: []`
-completes with the Location only. Null/missing/non-array lists, unreadable
+completes with the Location only **after producer completeness is established**.
+KServe SHALL return `/list` 503 during startup before complete enumeration and
+after incomplete/failed collection observations; HTTP 200 retains the existing
+`{ uris: string[] }` shape and certifies a trustworthy complete observation.
+Caught initialization/list failures SHALL NOT become successful empty results.
+Optional resource-kind absence must be established, not inferred from transient
+errors. This gate concerns inventory enumeration, not each workload's `Ready`.
+Producer/consumer compatibility SHALL be qualified before activation; legacy
+shape-valid HTTP 200 alone is not completion evidence.
+
+Null/missing/non-array lists, unreadable
 JSON, HTTP/transport errors or a failed detail fetch SHALL leave enumeration
-incomplete. `/list` 404 is not-ready with diagnostic and no final page.
+incomplete. `/list` 404 or 503 is not-ready/incomplete with diagnostic and no final page.
 Do not infer version from the KServe route's `:version` key segment or invent
 a version property in the consumed `ModelCatalog` type.
 
@@ -108,7 +118,7 @@ No synthetic cached replacement or pagination API is required for this batch.
 
 #### Scenario: Empty differs from malformed list
 
-- **WHEN** `/list` contains `uris: []`
+- **WHEN** a completeness-qualified producer returns HTTP 200 with `uris: []` after successful enumeration
 - **THEN** the Location-only final page may remove prior assets
 - **AND** null, absent or non-array `uris` instead produces incomplete failure with no sweep
 
@@ -128,28 +138,48 @@ No synthetic cached replacement or pagination API is required for this batch.
 
 #### Scenario: Bridge not ready remains incomplete
 
-- **WHEN** `/list` returns 404
+- **WHEN** `/list` returns 404 or 503
 - **THEN** not-ready is logged and no final page is returned
 - **AND** subsequent attempts use Backstage scheduling/backoff without a provider retry loop
+
+#### Scenario: Bridge startup and failed collections cannot masquerade as empty
+
+- **GIVEN** the KServe bridge has not completed initial enumeration, or a later collection read fails
+- **WHEN** model-catalog requests `/list`
+- **THEN** the bridge returns 503 and the consumer reports incomplete without sweep
+- **AND** a later successful complete enumeration with zero keys returns 200 and allows Location-only completion
+
+#### Scenario: Workload readiness is separate from enumeration completeness
+
+- **GIVEN** all configured resource collections were read successfully and a listed workload is not Kubernetes Ready
+- **WHEN** the bridge publishes discovery keys
+- **THEN** enumeration is complete regardless of that workload's Ready condition
 
 ### Requirement: MCP-registry multi-page cursor enumeration
 
 Each MCP `next` SHALL fetch one source page and preserve existing API
 kind/type, filters, allowlist and raw-version identity mapping. It SHALL return
 `done: false` plus cursor while continuation remains, `done: true` only at
-natural source exhaustion. The native cursor SHALL carry continuation, entry
-count and visited cursor information needed across bursts/process restarts.
+natural source exhaustion. The native cursor SHALL carry continuation, visited
+cursor information and a nonsecret source/traversal configuration identity
+needed across bursts/process restarts.
 The provider SHALL NOT duplicate pagination in a separate source-token store.
 Repeated/rejected source cursors and malformed collection envelopes SHALL fail
 incomplete; supported recovery is qualified in the cutover/recovery task.
 
-`maxEntries` SHALL become an incomplete-scan bound rather than the legacy
-soft-stop complete publication. A page exceeding the bound, or reaching it
-with continuation remaining, SHALL fail before returning that page; no sweep
-is authorized. A later scheduled invocation may resume from the previous
-checkpoint after the operator raises the bound. An exhaustive scan ending
-exactly at the bound may complete. No capped window SHALL be mislabeled complete
-on the assumption that native state preserves omitted old entities.
+Before resuming, the adapter SHALL compare the saved configuration identity
+with the active source/traversal configuration, including endpoint/API version,
+selection/filter/mapping inputs and continuation-sensitive page size. A mismatch
+SHALL fail incomplete pending a qualified Backstage-supported fresh scan.
+Native pacing changes and equivalent secret rotation SHALL NOT invalidate the
+identity. No private-table edit, extra checkpoint store or invented reset API
+is permitted.
+
+`maxEntries` SHALL be retired for native adoption with a migration warning,
+not converted to a whole-scan failure threshold. The provider SHALL continue
+past the legacy limit to natural exhaustion across native bursts without an
+all-page buffer or operator limit increase. Entry count is not required cursor
+state. Source errors still report incomplete; no truncated window is complete.
 
 `pageSize` remains the source query size. The exact `pageLimit` count guarantee
 SHALL be retired with migration warning/documentation; native time-based
@@ -169,18 +199,25 @@ marks SHALL NOT be described as a last-good cache or guaranteed page delivery.
 - **AND** only natural exhaustion returns `done: true`
 - **AND** a new burst/process can reconstruct context without the old memory buffer
 
-#### Scenario: Entry cap cannot authorize sweep
+#### Scenario: Native enumeration exceeds the retired entry cap
 
-- **GIVEN** accepting the next page would exceed `maxEntries`, or hit it with more source pages
-- **WHEN** MCP evaluates that page
-- **THEN** the invocation fails without completing that page or sweeping prior entities
-- **AND** raising the limit permits later scheduled resume at the saved checkpoint
+- **GIVEN** the registry contains more than 5,000 records and legacy `maxEntries: 5000` remains configured
+- **WHEN** MCP enumerates it using native bursts
+- **THEN** it warns that the setting is retired and continues beyond 5,000 to natural exhaustion
+- **AND** no all-scan cap failure, buffered full traversal or operator limit increase is needed
 
-#### Scenario: Natural end at the cap completes
+#### Scenario: Compatible native pacing change resumes the cursor
 
-- **GIVEN** the last page exhausts the source and total entries equal `maxEntries`
-- **WHEN** MCP processes that page
-- **THEN** the page may complete and normal reconciliation applies
+- **GIVEN** a saved cursor and unchanged source/traversal configuration
+- **WHEN** the host changes only native burst/rest pacing and resumes
+- **THEN** the cursor remains compatible and enumeration continues
+
+#### Scenario: Incompatible source configuration cannot reuse continuation
+
+- **GIVEN** a saved cursor for endpoint A and its selection/mapping configuration
+- **WHEN** the endpoint or a traversal-affecting selection/mapping input changes
+- **THEN** no page is fetched/emitted using that cursor with the changed configuration
+- **AND** the invocation reports incomplete until a qualified supported fresh scan is started
 
 #### Scenario: Record rejection differs from client failure
 
@@ -213,32 +250,47 @@ and offset; a later burst reconstructs context from durable source state.
 Missing/mismatched state SHALL fail incomplete rather than page a different
 observation at the saved offset. No private native persistence API is assumed.
 
-| Existing safeguard                                 | Disposition                                 | Required native outcome                                                                                                       |
-| -------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Source-scoped direct deltas                        | **Adapted**                                 | Native page submission only; same per-source identity/conflict keys, whole-provider sweep boundary                            |
-| Conditional pending-delta replay                   | **Adapted**                                 | Durable target-view replay before newer source work; pending application is not established by a mark alone                   |
-| Partial/ready/loading/failed safety                | **Retained with native completion barrier** | Healthy/partial upserts can progress; failed/loading/partial collection cannot authorize final sweep; prior absences retained |
-| Durable reconciliation store                       | **Retained/adapted**                        | Existing source DB holds compatible committed/pending/ACK/view data; native cursors remain module-owned                       |
-| OCI retention ACKs                                 | **Retained**                                | Durable revision, connector ID, retained digests and expected URLs/removals gate release                                      |
-| Duplicate retention owners across provider configs | **Retained**                                | Reject duplicate `(sourceType, sourceId)` assignments before registration; DB state remains provider-config scoped            |
-| Cross-source collision detection                   | **Retained**                                | Existing full entity-reference/identity-tuple ownership checks isolate collisions                                             |
-| Processed catalog visibility                       | **Retained**                                | Actual expected URLs/removals verified before OCI release; emitted page is insufficient                                       |
-| Stale/repeated observation handling                | **Adapted**                                 | Do not accept newer work out of order; unchanged ready entities are still re-emitted for marking                              |
-| Multi-source independence                          | **Adapted**                                 | Healthy upserts progress despite peer failure; absence removals wait for whole-instance completeness                          |
-| Source-blocked recovery ordering                   | **Retained**                                | Resolve pending application/ACK for that source before consuming newer observations; no busy retry loop                       |
+| Existing safeguard                                 | Disposition                                   | Required native outcome                                                                                                             |
+| -------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Source-scoped direct deltas                        | **Adapted**                                   | Native page submission only; same per-source identity/conflict keys, whole-provider sweep boundary                                  |
+| Conditional pending-delta replay                   | **Adapted**                                   | Durable target-view replay before newer source work; pending application is not established by a mark alone                         |
+| Partial/ready/loading/failed safety                | **Retained with native completion barrier**   | Healthy/partial upserts can progress; failed/loading/partial collection cannot authorize final sweep; prior absences retained       |
+| Durable reconciliation store                       | **Retained/adapted**                          | Existing source DB holds compatible committed/pending/ACK/view data; native cursors remain module-owned                             |
+| OCI retention ACKs                                 | **Adapted ordering; release safety retained** | Deferred release obligations survive newer applied views; current revision/retained digests and expected URLs/removals gate release |
+| Duplicate retention owners across provider configs | **Retained**                                  | Reject duplicate `(sourceType, sourceId)` assignments before registration; DB state remains provider-config scoped                  |
+| Cross-source collision detection                   | **Retained**                                  | Existing full entity-reference/identity-tuple ownership checks isolate collisions                                                   |
+| Processed catalog visibility                       | **Retained**                                  | Actual expected URLs/removals verified before OCI release; emitted page is insufficient                                             |
+| Stale/repeated observation handling                | **Adapted**                                   | Do not accept newer work out of order; unchanged ready entities are still re-emitted for marking                                    |
+| Multi-source independence                          | **Adapted**                                   | Healthy upserts progress despite peer failure; absence removals wait for whole-instance completeness                                |
+| Source-blocked recovery ordering                   | **Adapted**                                   | Recover undelivered application first; deferred ACK/removal alone does not block newer healthy-source ingestion; no busy retry loop |
 
 `around` SHALL invoke `burst`; `next` SHALL return actual source-view entities
-and passive Locations, without direct `connection.applyMutation`. Partial
-upsert-only work may finalize after successful application/visibility of its
-pages, allowing a newer observation on a later scheduled invocation without
-claiming provider completion. A source SHALL NOT deadlock awaiting sweep of a
-partial view. New views restart at their own page boundary; an old offset never
-indexes a different view. Earlier partial-view marks may delay absence cleanup
-until a subsequent complete scan. Ready/removal finalization additionally waits
-for successful final scan mutation and existing visibility/removal conditions.
-Successful page delivery is not processed visibility or authority for OCI release.
-Pending finalization remains durable until its application/visibility conditions hold.
-Failures are revisited on later Backstage polls. Native mark-before-mutation
+and passive Locations, without direct `connection.applyMutation`. Undelivered
+application SHALL recover before replacing that source's in-flight view. Once
+successful page application and processed visibility establish upserts, both
+ready and partial sources SHALL be able to ingest newer observations on later
+Backstage invocations despite peer failure or deferred removal/ACK. Native
+cursor position at an incomplete peer SHALL NOT pin a healthy source to an old
+view. New views restart at their own page boundary; an old offset never indexes
+a different view. No provider-wide completion is claimed by this progress.
+
+Deferred removals and release obligations SHALL remain durable in the existing
+source-specific store, including full digests and entities/TechDocs references
+still potentially visible from **all prior applied views**. Coalesce into the
+latest eligible reconciliation rather than introduce a FIFO ACK queue. Do not
+release content to unblock ingestion or forget an earlier applied view when a
+new target replaces it. Existing connector retention capacity limits remain;
+capacity exhaustion is a source failure, not deletion authority.
+
+Release requires a successful complete provider scan plus processed expected
+URLs/removals covering accumulated obligations. POST only the current eligible
+ready revision and complete retained-digest set; never differing sets for an
+already-ACKed revision. ACK 409 discards an obsolete request but SHALL NOT erase
+unfulfilled retention obligations. Failed ACKs/deferred cleanup alone SHALL NOT
+block newer healthy-source upserts. Earlier native marks may defer cleanup to
+a subsequent full scan. Successful page delivery alone is not processed
+visibility or release authority. No new connector protocol or generic SDK
+ACK/replay engine is introduced. Failures use later Backstage polls. Native mark-before-mutation
 failure windows require the supported recovery qualification below, not an
 exactly-once or automatic replay promise.
 
@@ -249,12 +301,12 @@ exactly-once or automatic replay promise.
 - **THEN** it returns multiple native pages across a burst boundary
 - **AND** a supported restart resumes/re-enumerates the same durable view without treating connector discovery as provider paging
 
-#### Scenario: Pending recovery precedes newer observation
+#### Scenario: Pending application recovery precedes newer observation
 
-- **GIVEN** a source has durable pending application or ACK work after interruption
+- **GIVEN** a source has durable undelivered application after interruption
 - **WHEN** Backstage next invokes the provider
 - **THEN** that source recovers/re-emits the retained target before accepting newer observation
-- **AND** healthy peers may emit upserts without a separate provider scheduler
+- **AND** deferred cleanup/ACK alone does not count as undelivered application or block newer observations
 
 #### Scenario: Partial source cannot finish the provider
 
@@ -276,7 +328,28 @@ exactly-once or automatic replay promise.
 - **WHEN** the provider considers the persisted OCI ACK
 - **THEN** expected TechDocs URLs and expected removals must be visible in the processed catalog before reconcile POST
 - **AND** retained full digests/revision/connector ID are preserved across restart
-- **AND** ACK 409 supersession discards that ACK and unblocks later source polling
+- **AND** ACK 409 supersession discards that request without dropping outstanding retention obligations
+
+#### Scenario: Healthy ready source advances while its peer remains failed
+
+- **GIVEN** A's v1 upserts are applied/visible, B remains failed, and the native cursor has reached B
+- **WHEN** later scheduled invocations observe A's v2 and then v3
+- **THEN** both updates are emitted/applied without waiting for B or a final whole-provider sweep
+- **AND** content still referenced from earlier applied views remains retained without an early release ACK
+- **AND** no provider-wide completion or absence sweep occurs while B remains incomplete
+
+#### Scenario: Deferred release survives multiple updates and restart
+
+- **GIVEN** A's v1 and v2 introduced distinct content, v3 omits it, and B has prevented sweep throughout
+- **WHEN** the provider restarts and later completes a trusted scan after B recovers
+- **THEN** durable obligations from all applied views remain until actual catalog visibility/removal checks pass
+- **AND** only the latest eligible current-ready revision is acknowledged with the complete retain set
+
+#### Scenario: Failed ACK does not freeze healthy ingestion
+
+- **GIVEN** A's upserts are applied/visible but its release ACK fails or is superseded with 409
+- **WHEN** a newer A observation arrives on a later Backstage invocation
+- **THEN** its upserts can progress while unresolved release obligations remain durable
 
 ### Requirement: Metadata, version, and source annotation compliance for ai-integrations
 
@@ -424,6 +497,11 @@ SHALL establish a supported recovery/re-enumeration path that does not silently
 lose changes. An unsupported/uncertain path fails closed with a documented
 operator procedure rather than fabricated completion or a provider retry engine.
 
+MCP ordinary rollback SHALL enumerate the complete owned source scope or withhold
+its full replacement when incomplete. Reinstating the old capped replacement
+must not prune entries ingested beyond that cap by native adoption, including
+after cold restart without the old in-memory outside-window cache.
+
 #### Scenario: Quiescent ownership cutover
 
 - **GIVEN** a qualified rollback artifact and successful final ordinary baseline
@@ -444,6 +522,13 @@ operator procedure rather than fabricated completion or a provider retry engine.
 - **WHEN** the qualification recovery fixture runs
 - **THEN** the supported recovery/re-enumeration path repairs the missed page before readiness is claimed
 - **AND** no provider-owned scheduler, private native-table edit or exactly-once claim is introduced
+
+#### Scenario: MCP rollback cannot prune the native tail
+
+- **GIVEN** native ingestion emitted more records than the former `maxEntries` limit and ordinary rollback starts cold
+- **WHEN** the rollback artifact enumerates the source
+- **THEN** it publishes a complete replacement or withholds an incomplete one
+- **AND** no beyond-cap assets are removed merely because the old in-memory cache is absent
 
 ### Requirement: Failed-read and valid-empty safety for ai-integrations
 
@@ -466,7 +551,7 @@ healthy peer upserts progress. Next Backstage poll is the normal retry path.
 
 - **WHEN** a bridge, registry or skills ready observation is valid and authoritatively empty for its entire scope
 - **THEN** native completion may remove all owned assets while retaining configured Locations
-- **AND** collection errors, caps and partial observations do not produce that result
+- **AND** collection errors and partial observations do not produce that result
 
 #### Scenario: Healthy pages survive later collection failure
 

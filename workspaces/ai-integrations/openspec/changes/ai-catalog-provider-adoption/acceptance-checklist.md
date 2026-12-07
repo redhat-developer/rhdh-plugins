@@ -19,15 +19,18 @@ remains historical in the Boost journal/checklist.
 - [x] AC-2 Verify the model-catalog profile maps the bridge two-step protocol to
       a single-page enumeration distinguishing failed detail reads from record
       rejection, bridge response verification against consumed `ModelCatalog`
-      types, and the version-gap safe limitation (D12/D13).
+      types, producer/consumer completeness before accepting empty, and the
+      version-gap safe limitation (D12/D13).
 - [x] AC-3 Verify the MCP-registry profile maps cursor pagination to native
       multi-page enumeration, replaces in-memory state with native persistence,
-      and preserves per-entry isolation and loop detection (D14/D15).
+      preserves per-entry isolation/loop detection, binds cursor configuration,
+      and retires the all-scan cap in favor of native pacing (D14/D15).
 - [x] AC-4 Verify the SkillsCatalogProvider profile dispositions every existing
       safeguard as retained/replaced/adapted, preserving pending-delta replay,
       partial/ready completion barriers, native multi-page OCI views, OCI
-      acknowledgments, cross-source collision detection, and visibility checks
-      (D16).
+      acknowledgments, cross-source collisions and visibility checks, while
+      separating applied upserts from deferred removal/release so ready-source
+      v2/v3 updates continue during peer failure (D16).
 - [x] AC-5 Verify metadata/version/source annotation compliance for all three
       providers, including source annotation migration, version input sources,
       and passive Location emission (D17).
@@ -53,10 +56,12 @@ remains historical in the Boost journal/checklist.
 
 ## Relocation verification
 
-- [x] AC-13 All 33 ai-integrations task IDs/text are preserved in this change;
-      Boost retains its 20 OGX tasks and no duplicate active task owners.
-- [x] AC-14 The nine requirements and 29 scenarios preserve the prior behavior;
-      all source/shared-contract links resolve from the new workspace.
+- [x] AC-13 All 33 ai-integrations task IDs are preserved in this change;
+      task text now incorporates the four agreed grill-me refinements. Boost
+      retains its 20 unchanged OGX tasks and no duplicate active task owners.
+- [x] AC-14 Relocation preserved nine requirements/29 scenarios. The subsequent
+      grill-me refines those nine requirements and adds regression scenarios;
+      source/shared-contract links resolve from the owning workspace.
 - [x] AC-15 Shared version-adoption supersession links point to this change's
       tasks and design; inventory/cohort/OGX links remain in Boost.
 - [x] AC-16 Both workspaces pass formatting; Boost and the relocated change
@@ -66,14 +71,16 @@ remains historical in the Boost journal/checklist.
 
 ## Remaining acceptance
 
-Maintainer sanity check, grill-me, independent audit and final profile approval
-remain pending. [Audit status](audit.md) is explicitly pending. No production
+Maintainer grill-me consensus is incorporated. Fullsend review is followed by
+maintainer sanity check, then independent audit and final profile approval.
+[Audit status](audit.md) is explicitly pending. No production
 readiness, runtime migration or completion of implementation tasks is implied.
 
 ## Current local verification
 
-The relocation preserves all 33 ai-integrations task IDs/text and all nine
-requirements/29 scenarios (only resolved link destinations changed). Boost
+The relocation preserved task text and nine requirements/29 scenarios. The
+subsequent grill-me intentionally revises profile behavior and task text, keeps
+all 33 ai-integrations task IDs and adds targeted regression scenarios. Boost
 retains its 20 unchanged OGX tasks and unchanged OGX behavioral requirements;
 shared version semantics retains 15 unchecked tasks. All future implementation
 tasks remain unchecked.
@@ -89,3 +96,19 @@ The relocation check resolves 168 local links/fragments and checks 39 external
 URL strings for syntax, proves no runtime/package/canonical changes, and
 verifies existing journal prefixes. This is local verification, not independent
 audit or maintainer approval. Audit freshness remains pending in `audit.md`.
+
+### Post-grill verification
+
+All four agreed refinements are reflected in proposal/design/spec/tasks: KServe
+completeness, healthy skills-source progress independent of deferred release,
+MCP cursor/configuration compatibility, and retirement of the native whole-scan
+cap. The profile now has nine requirements and 36 scenarios. Task IDs/counts,
+OGX behavior, shared version semantics and the nonshipping pilot boundary are
+preserved. The structural/link/journal checks pass with the same 168 local
+links and 39 external URL syntax checks.
+
+Fresh immutable installs, both formatting checks, ai-integrations `yarn tsc`,
+Boost OpenSpec (21/21) and the ai-integrations target change (1/1) pass after
+these edits. The inherited full-workspace validation result above remains a
+baseline qualification, not a claim to have fixed the five unrelated changes.
+Fullsend review follows; independent audit awaits the maintainer sanity check.
