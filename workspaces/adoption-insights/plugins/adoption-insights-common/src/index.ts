@@ -21,4 +21,3 @@
  */
 
 export * from './permissions';
-export * from './notificationPreference';
