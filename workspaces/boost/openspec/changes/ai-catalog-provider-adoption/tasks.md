@@ -108,18 +108,22 @@ does not override these dependencies.
 - [ ] 5.8 Add tests for multi-page/native cursor recovery, cap/no-sweep versus natural completion, repeated/expired cursors, mapping rejection/removal, metadata/Locations and preservation of raw version identity
 - [ ] 5.9 Document native MCP configuration/migration: `pageSize` retained, `pageLimit` retired with a warning and native time budgets replacing page-count pacing, changed cap/cache semantics, supported recovery and no provider retries
 
-## 6. SkillsCatalogProvider adoption — nonshipping OCI pilot
+## 6. SkillsCatalogProvider adoption — nonshipping OCI pilot (GATED)
+
+**Gate:** Tasks 6.1–6.10 are pilot-only proposals, not shipping or coding-story
+commitments. Maintainer acceptance of D16/D17 and this pilot task group is
+required before creating their implementation stories or activating the pilot.
+Planning merge alone completes none of them and does not ship skills/OCI/NPX.
 
 - [ ] 6.1 Implement native page emission over stable source target views plus Locations, invoking `burst` from `around` and removing direct provider mutations/legacy scheduling; preserve provider name, asset identity and per-source conflict keys
 - [ ] 6.2 Adapt the existing Backstage-database reconciliation store to durable replayable pending target views/revisions; preserve committed/pending/ACK data across cutover, reconstruct native page context after restart, and gate newer source observations until recovery completes without using private native tables
 - [ ] 6.3 Migrate skill source annotations to canonical Location refs while preserving OCI/NPX URI/digest annotations, TechDocs URLs and identity tuples
 - [ ] 6.4 Emit one deterministic passive Location per complete skills config/type/source tuple in the configured namespace; validate separately, preserve through ready-empty completion, and prevent cross-config/invalid-name collisions
-- [ ] 6.5 Adapt all source-specific safeguards to native delivery: durable pending recovery, catalog visibility/removal confirmation, OCI retained-digest ACK/revision/409 behavior, cross-source collisions and ordered source finalization; no commit/release from a native mark alone
+- [ ] 6.5 Adapt all source-specific safeguards to native delivery: durable pending recovery, catalog visibility/removal confirmation, OCI retained-digest ACK/revision/409 behavior, cross-source collisions, duplicate retention-owner config rejection and ordered source finalization; no commit/release from a native mark alone
 - [ ] 6.6 Preserve partial upserts and failed/loading committed source data; allow healthy-source upserts while any incomplete source prevents whole-instance completion/removal, and re-emit unchanged ready entities for native marking
 - [ ] 6.7 Replace legacy `resolveVersion` display fallback with `buildVersionAnnotations(record.version or undefined)` and matching metadata validation; retain full artifact digest/URI identity separately and add before/after compatibility fixtures
-- [ ] 6.8 Test multi-page OCI observation emission across bursts/restart, pending delivery failure before/after native marks, partial/ready/loading/failed and ready-empty behavior, healthy-peer progress, visibility/ACK/409 ordering, collisions and Location correlation
+- [ ] 6.8 Test multi-page OCI observation emission across bursts/restart, pending delivery failure before/after native marks, partial/ready/loading/failed and ready-empty behavior, healthy-peer progress, visibility/ACK/409 ordering, collisions, duplicate retention-owner config rejection and Location correlation
 - [ ] 6.9 Document the nonshipping pilot's bounded observation/native paging distinction, source-store recovery, whole-instance removal barrier, metadata migration, and retained OCI/NPX protocols
-
 - [ ] 6.10 Package isolated nonshipping OCI pilot host fixtures with required native services/options and a compatible ordinary recovery artifact for source committed/pending/view/ACK state; exercise stop/start and rollback in the pilot tests (6.8) before replacing a lab provider, without product rollout/publication or canonical promotion
 
 ## 7. Shipping-cohort cutover, integration, and canonical update
@@ -137,5 +141,5 @@ pilot, before MCP qualification. IDs remain stable for later 1:1 coding stories.
 - [ ] 7.1 After 7.5, wire exclusive native registration per provider with existing provider names/locationKeys and remove legacy scheduler registration; preserve config and quiesce all old replicas/in-flight mutations before activation
 - [ ] 7.2 After 7.1/7.3, test per-provider cutover/rollback and final ordinary reconciliation baseline, metadata/Location retention and MCP fresh traversal and native mark-before-delivery failure recovery; distinguish normal native restart from separately qualified re-adoption
 - [ ] 7.3 Package native host integrations for independent dynamic plugins with dependencies/services/migrations, native options and schedule mappings, target ai-integrations Backstage qualification or prerequisite upgrade, and host-startup fixtures including passive Locations
-- [ ] 7.4 Update package migration/code documentation and consolidate runtime-delivered model-catalog/MCP behavior into the relevant canonical capabilities after code delivery; reconcile originating ai-integrations changes (`ai-model-server-api-kind`, `mcp-registry-provider`) and this profile before sync/archive, without creating a parallel permanent adoption capability or assuming these changes are already canonical specs
+- [ ] 7.4 Update package migration/code documentation and consolidate runtime-delivered model-catalog/MCP behavior into ai-integrations canonical destinations `workspaces/ai-integrations/openspec/specs/ai-model-server-entity-provider/spec.md` and `workspaces/ai-integrations/openspec/specs/mcp-registry-provider/spec.md` after code delivery (planned destinations, not files created here); reconcile originating ai-integrations changes (`ai-model-server-api-kind`, `mcp-registry-provider`) and this profile before sync/archive, without creating a parallel permanent adoption capability or assuming these changes are already canonical specs
 - [ ] 7.5 Before native adoption, implement and qualify separately deployable ordinary rollback artifacts retaining adopted metadata/Locations and failed-read safety; document exact artifacts and recovery limits without a runtime legacy/native toggle

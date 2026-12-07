@@ -410,3 +410,15 @@ first local correction added rollback task 7.5 (32 new tasks); this follow-up
 separates pilot task 6.10, for **33 new / 53 total unchecked adoption tasks**.
 Earlier counts/validation evidence describe their recorded snapshots, not the
 current task count. Journals remain append-only.
+
+### Low-only review follow-up
+
+Section 6 is explicitly gated pending maintainer acceptance; shipping canonical
+destinations are named in task 7.4 under ai-integrations. The source check also
+retains cross-config duplicate retention-owner rejection and provider-scoped
+store isolation; the Location helper scenario does not imply those duplicate
+owners may register. The new duplicate-owner scenario brings this profile to
+**9 requirements / 29 scenarios** and **80 local links/fragments**. Task counts
+remain 53 adoption and 15 version-semantics, all unchecked. Earlier evidence
+counts describe their snapshots. The working journal turn remains open while
+the authorized review cycle runs; it closes at the maintainer handoff.

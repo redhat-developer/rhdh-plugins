@@ -26,6 +26,7 @@ Evidence: the [inventory](../../provider-inventory.md),
 [MCP client](../../../../../../ai-integrations/plugins/catalog-backend-module-mcp-registry-provider/src/client.ts),
 [MCP mapping](../../../../../../ai-integrations/plugins/catalog-mcp-registry-server-mapping/src/mapServerToEntity.ts),
 [skills provider](../../../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/SkillsCatalogProvider.ts),
+[skills module](../../../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/module.ts),
 [store](../../../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/reconciliation-store.ts),
 [planner](../../../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/reconciliation-planner.ts),
 [snapshot consumer](../../../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/snapshot-consumer.ts),
@@ -212,18 +213,19 @@ and offset; a later burst reconstructs context from durable source state.
 Missing/mismatched state SHALL fail incomplete rather than page a different
 observation at the saved offset. No private native persistence API is assumed.
 
-| Existing safeguard                  | Disposition                                 | Required native outcome                                                                                                       |
-| ----------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Source-scoped direct deltas         | **Adapted**                                 | Native page submission only; same per-source identity/conflict keys, whole-provider sweep boundary                            |
-| Conditional pending-delta replay    | **Adapted**                                 | Durable target-view replay before newer source work; pending application is not established by a mark alone                   |
-| Partial/ready/loading/failed safety | **Retained with native completion barrier** | Healthy/partial upserts can progress; failed/loading/partial collection cannot authorize final sweep; prior absences retained |
-| Durable reconciliation store        | **Retained/adapted**                        | Existing source DB holds compatible committed/pending/ACK/view data; native cursors remain module-owned                       |
-| OCI retention ACKs                  | **Retained**                                | Durable revision, connector ID, retained digests and expected URLs/removals gate release                                      |
-| Cross-source collision detection    | **Retained**                                | Existing full entity-reference/identity-tuple ownership checks isolate collisions                                             |
-| Processed catalog visibility        | **Retained**                                | Actual expected URLs/removals verified before OCI release; emitted page is insufficient                                       |
-| Stale/repeated observation handling | **Adapted**                                 | Do not accept newer work out of order; unchanged ready entities are still re-emitted for marking                              |
-| Multi-source independence           | **Adapted**                                 | Healthy upserts progress despite peer failure; absence removals wait for whole-instance completeness                          |
-| Source-blocked recovery ordering    | **Retained**                                | Resolve pending application/ACK for that source before consuming newer observations; no busy retry loop                       |
+| Existing safeguard                                 | Disposition                                 | Required native outcome                                                                                                       |
+| -------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Source-scoped direct deltas                        | **Adapted**                                 | Native page submission only; same per-source identity/conflict keys, whole-provider sweep boundary                            |
+| Conditional pending-delta replay                   | **Adapted**                                 | Durable target-view replay before newer source work; pending application is not established by a mark alone                   |
+| Partial/ready/loading/failed safety                | **Retained with native completion barrier** | Healthy/partial upserts can progress; failed/loading/partial collection cannot authorize final sweep; prior absences retained |
+| Durable reconciliation store                       | **Retained/adapted**                        | Existing source DB holds compatible committed/pending/ACK/view data; native cursors remain module-owned                       |
+| OCI retention ACKs                                 | **Retained**                                | Durable revision, connector ID, retained digests and expected URLs/removals gate release                                      |
+| Duplicate retention owners across provider configs | **Retained**                                | Reject duplicate `(sourceType, sourceId)` assignments before registration; DB state remains provider-config scoped            |
+| Cross-source collision detection                   | **Retained**                                | Existing full entity-reference/identity-tuple ownership checks isolate collisions                                             |
+| Processed catalog visibility                       | **Retained**                                | Actual expected URLs/removals verified before OCI release; emitted page is insufficient                                       |
+| Stale/repeated observation handling                | **Adapted**                                 | Do not accept newer work out of order; unchanged ready entities are still re-emitted for marking                              |
+| Multi-source independence                          | **Adapted**                                 | Healthy upserts progress despite peer failure; absence removals wait for whole-instance completeness                          |
+| Source-blocked recovery ordering                   | **Retained**                                | Resolve pending application/ACK for that source before consuming newer observations; no busy retry loop                       |
 
 `around` SHALL invoke `burst`; `next` SHALL return actual source-view entities
 and passive Locations, without direct `connection.applyMutation`. Partial
@@ -345,10 +347,17 @@ empty ready sources. A Location's provenance does not confer a sweep partition.
 
 #### Scenario: Skills configurations cannot collide on source Location
 
-- **GIVEN** two skills config IDs use the same source type and source ID
-- **WHEN** their passive Location names are derived
+- **GIVEN** the Location-name helper is tested with two distinct config-ID tuples for the same source type/ID
+- **WHEN** their passive Location names are derived independently
 - **THEN** the complete config/type/source tuple yields distinct stable catalog-valid refs
 - **AND** neither source IDs containing punctuation nor long IDs create invalid/truncated duplicate names
+
+#### Scenario: Duplicate retention owners are rejected before registration
+
+- **GIVEN** two configured skills instances assign the same source type and source ID
+- **WHEN** the module validates retention owners before provider registration
+- **THEN** configuration is rejected with a duplicate-owner diagnostic
+- **AND** distinct possible Location names do not allow both providers to run
 
 ### Requirement: Identity and ownership preservation for ai-integrations
 
@@ -360,6 +369,10 @@ below while retaining its existing catalog provider name.
 | Model-catalog | `AiModelServerAPI`, whitespace-stripped model-server name, default namespace                                                    | `ModelCatalogResourceEntityProvider:<config.id>`             |
 | MCP           | `API`, existing prefix/raw-name/raw-version mapping and shortening hash, default namespace                                      | `mcp-registry-provider`                                      |
 | Skills        | `AiResource` type `skill`, `skill-` + first 56 SHA-256 hex of JSON `[source.type, source.id, record.key]`, configured namespace | `skills-catalog-provider:<configId>:<sourceType>:<sourceId>` |
+
+Skills SHALL retain cross-config duplicate retention-owner validation and
+provider-config-scoped store isolation. Location name derivation alone grants
+no permission to register duplicate owners.
 
 Provider identity owns the native set; locationKey resolves conflicts and SHALL
 NOT be used as an independent sweep partition. Retain skills cross-source full

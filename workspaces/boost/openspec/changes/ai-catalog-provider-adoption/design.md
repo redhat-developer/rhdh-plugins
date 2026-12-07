@@ -580,7 +580,8 @@ failed detail reads are incomplete collection reads. A successfully fetched
 individual record that cannot map is logged/skipped; this differs from a key
 whose fetch failed. The existing client does not enforce this distinction.
 
-**Rationale:** The consumed type/route does not establish a declared version; absence is safer than inventing a field.
+**Rationale:** The consumed type/route does not establish a declared version;
+absence is safer than inventing a field.
 
 ### D13: Model-catalog native registration
 
@@ -600,7 +601,8 @@ from an otherwise complete page. No last-good cache or retry loop is added.
 The legacy single batch is retained rather than inventing bridge pagination.
 This does not qualify the representative multi-page pilot.
 
-**Rationale:** The existing bridge is a batch protocol. Failed detail reads cannot safely be treated as rejected fetched records.
+**Rationale:** The existing bridge is a batch protocol. Failed detail reads
+cannot safely be treated as rejected fetched records.
 
 ### D14: MCP-registry native multi-page registration
 
@@ -635,7 +637,8 @@ version-derived names. Validate the list envelope; individual mapping rejection
 is logged/skipped. Completion can remove a previously emitted rejected record;
 the platform does not synthesize the removed `lastGoodIndex` fallback.
 
-**Rationale:** Natural source exhaustion qualifies completion; the rejected alternative was capped completion with assumed native last-good retention.
+**Rationale:** Natural source exhaustion qualifies completion; the rejected
+alternative was capped completion with assumed native last-good retention.
 
 ### D15: MCP-registry safeguard disposition
 
@@ -657,7 +660,8 @@ catalog mutation. Qualification must demonstrate a supported subsequent full
 enumeration/recovery repairs a missed page; no direct native-table edits, hidden
 SDK replay queue, or exactly-once claim is permitted.
 
-**Rationale:** Native lifecycle replaces pagination buffers, while source filters and diagnostics remain provider responsibilities.
+**Rationale:** Native lifecycle replaces pagination buffers, while source
+filters and diagnostics remain provider responsibilities.
 
 ### D16: SkillsCatalogProvider native pages and source-specific safeguards
 
@@ -676,6 +680,11 @@ commitment. Its changed display fallback and whole-instance removal timing are
 explicitly pending maintainer review. Section 7 tasks apply to model-catalog/MCP;
 skills task 6.10 supplies isolated pilot hosting/recovery fixtures only. No skills
 production rollout, release publication or canonical promotion is authorized.
+
+Preserve module initialization's `validateNoDuplicateRetentionOwners`: duplicate
+`(sourceType, sourceId)` assignments across configured provider instances fail
+before registration. Config-specific Location derivation does not permit two
+active retention owners. The existing store is scoped by provider config ID.
 
 The existing store already holds full owned entities, pending upserts/removals,
 intended next state and OCI acknowledgment context. Retain its Backstage
@@ -727,7 +736,9 @@ For isolated pilot validation, package compatible ordinary/native test artifacts
 that understand the retained source records before replacing an existing lab
 provider. This is not shipping rollout, publication or product qualification. No automatic migration of private native state is implied.
 
-**Rationale:** The selected nonshipping pilot must exercise native paging while preserving its existing conditional retention/recovery protocol. A direct-mutation wrapper would bypass the accepted lifecycle.
+**Rationale:** The selected nonshipping pilot must exercise native paging while
+preserving its existing conditional retention/recovery protocol. A direct-
+mutation wrapper would bypass the accepted lifecycle.
 
 ### D17: ai-integrations metadata, version, and source compliance
 
@@ -763,7 +774,8 @@ the other profiles use `default`. This separates configs without embedding
 URLs/credentials and remains stable through rollback.
 Location names do not rename existing assets.
 
-**Rationale:** Use the accepted shared builder and preserve raw identity inputs instead of maintaining a divergent provider display fallback.
+**Rationale:** Use the accepted shared builder and preserve raw identity inputs
+instead of maintaining a divergent provider display fallback.
 
 ## Risks / Trade-offs
 

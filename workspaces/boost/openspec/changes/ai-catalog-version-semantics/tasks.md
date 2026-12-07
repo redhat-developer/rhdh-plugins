@@ -48,7 +48,11 @@ semantics/conformance work is unchanged.
 
 RHIDP-18850 owns the concrete implementation in
 [provider-adoption tasks](../ai-catalog-provider-adoption/tasks.md).
-Preserve these IDs as history, not additional coding-story inputs.
+Preserve these IDs as history, not additional coding-story inputs. The handoff
+records the proposed owner; coding still requires acceptance of the adoption
+profile/task revision, including D16/D17 and the section 6 pilot gate. It does
+not approve replacing `resolveVersion` today. Conditional legacy-helper examples
+remain compatibility evidence; adoption task 6.7 owns before/after fixtures.
 
 - ~~4.1 Coordinate `SkillsCatalogProvider` version metadata population with the existing `resolveVersion` output and verified artifact-digest context; preserve declared source tokens before lossy normalization~~ **SUPERSEDED** by provider-adoption **6.7** and its compatibility fixtures.
 - ~~4.2 Coordinate `McpRegistryEntityProvider` version metadata population, preserving native `modelcontextprotocol.io/version` alongside the new annotations and preserving existing version-derived names/recovery inputs~~ **SUPERSEDED** by provider-adoption **5.4** and **5.8**.
