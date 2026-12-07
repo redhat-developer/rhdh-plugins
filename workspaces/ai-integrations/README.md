@@ -1,5 +1,12 @@
 # [Backstage](https://backstage.io)
 
+This workspace targets Backstage 1.57.4. It patches `csv-stringify@5.6.5`
+to map its synchronous entry point to the bundled browser implementation
+when used in the frontend. The catalog's CSV exporter otherwise loads the
+Node stream implementation and crashes the catalog index before it renders.
+Keep the workspace's `.yarn/patches/` file with its resolution and lockfile;
+revisit the patch when upgrading the catalog exporter dependency.
+
 ## Running the modules
 
 To run ai-integrations in development mode:

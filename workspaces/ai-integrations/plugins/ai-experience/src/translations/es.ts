@@ -62,7 +62,9 @@ const aiExperienceTranslationEs = createTranslationMessages({
     'sections.discoverModels':
       'Descubra los modelos y servicios de IA que están disponibles en su organización',
     'sections.viewAllModels': 'Ver todos los {{count}} modelos',
+    'sections.viewAllModelsWithoutCount': 'Ver todos los  modelos',
     'sections.viewAllTemplates': 'Ver todas las {{count}} plantillas',
+    'sections.viewAllTemplatesWithoutCount': 'Ver todas las  plantillas',
     'accessibility.close': 'cerrar',
     'accessibility.aiIllustration': 'Ilustración de IA',
     'accessibility.aiModelsIllustration': 'Ilustración de modelos de IA',

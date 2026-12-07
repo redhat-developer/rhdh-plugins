@@ -18045,10 +18045,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"csv-stringify@npm:^5.6.5":
+"csv-stringify@npm:5.6.5":
   version: 5.6.5
   resolution: "csv-stringify@npm:5.6.5"
   checksum: 10c0/125194dcf24a94e9c03eb53b3bc4b79cc6611747e73fe3c0e8a342a9f385caeb4e88c0827e89a4c508b45ea99bdc64a339b487f80048a50fabcbb3a7d87ea1a9
+  languageName: node
+  linkType: hard
+
+"csv-stringify@patch:csv-stringify@npm%3A5.6.5#~/.yarn/patches/csv-stringify-npm-5.6.5-b69ac1da11.patch":
+  version: 5.6.5
+  resolution: "csv-stringify@patch:csv-stringify@npm%3A5.6.5#~/.yarn/patches/csv-stringify-npm-5.6.5-b69ac1da11.patch::version=5.6.5&hash=a072f0"
+  checksum: 10c0/338c6e1a9458a7b696506860a27a265b29ae604106e3fc0f620f0b09a1f38a029aba4a80d410ab8b77425860b3e0bcf0d949371b95f60af833369e2b628f0e5b
   languageName: node
   linkType: hard
 
