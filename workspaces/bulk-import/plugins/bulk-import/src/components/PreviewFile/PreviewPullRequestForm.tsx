@@ -272,13 +272,13 @@ export const PreviewPullRequestForm = ({
     <>
       <Box marginTop={2}>
         <Typography variant="h6">
-          {t('previewFile.pullRequest.details' as any, {
+          {t('previewFile.pullRequest.details', {
             tool: approvalToolLabel[values.approvalTool],
           })}
         </Typography>
       </Box>
       <TextField
-        label={t('previewFile.pullRequest.titleLabel' as any, {
+        label={t('previewFile.pullRequest.titleLabel', {
           tool: approvalToolLabel[values.approvalTool],
         })}
         placeholder={t('previewFile.pullRequest.titlePlaceholder')}
@@ -293,7 +293,7 @@ export const PreviewPullRequestForm = ({
         required
       />
       <TextField
-        label={t('previewFile.pullRequest.bodyLabel' as any, {
+        label={t('previewFile.pullRequest.bodyLabel', {
           tool: approvalToolLabel[values.approvalTool],
         })}
         placeholder={t('previewFile.pullRequest.bodyPlaceholder')}
