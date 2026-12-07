@@ -113,7 +113,7 @@ export function useTemplateCatalogAccess(
       }
     };
 
-    load();
+    void load();
 
     return () => {
       cancelled = true;

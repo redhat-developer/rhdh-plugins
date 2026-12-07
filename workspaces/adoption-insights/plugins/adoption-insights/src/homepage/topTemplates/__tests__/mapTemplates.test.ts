@@ -36,9 +36,9 @@ describe('canonicalTemplateEntityRef', () => {
     expect(canonicalTemplateEntityRef('  template:default/nodejs  ')).toBe(
       'template:default/nodejs',
     );
-    expect(canonicalTemplateEntityRef('component:default/website')).toBe(
-      undefined,
-    );
+    expect(
+      canonicalTemplateEntityRef('component:default/website'),
+    ).toBeUndefined();
     expect(canonicalTemplateEntityRef('not a ref')).toBeUndefined();
     expect(canonicalTemplateEntityRef('')).toBeUndefined();
   });

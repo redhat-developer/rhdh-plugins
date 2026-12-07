@@ -47,7 +47,7 @@ export type TopTemplatesCardProps = {
   [key: string]: unknown;
 };
 
-export function TopTemplatesCard(props: TopTemplatesCardProps) {
+export function TopTemplatesCard(props: Readonly<TopTemplatesCardProps>) {
   const { t } = useTranslation();
   const api = useApi(adoptionInsightsApiRef);
 
