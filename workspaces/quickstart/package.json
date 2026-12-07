@@ -54,7 +54,7 @@
     "typescript": "~5.8.0"
   },
   "resolutions": {
-    "@backstage/frontend-plugin-api": "^0.18.2",
+    "@backstage/frontend-plugin-api": "^1.0.0",
     "@backstage/plugin-catalog-react": "^3.3.0",
     "@backstage/plugin-permission-react": "^0.5.6",
     "@backstage/plugin-signals-react": "^0.0.27",

@@ -131,7 +131,7 @@ export const quickstartMessages = {
       "4. The drawer can be closed using the close button or the drawer's own controls",
     step5: '5. Progress is automatically saved to localStorage',
   },
-};
+} as const;
 
 /**
  * Translation reference for Quickstart plugin
