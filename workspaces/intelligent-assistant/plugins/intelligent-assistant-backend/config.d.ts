@@ -57,7 +57,9 @@ export interface Config {
       auth?: 'dcr';
     }>;
     /**
-     * MCP feature settings (token encryption at rest, etc.).
+     * Process-wide MCP settings. Kept separate from `mcpServers`: that array
+     * lists servers, while token encryption is one key for every per-user
+     * token stored in the database.
      * @visibility backend
      */
     mcp?: {
