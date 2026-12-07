@@ -55,10 +55,10 @@
   },
   "resolutions": {
     "@backstage/frontend-plugin-api": "^1.0.0",
-    "@backstage/plugin-catalog-react": "^3.3.0",
-    "@backstage/plugin-permission-react": "^0.5.6",
-    "@backstage/plugin-signals-react": "^0.0.27",
-    "@backstage/ui": "^0.19.0",
+    "@backstage/plugin-catalog-react": "^4.0.0",
+    "@backstage/plugin-permission-react": "^0.5.7",
+    "@backstage/plugin-signals-react": "^0.0.28",
+    "@backstage/ui": "^0.20.0",
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "refractor@npm:3.6.0/prismjs": "^1.30.0"
