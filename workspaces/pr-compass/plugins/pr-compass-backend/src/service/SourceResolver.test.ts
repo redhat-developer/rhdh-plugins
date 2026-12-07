@@ -67,6 +67,35 @@ describe('SourceResolver', () => {
       });
     });
 
+    it('resolves a mixed-case query against a lowercase host', () => {
+      expect(resolver.resolve('github:GITHUB.COM')).toEqual({
+        id: 'github:github.com',
+        type: 'github',
+        host: 'github.com',
+        title: 'github.com',
+        baseUrl: 'https://github.com',
+      });
+    });
+
+    it('resolves a lowercase query against a mixed-case configured host, keeping its original casing', () => {
+      const mixedCaseConfig = new ConfigReader({
+        integrations: {
+          github: [{ host: 'GitHub.com' }],
+        },
+      });
+      const mixedCaseResolver = SourceResolver.fromConfig(mixedCaseConfig, {
+        providersRegistry: registry,
+      });
+
+      expect(mixedCaseResolver.resolve('github:github.com')).toEqual({
+        id: 'github:GitHub.com',
+        type: 'github',
+        host: 'GitHub.com',
+        title: 'GitHub.com',
+        baseUrl: 'https://GitHub.com',
+      });
+    });
+
     it('returns undefined for an unknown id', () => {
       expect(resolver.resolve('github:evil.example')).toBeUndefined();
       expect(resolver.resolve('')).toBeUndefined();
@@ -250,6 +279,21 @@ describe('SourceResolver', () => {
       expect(fromConfig).toThrow(
         "Duplicate SCM source: 'github:shared.example'",
       );
+    });
+
+    it('throws a ConflictError on hosts that differ only in casing', () => {
+      registry.register(createMockPullRequestProvider('github'));
+      const fromConfig = () =>
+        SourceResolver.fromConfig(
+          new ConfigReader({
+            integrations: {
+              github: [{ host: 'shared.example' }, { host: 'Shared.example' }],
+            },
+          }),
+          { providersRegistry: registry },
+        );
+
+      expect(fromConfig).toThrow(ConflictError);
     });
 
     it('keeps a configured base URL, including its scheme, port and path', () => {

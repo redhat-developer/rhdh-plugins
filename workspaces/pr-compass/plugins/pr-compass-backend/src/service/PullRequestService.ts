@@ -212,9 +212,7 @@ export class PullRequestService {
     const { scmTokens, provider, host, repo, number } = options;
     const id = `${host}/${repo}#${number}`;
 
-    const source =
-      this.sourceResolver.resolve(`${provider}:${host}`) ??
-      this.sourceResolver.resolve(`${provider}:${host.toLowerCase()}`);
+    const source = this.sourceResolver.resolve(`${provider}:${host}`);
     if (!source) {
       throw new NotFoundError(`Pull request not found: ${id}`);
     }
