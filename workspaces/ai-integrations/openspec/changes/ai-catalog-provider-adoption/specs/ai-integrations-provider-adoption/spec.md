@@ -161,7 +161,7 @@ Each MCP `next` SHALL fetch one source page and preserve existing API
 kind/type, filters, allowlist and raw-version identity mapping. It SHALL return
 `done: false` plus cursor while continuation remains, `done: true` only at
 natural source exhaustion. The native cursor SHALL carry continuation, visited
-cursor information and a nonsecret source/traversal configuration identity
+cursor values and a nonsecret source/traversal configuration identity
 needed across bursts/process restarts.
 The provider SHALL NOT duplicate pagination in a separate source-token store.
 Repeated/rejected source cursors and malformed collection envelopes SHALL fail

@@ -162,17 +162,17 @@ alternative was capped completion with assumed native last-good retention.
 
 **Status: Draft profile consuming merged shared contracts; maintainer review pending.**
 
-| Safeguard                                           | Disposition                                          | Rationale                                                                                            |
-| --------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `resumeCursor`/`pendingEntries`                     | **Replaced** by native pages/cursor                  | No all-page in-memory buffer; no duplicate provider checkpoint store                                 |
-| `maxEntries`/`endCursor`/`endCursorMaxEntries`      | **Retired** in native adoption                       | Warn on legacy configuration; enumerate to natural end without an all-scan cap                       |
-| `seenCursors`                                       | **Adapted** into serializable native cursor          | Detection survives a new burst/process without a second database                                     |
-| Cursor/configuration compatibility                  | **Adapted** into native cursor identity              | An incompatible source/traversal requires supported fresh enumeration, never stale-cursor reuse      |
-| `pageLimit` pacing                                  | **Replaced** by native time budgets                  | Warn/document changed configuration semantics; no exact count promise                                |
-| `lastGoodIndex` and mapping-failure cached fallback | **Replaced** by normal complete/incomplete semantics | Incomplete scans do not sweep; completed omission may remove an invalid record                       |
-| Per-record mapping isolation                        | **Retained**                                         | Healthy records continue, invalid records get diagnostics                                            |
-| `syncStatus` annotation                             | **Adapted**                                          | Preserve key and truthful `ok`/`degraded` semantics for emitted records; no fabricated cached entity |
-| Client-error safety                                 | **Retained**                                         | Current failed page is not completed; earlier native pages may already be applied                    |
+| Safeguard                                             | Disposition                                          | Rationale                                                                                            |
+| ----------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `resumeCursor`/`pendingEntries`                       | **Replaced** by native pages/cursor                  | No all-page in-memory buffer; no duplicate provider checkpoint store                                 |
+| `maxEntries`/`endCursor`/`endCursorMaxEntries`        | **Retired** in native adoption                       | Warn on legacy configuration; enumerate to natural end without an all-scan cap                       |
+| `seenCursors`                                         | **Adapted** into serializable native cursor          | Detection survives a new burst/process without a second database                                     |
+| Cursor/configuration compatibility                    | **Adapted** into native cursor identity              | An incompatible source/traversal requires supported fresh enumeration, never stale-cursor reuse      |
+| `pageLimit` pacing                                    | **Replaced** by native time budgets                  | Warn/document changed configuration semantics; no exact count promise                                |
+| `lastGoodIndex` and mapping-failure cached fallback   | **Replaced** by normal complete/incomplete semantics | Incomplete scans do not sweep; completed omission may remove an invalid record                       |
+| Per-record mapping isolation                          | **Retained**                                         | Healthy records continue, invalid records get diagnostics                                            |
+| `redhat.com/rhdh-mcp-registry-sync-status` annotation | **Adapted**                                          | Preserve key and truthful `ok`/`degraded` semantics for emitted records; no fabricated cached entity |
+| Client-error safety                                   | **Retained**                                         | Current failed page is not completed; earlier native pages may already be applied                    |
 
 Native cursor durability is not guaranteed delivery: v0.9.1 writes marks before
 catalog mutation. Qualification must demonstrate a supported subsequent full
@@ -296,7 +296,7 @@ migration evidence rather than deferring a decision to that closed story.
 
 Category values are `model-server`, `mcp-server`, and `skill`. Preserve existing
 kind/type and unrelated source annotations, with SDK metadata written last.
-Every asset source annotation equals its passive Location's canonical full ref
+Every asset's `rhdh.io/ai-asset-source` equals its passive Location's canonical full ref
 and that Location's `rhdh.io/ai-source-ref`; validate Locations separately with
 `validateSourceLocation`. All have `spec: {}` and no AI asset trio or targets.
 
