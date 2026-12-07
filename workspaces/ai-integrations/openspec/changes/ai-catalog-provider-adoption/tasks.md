@@ -36,7 +36,7 @@ maintainer confirmation. Shared contracts remain in Boost and are linked from
 
 ## 5. MCP-registry provider native adoption
 
-- [ ] 5.1 Implement native `McpRegistryEntityProvider` pages with existing provider/locationKey `mcp-registry-provider`; complete only at natural registry exhaustion, never a truncated source window
+- [ ] 5.1 Implement native `McpRegistryEntityProvider` pages, invoking `burst(context)` from `around(burst)`, with existing provider/locationKey `mcp-registry-provider`; complete only at natural registry exhaustion, never a truncated source window
 - [ ] 5.2 Replace in-memory buffering/checkpoints with an opaque native cursor containing source continuation, loop-detection history and nonsecret source/traversal configuration identity; reject incompatible resume pending qualified supported fresh enumeration, excluding native pacing/equivalent secret rotation, with no second checkpoint store
 - [ ] 5.3 Retire native `maxEntries` with a migration warning and remove legacy end-window soft stops; enumerate to natural source end across Backstage bursts without an all-page buffer, whole-scan cap failure or required entry-count cursor
 - [ ] 5.4 Build AI asset version annotations from raw `serverDoc.version`, preserving raw MCP annotations, raw-version-derived entity names, kind/type and mapping behavior

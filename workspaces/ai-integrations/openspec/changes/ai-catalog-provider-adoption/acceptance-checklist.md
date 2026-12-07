@@ -67,13 +67,13 @@ remains historical in the Boost journal/checklist.
 - [x] AC-16 Both workspaces pass formatting; Boost and the relocated change
       pass OpenSpec; ai-integrations type check runs as required by its AGENTS.md.
 - [x] AC-17 Existing journals are append-only; this local journal records origin,
-      relocation and review dispositions without claiming a new audit result.
+      relocation, review dispositions and the actual independent audit result.
 
 ## Remaining acceptance
 
-Maintainer grill-me consensus is incorporated. Fullsend review is followed by
-maintainer sanity check, then independent audit and final profile approval.
-[Audit status](audit.md) is explicitly pending. No production
+Maintainer grill-me consensus and the sanity check are complete. The independent
+audit cycle is in progress, followed by final profile approval. The
+[audit report](audit.md) records the actual snapshot and findings. No production
 readiness, runtime migration or completion of implementation tasks is implied.
 
 ## Current local verification
@@ -95,7 +95,7 @@ inherited rather than relocation regressions. No unrelated specs are repaired.
 The relocation check resolves 168 local links/fragments and checks 39 external
 URL strings for syntax, proves no runtime/package/canonical changes, and
 verifies existing journal prefixes. This is local verification, not independent
-audit or maintainer approval. Audit freshness remains pending in `audit.md`.
+audit or maintainer approval. The independent result is recorded separately in `audit.md`.
 
 ### Post-grill verification
 
@@ -111,4 +111,7 @@ Fresh immutable installs, both formatting checks, ai-integrations `yarn tsc`,
 Boost OpenSpec (21/21) and the ai-integrations target change (1/1) pass after
 these edits. The inherited full-workspace validation result above remains a
 baseline qualification, not a claim to have fixed the five unrelated changes.
-Fullsend review follows; independent audit awaits the maintainer sanity check.
+Fullsend review and the maintainer sanity check are complete. The first independent
+Fullsend audit reports 0 CRITICAL, 0 WARNING and 2 SUGGESTION. Task 5.1 now
+explicitly invokes `burst(context)` from `around(burst)`; canonical reconciliation
+is already gated by task 7.4. A fresh audit of the task-text revision follows.
