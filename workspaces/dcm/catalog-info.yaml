@@ -8,6 +8,7 @@ metadata:
   #   github.com/project-slug: backstage/backstage
   #   backstage.io/techdocs-ref: dir:.
 spec:
-  type: website
-  owner: john@example.com
+  type: backstage-plugin
+  owner: group:default/dcm-team
   lifecycle: experimental
+  system: rhdh-plugins
