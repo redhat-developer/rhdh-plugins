@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: rhdh-pkg-kserve-kubeflow-connector-backend
   title: '@red-hat-developer-hub/backstage-plugin-kserve-kubeflow-connector-backend'
-  description: Discovers KServe inference services on Kubernetes and represents them as model server APIs in the software catalog.
+  description: Discovers KServe inference services on Kubernetes and represents them as model server APIs, with associated model card descriptions from KubeFlow Model Catalog when available, in the software catalog.
   tags:
     - backend-plugin
   annotations:
