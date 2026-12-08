@@ -43,7 +43,7 @@ must satisfy its own SDK reconciliation acceptance criteria and dependencies.
 
 ### 1. ai-integrations/airesource-agent-typed-schema (G / SUGGESTION)
 
-**File:** `workspaces/ai-integrations/openspec/changes/airesource-agent-typed-schema/design.md:82`
+**File:** `workspaces/ai-integrations/openspec/changes/archive/2026-12-07-airesource-agent-typed-schema/design.md:82` (archived; originally `openspec/changes/airesource-agent-typed-schema/design.md`)
 **Observation:** Structured toolChoice object shape undefined.
 **Disposition:** Owning-feature follow-up.
 **Rationale:** This is in the `ai-integrations` workspace, not `boost`.

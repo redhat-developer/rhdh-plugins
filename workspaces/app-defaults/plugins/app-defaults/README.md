@@ -13,6 +13,7 @@ The module provides:
     sidebar:
       settings: true
       logo: true
+      defaultPinned: false
     extensions:
       - sidebar-element:app/notifications: false
       - sidebar-spacer:app/bottom:
@@ -20,12 +21,39 @@ The module provides:
             priority: -20
   ```
 
-- Sidebar items and groups declared in `app-config.yaml` under `app.sidebar`, merged with the contributed ones (see [Sidebar items from app-config](#sidebar-items-from-app-config))
+- Sidebar items and groups declared in `app-config.yaml` under `app.sidebar`, merged with the contributed ones (see [Sidebar items from app-config](#sidebar-items-from-app-config)). Optional org default for pin state: [Default sidebar pin state](#default-sidebar-pin-state)
 - Extensible scaffolder template card (`templateCardExtension`)
 - Localized page layout (`component:app/core-page-layout`, replacing the default of `@backstage/plugin-app`): the page header title, tabs and breadcrumbs that `PageBlueprint` / `SubPageBlueprint` pass as plain English strings (e.g. Settings, Scaffolder, DevTools) are looked up in the `@red-hat-developer-hub/backstage-plugin-app-react` translations — titles under `pages.<title>` (shared with the sidebar), tab labels under `pageTabs.<title>`. Unknown titles keep their English label; add a key to the app-react translations (and each locale) to localize a new one
 - Common RHDH icon catalog via `IconBundleBlueprint` (`icon-bundle:app/common`) — same IDs as the legacy `CommonIcons` map (`home`, `group`, `category`, `extension`, `school`, `add`, `developerHub`, …)
 - **Plugin overrides** (via the default feature loader) for catalog, catalog-graph, API docs, TechDocs, and scaffolder — including empty-state pages and **RHDH catalog entity page defaults** (see below)
 - Learning Paths page at `/learning-paths` (`learningPathsModule`) with proxy-backed data and static JSON fallback
+- Global header masthead (wrapper module, default toolbar/menu items, and translations) loaded by the default feature loader — see [Global header](#global-header)
+- **RHDH theme** (`rhdhThemeModule`) — PatternFly-inspired light/dark `ThemeBlueprint` extensions, Red Hat fonts, and BUI tokens, loaded by the feature loader. OFS helpers (`getThemes`, `useThemes`, …) remain available from `@red-hat-developer-hub/backstage-plugin-app-defaults/theme-legacy`. Customize via `app.branding.theme` / `app.branding.customCSS` in `app-config.yaml`.
+
+## Theme
+
+The feature loader registers `rhdhThemeModule` (also exported as `./theme-module`).
+Workspace TechDocs cover registration, `app.branding` configuration, and
+migration from `@red-hat-developer-hub/backstage-plugin-theme`:
+
+- [Theme overview](../../docs/theme/index.md)
+- [Configuration](../../docs/theme/configuration.md)
+- [New Frontend System](../../docs/theme/new-frontend-system.md)
+- [Migration](../../docs/theme/migration.md)
+
+Quick NFS import when not using the feature loader (use `./theme-module` so
+other root imports do not pull theme side effects):
+
+```tsx
+import { createApp } from '@backstage/frontend-defaults';
+import rhdhThemeModule from '@red-hat-developer-hub/backstage-plugin-app-defaults/theme-module';
+
+export default createApp({
+  features: [rhdhThemeModule /* ... */],
+});
+```
+
+OFS helpers: `@red-hat-developer-hub/backstage-plugin-app-defaults/theme-legacy`.
 
 ## Customizing Learning Paths
 
@@ -83,6 +111,24 @@ The frontend then requests `{proxyBaseUrl}/custom-hub/learning-paths`.
 #### Fallback when the proxy is unavailable
 
 When the proxy request fails, the page uses bundled demo data from `src/learning-paths/data/data.json` (included in the plugin bundle at build time).
+
+## Default sidebar pin state
+
+Admins can set the default sidebar pin state for users who have not saved their own preference:
+
+```yaml
+app:
+  sidebar:
+    defaultPinned: false
+```
+
+Precedence:
+
+1. The user's saved preference in localStorage (`sidebarPinState`)
+2. `app.sidebar.defaultPinned` when set to a boolean
+3. Pinned (`true`) — the existing Backstage / RHDH product fallback
+
+Existing saved preferences are never overwritten. Changing `defaultPinned` only affects users who have never had a `sidebarPinState` value (including first-time visitors); after the first load the seeded value is stored like any other preference. When the key is unset or invalid, behavior matches today (sidebar pinned). Users can still change the pin state from the UI; that choice is stored in localStorage and takes precedence on later visits.
 
 ## Sidebar items from app-config
 
@@ -145,20 +191,187 @@ For advanced use cases — items that run an action instead of navigating (`onCl
 
 ## Usage
 
-- **Dynamic loading**: default export is a `FrontendModule` suitable for `@backstage/frontend-dynamic-feature-loader`.
-- **Static**: import `appDefaultsModule` from `@red-hat-developer-hub/backstage-plugin-app-defaults`.
+- **Dynamic loading**: default export is a `FrontendModule` suitable for `@backstage/frontend-dynamic-feature-loader`. The feature loader also registers the three [global header](#global-header) modules (`globalHeaderModule`, `globalHeaderPlugin`, `globalHeaderTranslationsModule`).
+- **Static**: import `appDefaultsModule` from `@red-hat-developer-hub/backstage-plugin-app-defaults`. For a full RHDH masthead when loading statically, also register the three [global header](#global-header) modules (or rely on the feature loader above).
 
 For apps that need only the app layout and drawer wrapper, import `appLayoutModule` from `@red-hat-developer-hub/backstage-plugin-app-defaults/app-layout-module`. The previous `app-drawer-module` entry point remains available as a compatibility alias.
 
 Override entry points (for advanced installs):
 
-| Export                            | Role                                                                                             |
-| --------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `./catalog-plugin-override`       | Catalog index empty state, overview layout, Dependencies / System Diagram tabs, card attachments |
-| `./catalog-graph-plugin-override` | Graph empty state, RHDH relations graph cards                                                    |
-| `./api-docs-plugin-override`      | API docs empty state, definition card hidden on Overview, API cards on Dependencies              |
-| `./scaffolder-plugin-override`    | Scaffolder empty state                                                                           |
-| `./docs-plugin-override`          | TechDocs empty state                                                                             |
+| Export                                | Role                                                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `./catalog-plugin-override`           | Catalog index empty state, overview layout, Dependencies / System Diagram tabs, card attachments |
+| `./catalog-graph-plugin-override`     | Graph empty state, RHDH relations graph cards                                                    |
+| `./api-docs-plugin-override`          | API docs empty state, definition card hidden on Overview, API cards on Dependencies              |
+| `./scaffolder-plugin-override`        | Scaffolder empty state                                                                           |
+| `./docs-plugin-override`              | TechDocs empty state                                                                             |
+| `./global-header`                     | Default toolbar widgets and dropdown menu items (`pluginId: 'global-header'`)                    |
+| `./global-header-module`              | Global header wrapper + system icons only (no default toolbar/menu items)                        |
+| `./global-header-translations-module` | Global header translation resource                                                               |
+| `./global-header-components`          | Global-header building-block UI (`GlobalHeaderMenuItem`, …)                                      |
+
+## Global header
+
+The default feature loader registers:
+
+1. `globalHeaderModule` — `app-root-wrapper:app/global-header` (icon ids come from `appDefaultsModule` / `commonIconsExtension`)
+2. `globalHeaderPlugin` — default toolbar widgets and dropdown menu items (`pluginId: 'global-header'`)
+3. `globalHeaderTranslationsModule` — masthead translation resource
+
+Extension APIs for contributing items (`GlobalHeaderComponentBlueprint`,
+`GlobalHeaderMenuItemBlueprint`, context hooks) live in
+`@red-hat-developer-hub/backstage-plugin-app-react`.
+
+**Migration:** `@red-hat-developer-hub/backstage-plugin-global-header` is
+discontinued. Plugins that still import its blueprints or data refs
+(`globalHeaderComponentDataRef` / `globalHeaderMenuItemDataRef`) must switch
+those imports to `app-react`. The string IDs are unchanged, but the ref
+objects differ — contributions wired to the old refs may not attach to this
+module. **Existing `app-config.yaml` (`globalHeader.*`, related
+`app.extensions` overrides) needs no changes** — only plugin code imports.
+See the
+[app-react migration note](https://github.com/redhat-developer/rhdh-plugins/blob/main/workspaces/app-defaults/plugins/app-react/README.md#migrating-from-red-hat-developer-hubbackstage-plugin-global-header).
+
+### Enable in an app
+
+With the feature loader (typical RHDH / sample app path):
+
+```typescript
+import { createApp } from '@backstage/frontend-defaults';
+import appDefaultsFeatureLoader from '@red-hat-developer-hub/backstage-plugin-app-defaults';
+
+export default createApp({
+  features: [appDefaultsFeatureLoader /* … */],
+});
+```
+
+Or register the pieces yourself:
+
+```typescript
+import {
+  globalHeaderModule,
+  globalHeaderPlugin,
+  globalHeaderTranslationsModule,
+} from '@red-hat-developer-hub/backstage-plugin-app-defaults';
+
+export default createApp({
+  features: [
+    globalHeaderModule,
+    globalHeaderPlugin,
+    globalHeaderTranslationsModule,
+    // …
+  ],
+});
+```
+
+Focused subpaths: `./global-header-module` and
+`./global-header-translations-module` (wrapper/icons and translations only);
+add `./global-header` (or `globalHeaderPlugin` from the package root) when
+you want the default toolbar/menu items. Dynamic plugin hosts must load
+`./global-header` — the package-root FeatureLoader is not registered in
+`backstage.features`.
+
+### Disable or customize defaults
+
+Turn off the whole masthead:
+
+```yaml
+app:
+  extensions:
+    - app-root-wrapper:app/global-header:
+        disabled: true
+```
+
+Disable or reorder individual defaults (`gh-component:global-header/<name>`,
+`gh-menu-item:global-header/<name>`):
+
+```yaml
+app:
+  extensions:
+    - gh-component:global-header/notification-button:
+        disabled: true
+    - gh-component:global-header/search:
+        config:
+          priority: 50
+    - gh-menu-item:global-header/settings:
+        disabled: true
+```
+
+Default toolbar names: `company-logo`, `search`, `spacer`, `self-service-button`,
+`starred-dropdown`, `app-launcher-dropdown`, `help-dropdown`,
+`notification-button`, `divider`, `profile-dropdown`.
+
+Default menu item names: `settings`, `my-profile`, `logout` (profile);
+`support-button` (help); `app-launcher-devhub`, `app-launcher-rhdh-local`
+(app launcher).
+
+### Config-driven extras
+
+Add simple toolbar buttons and dropdown links without writing a plugin:
+
+```yaml
+globalHeader:
+  components:
+    - title: Dashboard
+      icon: dashboard
+      link: /dashboard
+      priority: 75
+  menuItems:
+    - target: help
+      title: Docs
+      icon: article
+      link: https://docs.example.com
+      priority: 80
+```
+
+### Contribute from a plugin
+
+```typescript
+import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
+import { GlobalHeaderMenuItemBlueprint } from '@red-hat-developer-hub/backstage-plugin-app-react';
+
+const docsItem = GlobalHeaderMenuItemBlueprint.make({
+  name: 'docs',
+  params: {
+    target: 'help',
+    priority: 50,
+    loader: () => import('./DocsMenuItem').then(m => m.DocsMenuItem),
+  },
+});
+
+export default createFrontendPlugin({
+  pluginId: 'my-plugin',
+  extensions: [docsItem],
+});
+```
+
+Prefer a blueprint `loader` and import building-block UI only from
+`/global-header-components` inside that lazy file so MUI stays off the root
+NFS sync chunk. Read collected items with `useGlobalHeaderComponents` /
+`useGlobalHeaderMenuItems` from `app-react` (do not invent a private React
+context).
+
+### Building-block UI
+
+```typescript
+import {
+  GlobalHeaderMenuItem,
+  GlobalHeaderIconButton,
+  GlobalHeaderDropdown,
+  GlobalHeaderCompanyLogo,
+} from '@red-hat-developer-hub/backstage-plugin-app-defaults/global-header-components';
+```
+
+| Export                    | Role                                   |
+| ------------------------- | -------------------------------------- |
+| `GlobalHeaderMenuItem`    | Dropdown menu item with link + icon    |
+| `GlobalHeaderIconButton`  | Toolbar icon button                    |
+| `GlobalHeaderDropdown`    | Dropdown that collects `gh-menu-item`s |
+| `GlobalHeaderCompanyLogo` | Header masthead logo (`logo` prop)     |
+
+Do **not** confuse `GlobalHeaderCompanyLogo` with the package-root sidebar
+`CompanyLogo` (`fullLogo` / `iconLogo`). Both read `app.branding.fullLogo`, but
+the prop APIs differ on purpose.
 
 ## Catalog entity pages (NFS)
 

@@ -1,0 +1,64 @@
+# Proposal: ai-integrations Provider Adoption
+
+## Why
+
+[RHIDP-18850](https://redhat.atlassian.net/browse/RHIDP-18850), under
+[RHIDP-18841](https://redhat.atlassian.net/browse/RHIDP-18841), specifies adoption
+and migration for the model-catalog, MCP-registry and skills-catalog providers.
+The profiles belong with the plugins in ai-integrations. Earlier drafting in
+Boost is superseded by this workspace-local ownership; the existing review
+corrections and source-specific safeguards are carried forward.
+
+## What Changes
+
+- Relocate the source-grounded adoption profiles and design D12–D17 into this
+  change, then refine them through the maintainer grill-me decisions below.
+- Specify model-catalog list/detail validation, native MCP pages/completion,
+  skills native pages over bounded observations, and retained source safeguards.
+- Specify metadata/version/Location correlation, identity, native registration,
+  migration/rollback and host/recovery qualification for these plugins.
+- Require a narrow KServe producer/consumer completeness gate, independent
+  healthy-source skills updates while release is deferred, MCP cursor/config
+  compatibility and native burst pacing without the legacy whole-scan cap.
+- Own the 33 unchecked future tasks 4.1–7.5 and separate planning checks.
+  Section 6 is a gated nonshipping OCI pilot; section 7 is model-catalog/MCP
+  shipping-cohort work. No coding stories or runtime changes are made here.
+- Consume the accepted inventory/cohort and shared metadata/version/lifecycle/
+  SDK/safety contracts from Boost through links, without duplicating ownership.
+
+## Capabilities
+
+### New Capabilities
+
+- `ai-integrations-provider-adoption`: Workspace-local provider adoption and
+  migration profiles, defined by the [behavioral spec](specs/ai-integrations-provider-adoption/spec.md)
+  and explained by [design](design.md). This is a change-local migration profile,
+  not a parallel permanent runtime capability. Task 7.4 consolidates shipped
+  behavior into the applicable canonical capabilities after code delivery.
+
+### Modified Capabilities
+
+No canonical capability under `openspec/specs/` changes in this planning PR.
+
+## Canonical Touchpoints
+
+Change type: **docs-only** planning. No product PRD, ADR, runtime source or
+canonical spec changes. Task 7.4 identifies future model-catalog/MCP canonical
+destinations, subject to ai-integrations maintainer confirmation after code
+delivery. The existing source changes remain implementation evidence.
+
+## Non-goals
+
+No TypeScript implementation, package/configuration changes, runtime migration,
+publication, coding Jira creation, shared SDK redefinition or canonical promotion.
+Skills/OCI/NPX is not added to RHDH 2.2 shipping scope. No connector backend is
+converted to an entity provider. Maintainer grill-me consensus is incorporated;
+Fullsend review follows, then maintainer sanity check before independent audit.
+No audit or final acceptance is claimed here.
+
+## Impact
+
+This workspace owns [tasks](tasks.md), [acceptance checks](acceptance-checklist.md)
+and its journal. The [Boost inventory and OGX change](../../../../boost/openspec/changes/ai-catalog-provider-adoption/proposal.md) retains the
+shared inventory/cohort, OGX profiles and its 20 tasks; shared contracts remain
+there. Relative links and future story mapping identify the owning workspace.

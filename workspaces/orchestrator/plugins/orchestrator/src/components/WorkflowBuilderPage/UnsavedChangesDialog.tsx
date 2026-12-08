@@ -21,11 +21,11 @@ import {
   DialogBody,
   DialogFooter,
   DialogHeader,
-  Flex,
   Text,
 } from '@backstage/ui';
 
 import { useTranslation } from '../../hooks/useTranslation';
+import inlineAlertStyles from './builderInlineAlert.module.css';
 import styles from './UnsavedChangesDialog.module.css';
 
 export type UnsavedChangesDialogProps = {
@@ -34,10 +34,7 @@ export type UnsavedChangesDialogProps = {
   onConfirmDiscard: () => void;
 };
 
-/**
- * Close confirmation when the builder session is dirty.
- * Export ZIP is shown to match the prototype; wiring is out of scope for now.
- */
+/** Close confirmation when the builder session is dirty. */
 export const UnsavedChangesDialog = ({
   open,
   onCancel,
@@ -57,39 +54,46 @@ export const UnsavedChangesDialog = ({
           onCancel();
         }
       }}
-      width="min(520px, calc(100vw - 32px))"
+      width="min(640px, calc(100vw - 32px))"
+      height="auto"
+      className={styles.dialog}
       data-testid="unsaved-changes-dialog"
     >
-      <DialogHeader>{t('builder.unsavedChanges.title')}</DialogHeader>
-      <DialogBody>
+      <DialogHeader className={styles.dialogHeader}>
+        {t('builder.unsavedChanges.title')}
+      </DialogHeader>
+      <DialogBody className={styles.dialogBody}>
         <Alert
           status="warning"
           icon
           title={t('builder.unsavedChanges.warning')}
-          className={styles.warningAlert}
+          className={`${inlineAlertStyles.inlineAlert} ${styles.warningAlert}`}
         />
-        <Text variant="body-small" weight="regular" color="secondary">
+        <Text
+          variant="body-medium"
+          weight="regular"
+          color="secondary"
+          className={styles.confirmText}
+        >
           {t('builder.unsavedChanges.confirm')}
         </Text>
       </DialogBody>
-      <DialogFooter>
-        <Flex
-          style={{ width: '100%' }}
-          align="center"
-          justify="between"
-          gap="2"
-        >
+      <DialogFooter className={styles.dialogFooter}>
+        <div className={styles.footer}>
           <Button
             variant="secondary"
-            // Export ZIP is out of scope for this story; button kept for UI parity.
+            size="small"
+            className={`${styles.dialogBtn} ${styles.dialogBtnSecondary}`}
             isDisabled
             data-testid="unsaved-changes-export-zip"
           >
             {t('builder.unsavedChanges.exportZip')}
           </Button>
-          <Flex gap="2">
+          <div className={styles.footerActions}>
             <Button
               variant="secondary"
+              size="small"
+              className={`${styles.dialogBtn} ${styles.dialogBtnSecondary}`}
               onClick={onCancel}
               data-testid="unsaved-changes-cancel"
             >
@@ -97,13 +101,15 @@ export const UnsavedChangesDialog = ({
             </Button>
             <Button
               variant="primary"
+              size="small"
+              className={`${styles.dialogBtn} ${styles.dialogBtnPrimary}`}
               onClick={onConfirmDiscard}
               data-testid="unsaved-changes-discard"
             >
               {t('builder.unsavedChanges.discard')}
             </Button>
-          </Flex>
-        </Flex>
+          </div>
+        </div>
       </DialogFooter>
     </Dialog>
   );

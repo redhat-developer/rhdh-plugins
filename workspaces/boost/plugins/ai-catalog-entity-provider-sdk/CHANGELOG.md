@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-boost-entity-provider-sdk
 
+## 2.0.1
+
+### Patch Changes
+
+- b997608: Update the Boost workspace to Backstage 1.57.4.
+
 ## 2.0.0
 
 ### Major Changes

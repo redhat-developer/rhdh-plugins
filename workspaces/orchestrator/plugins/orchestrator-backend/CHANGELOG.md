@@ -1,5 +1,23 @@
 # @red-hat-developer-hub/backstage-plugin-orchestrator-backend
 
+## 8.16.0
+
+### Minor Changes
+
+- fcf905c: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- Updated dependencies [fcf905c]
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-common@3.14.0
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-node@1.8.0
+
+## 8.15.1
+
+### Patch Changes
+
+- 8881eb1: Updated dependency `isomorphic-git` to `^1.38.6`.
+
 ## 8.15.0
 
 ### Minor Changes

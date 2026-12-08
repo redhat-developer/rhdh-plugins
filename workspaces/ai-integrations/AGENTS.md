@@ -47,7 +47,13 @@ mismatch.
 
 ## Specifications
 
-- When a task is driven by local implementation specs, check `openspec/changes/` for proposal, design, tasks, and behavioral requirements
+OpenSpec materials live in three places with different roles:
+
+- `openspec/specs/` holds the canonical specs: the delivered behavior of each capability. Start here to learn what is implemented today. Sections marked non-normative (for example "Known limitations") record gaps and are not requirements.
+- `openspec/changes/` (excluding `archive/`) holds active changes: proposals, designs, tasks, and delta specs for work that is planned or in progress.
+- `openspec/changes/archive/YYYY-MM-DD-<change>/` holds completed changes as a historical record. Do not treat archived tasks or delta specs as current requirements, and do not reopen archived changes for new work; start a new change instead.
+
+- When a task is driven by local implementation specs, check `openspec/specs/` for the current behavior and `openspec/changes/` for the active proposal, design, tasks, and behavioral requirements
 - Prefer local workspace OpenSpec materials over external copies when both exist
 - When implementing a feature that changes behavior documented in `openspec/changes/`, update the affected documentation as part of the same commit:
   - If the change adds or modifies behavior covered by a spec.md (behavioral requirements with scenarios), update the spec to include new requirements and scenarios that reflect the implemented behavior

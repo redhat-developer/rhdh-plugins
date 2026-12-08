@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { ActiveText } from './ActiveText';
 import * as utils from '../utils';
 
@@ -102,7 +102,7 @@ describe('ActiveText', () => {
     );
   });
 
-  it('renders evaluated markdown content', () => {
+  it('renders evaluated markdown content', async () => {
     render(
       <ActiveText
         id="at"
@@ -125,6 +125,8 @@ describe('ActiveText', () => {
       />,
     );
 
-    expect(screen.getByTestId('at')).toHaveTextContent('resolved markdown');
+    await waitFor(() =>
+      expect(screen.getByTestId('at')).toHaveTextContent('resolved markdown'),
+    );
   });
 });

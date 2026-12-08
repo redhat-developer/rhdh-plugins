@@ -93,7 +93,8 @@ component_management:
   # Regenerate with: scripts/generate-codecov-components.sh --write --overlay <overlay-repo>
   # Drift is detected on PRs and synced weekly by
   # .github/workflows/sync-codecov-components.yml.
-  # Only workspaces that exist in this repository are included.
+  # Only workspaces with a root package.json in this repository are included
+  # (README-only migration stubs are skipped).
   # Note: workspaces with mixed support-level packages appear in multiple components.
   individual_components:
     # Generally-Available Plugins — 7 workspace(s)
@@ -101,25 +102,23 @@ component_management:
       name: 'Generally-Available Plugins'
       paths:
         - workspaces/adoption-insights/
+        - workspaces/app-defaults/
         - workspaces/bulk-import/
-        - workspaces/global-header/
         - workspaces/homepage/
         - workspaces/intelligent-assistant/
         - workspaces/orchestrator/
         - workspaces/quickstart/
-    # Tech-Preview Plugins — 4 workspace(s)
+    # Tech-Preview Plugins — 3 workspace(s)
     - component_id: tech-preview-plugins
       name: 'Tech-Preview Plugins'
       paths:
-        - workspaces/app-defaults/
         - workspaces/cost-management/
         - workspaces/extensions/
         - workspaces/scorecard/
-    # Community Plugins — 3 workspace(s)
+    # Community Plugins — 2 workspace(s)
     - component_id: community-plugins
       name: 'Community Plugins'
       paths:
-        - workspaces/theme/
         - workspaces/translations/
         - workspaces/x2a/
     # Dev-Preview Plugins — 5 workspace(s)
@@ -168,9 +167,6 @@ flag_management:
     - name: e2e-extensions
       paths:
         - workspaces/extensions/
-    - name: e2e-global-header
-      paths:
-        - workspaces/global-header/
     - name: e2e-homepage
       paths:
         - workspaces/homepage/
@@ -199,15 +195,9 @@ flag_management:
     - name: e2e-scorecard
       paths:
         - workspaces/scorecard/
-    - name: e2e-theme
-      paths:
-        - workspaces/theme/
     - name: extensions
       paths:
         - workspaces/extensions/
-    - name: global-header
-      paths:
-        - workspaces/global-header/
     - name: homepage
       paths:
         - workspaces/homepage/
@@ -223,6 +213,9 @@ flag_management:
     - name: orchestrator
       paths:
         - workspaces/orchestrator/
+    - name: pr-compass
+      paths:
+        - workspaces/pr-compass/
     - name: quickstart
       paths:
         - workspaces/quickstart/
@@ -232,9 +225,6 @@ flag_management:
     - name: scorecard
       paths:
         - workspaces/scorecard/
-    - name: theme
-      paths:
-        - workspaces/theme/
     - name: translations
       paths:
         - workspaces/translations/

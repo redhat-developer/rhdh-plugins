@@ -1,0 +1,108 @@
+## Audit Report: ai-catalog-provider-adoption
+
+**Change:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
+**Schema:** spec-driven | **Status:** draft
+**Last audited:** 2026-12-07T20:16:50Z
+**Audited revision:** `00730a7bb591f1f95ab6f092dd4ecc3731142d94`
+
+### Apply-ready minimum
+
+| Artifact                      | Present | Non-empty |
+| ----------------------------- | ------- | --------- |
+| proposal.md                   | Yes     | Yes       |
+| design.md                     | Yes     | Yes       |
+| tasks.md                      | Yes     | Yes       |
+| specs/ (at least one spec.md) | Yes     | Yes       |
+
+All required artifacts present. Audit proceeds.
+
+### Summary
+
+| Category                               | CRITICAL | WARNING | SUGGESTION |
+| -------------------------------------- | -------- | ------- | ---------- |
+| A — Entity propagation                 | 0        | 0       | 1          |
+| B — Enum / vocabulary                  | 0        | 0       | 0          |
+| C — Semantic contradiction             | 0        | 0       | 0          |
+| D — Codebase & convention grounding    | 0        | 0       | 0          |
+| E — Namespace & cross-change ownership | 0        | 0       | 2          |
+| F — Template/copy-paste residue        | 0        | 0       | 0          |
+| G — Extended coherence                 | 0        | 0       | 0          |
+| H — Security lint                      | 0        | 0       | 0          |
+
+| Severity   | Count |
+| ---------- | ----- |
+| CRITICAL   | 0     |
+| WARNING    | 0     |
+| SUGGESTION | 3     |
+
+### CRITICAL findings
+
+- None
+
+### WARNING findings
+
+- None
+
+### SUGGESTION findings
+
+#### S1 — [A] Spec retirement clause omits sibling retired config keys from design D15
+
+**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/specs/ai-integrations-provider-adoption/spec.md` (line 178)
+
+> maxEntries SHALL be retired for native adoption with a migration warning
+
+Design D15 (line 168) groups `maxEntries`, `endCursor`, and `endCursorMaxEntries` together for retirement with migration warnings. The normative spec retirement clause at line 178 names only `maxEntries` by its config key. Task 5.3 covers the others implicitly as "legacy end-window soft stops" and task 5.9 mentions `maxEntries` explicitly but not the other two config keys.
+
+**Recommendation:** Explicitly name `endCursor` and `endCursorMaxEntries` alongside `maxEntries` in the spec’s retirement clause, matching the design D15 safeguard disposition table, so the normative contract is unambiguous about which config keys trigger migration warnings.
+
+**Autofixable:** Yes (if the design D15 grouping is accepted as the canonical set)
+
+---
+
+#### S2 — [E] One-directional canonical-destination reconciliation (task 7.4)
+
+**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md` (line 86)
+
+> consolidate runtime-delivered model-catalog/MCP behavior into ai-integrations canonical destinations ... reconcile originating ai-integrations changes (`ai-model-server-api-kind`, `mcp-registry-provider`)
+
+Sibling changes `ai-model-server-api-kind` (which owns the `ai-model-server-entity-provider` capability/spec) and `mcp-registry-provider` (which owns the `mcp-registry-provider` canonical specs) have no reciprocal acknowledgment of task 7.4’s planned consolidation into their canonical spec destinations. Task 7.4 itself requires explicit acceptance from originating capability owners before canonical writes/sync/archive, which provides a local mitigation, but bilateral awareness would reduce coordination risk.
+
+**Recommendation:** Add a cross-reference note or open question in both sibling changes (`ai-model-server-api-kind` and `mcp-registry-provider`) acknowledging that task 7.4 of `ai-catalog-provider-adoption` plans future consolidation into their canonical destinations, or document in this change that the reconciliation requires explicit sibling-side acceptance before execution.
+
+**Autofixable:** No (requires cross-change coordination outside this artifact set)
+
+---
+
+#### S3 — [E] SkillsCatalogProvider D16 adaptation not cross-referenced by originating owner
+
+**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md` (line 185)
+
+> D16: SkillsCatalogProvider native pages and source-specific safeguards
+
+D16 specifies parallel adaptation of the SkillsCatalogProvider store for native pages, but the originating `oci-npx-skills-registry-demo` change that owns the `skills-catalog-provider` capability does not cross-reference D16. The section-6 gate text in tasks.md (lines 55–58) explicitly defers canonical reconciliation, and D16 itself states it is a proposed nonshipping validation design. These local mitigations exist but bilateral awareness would reduce coordination risk if the originating owner evolves its canonical specs.
+
+**Recommendation:** Add a cross-reference in `oci-npx-skills-registry-demo` acknowledging D16’s planned adaptation of the store for native pages, or document the missing bilateral acknowledgment in this change’s open questions.
+
+**Autofixable:** No (requires cross-change coordination outside this artifact set)
+
+---
+
+### Auditor independence
+
+This audit was performed by an isolated subagent with no access to authoring rationale. The auditor received only the artifact paths, condensed sibling ownership claims, convention document paths, and the A–H checklist.
+
+### Outcome
+
+**Audit clean (no CRITICAL)** — 0 CRITICAL, 0 WARNING, 3 SUGGESTION findings remain.
+
+Fixes to one file can introduce new drift elsewhere — re-run the audit after resolving remaining findings.
+
+### Disposition after this independent snapshot
+
+Source: [Fullsend run 47906503262](https://github.com/redhat-developer/rhdh-plugins/actions/runs/47906503262). Counts above preserve the actual independent result. No additional profile changes were made after this snapshot.
+
+- S1: No change. `endCursor` and `endCursorMaxEntries` are private runtime fields in the MCP provider (lines 109–110), not configuration keys. Native retirement of those soft stops is already required by D15/task 5.3. `maxEntries` is the actual retired configuration key requiring a migration warning; adding nonexistent user configuration keys would misstate the contract.
+- S2: No further change. Task 7.4 requires originating capability-owner acceptance before canonical writes/sync/archive, satisfying the recommendation's local-documentation alternative. No present canonical writes are authorized.
+- S3: No further change. Section 6 explicitly identifies the originating skills owner and defers canonical reconciliation until pilot acceptance plus a separate shipping commitment. The nonshipping profile does not claim canonical delivery; bilateral implementation coordination remains future work.
+
+The ai-integrations audit cycle has no remaining findings judged actionable for this planning PR. The three suggestions remain visible as independent observations, not relabeled as zero findings. Separate audits of changed Boost areas follow.

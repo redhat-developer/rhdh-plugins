@@ -26,10 +26,6 @@ workspace/extensions:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/extensions/**']
 
-workspace/global-header:
-  - changed-files:
-      - any-glob-to-any-file: ['workspaces/global-header/**']
-
 workspace/homepage:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/homepage/**']
@@ -54,6 +50,10 @@ workspace/orchestrator:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/orchestrator/**']
 
+workspace/pr-compass:
+  - changed-files:
+      - any-glob-to-any-file: ['workspaces/pr-compass/**']
+
 workspace/quickstart:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/quickstart/**']
@@ -66,9 +66,9 @@ workspace/scorecard:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/scorecard/**']
 
-workspace/theme:
+workspace/test-plugins:
   - changed-files:
-      - any-glob-to-any-file: ['workspaces/theme/**']
+      - any-glob-to-any-file: ['workspaces/test-plugins/**']
 
 workspace/translations:
   - changed-files:

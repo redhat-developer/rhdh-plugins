@@ -1,9 +1,15 @@
 name: Automate Renovate changeset
 on:
+  # Must stay pull_request_target: it runs this file from the base branch, and
+  # dependabot[bot] pull_request runs see only Dependabot secrets, which would
+  # leave RHDH_BOT_TOKEN empty.
   pull_request_target:
     paths:
       - '.github/workflows/automate_renovate_changesets.yml'
       - '**/yarn.lock'
+
+permissions:
+  contents: read
 
 jobs:
   generate-changeset:
@@ -11,22 +17,31 @@ jobs:
     if: (github.event.pull_request.user.login == 'renovate[bot]' || github.event.pull_request.user.login == 'dependabot[bot]') && github.repository == 'redhat-developer/rhdh-plugins' && github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           egress-policy: audit
 
-      - name: Checkout
+      - name: Checkout pull request branch
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 2
           ref: ${{ github.head_ref }}
           token: ${{ secrets.RHDH_BOT_TOKEN }}
 
+      # Must follow the checkout above, which cleans the workspace. base.sha
+      # rather than a branch name so this file is correct when backported.
+      - name: Checkout CI scripts from the base branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: ci-scripts
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org/ # Needed for auth
 
       - name: Configure Git
         run: |
@@ -34,4 +49,4 @@ jobs:
           git config --global user.name 'Github changeset workflow'
 
       - name: Generate changesets
-        run: node ./scripts/ci/generate-bump-changesets.js
+        run: node ./ci-scripts/scripts/ci/generate-bump-changesets.js

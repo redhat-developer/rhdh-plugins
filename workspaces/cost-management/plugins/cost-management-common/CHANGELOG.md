@@ -1,5 +1,17 @@
 # @red-hat-developer-hub/plugin-cost-management-common
 
+## 2.5.0
+
+### Minor Changes
+
+- aa44c81: Bump minor after the release-2.1 cut so main patch versions do not collide with the maintenance line on npm.
+
+### Patch Changes
+
+- f6629fc: Fix scoped RBAC catalog fetch by using direct HCC resource-type URLs when a
+  token is present, and chunk project permission authorize calls to avoid RBAC
+  413 Payload Too Large on large cluster×project products.
+
 ## 2.4.1
 
 ## 2.4.0
