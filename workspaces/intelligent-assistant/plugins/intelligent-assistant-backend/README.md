@@ -454,6 +454,7 @@ When enabled, Notebooks exposes the following REST API endpoints:
   - `PUT /intelligent-assistant/notebooks/v1/sessions/:sessionId/documents` - Upload or update a document (multipart/form-data)
   - `GET /intelligent-assistant/notebooks/v1/sessions/:sessionId/documents` - List all documents in a session
   - `GET /intelligent-assistant/notebooks/v1/sessions/:sessionId/documents/:documentId/status` - Get document processing status
+  - `POST /intelligent-assistant/notebooks/v1/sessions/:sessionId/documents/:documentId/retry` - Retry processing of a failed document from its stored bytes (no re-upload)
   - `PATCH /intelligent-assistant/notebooks/v1/sessions/:sessionId/documents/:documentId` - Rename a document (JSON body: `{ "title": "new name" }`)
   - `DELETE /intelligent-assistant/notebooks/v1/sessions/:sessionId/documents/:documentId` - Delete a document
 
@@ -466,6 +467,48 @@ When enabled, Notebooks exposes the following REST API endpoints:
 - All `/v1/*` endpoints require the `intelligent-assistant.notebooks` permission
 - Document endpoints verify session ownership before allowing operations
 - `documentId` in paths is the document title (URL-encoded for special characters)
+
+#### Document Upload Persistence
+
+Document uploads are persisted in the plugin's database (table
+`ia_notebook_documents`, created by the plugin's migrations) before any
+processing happens. The upload endpoint returns `202` immediately after the
+metadata and raw file bytes are stored; parsing, file upload, and
+vector-store indexing then run asynchronously. Document listing and status
+reads come from this table, so an uploaded document is visible immediately.
+
+Each document has a lifecycle status:
+
+- `uploading` → `processing` → `completed` on success
+- `failed` with a persisted error detail on failure — the document stays in
+  the list with its error and can be re-processed via the
+  `POST .../documents/:documentId/retry` endpoint without uploading the file
+  again (the raw bytes are retained for failed documents)
+
+The raw file bytes are stored in the table's `file` blob column (PostgreSQL
+`bytea`) while a document is being processed and are **cleared once
+processing completes**, so completed documents do not consume blob storage.
+Failed-but-never-retried documents retain their bytes; plan database
+capacity accordingly for environments with many failed uploads.
+
+**Recovery after a restart**: if the plugin restarts while documents are
+processing, those documents are marked `failed` (retryable) at boot. Reads
+also treat a `processing` document whose last update is older than
+`notebooks.documentStaleAfterMinutes` (default: 10 minutes) as failed, so
+documents interrupted by a crashed process surface as failed without a
+restart.
+
+```yaml
+intelligent-assistant:
+  notebooks:
+    # Optional: minutes after which an in-flight document is reported as
+    # failed on read (default: 10)
+    documentStaleAfterMinutes: 10
+```
+
+> **Note**: documents uploaded before this persistence layer was introduced
+> exist only in the vector store and will not appear in the document list.
+> Re-upload them to make them visible.
 
 #### Permission Framework Support for Notebooks
 

@@ -22,18 +22,30 @@ import {
   DEFAULT_CHUNK_OVERLAP_TOKENS,
   DEFAULT_CHUNKING_STRATEGY_TYPE,
   DEFAULT_MAX_CHUNK_SIZE_TOKENS,
+  DEFAULT_STALE_PROCESSING_MINUTES,
 } from '../../constant';
 import { SessionDocument, UpsertResult } from '../types/notebooksTypes';
 import { VectorStoresOperator } from '../VectorStoresOperator';
+import { convertToMarkdown } from './documentConverter';
+import {
+  DocumentStore,
+  IaNotebookDocumentRow,
+  NotebookDocumentStatus,
+} from './documentStore';
 
 /**
- * Service for managing documents within notebook sessions using File-Based API
- * Each session has its own dedicated vector store
- * Uses VectorStoresOperator to proxy through lightspeed-core
+ * Service for managing documents within notebook sessions.
+ *
+ * Document metadata and raw upload bytes live in the DocumentStore (Knex);
+ * the vector store (via VectorStoresOperator, proxied through
+ * lightspeed-core) remains the search index. The DB is the source of truth
+ * for listing and status.
  */
 export class DocumentService {
   private logger: LoggerService;
   private client: VectorStoresOperator;
+  private store: DocumentStore;
+  private staleAfterMs: number;
   private chunkingStrategy: {
     type: string;
     static?: { max_chunk_size_tokens: number; chunk_overlap_tokens: number };
@@ -42,10 +54,20 @@ export class DocumentService {
   constructor(
     client: VectorStoresOperator,
     logger: LoggerService,
-    config?: Config,
+    config: Config | undefined,
+    store: DocumentStore,
   ) {
     this.client = client;
     this.logger = logger;
+    this.store = store;
+
+    // A processing row whose updated_at is older than this is reported as
+    // failed on read (its owning process most likely died).
+    const staleMinutes =
+      config?.getOptionalNumber(
+        'intelligent-assistant.notebooks.documentStaleAfterMinutes',
+      ) ?? DEFAULT_STALE_PROCESSING_MINUTES;
+    this.staleAfterMs = staleMinutes * 60 * 1000;
 
     // Chunking strategy configuration
     const chunkingType =
@@ -70,6 +92,82 @@ export class DocumentService {
     } else {
       this.chunkingStrategy = { type: 'auto' };
     }
+  }
+
+  /**
+   * Shared upload/retry pipeline: parse → Files API upload → vector-store
+   * attach, with every state transition persisted to the document store.
+   * Runs in the background after the upload/retry HTTP response was sent;
+   * failures are persisted on the row rather than thrown.
+   */
+  async processDocument(row: IaNotebookDocumentRow): Promise<void> {
+    const { id, session_id, title, file_name, file_type } = row;
+    try {
+      await this.store.updateStatus(id, 'processing');
+
+      if (!row.file) {
+        throw new Error(
+          'Raw file bytes are no longer available for this document',
+        );
+      }
+
+      const markdown = await convertToMarkdown(
+        row.file,
+        file_name || title,
+        file_type,
+      );
+      const fileId = await this.uploadFile(markdown, title);
+      // Re-read the title so a rename that happened while this pipeline was
+      // running does not leave the vector entry under a stale title
+      const currentRow = await this.store.findById(id);
+      const currentTitle = currentRow?.title ?? title;
+      await this.upsertDocument(session_id, currentTitle, {
+        fileType: file_type,
+        fileId,
+      });
+
+      await this.store.updateStatus(id, 'completed');
+      await this.store.clearBlob(id);
+      this.logger.info(
+        `Document "${title}" (id: ${id}) processed successfully`,
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(
+        `Document "${title}" (id: ${id}) processing failed: ${message}`,
+      );
+      await this.store.updateStatus(id, 'failed', message).catch(err => {
+        this.logger.error(
+          `Failed to persist failure state for document ${id}: ${err}`,
+        );
+      });
+    }
+  }
+
+  /** Get a document row (including its blob) by session and title. */
+  async getDocument(
+    sessionId: string,
+    title: string,
+  ): Promise<IaNotebookDocumentRow | undefined> {
+    return await this.store.findBySessionAndTitle(sessionId, title);
+  }
+
+  /**
+   * Apply staleness-on-read: a row still in a non-terminal state whose
+   * updated_at exceeds the configured TTL is reported as failed. The row
+   * itself is not rewritten.
+   */
+  effectiveStatus(row: IaNotebookDocumentRow): {
+    status: NotebookDocumentStatus;
+    error: string | null;
+  } {
+    if (row.status === 'uploading' || row.status === 'processing') {
+      const age = Date.now() - new Date(row.updated_at).getTime();
+      if (age > this.staleAfterMs) {
+        return { status: 'failed', error: 'Processing timed out' };
+      }
+    }
+    return { status: row.status, error: row.error };
   }
 
   /**
@@ -178,7 +276,7 @@ export class DocumentService {
     }
 
     if (existingFile) {
-      await this.deleteDocument(sessionId, title);
+      await this.deleteVectorStoreFile(sessionId, title);
     }
 
     // Preserve existing attributes, override with known fields
@@ -237,35 +335,79 @@ export class DocumentService {
   }
 
   /**
-   * Get file processing status
-   * @param sessionId - Vector store ID
+   * Rename a document: updates the DB row first (source of truth), then the
+   * vector-store entry when one exists. A document that is still processing
+   * (or failed before vectorization) has no vector entry yet — the pipeline
+   * re-reads the row title before attaching, so the rename simply takes
+   * effect there. Rolls the DB rename back if the vector rename fails.
+   * @throws NotFoundError if the document does not exist
+   * @throws ConflictError if the new title is already taken in the session
+   */
+  async renameDocument(
+    sessionId: string,
+    currentTitle: string,
+    newTitle: string,
+  ): Promise<void> {
+    const existing = await this.store.findBySessionAndTitle(
+      sessionId,
+      currentTitle,
+    );
+    if (!existing) {
+      throw new NotFoundError(`Resource not found: ${currentTitle}`);
+    }
+
+    await this.store.rename(sessionId, currentTitle, newTitle);
+
+    const vectorFile = await this.findFileByTitle(sessionId, currentTitle);
+    if (!vectorFile) {
+      // Nothing to rename in the vector store yet (see method doc)
+      return;
+    }
+
+    try {
+      await this.upsertDocument(sessionId, currentTitle, {
+        fileId: vectorFile.id,
+        fileType: existing.file_type,
+        newTitle,
+      });
+    } catch (error) {
+      this.logger.error(
+        `Vector-store rename failed for "${currentTitle}" → "${newTitle}"; rolling back DB rename`,
+        error instanceof Error ? error : undefined,
+      );
+      await this.store
+        .rename(sessionId, newTitle, currentTitle)
+        .catch(() => undefined);
+      throw error;
+    }
+  }
+
+  /**
+   * Get file processing status from the document store
+   * @param sessionId - Session ID
    * @param documentTitle - Document title
-   * @returns File status including processing state, chunk count, and error if any
+   * @returns Persisted status (with staleness-on-read applied) and error detail
    * @throws NotFoundError if document not found
    */
   async getFileStatus(
     sessionId: string,
     documentTitle: string,
-  ): Promise<{
-    status: 'in_progress' | 'completed' | 'failed' | 'cancelled';
-    chunks_count: number;
-    error?: string;
-  }> {
-    const file = await this.findFileByTitle(sessionId, documentTitle);
+  ): Promise<{ status: NotebookDocumentStatus; error?: string }> {
+    const row = await this.store.findBySessionAndTitle(
+      sessionId,
+      documentTitle,
+    );
 
-    if (!file) {
+    if (!row) {
       throw new NotFoundError(`Resource not found: ${documentTitle}`);
     }
-    return {
-      status: file.status,
-      chunks_count: file.chunks_count,
-      error: file.last_error?.message,
-    };
+    const { status, error } = this.effectiveStatus(row);
+    return { status, ...(error ? { error } : {}) };
   }
 
   /**
-   * List all documents in a session
-   * @param sessionId - Vector store ID
+   * List all documents in a session from the document store
+   * @param sessionId - Session ID
    * @param fileTypeFilter - Optional filter by source type (text, pdf, url, etc.)
    * @returns Array of session documents
    */
@@ -275,35 +417,21 @@ export class DocumentService {
   ): Promise<SessionDocument[]> {
     this.logger.info(`Listing documents for session ${sessionId}`);
 
-    // List all files in vector store
-    const filesResponse = await this.client.vectorStores.files.list(sessionId);
+    const rows = await this.store.listBySession(sessionId);
 
-    if (!filesResponse.data || filesResponse.data.length === 0) {
-      return [];
-    }
-
-    // Map files to SessionDocument format, sorted by original upload time
-    const documents = filesResponse.data
-      .filter((file: any) => {
-        if (fileTypeFilter && file.attributes?.source_type !== fileTypeFilter) {
-          return false;
-        }
-        return true;
-      })
-      .map((file: any) => {
-        const attrs = file.attributes || {};
+    const documents = rows
+      .filter(row => !fileTypeFilter || row.file_type === fileTypeFilter)
+      .map(row => {
+        const { status, error } = this.effectiveStatus(row);
         return {
-          document_id: attrs.title,
+          document_id: row.title,
           source_type:
-            (attrs.source_type as SessionDocument['source_type']) || 'text',
-          created_at: attrs.created_at,
-          updated_at: attrs.updated_at,
+            (row.file_type as SessionDocument['source_type']) || 'text',
+          status,
+          ...(error ? { error } : {}),
+          created_at: row.created_at,
+          updated_at: row.updated_at,
         };
-      })
-      .sort((a: SessionDocument, b: SessionDocument) => {
-        const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
-        const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
-        return timeA - timeB;
       });
 
     this.logger.info(
@@ -313,12 +441,10 @@ export class DocumentService {
   }
 
   /**
-   * Remove a document's vector store entry.
-   * Note: the underlying file in the Files API is intentionally preserved
-   * so it can be re-associated (e.g., during rename/upsert).
-   * @param sessionId - Vector store ID
-   * @param documentTitle - Document title to delete
-   * @throws NotFoundError if document not found
+   * Remove a document: deletes the DB row (source of truth) and the
+   * vector-store entry. The vector entry is best-effort — a document that
+   * never completed processing has no vector entry to delete.
+   * @throws NotFoundError if document not found in the document store
    */
   async deleteDocument(
     sessionId: string,
@@ -326,17 +452,30 @@ export class DocumentService {
   ): Promise<void> {
     this.logger.info(`Deleting document ${documentTitle} from ${sessionId}`);
 
-    const file = await this.findFileByTitle(sessionId, documentTitle);
-
-    if (!file) {
+    const removed = await this.store.delete(sessionId, documentTitle);
+    if (!removed) {
       throw new NotFoundError(`Resource not found: ${documentTitle}`);
     }
 
-    // Delete from vector store first
-    await this.client.vectorStores.files.delete(sessionId, file.id);
+    const file = await this.findFileByTitle(sessionId, documentTitle);
+    if (file) {
+      await this.deleteVectorStoreFile(sessionId, documentTitle);
+    }
 
     this.logger.info(
-      `Deleted document ${documentTitle} (file ${file.id}) from session ${sessionId}`,
+      `Deleted document ${documentTitle} from session ${sessionId}`,
     );
+  }
+
+  /** Remove a document's vector store entry (no-op when absent). */
+  private async deleteVectorStoreFile(
+    sessionId: string,
+    documentTitle: string,
+  ): Promise<void> {
+    const file = await this.findFileByTitle(sessionId, documentTitle);
+    if (!file) {
+      return;
+    }
+    await this.client.vectorStores.files.delete(sessionId, file.id);
   }
 }

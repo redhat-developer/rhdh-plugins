@@ -27,6 +27,16 @@ import {
 import { SessionService } from '../sessions/sessionService';
 import { VectorStoresOperator } from '../VectorStoresOperator';
 import { DocumentService } from './documentService';
+import {
+  DocumentStore,
+  IaNotebookDocumentRow,
+  InsertDocumentParams,
+} from './documentStore';
+import { createMockDocumentDb } from './testUtils';
+
+jest.mock('unpdf', () => ({
+  extractText: jest.fn(),
+}));
 
 describe('DocumentService', () => {
   const server = setupServer(...lightspeedCoreHandlers);
@@ -36,6 +46,8 @@ describe('DocumentService', () => {
   let documentService: DocumentService;
   let sessionService: SessionService;
   let operator: VectorStoresOperator;
+  let store: DocumentStore;
+  let mockDb: ReturnType<typeof createMockDocumentDb>;
   let sessionId: string;
 
   beforeAll(() => {
@@ -64,8 +76,10 @@ describe('DocumentService', () => {
     });
     VectorStoresOperator.resetInstance(); // Reset singleton before each test
     operator = VectorStoresOperator.getInstance(LIGHTSPEED_CORE_ADDR, logger);
-    documentService = new DocumentService(operator, logger, config);
-    sessionService = new SessionService(operator, logger);
+    mockDb = createMockDocumentDb();
+    store = new DocumentStore(mockDb.db);
+    documentService = new DocumentService(operator, logger, config, store);
+    sessionService = new SessionService(operator, logger, store);
 
     // Create a test session for document operations
     const session = await sessionService.createSession(
@@ -79,6 +93,21 @@ describe('DocumentService', () => {
   afterEach(() => {
     jest.clearAllMocks();
   });
+
+  /** Insert a document row directly through the store. */
+  const insertRow = async (
+    overrides: Partial<InsertDocumentParams> = {},
+  ): Promise<IaNotebookDocumentRow> => {
+    return await store.insertOrReplace({
+      session_id: sessionId,
+      user_id: mockUserId,
+      title: 'Test Doc',
+      file_name: 'test-doc.md',
+      file_type: 'md',
+      file: Buffer.from('# Test content'),
+      ...overrides,
+    });
+  };
 
   describe('uploadFile', () => {
     it('should upload a file and return file ID', async () => {
@@ -107,24 +136,153 @@ describe('DocumentService', () => {
     });
   });
 
-  describe('getFileStatus', () => {
-    it('should get file status for existing document', async () => {
-      const fileId = await documentService.uploadFile('Content', 'Test Doc');
-      await documentService.upsertDocument(sessionId, 'Test Doc', {
-        fileType: 'text',
-        fileId,
+  describe('processDocument', () => {
+    it('completes the pipeline, clears the blob, and vectorizes the document', async () => {
+      const row = await insertRow();
+
+      await documentService.processDocument(row);
+
+      const updated = await store.findBySessionAndTitle(sessionId, 'Test Doc');
+      expect(updated).toMatchObject({ status: 'completed', error: null });
+      expect(updated!.file).toBeNull();
+
+      // The document is now searchable in the vector store
+      const documents = await documentService.listDocuments(sessionId);
+      expect(documents).toHaveLength(1);
+      expect(documents[0].document_id).toBe('Test Doc');
+    });
+
+    it('persists the failure and retains the blob when the pipeline fails', async () => {
+      // Extension/file-type mismatch makes convertToMarkdown throw
+      const row = await insertRow({
+        file_name: 'report.pdf',
+        file_type: 'md',
       });
+
+      await documentService.processDocument(row);
+
+      const updated = await store.findBySessionAndTitle(sessionId, 'Test Doc');
+      expect(updated!.status).toBe('failed');
+      expect(updated!.error).toMatch(/does not match declared file type/);
+      expect(updated!.file).toEqual(Buffer.from('# Test content'));
+    });
+
+    it('fails a row whose blob is gone', async () => {
+      const row = await insertRow();
+      await store.clearBlob(row.id);
+      const cleared = await store.findBySessionAndTitle(sessionId, 'Test Doc');
+
+      await documentService.processDocument(cleared!);
+
+      const updated = await store.findBySessionAndTitle(sessionId, 'Test Doc');
+      expect(updated!.status).toBe('failed');
+      expect(updated!.error).toMatch(/no longer available/);
+    });
+  });
+
+  describe('getFileStatus', () => {
+    it('reads the persisted status of a document', async () => {
+      const row = await insertRow();
+      await store.updateStatus(row.id, 'processing');
 
       const status = await documentService.getFileStatus(sessionId, 'Test Doc');
 
-      expect(status.status).toBe('completed');
-      expect(status.chunks_count).toBeDefined();
+      expect(status.status).toBe('processing');
+    });
+
+    it('includes the persisted error for failed documents', async () => {
+      const row = await insertRow();
+      await store.updateStatus(row.id, 'failed', 'conversion failed');
+
+      const status = await documentService.getFileStatus(sessionId, 'Test Doc');
+
+      expect(status.status).toBe('failed');
+      expect(status.error).toBe('conversion failed');
+    });
+
+    it('reports stale processing rows as failed without rewriting them', async () => {
+      const row = await insertRow();
+      await store.updateStatus(row.id, 'processing');
+      // Backdate the row past the default 10-minute staleness TTL
+      const stored = mockDb.rows.find(r => r.id === row.id)!;
+      stored.updated_at = new Date(Date.now() - 11 * 60 * 1000).toISOString();
+
+      const status = await documentService.getFileStatus(sessionId, 'Test Doc');
+
+      expect(status.status).toBe('failed');
+      // The row itself was not rewritten
+      expect(stored.status).toBe('processing');
     });
 
     it('should throw NotFoundError for non-existent document', async () => {
       await expect(
         documentService.getFileStatus(sessionId, 'Non-existent'),
       ).rejects.toThrow(NotFoundError);
+    });
+  });
+
+  describe('listDocuments', () => {
+    it('lists documents from the store immediately after upload', async () => {
+      await insertRow({ title: 'Doc 1', file_name: '1.md' });
+      await insertRow({
+        title: 'Doc 2',
+        file_name: '2.pdf',
+        file_type: 'pdf',
+      });
+
+      const documents = await documentService.listDocuments(sessionId);
+
+      expect(documents).toHaveLength(2);
+      expect(documents.map(d => d.document_id)).toContain('Doc 1');
+      expect(documents.map(d => d.document_id)).toContain('Doc 2');
+    });
+
+    it('returns empty array for session with no documents', async () => {
+      const documents = await documentService.listDocuments(sessionId);
+
+      expect(documents).toEqual([]);
+    });
+
+    it('should filter documents by file type', async () => {
+      await insertRow({ title: 'Text Doc', file_name: 't.md' });
+      await insertRow({
+        title: 'PDF Doc',
+        file_name: 'p.pdf',
+        file_type: 'pdf',
+      });
+
+      const textDocs = await documentService.listDocuments(sessionId, 'md');
+
+      expect(textDocs).toHaveLength(1);
+      expect(textDocs[0].document_id).toBe('Text Doc');
+    });
+
+    it('includes status and error metadata', async () => {
+      const row = await insertRow();
+      await store.updateStatus(row.id, 'failed', 'boom');
+
+      const documents = await documentService.listDocuments(sessionId);
+
+      expect(documents[0]).toMatchObject({
+        document_id: 'Test Doc',
+        source_type: 'md',
+        status: 'failed',
+        error: 'boom',
+      });
+      expect(documents[0].created_at).toBeDefined();
+    });
+
+    it('sorts by created_at oldest first', async () => {
+      const first = await insertRow({ title: 'First', file_name: 'f.md' });
+      await insertRow({ title: 'Second', file_name: 's.md' });
+      mockDb.rows.find(r => r.id === first.id)!.created_at =
+        '2026-01-01T00:00:00.000Z';
+      mockDb.rows.find(r => r.title === 'Second')!.created_at =
+        '2026-01-02T00:00:00.000Z';
+
+      const documents = await documentService.listDocuments(sessionId);
+
+      expect(documents.map(d => d.document_id)).toEqual(['First', 'Second']);
     });
   });
 
@@ -171,222 +329,72 @@ describe('DocumentService', () => {
       expect(result.file_id).toBe(fileId2);
       expect(result.replaced).toBe(true);
     });
-
-    it('should create a new document when title differs from existing', async () => {
-      const fileId1 = await documentService.uploadFile(
-        'Content',
-        'Original Title',
-      );
-      await documentService.upsertDocument(sessionId, 'Original Title', {
-        fileType: 'text',
-        fileId: fileId1,
-      });
-
-      const fileId2 = await documentService.uploadFile(
-        'Updated content',
-        'New Title',
-      );
-      const result = await documentService.upsertDocument(
-        sessionId,
-        'New Title',
-        { fileType: 'text', fileId: fileId2 },
-      );
-
-      expect(result.document_id).toBe('New Title');
-      expect(result.replaced).toBe(false);
-    });
   });
 
-  describe('listDocuments', () => {
-    it('should list all documents in a session', async () => {
-      const fileId1 = await documentService.uploadFile(
-        'Content 1',
-        'Document 1',
-      );
-      await documentService.upsertDocument(sessionId, 'Document 1', {
-        fileType: 'text',
-        fileId: fileId1,
-      });
+  describe('renameDocument', () => {
+    it('renames the DB row and the vector-store entry', async () => {
+      const row = await insertRow();
+      await documentService.processDocument(row);
 
-      const fileId2 = await documentService.uploadFile(
-        'Content 2',
-        'Document 2',
-      );
-      await documentService.upsertDocument(sessionId, 'Document 2', {
-        fileType: 'text',
-        fileId: fileId2,
-      });
+      await documentService.renameDocument(sessionId, 'Test Doc', 'Renamed');
 
-      const documents = await documentService.listDocuments(sessionId);
-
-      expect(documents).toHaveLength(2);
-      expect(documents.map(d => d.document_id)).toContain('Document 1');
-      expect(documents.map(d => d.document_id)).toContain('Document 2');
-    });
-
-    it('should return empty array for session with no documents', async () => {
-      const documents = await documentService.listDocuments(sessionId);
-
-      expect(documents).toEqual([]);
-    });
-
-    it('should filter documents by file type', async () => {
-      const fileId1 = await documentService.uploadFile('Content', 'Text Doc');
-      await documentService.upsertDocument(sessionId, 'Text Doc', {
-        fileType: 'text',
-        fileId: fileId1,
-      });
-
-      const fileId2 = await documentService.uploadFile('Content', 'PDF Doc');
-      await documentService.upsertDocument(sessionId, 'PDF Doc', {
-        fileType: 'pdf',
-        fileId: fileId2,
-      });
-
-      const textDocs = await documentService.listDocuments(sessionId, 'text');
-
-      expect(textDocs).toHaveLength(1);
-      expect(textDocs[0].document_id).toBe('Text Doc');
-    });
-
-    it('should include document metadata', async () => {
-      const fileId = await documentService.uploadFile(
-        'Content',
-        'Test Document',
-      );
-      await documentService.upsertDocument(sessionId, 'Test Document', {
-        fileType: 'text',
-        fileId,
-      });
-
-      const documents = await documentService.listDocuments(sessionId);
-
-      expect(documents[0]).toMatchObject({
-        document_id: 'Test Document',
-        source_type: 'text',
-      });
-      expect(documents[0].created_at).toBeDefined();
-    });
-  });
-
-  describe('renameDocument (via upsertDocument)', () => {
-    it('should rename a document successfully', async () => {
-      const fileId = await documentService.uploadFile(
-        'Content',
-        'Original Name',
-      );
-      await documentService.upsertDocument(sessionId, 'Original Name', {
-        fileType: 'text',
-        fileId,
-      });
-
-      await documentService.upsertDocument(sessionId, 'Original Name', {
-        newTitle: 'New Name',
-      });
-
+      expect(
+        await store.findBySessionAndTitle(sessionId, 'Test Doc'),
+      ).toBeUndefined();
       const documents = await documentService.listDocuments(sessionId);
       expect(documents).toHaveLength(1);
-      expect(documents[0].document_id).toBe('New Name');
+      expect(documents[0].document_id).toBe('Renamed');
     });
 
-    it('should throw NotFoundError for non-existent document when fileId is omitted', async () => {
+    it('throws NotFoundError for a document that is not persisted', async () => {
       await expect(
-        documentService.upsertDocument(sessionId, 'Non-existent', {
-          newTitle: 'New Name',
-        }),
+        documentService.renameDocument(sessionId, 'Non-existent', 'New Name'),
       ).rejects.toThrow(NotFoundError);
     });
 
-    it('should throw ConflictError when new title already exists', async () => {
-      const fileId1 = await documentService.uploadFile('Content 1', 'Doc A');
-      await documentService.upsertDocument(sessionId, 'Doc A', {
-        fileType: 'text',
-        fileId: fileId1,
-      });
-
-      const fileId2 = await documentService.uploadFile('Content 2', 'Doc B');
-      await documentService.upsertDocument(sessionId, 'Doc B', {
-        fileType: 'text',
-        fileId: fileId2,
-      });
+    it('throws ConflictError when the new title is already taken', async () => {
+      await insertRow({ title: 'Doc A', file_name: 'a.md' });
+      await insertRow({ title: 'Doc B', file_name: 'b.md' });
 
       await expect(
-        documentService.upsertDocument(sessionId, 'Doc A', {
-          newTitle: 'Doc B',
-        }),
+        documentService.renameDocument(sessionId, 'Doc A', 'Doc B'),
       ).rejects.toThrow(ConflictError);
-    });
-
-    it('should preserve other documents when renaming', async () => {
-      const fileId1 = await documentService.uploadFile('Content 1', 'Doc A');
-      await documentService.upsertDocument(sessionId, 'Doc A', {
-        fileType: 'text',
-        fileId: fileId1,
-      });
-
-      const fileId2 = await documentService.uploadFile('Content 2', 'Doc B');
-      await documentService.upsertDocument(sessionId, 'Doc B', {
-        fileType: 'text',
-        fileId: fileId2,
-      });
-
-      await documentService.upsertDocument(sessionId, 'Doc A', {
-        newTitle: 'Doc A Renamed',
-      });
-
-      const documents = await documentService.listDocuments(sessionId);
-      expect(documents).toHaveLength(2);
-      expect(documents.map(d => d.document_id)).toContain('Doc A Renamed');
-      expect(documents.map(d => d.document_id)).toContain('Doc B');
-    });
-
-    it('should rollback when re-create fails after delete', async () => {
-      const fileId = await documentService.uploadFile(
-        'Content',
-        'Rollback Doc',
-      );
-      await documentService.upsertDocument(sessionId, 'Rollback Doc', {
-        fileType: 'text',
-        fileId,
-      });
-
-      // Spy on the vector store files.create to fail on the second call (re-create)
-      const createSpy = jest.spyOn(operator.vectorStores.files, 'create');
-      createSpy.mockRejectedValueOnce(new Error('Simulated create failure'));
-
-      await expect(
-        documentService.upsertDocument(sessionId, 'Rollback Doc', {
-          newTitle: 'Should Fail',
-        }),
-      ).rejects.toThrow('Simulated create failure');
-
-      // Document should still be accessible under its original name after rollback
-      const documents = await documentService.listDocuments(sessionId);
-      expect(documents).toHaveLength(1);
-      expect(documents[0].document_id).toBe('Rollback Doc');
-
-      createSpy.mockRestore();
     });
   });
 
   describe('deleteDocument', () => {
-    it('should delete a document successfully', async () => {
-      const fileId = await documentService.uploadFile(
-        'Content',
-        'Test Document',
-      );
-      await documentService.upsertDocument(sessionId, 'Test Document', {
-        fileType: 'text',
-        fileId,
-      });
+    it('deletes the DB row and the vector-store entry', async () => {
+      const row = await insertRow();
+      await documentService.processDocument(row);
 
-      await documentService.deleteDocument(sessionId, 'Test Document');
+      await documentService.deleteDocument(sessionId, 'Test Doc');
 
       const documents = await documentService.listDocuments(sessionId);
       expect(documents).toHaveLength(0);
+      expect(
+        await store.findBySessionAndTitle(sessionId, 'Test Doc'),
+      ).toBeUndefined();
     });
 
-    it('should throw NotFoundError when deleting non-existent document', async () => {
+    it('deletes a failed document that never reached the vector store', async () => {
+      const row = await insertRow({
+        file_name: 'report.pdf',
+        file_type: 'md',
+      });
+      await documentService.processDocument(row); // fails at conversion
+      expect(
+        (await store.findBySessionAndTitle(sessionId, 'Test Doc'))!.status,
+      ).toBe('failed');
+
+      await expect(
+        documentService.deleteDocument(sessionId, 'Test Doc'),
+      ).resolves.toBeUndefined();
+      expect(
+        await store.findBySessionAndTitle(sessionId, 'Test Doc'),
+      ).toBeUndefined();
+    });
+
+    it('throws NotFoundError when deleting a non-persisted document', async () => {
       await expect(
         documentService.deleteDocument(sessionId, 'non-existent-title'),
       ).rejects.toThrow(NotFoundError);

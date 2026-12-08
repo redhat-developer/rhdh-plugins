@@ -21,6 +21,7 @@ import {
 
 import { migrate } from './database/migration';
 import { createNotebooksRouter } from './service/notebooks';
+import { DocumentStore } from './service/notebooks/documents/documentStore';
 import { createRouter } from './service/router';
 
 /**
@@ -81,6 +82,14 @@ export const intelligentAssistantPlugin = createBackendPlugin({
                 'Notebooks will not be available until these are set.',
             );
           } else {
+            const documentStore = new DocumentStore(await database.getClient());
+            const interrupted = await documentStore.markStaleProcessingFailed();
+            if (interrupted > 0) {
+              logger.warn(
+                `Marked ${interrupted} notebook document(s) interrupted by a restart as failed`,
+              );
+            }
+
             http.use(
               await createNotebooksRouter({
                 config: config,
@@ -88,6 +97,7 @@ export const intelligentAssistantPlugin = createBackendPlugin({
                 httpAuth: httpAuth,
                 userInfo: userInfo,
                 permissions,
+                documentStore,
               }),
             );
             logger.info('AI Notebooks enabled');

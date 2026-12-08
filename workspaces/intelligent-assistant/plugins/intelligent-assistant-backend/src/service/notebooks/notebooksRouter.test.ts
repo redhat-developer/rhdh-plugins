@@ -30,6 +30,9 @@ import {
   lightspeedCoreHandlers,
   resetMockStorage,
 } from '../../../__fixtures__/lightspeedCoreHandlers';
+import { DocumentService } from './documents/documentService';
+import { DocumentStore } from './documents/documentStore';
+import { createMockDocumentDb } from './documents/testUtils';
 import { createNotebooksRouter } from './notebooksRouters';
 import { SessionService } from './sessions/sessionService';
 import { VectorStoresOperator } from './VectorStoresOperator';
@@ -45,6 +48,8 @@ describe('Notebooks Router', () => {
   let app: express.Application;
   let httpAuth: ReturnType<typeof mockServices.httpAuth>;
   let routerLogger: ReturnType<typeof mockServices.logger.mock>;
+  let documentStore: DocumentStore;
+  let mockDb: ReturnType<typeof createMockDocumentDb>;
 
   beforeAll(() => {
     // Only intercept Llama Stack requests, bypass local Express app requests
@@ -100,12 +105,16 @@ describe('Notebooks Router', () => {
       authorize: async () => [{ result: AuthorizeResult.ALLOW }],
     });
 
+    mockDb = createMockDocumentDb();
+    documentStore = new DocumentStore(mockDb.db);
+
     const router = await createNotebooksRouter({
       logger,
       config,
       httpAuth,
       userInfo,
       permissions,
+      documentStore,
     });
 
     app = express();
@@ -263,6 +272,29 @@ describe('Notebooks Router', () => {
       sessionId = response.body.session.session_id;
     });
 
+    /** Poll the document status endpoint until predicate passes. */
+    const waitForDocumentStatus = async (
+      title: string,
+      predicate: (body: any) => boolean,
+      timeoutMs = 5000,
+    ): Promise<any> => {
+      const deadline = Date.now() + timeoutMs;
+      for (;;) {
+        const response = await request(app).get(
+          `/notebooks/v1/sessions/${sessionId}/documents/${encodeURIComponent(title)}/status`,
+        );
+        if (response.status === 200 && predicate(response.body)) {
+          return response.body;
+        }
+        if (Date.now() > deadline) {
+          throw new Error(
+            `Timed out waiting for document status: ${JSON.stringify(response.body)}`,
+          );
+        }
+        await new Promise(resolve => setTimeout(resolve, 25));
+      }
+    };
+
     describe('Document read request counts', () => {
       const documentTitle = 'Counted Document';
       let upstreamReads: string[];
@@ -296,6 +328,16 @@ describe('Notebooks Router', () => {
           file_id: file.id,
           attributes: { title: documentTitle, source_type: 'text' },
         });
+        // The DB row is the source of truth for listing/status/counts
+        const row = await documentStore.insertOrReplace({
+          session_id: sessionId,
+          user_id: mockUserId,
+          title: documentTitle,
+          file_name: 'counted.md',
+          file_type: 'text',
+          file: Buffer.from('Test content'),
+        });
+        await documentStore.updateStatus(row.id, 'completed');
 
         upstreamReads = [];
         server.events.on('request:match', recordUpstreamRead);
@@ -305,22 +347,22 @@ describe('Notebooks Router', () => {
         server.events.removeListener('request:match', recordUpstreamRead);
       });
 
-      it('should check ownership and list documents without a redundant count lookup', async () => {
+      it('should check ownership and list documents without vector-store document reads', async () => {
         const response = await request(app).get(
           `/notebooks/v1/sessions/${sessionId}/documents`,
         );
 
         expect(response.status).toBe(200);
         expect(response.body.documents).toEqual([
-          expect.objectContaining({ document_id: documentTitle }),
+          expect.objectContaining({
+            document_id: documentTitle,
+            status: 'completed',
+          }),
         ]);
-        expect(upstreamReads).toEqual([
-          `/v1/vector-stores/${sessionId}`,
-          `/v1/vector-stores/${sessionId}/files`,
-        ]);
+        expect(upstreamReads).toEqual([`/v1/vector-stores/${sessionId}`]);
       });
 
-      it('should check ownership and read document status without a redundant count lookup', async () => {
+      it('should check ownership and read document status without vector-store document reads', async () => {
         const response = await request(app).get(
           `/notebooks/v1/sessions/${sessionId}/documents/${encodeURIComponent(documentTitle)}/status`,
         );
@@ -331,10 +373,7 @@ describe('Notebooks Router', () => {
           document_id: documentTitle,
           session_id: sessionId,
         });
-        expect(upstreamReads).toEqual([
-          `/v1/vector-stores/${sessionId}`,
-          `/v1/vector-stores/${sessionId}/files`,
-        ]);
+        expect(upstreamReads).toEqual([`/v1/vector-stores/${sessionId}`]);
       });
 
       it('should still populate the document count when reading session details', async () => {
@@ -344,10 +383,7 @@ describe('Notebooks Router', () => {
 
         expect(response.status).toBe(200);
         expect(response.body.session.document_count).toBe(1);
-        expect(upstreamReads).toEqual([
-          `/v1/vector-stores/${sessionId}`,
-          `/v1/vector-stores/${sessionId}/files`,
-        ]);
+        expect(upstreamReads).toEqual([`/v1/vector-stores/${sessionId}`]);
       });
 
       it('should update a session with one metadata read while retaining its count and embedding settings', async () => {
@@ -392,10 +428,7 @@ describe('Notebooks Router', () => {
           embedding_dimension: 384,
           metadata: { name: 'Renamed Notebook', user_id: mockUserId },
         });
-        expect(upstreamReads).toEqual([
-          `/v1/vector-stores/${sessionId}`,
-          `/v1/vector-stores/${sessionId}/files`,
-        ]);
+        expect(upstreamReads).toEqual([`/v1/vector-stores/${sessionId}`]);
       });
 
       it('should list files only once when deleting a session', async () => {
@@ -501,7 +534,7 @@ describe('Notebooks Router', () => {
         expect(response.body.document_id).toBe('Test PDF');
       });
 
-      it('should return 400 without echoing file content when pdf extraction fails', async () => {
+      it('should return 202 without echoing file content when pdf extraction fails, then persist the failure', async () => {
         (extractText as jest.Mock).mockRejectedValueOnce(
           new Error('Invalid PDF structure.'),
         );
@@ -513,11 +546,86 @@ describe('Notebooks Router', () => {
           .field('fileType', 'pdf')
           .attach('file', Buffer.from(content), 'broken.pdf');
 
-        expect(response.status).toBe(400);
-        expect(response.body.error).toContain(
+        // The failure now happens in the background pipeline
+        expect(response.status).toBe(202);
+
+        const status = await waitForDocumentStatus(
+          'Broken PDF',
+          body => body.status === 'failed',
+        );
+        expect(status.error).toContain(
           'Failed to extract text from broken.pdf',
         );
-        expect(JSON.stringify(response.body)).not.toContain(content);
+        expect(JSON.stringify(status)).not.toContain(content);
+      });
+
+      it('should return 202 after only the DB write and list the document immediately', async () => {
+        let releasePipeline = () => {};
+        const gate = new Promise<void>(resolve => {
+          releasePipeline = resolve;
+        });
+        const uploadFileSpy = jest
+          .spyOn(DocumentService.prototype, 'uploadFile')
+          .mockImplementation(async () => {
+            await gate;
+            return 'file-gated';
+          });
+
+        try {
+          const response = await request(app)
+            .put(`/notebooks/v1/sessions/${sessionId}/documents`)
+            .field('title', 'Gated Doc')
+            .field('fileType', 'txt')
+            .attach('file', Buffer.from('Content'), 'gated.txt');
+
+          // Response arrived while the pipeline is still gated
+          expect(response.status).toBe(202);
+          expect(response.body.status).toBe('processing');
+          expect(uploadFileSpy).toHaveBeenCalledTimes(1);
+
+          // The document is already visible with a non-terminal status
+          const listResponse = await request(app).get(
+            `/notebooks/v1/sessions/${sessionId}/documents`,
+          );
+          expect(listResponse.body.documents).toEqual([
+            expect.objectContaining({
+              document_id: 'Gated Doc',
+              status: expect.stringMatching(/^(uploading|processing)$/),
+            }),
+          ]);
+
+          releasePipeline();
+          const finalStatus = await waitForDocumentStatus(
+            'Gated Doc',
+            body => body.status === 'completed',
+          );
+          expect(finalStatus.error).toBeUndefined();
+        } finally {
+          releasePipeline();
+          uploadFileSpy.mockRestore();
+        }
+      });
+
+      it('should replace a document re-uploaded under the same title', async () => {
+        await request(app)
+          .put(`/notebooks/v1/sessions/${sessionId}/documents`)
+          .field('title', 'Replaced Doc')
+          .field('fileType', 'txt')
+          .attach('file', Buffer.from('Original'), 'replaced.txt');
+
+        const response = await request(app)
+          .put(`/notebooks/v1/sessions/${sessionId}/documents`)
+          .field('title', 'Replaced Doc')
+          .field('fileType', 'txt')
+          .attach('file', Buffer.from('Updated'), 'replaced.txt');
+
+        expect(response.status).toBe(202);
+
+        const listResponse = await request(app).get(
+          `/notebooks/v1/sessions/${sessionId}/documents`,
+        );
+        expect(listResponse.body.documents).toHaveLength(1);
+        expect(listResponse.body.documents[0].document_id).toBe('Replaced Doc');
       });
     });
 
@@ -661,6 +769,115 @@ describe('Notebooks Router', () => {
         expect(listResponse.body.documents).toHaveLength(0);
       });
     });
+
+    describe('POST /v1/sessions/:sessionId/documents/:documentId/retry', () => {
+      it('re-drives a failed document from the stored bytes without re-upload', async () => {
+        (extractText as jest.Mock).mockRejectedValueOnce(
+          new Error('Invalid PDF structure.'),
+        );
+        const upload = await request(app)
+          .put(`/notebooks/v1/sessions/${sessionId}/documents`)
+          .field('title', 'Retry Doc')
+          .field('fileType', 'pdf')
+          .attach('file', Buffer.from('%PDF-1.7'), 'retry.pdf');
+        expect(upload.status).toBe(202);
+        await waitForDocumentStatus(
+          'Retry Doc',
+          body => body.status === 'failed',
+        );
+
+        (extractText as jest.Mock).mockResolvedValueOnce({
+          totalPages: 1,
+          text: 'PDF text',
+        });
+        const response = await request(app).post(
+          `/notebooks/v1/sessions/${sessionId}/documents/${encodeURIComponent('Retry Doc')}/retry`,
+        );
+
+        expect(response.status).toBe(202);
+        expect(response.body.status).toBe('processing');
+        expect(response.body.document_id).toBe('Retry Doc');
+
+        const finalStatus = await waitForDocumentStatus(
+          'Retry Doc',
+          body => body.status === 'completed',
+        );
+        expect(finalStatus.error).toBeUndefined();
+      });
+
+      it('returns 404 for a document that does not exist', async () => {
+        const response = await request(app).post(
+          `/notebooks/v1/sessions/${sessionId}/documents/${encodeURIComponent('Non-existent')}/retry`,
+        );
+
+        expect(response.status).toBe(404);
+      });
+
+      it('returns 409 when the document is not in a failed state', async () => {
+        await request(app)
+          .put(`/notebooks/v1/sessions/${sessionId}/documents`)
+          .field('title', 'Healthy Doc')
+          .field('fileType', 'txt')
+          .attach('file', Buffer.from('Content'), 'healthy.txt');
+        await waitForDocumentStatus(
+          'Healthy Doc',
+          body => body.status === 'completed',
+        );
+
+        const response = await request(app).post(
+          `/notebooks/v1/sessions/${sessionId}/documents/${encodeURIComponent('Healthy Doc')}/retry`,
+        );
+
+        expect(response.status).toBe(409);
+      });
+
+      it('returns 410 when a failed document no longer has stored bytes', async () => {
+        const row = await documentStore.insertOrReplace({
+          session_id: sessionId,
+          user_id: mockUserId,
+          title: 'Blobless Doc',
+          file_name: 'blobless.txt',
+          file_type: 'txt',
+          file: Buffer.from('content'),
+        });
+        await documentStore.updateStatus(row.id, 'failed', 'boom');
+        await documentStore.clearBlob(row.id);
+
+        const response = await request(app).post(
+          `/notebooks/v1/sessions/${sessionId}/documents/${encodeURIComponent('Blobless Doc')}/retry`,
+        );
+
+        expect(response.status).toBe(410);
+        expect(response.body.error).toContain('no longer available');
+      });
+
+      it('accepts a retry for a stale processing document', async () => {
+        const row = await documentStore.insertOrReplace({
+          session_id: sessionId,
+          user_id: mockUserId,
+          title: 'Stale Doc',
+          file_name: 'stale.txt',
+          file_type: 'txt',
+          file: Buffer.from('stale content'),
+        });
+        await documentStore.updateStatus(row.id, 'processing');
+        // Backdate past the default 10-minute staleness TTL
+        mockDb.rows.find(r => r.id === row.id)!.updated_at = new Date(
+          Date.now() - 11 * 60 * 1000,
+        ).toISOString();
+
+        const response = await request(app).post(
+          `/notebooks/v1/sessions/${sessionId}/documents/${encodeURIComponent('Stale Doc')}/retry`,
+        );
+
+        expect(response.status).toBe(202);
+        const finalStatus = await waitForDocumentStatus(
+          'Stale Doc',
+          body => body.status === 'completed',
+        );
+        expect(finalStatus.error).toBeUndefined();
+      });
+    });
   });
 
   describe('RBAC permission name contract', () => {
@@ -702,6 +919,7 @@ describe('Notebooks Router', () => {
         httpAuth: mockServices.httpAuth(),
         userInfo,
         permissions,
+        documentStore: new DocumentStore(createMockDocumentDb().db),
       });
 
       const permissionApp = express();
@@ -760,6 +978,7 @@ describe('Notebooks Router', () => {
         httpAuth: deniedHttpAuth,
         userInfo,
         permissions,
+        documentStore: new DocumentStore(createMockDocumentDb().db),
       });
 
       deniedApp = express();
@@ -794,6 +1013,16 @@ describe('Notebooks Router', () => {
         .field('title', 'Test')
         .field('fileType', 'txt')
         .attach('file', Buffer.from('Content'), 'test.txt');
+
+      expect(response.status).toBe(403);
+    });
+
+    it('POST /v1/sessions/:sessionId/documents/:documentId/retry returns 403', async () => {
+      const response = await request(deniedApp)
+        .post(
+          '/notebooks/v1/sessions/some-session-id/documents/some-document/retry',
+        )
+        .send({});
 
       expect(response.status).toBe(403);
     });
@@ -997,6 +1226,7 @@ describe('Notebooks Router', () => {
         httpAuth: rateLimitedHttpAuth,
         userInfo,
         permissions,
+        documentStore: new DocumentStore(createMockDocumentDb().db),
       });
 
       rateLimitedApp = express();

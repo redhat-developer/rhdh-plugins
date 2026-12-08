@@ -48,6 +48,10 @@ export interface SessionDocument {
   source_type: 'text' | 'pdf' | 'md' | 'json' | 'yaml' | 'log';
   created_at: string;
   updated_at: string;
+  /** Processing lifecycle state (additive; from the document store) */
+  status?: NotebookDocumentStatus;
+  /** Failure detail when status is failed (additive) */
+  error?: string;
 }
 
 /**
@@ -178,3 +182,51 @@ export const createDocumentListResponse = (
     count: documents.length,
   };
 };
+
+/**
+ * Document processing lifecycle state
+ */
+
+export type NotebookDocumentStatus =
+  'uploading' | 'processing' | 'completed' | 'failed';
+
+/**
+ * A document within a notebook session, as returned by
+ * `GET /v1/sessions/:sessionId/documents`.
+ *
+ * @public
+ */
+export interface NotebookSessionDocument {
+  /** The document title (documents are keyed by title within a session) */
+  document_id: string;
+  source_type: 'text' | 'pdf' | 'md' | 'json' | 'yaml' | 'log';
+  created_at: string;
+  updated_at: string;
+  /** Processing lifecycle state */
+  status?: NotebookDocumentStatus;
+  /** Failure detail when status is `failed` */
+  error?: string;
+}
+
+/** Response of `POST /v1/sessions/:sessionId/documents/:documentId/retry`.
+ *
+ * @public
+ */
+export interface NotebookDocumentRetryResponse {
+  status: 'processing' | 'error';
+  document_id?: string;
+  session_id?: string;
+  message?: string;
+  error?: string;
+}
+
+/** Response of `GET /v1/sessions/:sessionId/documents/:documentId/status`.
+ *
+ * @public
+ */
+export interface NotebookDocumentStatusResponse {
+  status: NotebookDocumentStatus;
+  document_id: string;
+  session_id: string;
+  error?: string;
+}

@@ -24,6 +24,7 @@ export const DEFAULT_CHUNK_OVERLAP_TOKENS = 50; // 50 tokens
 export const DEFAULT_LIGHTSPEED_SERVICE_HOST = '127.0.0.1'; // Lightspeed core service host
 export const DEFAULT_LIGHTSPEED_SERVICE_PORT = 8080; // Lightspeed service port
 export const DEFAULT_MAX_FILE_SIZE_MB = 20 * 1024 * 1024; // 20MB
+export const DEFAULT_STALE_PROCESSING_MINUTES = 10; // Processing rows older than this are reported as failed on read
 
 /**
  * Rate limiting defaults (window is fixed at 1 minute)
@@ -100,6 +101,7 @@ export const HTTP_STATUS_BAD_REQUEST = 400; // Bad request
 export const HTTP_STATUS_FORBIDDEN = 403; // Forbidden
 export const HTTP_STATUS_NOT_FOUND = 404; // Not found
 export const HTTP_STATUS_CONFLICT = 409; // Conflict
+export const HTTP_STATUS_GONE = 410; // Gone (resource no longer available)
 export const HTTP_STATUS_INTERNAL_ERROR = 500; // Internal server error
 
 /**
