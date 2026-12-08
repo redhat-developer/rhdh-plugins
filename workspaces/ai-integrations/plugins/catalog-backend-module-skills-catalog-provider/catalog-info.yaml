@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: rhdh-pkg-catalog-backend-module-skills-catalog-provider
   title: '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-skills-catalog-provider'
-  description: Uses snapshots from OCI and npx skill connectors to add agent skills to the software catalog.
+  description: Uses snapshots from various skill connectors to add agent skills to the software catalog.
   tags:
     - backend-plugin-module
   annotations:
