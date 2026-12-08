@@ -444,7 +444,7 @@ export const NotebookView = ({
       const text = message.toString();
       if (!text.trim()) return;
       setAnnouncement(
-        t('conversation.announcement.userMessage' as any, { prompt: text }),
+        t('conversation.announcement.userMessage', { prompt: text }),
       );
       sendNotebookStream({
         prompt: text,

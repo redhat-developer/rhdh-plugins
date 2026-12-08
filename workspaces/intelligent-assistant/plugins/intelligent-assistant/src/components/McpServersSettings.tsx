@@ -559,7 +559,7 @@ export const McpServersSettings = ({
             {t('mcp.settings.title')}
           </Title>
           <div className={mcpClasses.selectedCount}>
-            {t('mcp.settings.selectedCount' as any, {
+            {t('mcp.settings.selectedCount', {
               selectedCount: String(selectedCount),
               totalCount: String(servers.length),
             })}
@@ -656,12 +656,9 @@ export const McpServersSettings = ({
                     const switchControl = (
                       <Switch
                         id={`mcp-switch-${server.id}`}
-                        aria-label={t(
-                          'mcp.settings.toggleServerAriaLabel' as any,
-                          {
-                            serverName: server.name,
-                          },
-                        )}
+                        aria-label={t('mcp.settings.toggleServerAriaLabel', {
+                          serverName: server.name,
+                        })}
                         isChecked={isChecked}
                         isDisabled={isToggleDisabled}
                         onChange={(_event, checked) => {
@@ -726,7 +723,7 @@ export const McpServersSettings = ({
                 </Td>
                 <Td width={15} isActionCell style={{ textAlign: 'right' }}>
                   <Button
-                    aria-label={t('mcp.settings.editServerAriaLabel' as any, {
+                    aria-label={t('mcp.settings.editServerAriaLabel', {
                       serverName: server.name,
                     })}
                     icon={<PencilAltIcon />}

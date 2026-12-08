@@ -37,7 +37,8 @@
     "@backstage/ui": "^0.20.0",
     "@mui/icons-material": "^6.1.8",
     "@mui/material": "^5.12.2",
-    "@red-hat-developer-hub/backstage-plugin-app-react": "^1.0.0",
+    "@red-hat-developer-hub/backstage-plugin-app-defaults": "^1.13.1",
+    "@red-hat-developer-hub/backstage-plugin-app-react": "^1.13.1",
     "@red-hat-developer-hub/backstage-plugin-intelligent-assistant": "workspace:^",
     "@red-hat-developer-hub/backstage-plugin-theme": "^1.4.1",
     "react": "^18.0.2",
@@ -48,9 +49,9 @@
   "devDependencies": {
     "@backstage/frontend-test-utils": "^1.0.0",
     "@playwright/test": "1.65.1",
-    "@testing-library/dom": "^9.0.0",
+    "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^6.0.0",
-    "@testing-library/react": "^15.0.0",
+    "@testing-library/react": "^16.0.0",
     "@testing-library/user-event": "^14.0.0",
     "@types/react-dom": "*",
     "cross-env": "^7.0.0"
