@@ -79,6 +79,18 @@ spec:
 | `github.prCiFirstTimePassRate7d`  | `github.prPassRate`   | First-push CI pass rate for opened PRs       | Number | `%`  | 7 days      |
 | `github.prCiFirstTimePassRate24h` | `github.prPassRate`   | First-push CI pass rate for opened PRs       | Number | `%`  | 24 hours    |
 
+### GitHub Actions fetch limit
+
+`github.actions` metrics fetch workflow runs with a `created` date filter. At most
+**1000** runs are collected per entity request; pagination stops once the cap is
+reached.
+
+That client-side cap matches the GitHub REST API limit of **1000** results for
+filtered workflow-run searches (including `created`). Raising the client cap alone
+cannot return more than 1000 filtered results. On high-activity repositories that
+exceed this limit within the lookback window, counts and ratios may undercount or
+be skewed; a warning is logged when truncation occurs.
+
 ## Collectors
 
 This module registers collectors to collect data from GitHub to be used by composite metric providers:
@@ -128,7 +140,7 @@ metadata:
 - **Behavior**
   - Records are returned in ascending `createdAt` order (oldest to newest)
   - `workflowName` can match the workflow display name, the full workflow path (for example `.github/workflows/deploy.yml`), or a filename suffix (for example `deploy.yml`)
-  - Client-side fetch cap: at most **1000** workflow runs are collected per request. Pagination stops once the cap is reached, the cap keeps the most recent in-window runs
+  - Fetch cap: at most **1000** workflow runs are collected per request. Pagination stops once the cap is reached; the cap keeps the most recent in-window runs. This matches the GitHub REST API limit of **1000** results for filtered workflow-run searches (including `created`)
 
 `github:doraDeploymentPullRequests`
 
