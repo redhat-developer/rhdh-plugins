@@ -654,9 +654,7 @@ export class GithubClient {
       );
 
       const lastFirstPushCommit =
-        firstPushCommits.length > 0
-          ? firstPushCommits[firstPushCommits.length - 1]
-          : null;
+        firstPushCommits.length > 0 ? firstPushCommits.at(-1) : null;
 
       return {
         createdAt: pr.createdAt,
