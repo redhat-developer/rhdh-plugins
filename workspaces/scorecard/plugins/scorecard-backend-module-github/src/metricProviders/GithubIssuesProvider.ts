@@ -18,7 +18,6 @@ import { getEntitySourceLocation, type Entity } from '@backstage/catalog-model';
 import { CATALOG_FILTER_EXISTS } from '@backstage/catalog-client';
 import {
   DEFAULT_NUMBER_THRESHOLDS,
-  INFORMATIONAL_NUMBER_THRESHOLD,
   Metric,
 } from '@red-hat-developer-hub/backstage-plugin-scorecard-common';
 import {
@@ -69,7 +68,7 @@ export class GithubIssuesProvider implements MetricProvider<'number'> {
         description:
           'Number of issues opened in the last 7 days for a given GitHub repository.',
         type: 'number',
-        thresholds: INFORMATIONAL_NUMBER_THRESHOLD,
+        thresholds: DEFAULT_NUMBER_THRESHOLDS,
         history: true,
       },
       {
@@ -78,7 +77,7 @@ export class GithubIssuesProvider implements MetricProvider<'number'> {
         description:
           'Number of issues closed in the last 7 days for a given GitHub repository.',
         type: 'number',
-        thresholds: INFORMATIONAL_NUMBER_THRESHOLD,
+        thresholds: DEFAULT_NUMBER_THRESHOLDS,
         history: true,
       },
     ];
