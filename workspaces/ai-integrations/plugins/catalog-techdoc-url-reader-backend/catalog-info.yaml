@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: rhdh-pkg-catalog-techdoc-url-reader-backend
   title: '@red-hat-developer-hub/backstage-plugin-catalog-techdoc-url-reader-backend'
-  description: Lets TechDocs read model cards from the Model Catalog Bridge and documentation from agent skill connectors.
+  description: Lets TechDocs read model cards from the model serving platforms with KubeFlow Model Catalog integration and documentation from agent skill connectors.
   tags:
     - backend-plugin
   annotations:
