@@ -16,7 +16,8 @@ describe('buildAapConfigTemplateUrl', () => {
       sourceRepository: 'https://github.com/acme/migrations.git',
       sourceBranch: 'main',
       sourceCommit: '0123456789abcdef',
-      artifactPath: 'shop-a1b2c3/ansible/aap-config/nginx',
+      artifactPath:
+        'shop-a1b2c3/ansible/collections/ansible_collections/x2a/project/roles/nginx/aap-configuration',
       projectName: 'Shop migration',
       projectDirName: 'shop-a1b2c3',
       moduleName: 'nginx',
@@ -38,7 +39,8 @@ describe('buildAapConfigTemplateUrl', () => {
       sourceRepository: 'https://bitbucket.org/acme/migrations.git',
       sourceBranch: 'main',
       sourceCommit: '0123456789abcdef',
-      artifactPath: 'shop-a1b2c3/ansible/aap-config/nginx',
+      artifactPath:
+        'shop-a1b2c3/ansible/collections/ansible_collections/x2a/project/roles/nginx/aap-configuration',
       projectName: 'Shop migration',
       projectDirName: 'shop-a1b2c3',
       moduleName: 'nginx',

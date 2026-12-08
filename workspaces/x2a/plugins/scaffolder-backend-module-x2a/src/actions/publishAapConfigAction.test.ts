@@ -10,7 +10,14 @@
 
 import { ConfigReader } from '@backstage/config';
 import { createMockActionContext } from '@backstage/plugin-scaffolder-node-test-utils';
-import { mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -18,114 +25,133 @@ import {
   finalizeDraft,
 } from './publishAapConfigAction';
 
-async function createDraft(): Promise<string> {
-  const directory = await mkdtemp(join(tmpdir(), 'x2a-draft-test-'));
-  await writeFile(
-    join(directory, 'controller_projects.yml'),
-    [
-      'controller_projects_x2a_nginx:',
+function draftFiles(): Record<string, string> {
+  return {
+    'controller_projects.yml': [
+      'controller_projects:',
       '  - name: x2a_nginx',
       '    organization: Platform',
       '    scm_url: https://github.com/example/project.git',
+      '    scm_credential: generated-scm',
       '',
     ].join('\n'),
-  );
-  await writeFile(
-    join(directory, 'controller_job_templates.yml'),
-    [
-      'controller_templates_x2a_nginx:',
+    'controller_inventories.yml': [
+      'controller_inventories:',
+      '  - name: project_inventory',
+      '    organization: Platform',
+      '',
+    ].join('\n'),
+    'controller_inventory_sources.yml': [
+      'controller_inventory_sources:',
+      '  - name: project_inventory_source',
+      '    inventory: project_inventory',
+      '    source_project: x2a_nginx',
+      '    source_path: ansible/inventory/hosts.yml',
+      '',
+    ].join('\n'),
+    'controller_job_templates.yml': [
+      'controller_templates:',
       '  - name: x2a_nginx',
       '    project: x2a_nginx',
-      '    inventory: __X2A_REQUIRED_INVENTORY__',
+      '    playbook: ansible/run_nginx.yml',
+      '    inventory: project_inventory',
+      '    execution_environment: generated-ee',
+      '    credentials:',
+      '      - generated-job-credential',
       '',
     ].join('\n'),
+    'controller_credentials.yml': [
+      'controller_credentials:',
+      '  - name: generated-job-credential',
+      '',
+    ].join('\n'),
+    'controller_credential_types.yml': [
+      'controller_credential_types:',
+      '  - name: generated-credential-type',
+      '    injectors:',
+      '      extra_vars:',
+      '        token: !unsafe "{{ token }}"',
+      '',
+    ].join('\n'),
+    'controller_credential_input_sources.yml': [
+      'controller_credential_input_sources:',
+      '  - target_credential: generated-job-credential',
+      '',
+    ].join('\n'),
+  };
+}
+
+async function createDraft(): Promise<string> {
+  const directory = await mkdtemp(join(tmpdir(), 'x2a-draft-test-'));
+  await Promise.all(
+    Object.entries(draftFiles()).map(([filename, content]) =>
+      writeFile(join(directory, filename), content),
+    ),
   );
   return directory;
 }
 
 describe('finalizeDraft', () => {
-  it('mutates the declared YAML entries structurally', async () => {
+  function file(
+    result: Awaited<ReturnType<typeof finalizeDraft>>,
+    name: string,
+  ) {
+    return result.files.find(item => item.relativePath === name)?.content ?? '';
+  }
+
+  it('finalizes paths and preserves generated values', async () => {
     const directory = await createDraft();
 
     const result = await finalizeDraft(directory, {
-      moduleDirectory: 'nginx',
+      projectDirName: 'project',
+      inventory: '',
+      scmCredentialName: '',
+      executionEnvironmentName: null,
+    });
+
+    expect(file(result, 'controller_projects.yml')).toContain(
+      'scm_credential: generated-scm',
+    );
+    expect(file(result, 'controller_inventory_sources.yml')).toContain(
+      'source_path: project/ansible/inventory/hosts.yml',
+    );
+    expect(file(result, 'controller_job_templates.yml')).toContain(
+      'playbook: project/ansible/run_nginx.yml',
+    );
+    expect(file(result, 'controller_job_templates.yml')).toContain(
+      'inventory: project_inventory',
+    );
+    expect(file(result, 'controller_job_templates.yml')).toContain(
+      'execution_environment: generated-ee',
+    );
+    expect(file(result, 'controller_job_templates.yml')).toContain(
+      '- generated-job-credential',
+    );
+    expect(file(result, 'controller_credentials.yml')).toContain(
+      'generated-job-credential',
+    );
+  });
+
+  it('overwrites the inventory and optional AAP names', async () => {
+    const directory = await createDraft();
+
+    const result = await finalizeDraft(directory, {
+      projectDirName: 'project',
       inventory: 'Production',
       scmCredentialName: 'scm-prod',
-      jobCredentialNames: ['ssh-prod', 'vault-prod'],
       executionEnvironmentName: 'ee-prod',
     });
 
-    expect(result.projects).toContain('scm_credential: scm-prod');
-    expect(result.jobTemplates).toContain('inventory: Production');
-    expect(result.jobTemplates).toContain('credentials:');
-    expect(result.jobTemplates).toContain('- ssh-prod');
-    expect(result.jobTemplates).toContain('execution_environment: ee-prod');
-    expect(result.jobTemplates).not.toContain('__X2A_REQUIRED_');
-  });
-
-  it('rejects a draft whose inventory marker was already changed', async () => {
-    const directory = await createDraft();
-    await writeFile(
-      join(directory, 'controller_job_templates.yml'),
-      'controller_templates_x2a_nginx:\n  - name: x2a_nginx\n    project: x2a_nginx\n    inventory: old\n',
+    expect(file(result, 'controller_projects.yml')).toContain(
+      'scm_credential: scm-prod',
     );
-
-    await expect(
-      finalizeDraft(directory, {
-        moduleDirectory: 'nginx',
-        inventory: 'Production',
-        jobCredentialNames: [],
-      }),
-    ).rejects.toThrow('inventory marker is missing or unexpected');
+    expect(file(result, 'controller_job_templates.yml')).toContain(
+      'inventory: Production',
+    );
+    expect(file(result, 'controller_job_templates.yml')).toContain(
+      'execution_environment: ee-prod',
+    );
   });
-
-  it('rejects a missing draft file', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'x2a-draft-test-'));
-
-    await expect(
-      finalizeDraft(directory, {
-        moduleDirectory: 'nginx',
-        inventory: 'Production',
-        jobCredentialNames: [],
-      }),
-    ).rejects.toThrow('Missing controller_projects.yml');
-  });
-
-  it('trims job credential names before writing them', async () => {
-    const directory = await createDraft();
-
-    const result = await finalizeDraft(directory, {
-      moduleDirectory: 'nginx',
-      inventory: 'Production',
-      jobCredentialNames: [' ssh-prod ', 'vault-prod  '],
-    });
-
-    expect(result.jobTemplates).toContain('- ssh-prod');
-    expect(result.jobTemplates).toContain('- vault-prod');
-    expect(result.jobTemplates).not.toContain(' ssh-prod ');
-    expect(result.jobTemplates).not.toContain('vault-prod  ');
-  });
-
-  it.each([
-    { names: ['   '], message: 'non-empty values' },
-    {
-      names: ['ssh-prod', ' ssh-prod '],
-      message: 'must not contain duplicates',
-    },
-  ])(
-    'rejects invalid job credential names $names',
-    async ({ names, message }) => {
-      const directory = await createDraft();
-
-      await expect(
-        finalizeDraft(directory, {
-          moduleDirectory: 'nginx',
-          inventory: 'Production',
-          jobCredentialNames: names,
-        }),
-      ).rejects.toThrow(message);
-    },
-  );
 });
 
 const config = new ConfigReader({
@@ -137,14 +163,25 @@ const config = new ConfigReader({
 });
 
 const commitSha = '0123456789abcdef0123456789abcdef01234567';
-const artifactPath = 'project/ansible/aap-config/nginx';
+const artifactPath =
+  'project/ansible/collections/ansible_collections/x2a/project/roles/nginx/aap-configuration';
+const destinationPath = 'controller_configs/nginx';
+
+type FakeGit = jest.Mock<
+  Promise<string>,
+  [cwd: string, args: string[], password: string, username: string]
+> & {
+  published: {
+    files: string[];
+    jobTemplate: string;
+    unrelatedFile: string;
+    contents: Record<string, string>;
+  };
+};
 
 type JsonSchema = {
-  type?: string;
-  const?: unknown;
   pattern?: string;
   properties?: Record<string, JsonSchema>;
-  anyOf?: JsonSchema[];
 };
 
 function inputProperty(
@@ -153,18 +190,6 @@ function inputProperty(
 ) {
   const schema = action.schema?.input as JsonSchema;
   return schema.properties?.[name];
-}
-
-function schemaContains(
-  schema: JsonSchema | undefined,
-  predicate: (candidate: JsonSchema) => boolean,
-): boolean {
-  if (!schema) return false;
-  if (predicate(schema)) return true;
-  return (
-    schema.anyOf?.some(candidate => schemaContains(candidate, predicate)) ??
-    false
-  );
 }
 
 function createFakeGit(options?: {
@@ -176,11 +201,19 @@ function createFakeGit(options?: {
   sourceCommitMissingAfterFetch?: boolean;
   status?: string;
   setupDestination?: (destination: string) => Promise<void>;
+  omitSourceInventory?: boolean;
+  omitGeneratedScmCredential?: boolean;
 }) {
   const destinationBranchExists = options?.destinationBranchExists ?? true;
-  const status = options?.status ?? 'A  config/dev/project/nginx/config.yml';
+  const status = options?.status ?? 'A  controller_configs/nginx/config.yml';
   let sourceBranchFetched = false;
-  return jest.fn(
+  const published = {
+    files: [] as string[],
+    jobTemplate: '',
+    unrelatedFile: '',
+    contents: {},
+  };
+  const fakeGit = jest.fn(
     async (
       _cwd: string,
       args: string[],
@@ -217,34 +250,87 @@ function createFakeGit(options?: {
         if (repository.includes('/source')) {
           const sourceRoot = join(destination, artifactPath);
           await mkdir(sourceRoot, { recursive: true });
-          await writeFile(
-            join(sourceRoot, 'controller_projects.yml'),
-            'controller_projects_x2a_nginx:\n  - name: project\n',
+          const drafts = draftFiles();
+          if (options?.omitGeneratedScmCredential) {
+            drafts['controller_projects.yml'] = drafts[
+              'controller_projects.yml'
+            ].replace('    scm_credential: generated-scm\n', '');
+          }
+          await Promise.all(
+            Object.entries(drafts).map(([filename, content]) =>
+              writeFile(join(sourceRoot, filename), content),
+            ),
           );
+          await mkdir(join(destination, 'project/ansible'), {
+            recursive: true,
+          });
           await writeFile(
-            join(sourceRoot, 'controller_job_templates.yml'),
-            'controller_templates_x2a_nginx:\n  - name: project_nginx\n    project: project\n    inventory: __X2A_REQUIRED_INVENTORY__\n',
+            join(destination, 'project/ansible/run_nginx.yml'),
+            '- import_playbook: roles/nginx/tasks/main.yml\n',
           );
+          if (!options?.omitSourceInventory) {
+            await mkdir(join(destination, 'project/ansible/inventory'), {
+              recursive: true,
+            });
+            await writeFile(
+              join(destination, 'project/ansible/inventory/hosts.yml'),
+              'all: {}\n',
+            );
+          }
         } else {
           await options?.setupDestination?.(destination);
         }
         return '';
       }
-      if (args[0] === 'status') return status;
+      if (args[0] === 'status') {
+        try {
+          published.files = await readdir(join(_cwd, destinationPath));
+          published.jobTemplate = await readFile(
+            join(_cwd, join(destinationPath, 'controller_job_templates.yml')),
+            'utf8',
+          );
+          try {
+            published.unrelatedFile = await readFile(
+              join(_cwd, join(destinationPath, 'unrelated.yml')),
+              'utf8',
+            );
+          } catch {
+            published.unrelatedFile = '';
+          }
+          published.contents = Object.fromEntries(
+            await Promise.all(
+              Object.keys(draftFiles()).map(async filename => [
+                filename,
+                await readFile(
+                  join(_cwd, join(destinationPath, filename)),
+                  'utf8',
+                ),
+              ]),
+            ),
+          );
+        } catch {
+          published.files = [];
+          published.jobTemplate = '';
+          published.unrelatedFile = '';
+        }
+        return status;
+      }
       if (args[0] === 'rev-list') {
         return options?.destinationRepositoryEmpty ? '' : commitSha;
       }
       if (args[0] === 'rev-parse') return commitSha;
       return '';
     },
-  );
+  ) as FakeGit;
+  fakeGit.published = published;
+  return fakeGit;
 }
 
 function createContext(
   host: string,
   optionalNames: {
-    scmCredentialName?: string | null;
-    executionEnvironmentName?: string | null;
+    scmCredentialName?: string;
+    executionEnvironmentName?: string;
   } = {},
 ) {
   return createMockActionContext({
@@ -254,10 +340,9 @@ function createContext(
       sourceCommit: commitSha,
       artifactPath,
       inventory: 'Production',
-      jobCredentialNames: [],
       destinationRepository: `https://${host}/acme/destination.git`,
       destinationBranch: 'main',
-      destinationConfigDirectory: 'config/dev',
+      destinationPath,
       projectName: 'Project',
       projectDirName: 'project',
       moduleName: 'nginx',
@@ -269,32 +354,185 @@ function createContext(
 }
 
 describe('x2a:aapConfig:publish', () => {
-  it.each(['scmCredentialName', 'executionEnvironmentName'])(
-    'accepts blank and null values for optional %s',
-    propertyName => {
-      const action = createPublishAapConfigAction(config);
-      const property = inputProperty(action, propertyName);
-
-      expect(
-        schemaContains(property, candidate => candidate.const === ''),
-      ).toBe(true);
-      expect(
-        schemaContains(property, candidate => candidate.type === 'null'),
-      ).toBe(true);
-    },
-  );
-
-  it('publishes when optional AAP names are blank or null', async () => {
+  it('publishes when optional AAP values are blank or null', async () => {
     const fakeGit = createFakeGit();
     const action = createPublishAapConfigAction(config, { git: fakeGit });
     const context = createContext('github.com', {
       scmCredentialName: '',
-      executionEnvironmentName: null,
     });
+    (
+      context.input as { executionEnvironmentName?: string | null }
+    ).executionEnvironmentName = null;
+    (context.input as { inventory?: string | null }).inventory = null;
 
     await action.handler(context);
 
     expect(context.output).toHaveBeenCalledWith('changed', true);
+  });
+
+  it('does not accept job credential overrides', () => {
+    const action = createPublishAapConfigAction(config);
+    const schema = action.schema?.input as JsonSchema;
+
+    expect(schema.properties?.jobCredentialNames).toBeUndefined();
+  });
+
+  it('publishes every module-owned AAP file and preserves generated credentials', async () => {
+    const fakeGit = createFakeGit();
+    const action = createPublishAapConfigAction(config, { git: fakeGit });
+    const context = createContext('github.com');
+
+    await action.handler(context);
+
+    expect(fakeGit.published.files).toEqual(
+      expect.arrayContaining(Object.keys(draftFiles())),
+    );
+    expect(
+      fakeGit.mock.calls.some(
+        call =>
+          call[1][0] === 'add' &&
+          call[1][1] === '--' &&
+          call[1]
+            .slice(2)
+            .includes(join(destinationPath, 'controller_projects.yml')),
+      ),
+    ).toBe(true);
+    expect(fakeGit.published.jobTemplate).toContain(
+      '- generated-job-credential',
+    );
+  });
+
+  it('rejects a missing source inventory before pushing', async () => {
+    const fakeGit = createFakeGit({ omitSourceInventory: true });
+    const action = createPublishAapConfigAction(config, { git: fakeGit });
+
+    await expect(action.handler(createContext('github.com'))).rejects.toThrow(
+      'Source repository is missing referenced file',
+    );
+    expect(fakeGit.mock.calls.some(call => call[1][0] === 'push')).toBe(false);
+  });
+
+  it('preserves unrelated files in the destination path', async () => {
+    const fakeGit = createFakeGit({
+      setupDestination: async destination => {
+        await mkdir(join(destination, destinationPath), { recursive: true });
+        await writeFile(
+          join(destination, destinationPath, 'unrelated.yml'),
+          'keep: true\n',
+        );
+      },
+    });
+    const action = createPublishAapConfigAction(config, { git: fakeGit });
+
+    await action.handler(createContext('github.com'));
+
+    expect(fakeGit.published.unrelatedFile).toBe('keep: true\n');
+  });
+
+  it('merges generated resources into existing destination YAML', async () => {
+    const fakeGit = createFakeGit({
+      setupDestination: async destination => {
+        const directory = join(destination, destinationPath);
+        await mkdir(directory, { recursive: true });
+        await writeFile(
+          join(directory, 'controller_projects.yml'),
+          [
+            'controller_projects_all:',
+            '  - name: config_as_code',
+            'controller_projects:',
+            '  - name: x2a_nginx',
+            '    organization: OldOrg',
+            '    scm_credential: old-scm',
+            '',
+          ].join('\n'),
+        );
+        await writeFile(
+          join(directory, 'controller_inventories.yml'),
+          [
+            'controller_inventories:',
+            '  - name: existing_inventory',
+            '  - name: project_inventory',
+            '    organization: OldOrg',
+            '',
+          ].join('\n'),
+        );
+        await writeFile(
+          join(directory, 'controller_job_templates.yml'),
+          ['controller_templates_all:', '  - name: aap_config', ''].join('\n'),
+        );
+        await writeFile(
+          join(directory, 'controller_credentials.yml'),
+          [
+            'controller_credentials:',
+            '  - name: existing_credential',
+            '    inputs:',
+            '      password: !vault |',
+            '        existing-secret',
+            '',
+          ].join('\n'),
+        );
+      },
+    });
+    const action = createPublishAapConfigAction(config, { git: fakeGit });
+
+    await action.handler(createContext('github.com'));
+
+    const projects = fakeGit.published.contents['controller_projects.yml'];
+    expect(projects).toContain('controller_projects_all:');
+    expect(projects).toContain('name: config_as_code');
+    expect(projects).toContain('controller_projects:');
+    expect(projects).toContain('name: x2a_nginx');
+    expect(projects).toContain('scm_credential: generated-scm');
+    expect(projects).not.toContain('scm_credential: old-scm');
+    expect(projects).not.toContain('old-x2a-project');
+
+    const inventories =
+      fakeGit.published.contents['controller_inventories.yml'];
+    expect(inventories).toContain('name: existing_inventory');
+    expect(inventories.match(/name: project_inventory/g)).toHaveLength(1);
+    expect(inventories).toContain('organization: Platform');
+
+    const jobTemplates =
+      fakeGit.published.contents['controller_job_templates.yml'];
+    expect(jobTemplates).toContain('controller_templates_all:');
+    expect(jobTemplates).toContain('name: aap_config');
+    expect(jobTemplates).toContain('name: x2a_nginx');
+
+    const credentials =
+      fakeGit.published.contents['controller_credentials.yml'];
+    expect(credentials).toContain('name: existing_credential');
+    expect(credentials).toContain('!vault');
+    expect(
+      fakeGit.published.contents['controller_credential_types.yml'],
+    ).toContain('!unsafe');
+  });
+
+  it('preserves an existing project SCM credential when generated output omits it', async () => {
+    const fakeGit = createFakeGit({
+      omitGeneratedScmCredential: true,
+      setupDestination: async destination => {
+        const directory = join(destination, destinationPath);
+        await mkdir(directory, { recursive: true });
+        await writeFile(
+          join(directory, 'controller_projects.yml'),
+          [
+            'controller_projects:',
+            '  - name: x2a_nginx',
+            '    organization: OldOrg',
+            '    scm_credential: existing-scm',
+            '',
+          ].join('\n'),
+        );
+      },
+    });
+    const action = createPublishAapConfigAction(config, { git: fakeGit });
+
+    await action.handler(createContext('github.com'));
+
+    const projects = fakeGit.published.contents['controller_projects.yml'];
+    expect(projects).toContain('organization: Platform');
+    expect(projects).toContain('scm_credential: existing-scm');
+    expect(projects).not.toContain('scm_credential: generated-scm');
   });
 
   it.each(['sourceBranch', 'destinationBranch'])(
@@ -503,7 +741,7 @@ describe('x2a:aapConfig:publish', () => {
     await writeFile(sentinel, 'keep');
     const fakeGit = createFakeGit({
       setupDestination: destination =>
-        symlink(outside, join(destination, 'config'), 'dir'),
+        symlink(outside, join(destination, 'controller_configs'), 'dir'),
     });
     const action = createPublishAapConfigAction(config, { git: fakeGit });
 
@@ -512,10 +750,7 @@ describe('x2a:aapConfig:publish', () => {
     );
     await expect(readFile(sentinel, 'utf8')).resolves.toBe('keep');
     await expect(
-      readFile(
-        join(outside, 'dev', 'project', 'nginx', 'controller_projects.yml'),
-        'utf8',
-      ),
+      readFile(join(outside, 'nginx', 'controller_projects.yml'), 'utf8'),
     ).rejects.toMatchObject({ code: 'ENOENT' });
   });
 });

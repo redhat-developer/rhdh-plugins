@@ -19,7 +19,7 @@ import { TextField } from '@material-ui/core';
 import type { FieldExtensionComponentProps } from '@backstage/plugin-scaffolder-react';
 
 type TemplateFormData = {
-  destinationConfigDirectory?: string;
+  destinationPath?: string;
   projectDirName?: string;
   artifactPath?: string;
 };
@@ -28,7 +28,7 @@ function trimSlashes(value: string): string {
   return value.replace(/^\/+|\/+$/g, '');
 }
 
-/** Displays the complete repository path generated from the destination root. */
+/** Initializes the complete repository path and lets the user edit it. */
 export function DestinationPathPreview({
   formContext,
   formData,
@@ -38,9 +38,9 @@ export function DestinationPathPreview({
   const values = (formContext as { formData?: TemplateFormData } | undefined)
     ?.formData;
   const artifactParts = values?.artifactPath?.split('/').filter(Boolean) ?? [];
-  const moduleDirectory = artifactParts.at(-1) ?? '';
-  const destinationPath = [
-    values?.destinationConfigDirectory,
+  const moduleDirectory = artifactParts.at(-2) ?? '';
+  const suggestedDestinationPath = [
+    'config/dev',
     values?.projectDirName,
     moduleDirectory,
   ]
@@ -49,18 +49,18 @@ export function DestinationPathPreview({
     .join('/');
 
   useEffect(() => {
-    if (destinationPath && formData !== destinationPath) {
-      onChange(destinationPath);
+    if (!formData?.trim() && suggestedDestinationPath) {
+      onChange(suggestedDestinationPath);
     }
-  }, [destinationPath, formData, onChange]);
+  }, [suggestedDestinationPath, formData, onChange]);
 
   return (
     <TextField
       fullWidth
       label={schema.title}
-      value={destinationPath}
+      value={formData ?? ''}
+      onChange={event => onChange(event.target.value)}
       helperText={schema.description}
-      InputProps={{ readOnly: true }}
       variant="outlined"
       margin="normal"
     />

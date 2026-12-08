@@ -9,6 +9,7 @@ import { isChildPath } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
 import { createTemplateAction } from '@backstage/plugin-scaffolder-node';
 import YAML from 'yaml';
+import type { Pair, ParsedNode } from 'yaml';
 import {
   buildScmHostMap,
   normalizeRepoUrl,
@@ -17,14 +18,26 @@ import {
 } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve, relative, posix } from 'node:path';
+import { dirname, join, resolve, posix } from 'node:path';
 
 const execFileAsync = promisify(execFile);
-const REQUIRED_INVENTORY_MARKER = '__X2A_REQUIRED_INVENTORY__';
-
 type YamlDocument = Record<string, unknown>;
+
+type FinalizedFile = {
+  relativePath: string;
+  content: string;
+};
 
 function relativePath(value: string, label: string): string {
   if (!value || value.startsWith('/') || value.includes('\\')) {
@@ -62,62 +75,227 @@ function singleEntry(
   return entries[0];
 }
 
-function containsRequiredMarker(value: unknown): boolean {
-  if (typeof value === 'string') return value.includes('__X2A_REQUIRED_');
-  if (Array.isArray(value)) return value.some(containsRequiredMarker);
-  if (isRecord(value)) return Object.values(value).some(containsRequiredMarker);
-  return false;
+async function collectDraftFiles(directory: string): Promise<string[]> {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const files: string[] = [];
+  for (const entry of entries) {
+    if (entry.isSymbolicLink()) {
+      throw new Error(
+        'AAP configuration draft must not contain symbolic links',
+      );
+    }
+    const entryPath = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      files.push(
+        ...(await collectDraftFiles(entryPath)).map(child =>
+          posix.join(entry.name, child),
+        ),
+      );
+    } else if (entry.isFile()) {
+      files.push(entry.name);
+    } else {
+      throw new Error(
+        `Unsupported AAP configuration draft entry: ${entry.name}`,
+      );
+    }
+  }
+  return files.sort();
+}
+
+async function readYamlDocument(
+  sourceRoot: string,
+  filename: string,
+): Promise<YamlDocument> {
+  let content: string;
+  try {
+    content = await readFile(join(sourceRoot, filename), 'utf8');
+  } catch {
+    throw new Error(`Missing ${filename} in AAP configuration draft`);
+  }
+  let document: unknown;
+  try {
+    document = YAML.parse(content);
+  } catch {
+    throw new Error(`Invalid YAML in ${filename}`);
+  }
+  if (!isRecord(document)) {
+    throw new Error(`${filename} must contain a YAML object`);
+  }
+  return document;
+}
+
+function projectRelativePath(value: unknown, label: string): string {
+  if (typeof value !== 'string' || !value || value.includes('\\')) {
+    throw new Error(`AAP configuration ${label} must be a relative POSIX path`);
+  }
+  const normalized = posix.normalize(value);
+  if (
+    normalized === '.' ||
+    normalized === '..' ||
+    normalized.startsWith('/') ||
+    normalized.startsWith('../')
+  ) {
+    throw new Error(`AAP configuration ${label} must not escape the project`);
+  }
+  return normalized;
+}
+
+function resourceIdentity(value: unknown): string | undefined {
+  if (!YAML.isMap(value)) return undefined;
+  const name = value.get('name');
+  if (typeof name === 'string') return `name:${name}`;
+
+  // Credential input sources do not have a name; their destination identity is
+  // the target credential plus the field that supplies its value.
+  const targetCredential = value.get('target_credential');
+  if (typeof targetCredential === 'string') {
+    const inputFieldName = value.get('input_field_name');
+    return `target_credential:${targetCredential}:${
+      typeof inputFieldName === 'string' ? inputFieldName : ''
+    }`;
+  }
+  return undefined;
+}
+
+function preserveProjectScmCredential(
+  existingEntry: unknown,
+  generatedEntry: unknown,
+): void {
+  // Modules in the same migration share one AAP Project. Keep a scm credential
+  // already stored in the destination when the new module draft omits it;
+  // generated and user-provided credentials still take precedence.
+  if (!YAML.isMap(existingEntry) || !YAML.isMap(generatedEntry)) return;
+  if (
+    generatedEntry.has('scm_credential') ||
+    !existingEntry.has('scm_credential')
+  ) {
+    return;
+  }
+  generatedEntry.set('scm_credential', existingEntry.get('scm_credential'));
+}
+
+function mergeYamlDocuments(
+  existingContent: string,
+  generatedContent: string,
+): string {
+  const existingDocument = YAML.parseDocument(existingContent);
+  const generatedDocument = YAML.parseDocument(generatedContent);
+  if (existingDocument.errors.length || generatedDocument.errors.length) {
+    throw new Error('Invalid YAML in AAP configuration destination');
+  }
+  if (existingDocument.contents === null) return generatedDocument.toString();
+  if (!YAML.isMap<ParsedNode, ParsedNode | null>(existingDocument.contents)) {
+    throw new Error('AAP configuration destination must contain a YAML object');
+  }
+  if (!YAML.isMap<ParsedNode, ParsedNode | null>(generatedDocument.contents)) {
+    throw new Error('Generated AAP configuration must contain a YAML object');
+  }
+
+  const existingPairs: Pair<ParsedNode, ParsedNode | null>[] =
+    existingDocument.contents.items;
+  const generatedPairs: Pair<ParsedNode, ParsedNode | null>[] =
+    generatedDocument.contents.items;
+
+  for (const pair of generatedPairs) {
+    const key = pair.key.toString();
+    const existingPair = existingPairs.find(
+      candidate => candidate.key.toString() === key,
+    );
+    if (!existingPair) {
+      existingPairs.push(pair);
+      continue;
+    }
+
+    if (
+      YAML.isSeq<ParsedNode>(existingPair.value) &&
+      YAML.isSeq<ParsedNode>(pair.value)
+    ) {
+      for (const generatedEntry of pair.value.items) {
+        const identity = resourceIdentity(generatedEntry);
+        const existingIndex = identity
+          ? existingPair.value.items.findIndex(
+              candidate => resourceIdentity(candidate) === identity,
+            )
+          : -1;
+        if (existingIndex >= 0) {
+          if (key === 'controller_projects') {
+            preserveProjectScmCredential(
+              existingPair.value.items[existingIndex],
+              generatedEntry,
+            );
+          }
+          existingPair.value.items[existingIndex] = generatedEntry;
+        } else {
+          existingPair.value.items.push(generatedEntry);
+        }
+      }
+    } else {
+      existingPair.value = pair.value;
+    }
+  }
+  return existingDocument.toString();
+}
+
+async function mergeDestinationYaml(
+  destinationFile: string,
+  generatedContent: string,
+): Promise<string> {
+  let existingContent: string;
+  try {
+    existingContent = await readFile(destinationFile, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return generatedContent;
+    }
+    throw error;
+  }
+  return mergeYamlDocuments(existingContent, generatedContent);
 }
 
 export async function finalizeDraft(
   sourceRoot: string,
   input: {
-    moduleDirectory: string;
-    inventory: string;
+    projectDirName: string;
+    inventory?: string | null;
     scmCredentialName?: string | null;
-    jobCredentialNames: string[];
     executionEnvironmentName?: string | null;
   },
-): Promise<{ projects: string; jobTemplates: string }> {
-  const projectPath = join(sourceRoot, 'controller_projects.yml');
-  const jobTemplatePath = join(sourceRoot, 'controller_job_templates.yml');
-
-  let projects: YamlDocument;
-  let jobTemplates: YamlDocument;
-  let projectContent: string;
-  let jobTemplateContent: string;
-  try {
-    projectContent = await readFile(projectPath, 'utf8');
-  } catch {
-    throw new Error(
-      'Missing controller_projects.yml in AAP configuration draft',
-    );
-  }
-  try {
-    jobTemplateContent = await readFile(jobTemplatePath, 'utf8');
-  } catch {
-    throw new Error(
-      'Missing controller_job_templates.yml in AAP configuration draft',
-    );
-  }
-  try {
-    projects = YAML.parse(projectContent);
-    jobTemplates = YAML.parse(jobTemplateContent);
-  } catch {
-    throw new Error('Invalid YAML in AAP configuration draft');
-  }
-  if (!isRecord(projects) || !isRecord(jobTemplates)) {
-    throw new Error('AAP configuration YAML documents must be objects');
+): Promise<{ files: FinalizedFile[]; sourcePaths: string[] }> {
+  const files = await collectDraftFiles(sourceRoot);
+  if (!files.length) {
+    throw new Error('AAP configuration draft directory is empty');
   }
 
-  const project = singleEntry(
-    projects,
-    `controller_projects_x2a_${input.moduleDirectory}`,
-    'Project',
+  const projects = await readYamlDocument(
+    sourceRoot,
+    'controller_projects.yml',
+  );
+  const inventories = await readYamlDocument(
+    sourceRoot,
+    'controller_inventories.yml',
+  );
+  const inventorySources = await readYamlDocument(
+    sourceRoot,
+    'controller_inventory_sources.yml',
+  );
+  const jobTemplates = await readYamlDocument(
+    sourceRoot,
+    'controller_job_templates.yml',
+  );
+  const project = singleEntry(projects, 'controller_projects', 'Project');
+  const inventoryEntry = singleEntry(
+    inventories,
+    'controller_inventories',
+    'Inventory',
+  );
+  const inventorySource = singleEntry(
+    inventorySources,
+    'controller_inventory_sources',
+    'Inventory source',
   );
   const jobTemplate = singleEntry(
     jobTemplates,
-    `controller_templates_x2a_${input.moduleDirectory}`,
+    'controller_templates',
     'Job Template',
   );
   if (
@@ -129,48 +307,54 @@ export async function finalizeDraft(
       'AAP configuration Project and Job Template entries do not reference the same project',
     );
   }
-  if (jobTemplate.inventory !== REQUIRED_INVENTORY_MARKER) {
+  if (inventorySource.source_project !== project.name) {
     throw new Error(
-      'AAP configuration inventory marker is missing or unexpected',
+      'AAP configuration Inventory source does not reference the Project',
     );
   }
-  const inventory = input.inventory.trim();
-  if (!inventory || inventory.includes('__X2A_REQUIRED_')) {
-    throw new Error('AAP inventory must be a non-empty value');
+  if (inventorySource.inventory !== inventoryEntry.name) {
+    throw new Error(
+      'AAP configuration Inventory source does not reference the Inventory',
+    );
   }
-  jobTemplate.inventory = inventory;
+
+  const inventoryName = input.inventory?.trim();
+  if (inventoryName) jobTemplate.inventory = inventoryName;
+
+  const playbook = projectRelativePath(jobTemplate.playbook, 'playbook');
+  const sourcePath = projectRelativePath(
+    inventorySource.source_path,
+    'inventory source path',
+  );
+  const finalPlaybookPath = posix.join(input.projectDirName, playbook);
+  const finalInventorySourcePath = posix.join(input.projectDirName, sourcePath);
+  jobTemplate.playbook = finalPlaybookPath;
+  inventorySource.source_path = finalInventorySourcePath;
 
   const scmCredentialName = input.scmCredentialName?.trim();
   if (scmCredentialName) project.scm_credential = scmCredentialName;
-  else delete project.scm_credential;
 
-  const jobCredentialNames = input.jobCredentialNames.map(name => name.trim());
-  if (jobCredentialNames.some(name => !name)) {
-    throw new Error('AAP job credential names must be non-empty values');
-  }
-  if (new Set(jobCredentialNames).size !== jobCredentialNames.length) {
-    throw new Error('AAP job credential names must not contain duplicates');
-  }
-  if (jobCredentialNames.length) {
-    jobTemplate.credentials = jobCredentialNames;
-  } else {
-    delete jobTemplate.credentials;
-  }
   const executionEnvironmentName = input.executionEnvironmentName?.trim();
   if (executionEnvironmentName) {
     jobTemplate.execution_environment = executionEnvironmentName;
-  } else {
-    delete jobTemplate.execution_environment;
   }
-  if (
-    containsRequiredMarker(projects) ||
-    containsRequiredMarker(jobTemplates)
-  ) {
-    throw new Error('AAP configuration contains unresolved required markers');
-  }
+
+  const finalizedFiles = await Promise.all(
+    files.map(async draftFile => {
+      let content = await readFile(join(sourceRoot, draftFile), 'utf8');
+      if (draftFile === 'controller_projects.yml') {
+        content = YAML.stringify(projects);
+      } else if (draftFile === 'controller_inventory_sources.yml') {
+        content = YAML.stringify(inventorySources);
+      } else if (draftFile === 'controller_job_templates.yml') {
+        content = YAML.stringify(jobTemplates);
+      }
+      return { relativePath: draftFile, content };
+    }),
+  );
   return {
-    projects: YAML.stringify(projects),
-    jobTemplates: YAML.stringify(jobTemplates),
+    files: finalizedFiles,
+    sourcePaths: [finalPlaybookPath, finalInventorySourcePath],
   };
 }
 
@@ -310,7 +494,7 @@ export type PublishAapConfigActionOptions = {
   hostProviderMap?: Map<string, ScmProviderName>;
 };
 
-/** Publishes the two converter-owned AAP files directly to a destination branch. */
+/** Publishes the module-owned AAP files directly to a destination branch. */
 export function createPublishAapConfigAction(
   config: Config,
   options?: PublishAapConfigActionOptions,
@@ -337,33 +521,19 @@ export function createPublishAapConfigAction(
               (typeof value === 'string' && value.trim() === '')
                 ? undefined
                 : value,
-            z
-              .union([z.string().trim().min(1), z.literal(''), z.null()])
-              .optional(),
+            z.string().trim().min(1).optional(),
           );
-        const jobCredentialNames = z
-          .array(z.string().trim().min(1))
-          .default([])
-          .superRefine((values, ctx) => {
-            if (new Set(values).size !== values.length) {
-              ctx.addIssue({
-                code: z.ZodIssueCode.custom,
-                message: 'jobCredentialNames must not contain duplicates',
-              });
-            }
-          });
         return z.object({
           sourceRepository: z.string(),
           sourceBranch: branch(),
           sourceCommit: z.string().regex(/^[0-9a-f]{7,64}$/i),
           artifactPath: z.string().min(1),
-          inventory: z.string().trim().min(1),
+          inventory: optionalName(),
           scmCredentialName: optionalName(),
-          jobCredentialNames,
           executionEnvironmentName: optionalName(),
           destinationRepository: z.string(),
           destinationBranch: branch(),
-          destinationConfigDirectory: z.string().min(1),
+          destinationPath: z.string().min(1),
           projectName: z.string().min(1),
           projectDirName: z.string().min(1),
           moduleName: z.string().min(1),
@@ -406,9 +576,9 @@ export function createPublishAapConfigAction(
       const sourceBranch = input.sourceBranch;
       const destinationBranch = input.destinationBranch;
       const artifactPath = relativePath(input.artifactPath, 'artifactPath');
-      const configDirectory = relativePath(
-        input.destinationConfigDirectory,
-        'destinationConfigDirectory',
+      const destinationPath = relativePath(
+        input.destinationPath,
+        'destinationPath',
       );
       const projectDirName = relativePath(
         input.projectDirName,
@@ -417,8 +587,6 @@ export function createPublishAapConfigAction(
       if (projectDirName.includes('/')) {
         throw new Error('projectDirName must be a single path segment');
       }
-      const moduleDirectory = posix.basename(artifactPath);
-
       const workspace = await mkdtemp(join(tmpdir(), 'x2a-aap-config-'));
       const sourceDir = join(workspace, 'source');
       const destinationDir = join(workspace, 'destination');
@@ -478,19 +646,52 @@ export function createPublishAapConfigAction(
         );
 
         const sourceRoot = resolve(sourceDir, artifactPath);
-        if (
-          !relative(sourceDir, sourceRoot) ||
-          relative(sourceDir, sourceRoot).startsWith('..')
-        ) {
+        const sourceRootInfo = await lstat(sourceRoot);
+        if (!sourceRootInfo.isDirectory() || sourceRootInfo.isSymbolicLink()) {
+          throw new Error(
+            'artifactPath must identify an AAP configuration directory',
+          );
+        }
+        const sourceDirReal = await realpath(sourceDir);
+        const sourceRootReal = await realpath(sourceRoot);
+        if (!isChildPath(sourceDirReal, sourceRootReal)) {
           throw new Error('artifactPath escapes the source workspace');
         }
         const finalized = await finalizeDraft(sourceRoot, {
-          moduleDirectory,
+          projectDirName,
           inventory: input.inventory,
           scmCredentialName: input.scmCredentialName,
-          jobCredentialNames: input.jobCredentialNames,
           executionEnvironmentName: input.executionEnvironmentName,
         });
+        for (const sourcePath of finalized.sourcePaths) {
+          const sourceFile = resolve(sourceDir, sourcePath);
+          let sourceFileInfo;
+          try {
+            sourceFileInfo = await lstat(sourceFile);
+          } catch {
+            throw new Error(
+              `Source repository is missing referenced file: ${sourcePath}`,
+            );
+          }
+          if (!sourceFileInfo.isFile() || sourceFileInfo.isSymbolicLink()) {
+            throw new Error(
+              `Source repository is missing referenced file: ${sourcePath}`,
+            );
+          }
+          let sourceFileReal: string;
+          try {
+            sourceFileReal = await realpath(sourceFile);
+          } catch {
+            throw new Error(
+              `Source repository is missing referenced file: ${sourcePath}`,
+            );
+          }
+          if (!isChildPath(sourceDirReal, sourceFileReal)) {
+            throw new Error(
+              'AAP configuration source path escapes the source workspace',
+            );
+          }
+        }
 
         const destinationExists = await remoteBranchExists(
           runGit,
@@ -540,30 +741,33 @@ export function createPublishAapConfigAction(
         if (!destinationExists)
           ctx.logger.info(`Created destination branch ${destinationBranch}`);
 
-        const destinationRoot = resolve(
-          destinationDir,
-          configDirectory,
-          projectDirName,
-          moduleDirectory,
-        );
+        const destinationRoot = resolve(destinationDir, destinationPath);
         if (!isChildPath(destinationDir, destinationRoot)) {
           throw new Error('destination path escapes the destination workspace');
         }
-        // The module-owned directory is replaced as a unit; everything else
-        // in the destination repository remains untouched.
-        await rm(destinationRoot, { recursive: true, force: true });
+        // The destination path may live inside an existing shared CaC
+        // repository, so generated resources are merged into existing files.
         await mkdir(destinationRoot, { recursive: true });
-        await writeFile(
-          join(destinationRoot, 'controller_projects.yml'),
-          finalized.projects,
-        );
-        await writeFile(
-          join(destinationRoot, 'controller_job_templates.yml'),
-          finalized.jobTemplates,
+        for (const file of finalized.files) {
+          const destinationFile = resolve(destinationRoot, file.relativePath);
+          if (!isChildPath(destinationRoot, destinationFile)) {
+            throw new Error(
+              'AAP configuration file escapes the destination workspace',
+            );
+          }
+          await mkdir(dirname(destinationFile), { recursive: true });
+          const content = await mergeDestinationYaml(
+            destinationFile,
+            file.content,
+          );
+          await writeFile(destinationFile, content);
+        }
+        const stagedPaths = finalized.files.map(file =>
+          posix.join(destinationPath, file.relativePath),
         );
         await runGit(
           destinationDir,
-          ['add', '--', join(configDirectory, projectDirName, moduleDirectory)],
+          ['add', '--', ...stagedPaths],
           destinationCredentials.password,
           destinationCredentials.username,
           askpass,

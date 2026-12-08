@@ -50,39 +50,24 @@ spec:
           title: Module
           type: string
     - title: AAP settings
-      required:
-        - inventory
       properties:
         inventory:
-          title: AAP inventory
+          title: AAP inventory override (optional)
           type: string
-          minLength: 1
+          description: Leave blank to use the inventory generated with the AAP configuration. Enter an existing inventory name to override it.
         scmCredentialName:
           title: AAP SCM credential (optional)
           type: string
-          description: Optional existing AAP credential used to access the migration repository.
-        jobCredentialNames:
-          title: AAP job credentials (optional)
-          type: array
-          default: []
-          description: Existing AAP credentials to attach to the Job Template. Leave empty if none are required.
-          ui:options:
-            orderable: false
-            addable: true
-            removable: true
-          items:
-            title: Credential name
-            type: string
-            minLength: 1
+          description: Optional existing AAP credential used to access the migration repository. Leave blank to use the generated value.
         executionEnvironmentName:
           title: AAP execution environment (optional)
           type: string
-          description: Optional existing AAP execution environment.
+          description: Optional existing AAP execution environment. Leave blank to use the generated value or AAP's default.
     - title: Destination repository
       required:
         - destinationRepository
         - destinationBranch
-        - destinationConfigDirectory
+        - destinationPath
       properties:
         destinationRepository:
           title: AAP configuration repository
@@ -99,15 +84,10 @@ spec:
           title: Destination branch
           type: string
           default: main
-        destinationConfigDirectory:
-          title: Configuration root directory
-          type: string
-          default: config/dev
-          description: Base directory in the destination repository. X2A appends the stable project and module directories to keep generated files isolated.
-        destinationPathPreview:
+        destinationPath:
           title: Complete destination path
           type: string
-          description: This is the directory where the generated AAP configuration files will be published.
+          description: Exact directory in the destination repository where the generated AAP configuration files will be published. Changing this path does not remove files from a previously used path.
           ui:field: DestinationPathPreview
   steps:
     - id: publish
@@ -123,11 +103,10 @@ spec:
         moduleName: ${{ parameters.moduleName }}
         inventory: ${{ parameters.inventory }}
         scmCredentialName: ${{ parameters.scmCredentialName }}
-        jobCredentialNames: ${{ parameters.jobCredentialNames }}
         executionEnvironmentName: ${{ parameters.executionEnvironmentName }}
         destinationRepository: ${{ parameters.destinationRepository }}
         destinationBranch: ${{ parameters.destinationBranch }}
-        destinationConfigDirectory: ${{ parameters.destinationConfigDirectory }}
+        destinationPath: ${{ parameters.destinationPath }}
         sourceToken: ${{ secrets.X2A_AAP_SOURCE_TOKEN }}
         destinationToken: ${{ secrets.X2A_AAP_DESTINATION_TOKEN }}
   output:
