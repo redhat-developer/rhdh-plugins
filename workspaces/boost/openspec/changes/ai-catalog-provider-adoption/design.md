@@ -32,8 +32,11 @@ retention acknowledgments. These mechanisms are not evidence that any provider
 has adopted Backstage incremental ingestion or the complete future 1507 SDK.
 
 The maintainer accepted the adoption cohort in grill-me Q1 and selected OGX model
-smoke followed by an OCI skills validation pilot in Q2. OCI remains outside the
-2.2 shipping cohort. The story must not be described as complete while required
+smoke followed by an OCI skills validation pilot in Q2. On 2026-12-08 (issue
+#5868, after RHIDP-18850 / PR #5827 merged) the maintainer superseded that
+skills choice: NPX-backed skills join the 2.2 shipping cohort and are the
+representative skills qualification path; OCI-backed skills remain a
+nonshipping demo with working catalog imports. The story must not be described as complete while required
 source-capability evidence or its explicit limitation/ownership disposition
 remains unresolved.
 
@@ -61,7 +64,7 @@ spec-only change.
   through a single evidence inventory.
 - Record the initial shipping cohort and eventual adoption/conformance coverage
   for **all catalog entity providers across Boost and ai-integrations**, without
-  promoting experimental skills work into RHDH 2.2 product scope.
+  promoting OCI demo skills work into RHDH 2.2 product scope.
 - Select a pilot and proposed progression based on demonstrated source behavior,
   identity/ownership constraints, and recovery complexity.
 - Identify evidence gaps and later contract owners before provider-specific
@@ -73,7 +76,7 @@ spec-only change.
 - New metadata/Location/version schemas, public SDK APIs, or an ingestion engine.
 - Fixing every reliability limitation discovered while inventorying providers.
 - Changing source-service plugins into catalog entity providers.
-- Selecting an OCI product, shipping reference-only OCI/NPX work, or reviving
+- Selecting an OCI product, shipping OCI demo skills work, or reviving
   historical graph/bundle/provider contracts.
 - Creating coding Jira stories or claiming runtime qualification or external
   architect/frontend approval.
@@ -82,7 +85,8 @@ spec-only change.
 
 ### D1: Preserve the maintainer-selected provider/source boundary
 
-**Status: Accepted in grill-me Q1, 2026-11-12.**
+**Status: Accepted in grill-me Q1, 2026-11-12; skills disposition superseded by
+the maintainer on 2026-12-08 (issue #5868).**
 
 The RHDH 2.2 adoption planning cohort is:
 
@@ -90,28 +94,33 @@ The RHDH 2.2 adoption planning cohort is:
 2. Boost `OgxAgentEntityProvider`.
 3. ai-integrations `ModelCatalogResourceEntityProvider`.
 4. ai-integrations `McpRegistryEntityProvider`.
+5. ai-integrations `SkillsCatalogProvider` for **NPX-backed** skills sources.
 
 KServe/Kubeflow remains a supporting source service. Consider source-protocol
 changes only when its catalog consumer requires them under the accepted shared
-contracts. SkillsCatalogProvider, OCI/NPX source services, and skills helper
-contracts remain outside the 2.2 shipping cohort. The OCI skills path is selected
-as the validation pilot in D4; NPX remains reference-only. This selection does
-not convert either source service into a catalog provider.
+contracts. NPX-backed skills ship in 2.2 and are the representative skills
+validation path in D4. OCI-backed skills remain a nonshipping demo: OCI sources
+continue to import through the same SkillsCatalogProvider native lifecycle,
+while higher-level OCI-specific QoS is explicitly deferred by the
+[ai-integrations profile D16](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md#d16-skillscatalogprovider-native-pages-and-source-specific-safeguards).
+The 2026-11-12 selection kept all skills work outside 2.2 with NPX as a
+reference input; that history remains in the journal. Neither selection
+converts the NPX or OCI source services into catalog providers.
 
 **Eventual coverage is all catalog entity providers across both workspaces**,
 not only the initial cohort or selected pilot. This includes all five currently
 inventoried classes, including SkillsCatalogProvider. Recheck the inventory as
 providers are added or changed so none is silently omitted. Supporting source
 services remain distinct from providers. Eventual adoption/conformance coverage
-does not imply that every experimental source ships in RHDH 2.2.
+does not imply that every source, including the OCI demo, ships in RHDH 2.2.
 
 **Rationale:** Catalog ownership belongs to the actual registered providers.
 Source acquisition, normalization, and retained content can have separate owners
 and lifecycles. Their existence does not create additional catalog providers.
 
 **Alternatives considered:** Treat every backend plugin as an adopter, which
-would blur these ownership boundaries; or include all skills implementations in
-2.2, which would expand the agreed release scope. Neither is the selected plan.
+would blur these ownership boundaries; or include OCI skills in 2.2 shipping
+scope, which would expand the agreed release scope. Neither is the selected plan.
 
 ### D2: Keep evidence and capability claims separate
 
@@ -188,53 +197,58 @@ the merged RHIDP-18844/RHIDP-18845 decisions.
 **Alternative considered:** Specify SDK APIs and conversion steps immediately in 18843. That would preempt the metadata and ingestion stories on which the
 provider adoption profiles depend.
 
-### D4: Validate OGX first, OCI skills second, and MCP later
+### D4: Validate OGX first, NPX skills second, and MCP later
 
-**Status: Accepted in grill-me Q2 and clarified by the maintainer, 2026-11-12.**
+**Status: Accepted in grill-me Q2, 2026-11-12, with OCI skills second;
+superseded by the maintainer on 2026-12-08 (issue #5868) to select NPX skills.**
 
 The selected order is:
 
 1. **OGX model smoke** — a simple first adoption path.
-2. **OCI skills pilot** — the representative pilot, selected because the
-   maintainer knows this implementation and it offers pagination/recovery cases.
-3. **MCP-registry validation later** — a follow-on exercise after OCI, not the
-   pilot immediately after OGX.
+2. **NPX skills qualification** — the representative skills path through
+   SkillsCatalogProvider, shipping in 2.2. It exercises provider-native
+   continuation, burst/restart, partial/failed sources and native deletion.
+3. **MCP-registry qualification** — a follow-on exercise after NPX skills, not
+   the path immediately after OGX.
 4. **Complete coverage of every remaining entity provider across Boost and
    ai-integrations.** The sequence above is the starting order, not the total
-   scope. This includes OGX agents and model-catalog/KServe consumer profiles;
-   SkillsCatalogProvider is exercised through the OCI pilot and remains part
-   of eventual shared-contract adoption/conformance coverage.
+   scope. This includes OGX agents and model-catalog/KServe consumer profiles.
 
 All stages depend on accepted shared contracts and the relevant provider
-profiles; no implementation starts in this story. The OCI pilot does not add
-OCI or NPX sources to RHDH 2.2 product delivery.
+profiles; no implementation starts in this story. OCI-backed skills remain a
+nonshipping demo: they import through the same shared SkillsCatalogProvider
+native lifecycle, and a basic OCI import regression is retained, but OCI is
+not the representative qualification path and full OCI QoS is not claimed.
 
-| Selected stage              | Purpose                                                                                                                                            | Limitation / exit evidence to define later                                                                                                                                             |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. OGX model smoke          | Check basic SDK metadata/adapter wiring with one aggregate model-server entity                                                                     | Preserve identity/ownership or require an explicit migration plan. This path cannot qualify multi-page or interrupted-scan safety.                                                     |
-| 2. OCI skills pilot         | Exercise SkillsCatalogProvider plus the skill-image connector, native discovery paging, partial snapshots, durable recovery, and content retention | Define where pagination exercises the approved shared ingestion lifecycle. Preserve existing identity, replay, catalog visibility, and retention safeguards.                           |
-| 3. MCP-registry later       | Exercise its distinct cursor paging, versioned identities, scan limits, and source-failure cases after OCI                                         | Validate MCP-specific behavior rather than treating the OCI pilot as proof that all source protocols are equivalent.                                                                   |
-| 4. Every remaining provider | Complete adoption/conformance coverage for OGX agents and model-catalog, and reconcile any additional providers discovered in either workspace     | Maintain a provider-by-provider coverage record. Profiles define detailed upgrade/rollback and source-service coordination; no provider is excluded just because it was not the pilot. |
+| Selected stage              | Purpose                                                                                                                                                        | Limitation / exit evidence to define later                                                                                                                                             |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. OGX model smoke          | Check basic SDK metadata/adapter wiring with one aggregate model-server entity                                                                                 | Preserve identity/ownership or require an explicit migration plan. This path cannot qualify multi-page or interrupted-scan safety.                                                     |
+| 2. NPX skills qualification | Exercise SkillsCatalogProvider plus the NPX connector: provider-native pages over bounded snapshots, partial/failed sources, durable recovery and native sweep | Keep NPX index discovery paging distinct from provider-native pagination. Preserve identity, integrity, collision and partial/failed safeguards. OCI keeps a basic import regression.  |
+| 3. MCP-registry later       | Exercise its distinct cursor paging, versioned identities, scan limits, and source-failure cases after NPX skills                                              | Validate MCP-specific behavior rather than treating the skills path as proof that all source protocols are equivalent.                                                                 |
+| 4. Every remaining provider | Complete adoption/conformance coverage for OGX agents and model-catalog, and reconcile any additional providers discovered in either workspace                 | Maintain a provider-by-provider coverage record. Profiles define detailed upgrade/rollback and source-service coordination; no provider is excluded just because it was not the pilot. |
 
-The OCI path has two separate enumeration boundaries today: the connector pages
-Quay discovery, while SkillsCatalogProvider makes one bounded snapshot request.
-Native discovery paging alone does not establish that catalog-provider paging,
-bursts, or checkpoints have been exercised. [ai-integrations design D16](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md#d16-skillscatalogprovider-native-pages-and-source-specific-safeguards) under RHIDP-18850 now specifies
-the pilot's source-service/catalog-provider adaptation and verification boundary,
-consuming the merged RHIDP-18846 contract without reopening that story.
-Do not invent a new page API, expose source cursors as SDK cursors,
-or relabel the current snapshot consumer as already incremental.
+The skills path has two separate enumeration boundaries today: each connector
+pages its own source discovery (NPX index, Quay), while SkillsCatalogProvider
+makes one bounded snapshot request per source. Discovery paging alone does not
+establish that catalog-provider paging, bursts, or checkpoints have been
+exercised. [ai-integrations design D16](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md#d16-skillscatalogprovider-native-pages-and-source-specific-safeguards) under RHIDP-18850 specifies
+the shared provider's native lifecycle for both source types, the NPX
+qualification boundary and the deferred OCI obligations, consuming the merged
+RHIDP-18846 contract without reopening that story. Do not invent a new page
+API, expose source cursors as SDK cursors, or relabel the current snapshot
+consumer as already incremental.
 
-The pilot must account for the snapshot's partial/ready distinction and size
-bounds, durable pending deltas, processed-catalog visibility, and OCI content
-acknowledgments described in the inventory. Deletion/recovery outcomes remain
-owned by RHIDP-18848. No new claim of live-source verification is made here.
+The NPX path must account for the snapshot's partial/ready distinction and size
+bounds, durable pending deltas and multi-source independence described in the
+inventory. OCI content acknowledgments remain where compatible with the native
+lifecycle but are not a shipping gate. Deletion/recovery outcomes remain owned
+by RHIDP-18848. No new claim of live-source verification is made here.
 
-**Rationale:** OGX offers a small smoke path; the familiar OCI implementation
-provides the selected pilot's pagination and recovery cases; MCP then checks a
-different source protocol. Completing the remaining profiles prevents those
-examples from becoming a permanent limit on coverage. Product shipping and
-experimental validation remain separate dimensions.
+**Rationale:** OGX offers a small smoke path; NPX skills ship in 2.2 and
+provide multi-source paging and recovery cases without OCI's content-release
+protocol; MCP then checks a different source protocol. Completing the
+remaining profiles prevents those examples from becoming a permanent limit on
+coverage. The 2026-11-12 OCI-pilot selection is preserved in the journal.
 
 ### D5: Distinguish planning acceptance from implementation acceptance
 
@@ -549,9 +563,9 @@ provider-level guards beyond the specified behavior.
 - **Inspection drift:** provider code changes after the recorded revision →
   refresh affected evidence before accepting a profile; preserve the revision
   and distinguish later verification from the original observation.
-- **Scope promotion:** rich experimental skills behavior looks ready to reuse →
-  retain D1's reference-only boundary and require explicit release approval for
-  any change to that cohort.
+- **Scope promotion:** OCI demo skills behavior looks ready to ship alongside
+  NPX → retain D1's OCI demo boundary and require explicit release approval
+  for any change to that cohort.
 - **Incomplete source evidence:** client behavior is mistaken for upstream
   capability → use D2's evidence levels and explicit closure records.
 - **False pilot confidence:** one-entity success is treated as incremental
@@ -589,7 +603,7 @@ claim; it is not permission to alter live catalog entities.
 
 ## Cross-workspace follow-up
 
-The [ai-integrations profiles](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md) own D12–D17, the OCI paging adaptation,
+The [ai-integrations profiles](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md) own D12–D17, the shared skills native-lifecycle adaptation,
 source-capability limitations and target-workspace Backstage qualification.
 Their maintainer acceptance and runtime qualification remain pending; relocating
 them does not reopen RHIDP-18846 or amend the shared cohort decision.

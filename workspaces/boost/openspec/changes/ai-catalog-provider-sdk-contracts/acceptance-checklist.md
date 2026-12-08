@@ -66,7 +66,8 @@ history. The subsequent review reconciliation corrects classification and
 normalization coverage, removes the invented full-list scan/pacing/required
 refresh path, retains actual legacy APIs and moves temporary OGX gaps out of
 the canonical-spec path. The active taxonomy package is ai-catalog-common;
-Backstage baselines are Boost 1.57.4 and ai-integrations 1.54.6. Exact native
+Backstage baselines were then Boost 1.57.4 and ai-integrations 1.54.6; as of
+2026-12-08 both workspaces declare 1.57.4. Exact native
 installation/host compatibility remains a qualification gate, not a result.
 
 ## Quality gates

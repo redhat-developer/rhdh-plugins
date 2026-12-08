@@ -30,7 +30,7 @@ and the [config schema](../../../../../plugins/ogx-entity-provider/config.d.ts).
 That release boundary is preserved.
 
 The OGX model profile is the smoke adoption path
-([design D4](../../design.md#d4-validate-ogx-first-oci-skills-second-and-mcp-later)
+([design D4](../../design.md#d4-validate-ogx-first-npx-skills-second-and-mcp-later)
 stage 1). The OGX agent profile follows the same registration and metadata
 pattern. Neither profile invents new REST APIs, change feeds, or provider
 retry mechanisms.

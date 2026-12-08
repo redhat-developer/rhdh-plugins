@@ -132,3 +132,64 @@ record evidence/checklist/journal updates only; the audited profile and task
 contracts have not changed. All future implementation tasks remain unchecked.
 AC-12 remains the final maintainer gate; this evidence does not claim runtime
 qualification or authorize merge.
+
+## 2026-12-08 NPX/OCI scope correction (issue #5868)
+
+This revision **changes the audited profile and task contracts**, so the
+audit results above certify only their recorded revisions, not the current
+text. Checked items below record the author's local verification only.
+
+- [x] AC-18 NPX-backed skills are in the 2.2 shipping cohort with the order
+      OGX model smoke → NPX skills → MCP-registry in the proposal, design
+      Context/D16, behavioral spec, task sections 6/7 and the Boost cohort
+      references (Boost design D1/D4, inventory, behavioral spec).
+- [x] AC-19 SkillsCatalogProvider's required native lifecycle
+      (`getProviderName()`, `around(burst)`, `next(context, cursor)`) is
+      functional for NPX and OCI with platform-owned scheduling, mutation and
+      mark-and-sweep; no OCI unsupported stub or false successful completion
+      is specified, and a basic OCI catalog-import regression is required
+      (task 6.8 and the OCI demo scenarios).
+- [x] AC-20 Deferred OCI-only obligations are listed with replacement ownership
+      in D16 and are not shared/SDK or NPX shipping requirements; NPX
+      safeguards (duplicate owners, collisions, integrity, partial/failed
+      preservation, whole-provider completion) are retained.
+- [x] AC-21 All 33 task IDs 4.1–7.5 are preserved, 6.1–6.10 and 7.1–7.5 carry
+      the corrected intent, section 7 includes NPX-backed skills, and every
+      task remains unchecked. The behavioral spec retains nine requirements
+      and 36 scenarios (eight skills scenarios replaced by eight NPX/OCI ones).
+- [x] AC-22 Current Backstage statements reflect both workspaces at 1.57.4 and
+      the resolved ai-integrations dependencies; native module host/runtime
+      qualification remains future work (task 7.3). Dated history is kept.
+- [x] AC-23 Formatting, OpenSpec validation, local-link and task-reference
+      checks were run on this revision; results are recorded below.
+- [x] AC-24 Fresh Fullsend review and independent Fullsend OpenSpec audits
+      completed for the corrected profile. Review on `8482b8775d` had no
+      remaining actionable items. Latest audit: workflow `48149865466`,
+      revision `d2ba6c4a7c`, 0 CRITICAL / 0 WARNING / 2 SUGGESTION, recorded
+      with the prior snapshots and dispositions in `audit.md`. Both suggestions
+      concern inherited MCP warning detail already required by D14/task 5.9;
+      no additional profile change is warranted. Later edits here record
+      evidence only; no runtime qualification or maintainer acceptance is claimed.
+- [ ] AC-25 Maintainer acceptance of the corrected NPX/OCI scope (AC-12 still
+      applies).
+
+**Local evidence (2026-12-08, follow-up review environment):** immutable
+workspace installs succeeded. Workspace-configured formatting and
+`yarn prettier:check` pass in both workspaces, and ai-integrations `yarn tsc`
+passes. With the installed OpenSpec CLI 1.4.1, the two edited ai-integrations
+changes pass individually; the workspace-wide check passes 13/14. Its only
+failure is the unchanged canonical `ai-resource-entity-schema` requirement
+for optional `spec.scope`, whose opening uses MAY rather than SHALL/MUST.
+The same CLI reports the identical error on the unmodified base
+`f3a399557bc43aeec06b32f01630edde109d2ce2`. No canonical file is edited here.
+Boost's workspace-wide check passes 21/21. These observed results supersede
+the initial coder's different validation counts; its journal entry remains
+unchanged as history.
+
+A check of 344 local Markdown links/anchors across the active OpenSpecs in
+both workspaces reports none broken. The 20 Boost and 33 ai-integrations
+adoption task IDs are preserved and unchecked, with task references resolving
+locally or through the explicit relocation handoff. Modified journals retain
+their prior bytes and parse as JSONL. These are local checks, not an independent
+audit or runtime qualification. The separate independent audit evidence is
+recorded under AC-24 and in `audit.md`.
