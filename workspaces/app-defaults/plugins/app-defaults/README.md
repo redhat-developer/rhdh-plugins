@@ -29,6 +29,7 @@ The module provides:
 - Learning Paths page at `/learning-paths` (`learningPathsModule`) with proxy-backed data and static JSON fallback
 - Global header masthead (wrapper module, default toolbar/menu items, and translations) loaded by the default feature loader — see [Global header](#global-header)
 - **RHDH theme** (`rhdhThemeModule`) — PatternFly-inspired light/dark `ThemeBlueprint` extensions, Red Hat fonts, and BUI tokens, loaded by the feature loader. OFS helpers (`getThemes`, `useThemes`, …) remain available from `@red-hat-developer-hub/backstage-plugin-app-defaults/theme-legacy`. Customize via `app.branding.theme` / `app.branding.customCSS` in `app-config.yaml`.
+- Optional org default Appearance theme via `app.defaultThemeMode` (see [Default theme mode](#default-theme-mode))
 
 ## Theme
 
@@ -129,6 +130,25 @@ Precedence:
 3. Pinned (`true`) — the existing Backstage / RHDH product fallback
 
 Existing saved preferences are never overwritten. Changing `defaultPinned` only affects users who have never had a `sidebarPinState` value (including first-time visitors); after the first load the seeded value is stored like any other preference. When the key is unset or invalid, behavior matches today (sidebar pinned). Users can still change the pin state from the UI; that choice is stored in localStorage and takes precedence on later visits.
+
+## Default theme mode
+
+Admins can set the default Appearance theme for users who have not saved their own preference:
+
+```yaml
+app:
+  defaultThemeMode: dark
+```
+
+Valid values are `auto` (OS preference — the product fallback when the key is unset) or any installed theme id (`light`, `dark`, and customized ids such as `light-customized` when those themes are registered).
+
+Precedence:
+
+1. The user's saved preference in localStorage (`theme`)
+2. `app.defaultThemeMode` when set to an installed theme id
+3. Auto (OS preference) — existing Backstage / RHDH product fallback
+
+Existing saved preferences are never overwritten. Invalid or unknown values fall back to auto without crashing. Branding palettes (`app.branding.theme.{light,dark}.palette`) are unchanged. Users can still change the theme in Settings → Appearance.
 
 ## Sidebar items from app-config
 
