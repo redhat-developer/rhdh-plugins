@@ -14,10 +14,22 @@
  * limitations under the License.
  */
 
+import { buildWorkflowFiles } from './buildWorkflowFiles';
+import { createDefaultStartStep } from './steps';
 import {
+  DEFAULT_BUILDER_ADVANCED_SETTINGS,
+  DEFAULT_BUILDER_CATALOG,
+  DEFAULT_BUILDER_OUTPUT_SCHEMA,
   DEFAULT_WORKFLOW_SPEC_VERSION,
+  type WorkflowBuilderAdvancedSettings,
+  type WorkflowBuilderCatalog,
   type WorkflowBuilderFiles,
+  type WorkflowBuilderFunction,
   type WorkflowBuilderIdentity,
+  type WorkflowBuilderOutputSchema,
+  type WorkflowBuilderQuestion,
+  type WorkflowBuilderQuestionStep,
+  type WorkflowBuilderStep,
 } from './types';
 
 export const DEFAULT_BUILDER_IDENTITY: WorkflowBuilderIdentity = {
@@ -29,7 +41,7 @@ export const DEFAULT_BUILDER_IDENTITY: WorkflowBuilderIdentity = {
 };
 
 /**
- * Derives workflow id / filenames from the display name (prototype: kebab-case).
+ * Derives workflow id / filenames from the display name (kebab-case).
  * e.g. "test name new" → "test-name-new"
  */
 export const slugifyWorkflowId = (name: string): string => {
@@ -49,90 +61,58 @@ export const slugifyWorkflowId = (name: string): string => {
   return slug.slice(start, end);
 };
 
-/** Escape a value for inclusion inside a YAML double-quoted scalar. */
-const escapeYamlDoubleQuoted = (value: string): string =>
-  value
-    .replaceAll('\\', String.raw`\\`)
-    .replaceAll('"', String.raw`\"`)
-    .replaceAll('\r', String.raw`\r`)
-    .replaceAll('\n', String.raw`\n`)
-    .replaceAll('\t', String.raw`\t`);
-
-const yamlDoubleQuoted = (value: string): string =>
-  `"${escapeYamlDoubleQuoted(value)}"`;
-
-/**
- * Builds the starter set of 4 builder files for a from-scratch session.
- * Output schema is intentionally empty (optional until the user fills it).
- */
 /** Prefer a non-empty id so starter filenames/YAML stay valid. */
 export const resolveWorkflowFileId = (workflowId: string): string => {
   const trimmed = workflowId.trim();
   return trimmed !== '' ? trimmed : DEFAULT_BUILDER_IDENTITY.workflowId;
 };
 
+export type CreateStarterWorkflowFilesArgs = {
+  identity?: WorkflowBuilderIdentity;
+  steps?: WorkflowBuilderStep[];
+  catalog?: WorkflowBuilderCatalog;
+  functions?: WorkflowBuilderFunction[];
+  questions?: WorkflowBuilderQuestion[];
+  questionSteps?: WorkflowBuilderQuestionStep[];
+  advancedSettings?: WorkflowBuilderAdvancedSettings;
+  outputSchema?: WorkflowBuilderOutputSchema;
+};
+
+/**
+ * Builds the starter set of 4 builder files for a from-scratch session.
+ */
 export const createStarterWorkflowFiles = (
-  identity: WorkflowBuilderIdentity = DEFAULT_BUILDER_IDENTITY,
+  identityOrArgs:
+    | WorkflowBuilderIdentity
+    | CreateStarterWorkflowFilesArgs = DEFAULT_BUILDER_IDENTITY,
+  stepsArg?: WorkflowBuilderStep[],
 ): WorkflowBuilderFiles => {
-  const { name, description, version, specVersion } = identity;
-  const workflowId = resolveWorkflowFileId(identity.workflowId);
-  const inputSchemaPath = `schemas/${workflowId}.schema.json`;
+  // Back-compat: createStarterWorkflowFiles(identity, steps?)
+  if (
+    identityOrArgs &&
+    typeof identityOrArgs === 'object' &&
+    'workflowId' in identityOrArgs &&
+    !('identity' in identityOrArgs)
+  ) {
+    return buildWorkflowFiles({
+      identity: identityOrArgs,
+      steps: stepsArg?.length ? stepsArg : [createDefaultStartStep()],
+      catalog: DEFAULT_BUILDER_CATALOG,
+    });
+  }
 
-  const workflowYaml = [
-    `id: ${yamlDoubleQuoted(workflowId)}`,
-    `version: ${yamlDoubleQuoted(version)}`,
-    `specVersion: ${yamlDoubleQuoted(specVersion)}`,
-    `name: ${yamlDoubleQuoted(name)}`,
-    `description: ${yamlDoubleQuoted(description)}`,
-    'annotations:',
-    `  - 'workflow-type/infrastructure'`,
-    `dataInputSchema: ${yamlDoubleQuoted(inputSchemaPath)}`,
-    '',
-    'start: Start',
-    'states:',
-    '  - name: Start',
-    '    type: operation',
-    '',
-  ].join('\n');
-
-  const templateYaml = [
-    'apiVersion: scaffolder.backstage.io/v1beta3',
-    'kind: Template',
-    'metadata:',
-    `  name: ${yamlDoubleQuoted(workflowId)}`,
-    `  title: ${yamlDoubleQuoted(name)}`,
-    `  description: ${yamlDoubleQuoted(description || name)}`,
-    'spec:',
-    '  owner: group:default/example',
-    '  type: service',
-    '  parameters: []',
-    '  steps: []',
-    '',
-  ].join('\n');
-
-  const inputSchemaJson = `${JSON.stringify(
-    {
-      $schema: 'http://json-schema.org/draft-07/schema#',
-      title: `${name} parameters`,
-      'x-orchestrator-wizard-step-count': 1,
-      'x-orchestrator-wizard-step-names': {},
-      type: 'object',
-      required: [],
-      properties: {},
-    },
-    null,
-    2,
-  )}\n`;
-
-  // Empty optional output schema — user can fill later.
-  const outputSchemaJson = '';
-
-  return {
-    workflowYaml,
-    templateYaml,
-    inputSchemaJson,
-    outputSchemaJson,
-  };
+  const args = identityOrArgs as CreateStarterWorkflowFilesArgs;
+  return buildWorkflowFiles({
+    identity: args.identity ?? DEFAULT_BUILDER_IDENTITY,
+    steps: args.steps?.length ? args.steps : [createDefaultStartStep()],
+    catalog: args.catalog ?? DEFAULT_BUILDER_CATALOG,
+    functions: args.functions ?? [],
+    questions: args.questions ?? [],
+    questionSteps: args.questionSteps,
+    advancedSettings:
+      args.advancedSettings ?? DEFAULT_BUILDER_ADVANCED_SETTINGS,
+    outputSchema: args.outputSchema ?? DEFAULT_BUILDER_OUTPUT_SCHEMA,
+  });
 };
 
 export const getBuilderFileName = (
