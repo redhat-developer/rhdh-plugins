@@ -1,6 +1,9 @@
 app:
   title: PR Compass
   baseUrl: http://localhost:3000
+  # PR Compass needs a signed-in user to load pull requests.
+  extensions:
+    - sign-in-page:app
 
 backend:
   baseUrl: http://localhost:7007
