@@ -132,3 +132,53 @@ record evidence/checklist/journal updates only; the audited profile and task
 contracts have not changed. All future implementation tasks remain unchecked.
 AC-12 remains the final maintainer gate; this evidence does not claim runtime
 qualification or authorize merge.
+
+## 2026-12-08 NPX/OCI scope correction (issue #5868)
+
+This revision **changes the audited profile and task contracts**, so the
+audit results above certify only their recorded revisions, not the current
+text. Checked items below record the author's local verification only.
+
+- [x] AC-18 NPX-backed skills are in the 2.2 shipping cohort with the order
+      OGX model smoke → NPX skills → MCP-registry in the proposal, design
+      Context/D16, behavioral spec, task sections 6/7 and the Boost cohort
+      references (Boost design D1/D4, inventory, behavioral spec).
+- [x] AC-19 SkillsCatalogProvider's required native lifecycle
+      (`getProviderName()`, `around(burst)`, `next(context, cursor)`) is
+      functional for NPX and OCI with platform-owned scheduling, mutation and
+      mark-and-sweep; no OCI unsupported stub or false successful completion
+      is specified, and a basic OCI catalog-import regression is required
+      (task 6.8 and the OCI demo scenarios).
+- [x] AC-20 Deferred OCI-only obligations are listed with replacement ownership
+      in D16 and are not shared/SDK or NPX shipping requirements; NPX
+      safeguards (duplicate owners, collisions, integrity, partial/failed
+      preservation, whole-provider completion) are retained.
+- [x] AC-21 All 33 task IDs 4.1–7.5 are preserved, 6.1–6.10 and 7.1–7.5 carry
+      the corrected intent, section 7 includes NPX-backed skills, and every
+      task remains unchecked. The behavioral spec retains nine requirements
+      and 36 scenarios (eight skills scenarios replaced by eight NPX/OCI ones).
+- [x] AC-22 Current Backstage statements reflect both workspaces at 1.57.4 and
+      the resolved ai-integrations dependencies; native module host/runtime
+      qualification remains future work (task 7.3). Dated history is kept.
+- [x] AC-23 Formatting, OpenSpec validation, local-link and task-reference
+      checks were run on this revision; results are recorded below.
+- [ ] AC-24 Fresh Fullsend review and an independent Fullsend OpenSpec audit
+      of this revision. Not yet performed; `audit.md` still describes revision
+      `00730a7bb5`.
+- [ ] AC-25 Maintainer acceptance of the corrected NPX/OCI scope (AC-12 still
+      applies).
+
+**Local evidence (2026-12-08):** `openspec validate ai-catalog-provider-adoption`
+passes, and `openspec validate --all` in ai-integrations passes 14/14
+(including the edited `oci-npx-skills-registry-demo`). Boost
+`openspec validate --all` reports 19/21; the two failures
+(`ai-catalog-metadata-provenance`, `connector-config-hot-reload`) are
+unchanged files with identical failures on the unmodified base revision.
+A relative-link/anchor check over all non-archived OpenSpec Markdown in both
+workspaces resolves every local link (356, up from 348 at base). A task-ID
+check finds no reference to a missing task in this change. Changed Markdown
+was formatted with Prettier 2.8.8 (ai-integrations) and 3.8.3 (Boost), the
+lockfile-resolved versions, invoked without the workspace config because the
+sandbox could not install workspace dependencies; Markdown output does not
+depend on the Backstage Prettier options. Full-workspace `yarn prettier:check`
+and `yarn tsc` were not run for this documentation-only revision.

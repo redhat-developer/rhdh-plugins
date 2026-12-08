@@ -20,8 +20,9 @@ Boost now targets Backstage 1.57.4 after the release-pipeline upgrade, with
 `@backstage/plugin-catalog-node ^3.0.0`; the former Boost version blocker no
 longer applies. Prefer native integration against the evaluated module
 v0.9.1, subject to complete dependency/host/runtime qualification.
-ai-integrations remains on 1.54.6 / catalog-node 2.x and requires a separate
-compatibility/adoption decision.
+ai-integrations has since also moved to Backstage 1.57.4 / catalog-node 3.x
+(verified 2026-12-08); its native-module host/runtime qualification remains a
+separate adoption gate in its own change.
 
 See [Design Decision 2](design.md#decision-2-ingestion-lifecycle-phases) for
 the authoritative five-phase lifecycle structure.

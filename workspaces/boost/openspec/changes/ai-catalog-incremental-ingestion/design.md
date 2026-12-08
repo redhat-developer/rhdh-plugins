@@ -87,13 +87,15 @@ establish the following integration contract:
 Last verified **2026-12-01**, against repository revision
 `5193facd008220f2b96f45910ba48d4cfc6440b8` and the published module v0.9.1
 evidence below. Reverify the matrix when either workspace baseline or the
-candidate module changes, and before implementation qualification.
+candidate module changes, and before implementation qualification. The
+ai-integrations row was reverified on **2026-12-08** after that workspace's
+1.57.4 upgrade, from its `backstage.json`, manifests and resolved lockfile.
 
-| Workspace / candidate    | Backstage baseline            | Relevant declared dependencies                                                                                                                       | Disposition                                                                                                                                |
-| ------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Boost                    | 1.57.4                        | SDK/OGX `catalog-node ^3.0.0`; backend `backend-plugin-api ^1.12.0`, `backend-defaults ^0.19.1`, `catalog-backend ^4.0.6`                            | Prefer native incremental integration; the former catalog-node 2.x blocker is removed.                                                     |
-| ai-integrations          | 1.54.6                        | Skills provider `catalog-node ^2.2.4`, `backend-plugin-api ^1.10.0`; backend `backend-defaults ^0.17.8`, `catalog-backend ^3.9.1`                    | Separate compatibility/adoption gate: select an evidenced compatible module version or prerequisite upgrade. No upgrade is performed here. |
-| Incremental module 0.9.1 | Published dependency contract | `catalog-node ^3.0.0`, `backend-plugin-api ^1.12.0`, `backend-defaults ^0.19.0`, `catalog-backend ^4.0.3`, `catalog-model ^1.10.3`, `config ^1.3.11` | Relevant declaration ranges align with rebased Boost; these are ordinary dependencies, not peer dependencies.                              |
+| Workspace / candidate    | Backstage baseline            | Relevant declared dependencies                                                                                                                       | Disposition                                                                                                                           |
+| ------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Boost                    | 1.57.4                        | SDK/OGX `catalog-node ^3.0.0`; backend `backend-plugin-api ^1.12.0`, `backend-defaults ^0.19.1`, `catalog-backend ^4.0.6`                            | Prefer native incremental integration; the former catalog-node 2.x blocker is removed.                                                |
+| ai-integrations          | 1.57.4                        | Skills provider `catalog-node ^3.0.0`, `backend-plugin-api ^1.12.0`; backend `backend-defaults ^0.19.1`, `catalog-backend ^4.0.6`                    | Ranges now align with the candidate; the module is not yet a dependency. Host/module/runtime qualification remains its adoption gate. |
+| Incremental module 0.9.1 | Published dependency contract | `catalog-node ^3.0.0`, `backend-plugin-api ^1.12.0`, `backend-defaults ^0.19.0`, `catalog-backend ^4.0.3`, `catalog-model ^1.10.3`, `config ^1.3.11` | Relevant declaration ranges align with rebased Boost; these are ordinary dependencies, not peer dependencies.                         |
 
 Boost was upgraded to Backstage 1.57.4 for the internal RHDH release pipeline.
 Range alignment removes the old stated objection; it is not an installation,
@@ -710,14 +712,16 @@ RHIDP-18847 and the dependency, host and safety qualification gates below.
    failed-read, removal, and supported recovery outcomes against actual module
    behavior. Record gaps and use existing platform/adoption facilities; do not
    add provider retries, custom coordination, or a universal replay subsystem.
-2. **ai-integrations:** Its 1.54.6 baseline is unchanged. Select an evidenced
-   compatible module version or require a prerequisite workspace upgrade in
-   its adoption plan. Do not install v0.9.1 by forcing incompatible versions
-   or claim that Boost's alignment qualifies this workspace.
-3. **Rollout:** Keep OGX model as the simple smoke path, followed by the
-   non-shipping OCI skills pilot, MCP later, and eventually all inventoried
-   entity providers. The OCI pilot is gated on the ai-integrations version
-   decision and accepted shared/safety contracts. Concrete profiles remain
+2. **ai-integrations:** It now declares Backstage 1.57.4 and its resolved
+   core dependencies match the candidate's declared ranges, so the former
+   prerequisite upgrade is complete. Its adoption plan still qualifies the
+   module dependency, host wiring and runtime itself; do not claim that
+   Boost's qualification or matching version strings qualify this workspace.
+3. **Rollout:** Keep OGX model as the simple smoke path, followed by NPX
+   skills qualification through SkillsCatalogProvider (2.2 shipping), MCP
+   later, and eventually all inventoried entity providers. OCI-backed skills
+   remain a nonshipping demo importing through the same provider lifecycle
+   (2026-12-08 correction, issue #5868). Concrete profiles remain
    RHIDP-18849/RHIDP-18850; no provider migration occurs here.
 4. **Qualification:** Later code/test tasks must demonstrate resolved package
    compatibility, database migrations, host/module wiring and runtime safety.

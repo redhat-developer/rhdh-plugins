@@ -17,10 +17,20 @@ identifies this full workspace change path, task ID and accepted revision.
 
 The [shared inventory](../../../../boost/openspec/changes/ai-catalog-provider-adoption/provider-inventory.md) and
 [cohort/pilot decisions D1–D4](../../../../boost/openspec/changes/ai-catalog-provider-adoption/design.md#decisions) remain in Boost.
-They select OGX smoke → nonshipping OCI pilot → MCP qualification, with
-eventual coverage of every provider in both workspaces. Model-catalog/MCP are
-in the initial 2.2 cohort; skills/OCI/NPX remain outside that shipping commitment.
-KServe/OCI/NPX backends remain source services.
+As corrected on 2026-12-08 (issue #5868), they select OGX model smoke → NPX
+skills qualification → MCP-registry qualification, with eventual coverage of
+every provider in both workspaces. Model-catalog, MCP and NPX-backed skills
+are in the 2.2 shipping cohort; OCI-backed skills remain a nonshipping demo
+whose basic catalog import continues to work. KServe/OCI/NPX backends remain
+source services.
+
+Both workspaces declare Backstage **1.57.4** in `backstage.json`. The
+ai-integrations lockfile resolves `catalog-node` 3.0.0, `backend-plugin-api`
+1.12.0, `backend-defaults` 0.19.1 and `catalog-backend` 4.0.6, within the
+declared ranges of the incremental-ingestion candidate recorded in the
+[native lifecycle design](../../../../boost/openspec/changes/ai-catalog-incremental-ingestion/design.md).
+Neither workspace yet depends on the incremental-ingestion module, so native
+host/module qualification remains implementation work (task 7.3).
 
 Consume the merged planning contracts in Boost without copying their definitions:
 
@@ -39,8 +49,8 @@ Implementation tasks cover future code, its tests and code documentation only.
 
 No TypeScript, runtime migration, release publication, coding Jira creation,
 new generic retry/replay engine, connector-to-provider conversion, canonical
-promotion or skills shipping commitment is included. Pilot tasks remain gated
-on maintainer acceptance of D16/D17 and the task group.
+promotion or OCI skills shipping commitment is included. Full OCI QoS
+qualification is not claimed; deferred OCI obligations are explicit in D16.
 
 ## Decisions
 
@@ -109,7 +119,7 @@ non-completion outcome. Successfully read but unmappable records may be omitted
 from an otherwise complete page. No last-good cache or retry loop is added.
 
 The legacy single batch is retained rather than inventing bridge pagination.
-This does not qualify the representative multi-page pilot.
+This does not qualify the representative multi-page NPX skills path (D16).
 
 **Rationale:** The existing bridge is a batch protocol. Failed detail reads
 cannot safely be treated as rejected fetched records.
@@ -186,94 +196,118 @@ filters and diagnostics remain provider responsibilities.
 
 **Status: Draft profile consuming merged shared contracts; maintainer review pending.**
 
-Today's OCI/NPX API returns one bounded observation (1,000 records / 5 MiB).
-Quay/NPX discovery pagination inside a connector is not catalog-provider paging.
-RHIDP-18850 owns the provider adaptation: use the existing source-specific
-reconciliation data as a stable observation for **multiple native pages**.
-The source API is not silently changed to a paginated endpoint. The nonshipping
-OCI pilot must exercise a continuation across bursts and a supported restart,
-after OGX smoke and before MCP qualification.
+**Scope correction (2026-12-08, issue #5868):** this decision supersedes the
+earlier "nonshipping OCI pilot" framing after RHIDP-18850 / PR #5827 merged.
+NPX-backed skills ship in RHDH 2.2 and are the representative skills
+qualification path, after OGX smoke and before MCP qualification. OCI-backed
+skills remain a nonshipping demo whose basic catalog import must keep working.
+The earlier pilot text remains in the journal and Git history.
 
-This is a proposed **nonshipping validation design**, not a new 2.2 delivery
-commitment. Its changed display fallback and whole-instance removal timing are
-explicitly pending maintainer review. Section 7 tasks apply to model-catalog/MCP;
-skills task 6.10 supplies isolated pilot hosting/recovery fixtures only. No skills
-production rollout, release publication or canonical promotion is authorized.
+**One shared provider, two source types.** SkillsCatalogProvider is a single
+catalog entity provider whose configured sources are `npx` or `oci`
+([config](../../../plugins/catalog-backend-module-skills-catalog-provider/src/config.ts)).
+Both connector backends expose the same authenticated `GET /skills/:sourceId`
+snapshot contract; OCI additionally exposes `POST /skilldocs/:sourceId/reconcile`
+and an `X-Skilldocs-Revision` header for content release. The connectors
+remain source services, not entity providers. Because the provider is shared,
+the common Backstage-native lifecycle applies to **both** source types; OCI's
+demo status does not justify leaving that provider outside it.
 
-Preserve module initialization's `validateNoDuplicateRetentionOwners`: duplicate
-`(sourceType, sourceId)` assignments across configured provider instances fail
-before registration. Config-specific Location derivation does not permit two
-active retention owners. The existing store is scoped by provider config ID.
+**Required native lifecycle.** The provider implements the
+[upstream incremental entity provider](https://backstage.io/docs/features/software-catalog/external-integrations/incremental-entity-providers/)
+interface and registers through the incremental-ingestion module's extension
+point, replacing today's `taskRunner.run` registration and direct
+`connection.applyMutation` delta calls:
 
-The existing store already holds full owned entities, pending upserts/removals,
-intended next state and OCI acknowledgment context. Retain its Backstage
-database service/schema; do not store these in native private tables. Adapt
-pending plans to replayable source target views before emitting native pages.
-Page deterministically over those views plus every configured passive Location.
-The opaque native cursor identifies the stable view/revision and offset;
-reconstruct it from durable source records on a new burst. Do not replace an
-in-flight view with a newer observation or use an in-memory array as restart
-evidence. Missing/incompatible view state fails incomplete for supported
-recovery, never successful empty completion.
+- `getProviderName()` returns the existing `SkillsCatalogProvider:<config.id>`.
+- `around(burst)` prepares reconstructible context (discovery, service-token
+  auth, the existing source store) and always invokes `burst(context)`.
+- `next(context, cursor)` returns real entities from source views plus passive
+  Locations, `done: false` with an opaque cursor while views remain, and
+  `done: true` only when every registered source contributed a trusted
+  complete view.
 
-`next` returns entities; Backstage submits deltas and performs provider-wide
-sweep. Do not call `connection.applyMutation` inside `around` or retain the
-ordinary scheduler. Source locationKeys remain conflict keys, not sweep
-partitions. Healthy source upserts can progress when a peer fails, but a failed,
+Backstage owns scheduling/backoff, cursor/mark persistence, page mutation
+submission and mark-and-sweep. The provider and SDK SHALL NOT add a second
+ingestion engine, scheduler, retry loop or private native-table access.
+
+Each method does useful work for both source types. A basic implementation may
+poll each configured source's complete bounded snapshot (1,000 records /
+5 MiB) at the start of a native scan and page deterministically over the
+resulting source views plus Locations. A remote change feed or changed-only
+source API is not a prerequisite, and the connector snapshot API is not made
+paginated to provide native pages. NPX index pagination and Quay discovery
+pagination inside the connectors are source discovery, not provider-native
+pagination. The provider-native page size may be smaller than a snapshot so
+NPX qualification exercises continuation across a burst boundary and restart.
+
+The OCI import path uses this same base implementation. It SHALL NOT throw an
+unconditional "not supported" error, skip `burst`, or return a successful
+empty/`done: true` result in place of actual collection. Collection failures
+are reported as failures. Optional SDK hooks may be unused or no-op only where
+their stated contract permits it.
+
+**Views, cursor and restart.** Retain the existing reconciliation store and its
+Backstage database service ([store](../../../plugins/catalog-backend-module-skills-catalog-provider/src/reconciliation-store.ts)),
+which already holds committed owned entities, pending upserts/removals and
+intended next state per provider config. Persist each scan's source views
+there; the native cursor identifies the view and offset, and a new burst or
+process reconstructs context from durable records. Do not replace an
+in-flight view at the old offset or use an in-memory array as restart
+evidence. Missing or incompatible view state fails incomplete, never as
+successful empty completion. Native marks alone do not prove delivery;
+committed state advances only once page application is established. This is
+scoped to evidenced NPX/shared needs, not a universal SDK requirement.
+
+**Completion and multi-source progress.** Source locationKeys remain conflict
+keys, not sweep partitions; provider identity owns the native set. A failed,
 loading or partial source cannot authorize provider-wide completion or absence
-removal. Source removals therefore wait for a complete qualified scan of the
-whole instance. This is an explicit adaptation of independent legacy deltas.
+removal: after emitting healthy sources' pages, the scan reports the
+incomplete source to Backstage without `done: true`. Healthy NPX sources keep
+progressing despite a failed peer: a later invocation, including one resuming
+at a cursor positioned at that peer, may re-poll healthy sources and emit
+their newer views at their own page boundary. Partial views keep prior
+absences; failed/loading sources keep committed data. Repeated ready
+observations still emit owned entities for marking, so a legacy no-op never
+becomes an empty final page. Unknown initial state is not a ready empty
+baseline. Removals wait for a complete scan of the whole instance.
 
-Preserve partial upserts and prior absences in the source target view; preserve
-committed failed/loading source data. Repeated ready observations still emit
-their owned entities for marking; legacy no-op does not mean an empty native
-page. Only a trusted ready/recovered complete source view participates in final
-completion. Unknown initial state is not a ready empty baseline.
+**Retained NPX/shared safeguards.** Keep module initialization's
+`validateNoDuplicateRetentionOwners` (duplicate `(sourceType, sourceId)`
+across provider configs fails before registration), cross-source
+full-ref/identity-tuple collision checks, NPX `sourceUri#digest` integrity
+validation, owner/lifecycle defaulting, and failed/loading/partial
+preservation. Config-specific Location names do not permit duplicate owners.
 
-Separate pending **application** from deferred **removal/content release**.
-Recover undelivered application for a source before replacing its in-flight
-view. Native marks alone do not prove delivery: retain replayable plans until
-successful page application and processed visibility establish the upserts.
-`around` always invokes `burst`. Once established, both ready and partial
-upsert work may advance to a newer source observation on a later Backstage
-invocation even while another source blocks provider completion. Do not hold
-a healthy source at v1 because v1's removal/OCI release is waiting for B; v2
-and v3 upserts must continue. Refresh eligible views at their own page boundary,
-never use an old view's offset for a replacement, and qualify this progress
-with a persisted native cursor already positioned at the incomplete peer.
+**OCI demo compatibility and explicit exceptions.** OCI sources import through
+the same views, pages and completion rules, preserving identity and OCI
+URI/digest/TechDocs references. The existing OCI acknowledgment mechanism may
+remain where compatible: for example, a later `around` invocation may verify
+processed visibility of a persisted ready revision and POST the existing
+reconcile request before invoking `burst`. An ACK failure or 409 is logged and
+never prevents `burst`, NPX upserts or OCI import. Deferring an ACK does not
+delete content: the OCI connector only cleans up after an authorized
+reconcile, and its storage pressure rejects new admissions, which surfaces as
+a reported source failure.
 
-Keep deferred removal/release obligations in the existing source store,
-including full digests and entities/TechDocs references still potentially
-visible from prior applied views. Coalesce those obligations into the latest
-eligible ready-source reconciliation, not a FIFO ACK queue. Replacing a target
-must not forget content referenced by an earlier applied view. Existing OCI
-content storage retains content until an authorized reconcile; retain that
-behavior and its existing capacity limits. An exhausted capacity is a reported
-source failure, not permission to delete still-referenced content.
+The following OCI-specific obligations from the earlier pilot profile are
+**deferred**, not dropped. They are not shared/SDK or NPX shipping
+requirements, and full OCI qualification is not claimed:
 
-Removal/content release waits for a successful complete provider scan and
-processed visibility/removal checks covering accumulated obligations. Only
-then POST the current ready revision with the complete retained-digest set.
-No early ACK releases old content to unblock ingestion. ACK 409 supersession
-discards the obsolete request, not its unfulfilled retention obligations;
-later polling reconciles them with the latest eligible view. A failed ACK or
-peer-delayed cleanup alone must not block newer healthy-source upserts.
-Persist release context (expected URLs/removals, full digests, connector ID,
-revision) before emission. Do not send differing retain sets for the same
-already-ACKed revision: the existing connector rejects that with 409.
-No generic SDK ACK/replay engine, new connector protocol, busy retry or
-coordinator is introduced. Native pages and Backstage polls remain the only
-ingestion path; earlier marks can defer cleanup until a subsequent full scan.
-Qualify interrupted application and uncertain cursor delivery using supported
-platform recovery before the pilot is accepted.
+| Deferred OCI obligation                                                                   | Disposition for 2.2                                                                     | Replacement ownership                                                          |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Accumulating retained digests/expected URLs across all prior applied views and coalescing | Deferred; existing per-revision ACK context may be kept where compatible                | Future OCI change if OCI is promoted from demo; `oci-npx-skills-registry-demo` |
+| ACK 409 preserving unfulfilled retention obligations                                      | Deferred; existing 409 discard-and-repoll behavior is retained as is                    | Same future OCI change                                                         |
+| Visibility-gated release after native completion as a release prerequisite                | Retained only where compatible (existing visibility check); not a shipping gate         | Task 6.5 (compatibility); future OCI change for full QoS                       |
+| OCI v1→v2→v3 retention, restart retention and failed-ACK qualification matrix             | Deferred; replaced by a basic OCI catalog-import regression                             | Task 6.8 (basic regression); future OCI change for the full matrix             |
+| OCI metadata/Location conformance beyond compatible demo imports                          | Deferred; same builder/recipe used where compatible, explicit exception otherwise       | Tasks 6.3/6.4 (compatibility); future OCI change                               |
+| OCI-lab-only hosting and rollback fixtures                                                | Replaced by NPX shipping deployment/recovery qualification plus OCI demo-import fixture | Tasks 6.10 and 7.1–7.5                                                         |
 
-For isolated pilot validation, package compatible ordinary/native test artifacts
-that understand the retained source records before replacing an existing lab
-provider. This is not shipping rollout, publication or product qualification. No automatic migration of private native state is implied.
-
-**Rationale:** The selected nonshipping pilot must exercise native paging while
-preserving its existing conditional retention/recovery protocol. A direct-
-mutation wrapper would bypass the accepted lifecycle.
+**Rationale:** The provider is shared, so the platform-owned native lifecycle
+must work for every source type it consumes. NPX has no content-release
+protocol and is the shipping path, so it carries the substantive
+qualification. OCI keeps working imports through the same base path while its
+higher-level QoS enhancements are explicitly deferred.
 
 ### D17: ai-integrations metadata, version, and source compliance
 
@@ -290,7 +324,9 @@ identity/retention context and is not substituted for a missing version.
 Skills adoption deliberately replaces legacy `resolveVersion` display fallback
 with the accepted SDK builder output: e.g. missing version becomes unknown,
 not a fabricated digest-based declared version. Preserve OCI/NPX URI/digest,
-TechDocs URLs, identity tuples and names. The shared major-release compatibility
+TechDocs URLs, identity tuples and names. This is required for NPX; OCI demo
+imports use the same builder path or an explicit compatibility default, with
+further OCI conformance deferred per D16. The shared major-release compatibility
 boundary is already defined by RHIDP-18847; this profile supplies consumer
 migration evidence rather than deferring a decision to that closed story.
 
@@ -320,13 +356,17 @@ instead of maintaining a divergent provider display fallback.
   source/traversal identity and retire whole-scan caps in favor of native pacing.
 - **Risk:** source-specific skills deltas are confused with native per-provider
   sweep → native pages only; healthy upserts progress but removals wait for
-  whole-instance completion. Separate source application progress from deferred
-  release, preserving durable recovery/OCI visibility through multiple updates.
+  whole-instance completion. NPX carries the shipping qualification.
+- **Risk:** OCI demo status is used to leave the shared provider outside the
+  native lifecycle or to stub its import path → OCI imports through the same
+  base lifecycle with a basic regression test; only higher-level OCI QoS is
+  deferred, explicitly, in D16.
 - **Risk:** saved native marks precede mutation delivery → qualify supported
   recovery before adoption; never infer delivery from cursor presence.
 - **Risk:** independently versioned dynamic plugins use an incompatible host →
-  verify ai-integrations dependencies, native options, passive Locations and
-  rollback packaging against its target Backstage level before activation.
+  verify ai-integrations resolved dependencies, the native module, options,
+  passive Locations and rollback packaging on its 1.57.4 baseline before
+  activation; matching version strings alone are not qualification.
 
 ## Migration Plan
 
@@ -339,12 +379,20 @@ profiles; subsequent maintainer grill-me refined completeness, healthy-source
 progress, cursor compatibility and native pacing. These are future code
 requirements, not runtime changes delivered by this PR.
 
+The 2026-12-08 correction (issue #5868) moves NPX-backed skills into the 2.2
+shipping cohort, keeps OCI as a nonshipping demo with working imports through
+the shared native lifecycle, and records deferred OCI obligations in D16. Task
+IDs 6.1–6.10 and 7.1–7.5 are preserved with revised intent; the task count is
+unchanged.
+
 ## Open Questions
 
-1. **OCI pilot pagination boundary — specified:** D16 requires multiple native
-   pages over a durable bounded observation. Connector discovery paging alone
-   does not qualify the pilot. Implementation proves stable-view recovery and
-   conditional OCI visibility/retention safeguards; RHIDP-18846 is not reopened.
+1. **Skills pagination boundary — specified:** D16 requires multiple native
+   pages over bounded source snapshots for the shared provider. Connector
+   discovery paging alone does not qualify it. NPX implementation proves
+   continuation, restart and whole-provider completion; OCI proves basic
+   imports. RHIDP-18846 is not reopened. Whether a future change promotes OCI
+   and restores its deferred QoS obligations is outside this change.
 2. **Source-capability follow-up:** RHIDP-18849 defines the OGX profiles with
    accepted limitations (D6/D7/D11). RHIDP-18850 defines the ai-integrations
    profiles with accepted safe limitations (D12–D17). The model-catalog bridge
@@ -354,8 +402,9 @@ requirements, not runtime changes delivered by this PR.
 3. **Detailed rollout and qualification:** D6–D11 define the OGX profiles;
    D12–D17 define the ai-integrations profiles. Concrete deployment
    environments and runtime qualification remain implementation work.
-4. **ai-integrations Backstage version gate:** ai-integrations declares
-   Backstage 1.54.6 while Boost is at 1.57.4. The native incremental module
-   version available to ai-integrations must be verified during implementation;
-   a prerequisite upgrade may be required. This is an implementation
-   prerequisite, not a specification decision.
+4. **ai-integrations native-module qualification:** both workspaces now
+   declare Backstage 1.57.4, so the earlier prerequisite upgrade is complete.
+   The resolved ai-integrations dependencies match the candidate module's
+   declared ranges (see Context), but neither workspace depends on the module
+   yet. Host/module runtime qualification remains implementation work under
+   task 7.3, not a specification decision.

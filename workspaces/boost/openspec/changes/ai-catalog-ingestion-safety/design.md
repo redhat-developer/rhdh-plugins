@@ -69,8 +69,9 @@ The ai-integrations
 [`SkillsCatalogProvider`](../../../../ai-integrations/plugins/catalog-backend-module-skills-catalog-provider/src/SkillsCatalogProvider.ts)
 has source-specific durable pending mutations and acknowledgments. That is
 existing reference evidence for its adoption profile, not a universal SDK
-algorithm. OCI remains a reference/pilot outside the initial 2.2 shipping cohort
-under the [provider inventory](../ai-catalog-provider-adoption/provider-inventory.md).
+algorithm. Under the [provider inventory](../ai-catalog-provider-adoption/provider-inventory.md),
+NPX-backed skills are in the 2.2 shipping cohort and OCI-backed skills remain a
+nonshipping demo (2026-12-08 correction).
 No existing runtime safeguard is removed by this documentation change.
 
 ## Decisions
@@ -187,7 +188,7 @@ for later 1:1 coding stories under RHIDP-18842. Planning evidence lives in the
 - Native v0.9.1 persistence is not a delivery acknowledgment. Adoption must
   exercise its real recovery path and address demonstrated unsafe behavior.
 - A source needing more than platform polling and normal delta semantics needs
-  an explicit profile. The OCI pilot informs that work without defining a
+  an explicit profile. The skills provider informs that work without defining a
   universal protocol for every SDK consumer.
 - Optional guard configuration, concrete source state, migration/rollback, and
   host compatibility stay RHIDP-18849/RHIDP-18850. This PR implements none of them.

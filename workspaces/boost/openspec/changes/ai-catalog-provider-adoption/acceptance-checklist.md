@@ -348,3 +348,23 @@ no prior audit or acceptance automatically transfers to the new local change.
 [Fullsend run 47910219688](https://github.com/redhat-developer/rhdh-plugins/actions/runs/47910219688) audited revision `4b33fa2c67`: 0 CRITICAL, 0 WARNING and 2 SUGGESTION. All eight categories were evaluated with 26 sibling ownership claims across three workspaces; none ran degraded. The [current report](audit.md) records the exact findings and dispositions. Both suggestions concern unchanged OGX material already specified by its normative requirement or D6/task 3.4; no further profile changes are warranted. The original inventory report remains at [audit-rhidp-18843.md](audit-rhidp-18843.md), byte-for-byte preserved.
 
 All 20 OGX tasks remain unchecked. This audit does not implement or qualify runtime behavior. The separate version-semantics ownership-handoff audit is also complete; its report is recorded in [version-semantics audit.md](../ai-catalog-version-semantics/audit.md).
+
+## 7. Skills cohort correction — 2026-12-08 (issue #5868)
+
+Checked items 3.1, 3.2 and 3.4 and the coverage tables above record the
+2026-11-12 OCI-pilot decision as verified at the time; they are not rewritten.
+The maintainer has since superseded the skills part of D1/D4: NPX-backed
+skills join the 2.2 shipping cohort and are the representative skills path
+(OGX model smoke → NPX skills → MCP-registry), and OCI-backed skills remain a
+nonshipping demo with working imports through the shared SkillsCatalogProvider
+lifecycle. Checked items below are the author's local verification only.
+
+- [x] 7.1 Proposal, design D1/D4, inventory cohort/pilot sections and the
+      behavioral spec state the corrected cohort and order consistently, with
+      dated supersession notes instead of rewritten history.
+- [x] 7.2 Links to the renamed D4 anchor resolve, and the OGX profile and its
+      20 unchecked tasks are unchanged apart from that link.
+- [x] 7.3 The inventory records both workspaces at Backstage 1.57.4 in a dated
+      baseline note, without claiming native module qualification.
+- [ ] 7.4 Fresh Fullsend review and independent audit of this revision; the
+      reports recorded above describe earlier revisions only.

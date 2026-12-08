@@ -84,6 +84,6 @@ does not override these dependencies.
 
 ## ai-integrations handoff
 
-The [workspace-local adoption tasks](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md) own model-catalog, MCP and the gated
-skills pilot. They are not additional Boost tasks. The shared contracts and
+The [workspace-local adoption tasks](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md) own model-catalog, MCP and
+SkillsCatalogProvider (NPX shipping path, OCI demo imports). They are not additional Boost tasks. The shared contracts and
 inventory stay in Boost; no task is completed or cancelled by this move.

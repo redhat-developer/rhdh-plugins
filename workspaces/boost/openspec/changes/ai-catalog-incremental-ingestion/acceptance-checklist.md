@@ -280,3 +280,17 @@ now assert observable complete-source inputs, state comparison and catalog
 mutation outputs. The lifecycle summary uses the authoritative Phase 2 name,
 incremental polling. These wording corrections preserve the accepted lifecycle
 and the RHIDP-18847 SDK boundary while applying the RHIDP-18848 minimum.
+
+## 2026-12-08 ai-integrations baseline and skills scope correction
+
+The checked items above record evidence at their own dates and are not
+rewritten. Since then ai-integrations has also upgraded to Backstage 1.57.4:
+its `backstage.json` declares 1.57.4 and its lockfile resolves `catalog-node`
+3.0.0, `backend-plugin-api` 1.12.0, `backend-defaults` 0.19.1 and
+`catalog-backend` 4.0.6. The proposal, Context matrix row, Decision 8
+integration path and per-workspace qualification requirement now state that
+baseline. Neither workspace depends on the incremental-ingestion module yet,
+so host/module/runtime qualification remains a future gate (tasks 8.2/9.4).
+The rollout step now follows the corrected order, OGX model smoke → NPX skills
+qualification → MCP, with OCI skills as a nonshipping demo (issue #5868). No
+lifecycle contract, task ID or task status changed.
