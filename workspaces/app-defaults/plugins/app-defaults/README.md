@@ -28,6 +28,32 @@ The module provides:
 - **Plugin overrides** (via the default feature loader) for catalog, catalog-graph, API docs, TechDocs, and scaffolder — including empty-state pages and **RHDH catalog entity page defaults** (see below)
 - Learning Paths page at `/learning-paths` (`learningPathsModule`) with proxy-backed data and static JSON fallback
 - Global header masthead (wrapper module, default toolbar/menu items, and translations) loaded by the default feature loader — see [Global header](#global-header)
+- **RHDH theme** (`rhdhThemeModule`) — PatternFly-inspired light/dark `ThemeBlueprint` extensions, Red Hat fonts, and BUI tokens, loaded by the feature loader. OFS helpers (`getThemes`, `useThemes`, …) remain available from `@red-hat-developer-hub/backstage-plugin-app-defaults/theme-legacy`. Customize via `app.branding.theme` / `app.branding.customCSS` in `app-config.yaml`.
+
+## Theme
+
+The feature loader registers `rhdhThemeModule` (also exported as `./theme-module`).
+Workspace TechDocs cover registration, `app.branding` configuration, and
+migration from `@red-hat-developer-hub/backstage-plugin-theme`:
+
+- [Theme overview](../../docs/theme/index.md)
+- [Configuration](../../docs/theme/configuration.md)
+- [New Frontend System](../../docs/theme/new-frontend-system.md)
+- [Migration](../../docs/theme/migration.md)
+
+Quick NFS import when not using the feature loader (use `./theme-module` so
+other root imports do not pull theme side effects):
+
+```tsx
+import { createApp } from '@backstage/frontend-defaults';
+import rhdhThemeModule from '@red-hat-developer-hub/backstage-plugin-app-defaults/theme-module';
+
+export default createApp({
+  features: [rhdhThemeModule /* ... */],
+});
+```
+
+OFS helpers: `@red-hat-developer-hub/backstage-plugin-app-defaults/theme-legacy`.
 
 ## Customizing Learning Paths
 

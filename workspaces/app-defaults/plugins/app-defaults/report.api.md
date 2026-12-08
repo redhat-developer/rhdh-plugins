@@ -690,6 +690,12 @@ export const localizedPageLayoutExtension: OverridableExtensionDefinition<{
 }>;
 
 // @public
+export const LogoFull: (props: React.ComponentProps<'svg'>) => JSX_3.Element;
+
+// @public
+export const LogoIcon: (props: React.ComponentProps<'svg'>) => JSX_3.Element;
+
+// @public
 export type LogoURLs =
   | {
       light: string;
