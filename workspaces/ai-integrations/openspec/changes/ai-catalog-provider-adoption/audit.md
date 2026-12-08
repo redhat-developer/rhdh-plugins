@@ -2,6 +2,103 @@
 
 **Change:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
 **Schema:** spec-driven | **Status:** draft
+**Last audited:** 2026-12-08T20:22:14Z
+**Audited revision:** `d2ba6c4a7c4f1024c689131cdf817b2c8aa4c46a`
+
+### Apply-ready minimum
+
+| Artifact                      | Present | Non-empty |
+| ----------------------------- | ------- | --------- |
+| proposal.md                   | Yes     | Yes       |
+| design.md                     | Yes     | Yes       |
+| tasks.md                      | Yes     | Yes       |
+| specs/ (at least one spec.md) | Yes     | Yes       |
+
+All required artifacts present. Audit proceeds.
+
+### Summary
+
+| Category                               | CRITICAL | WARNING | SUGGESTION |
+| -------------------------------------- | -------- | ------- | ---------- |
+| A — Entity propagation                 | 0        | 0       | 0          |
+| B — Enum / vocabulary                  | 0        | 0       | 0          |
+| C — Semantic contradiction             | 0        | 0       | 1          |
+| D — Codebase & convention grounding    | 0        | 0       | 0          |
+| E — Namespace & cross-change ownership | 0        | 0       | 0          |
+| F — Template/copy-paste residue        | 0        | 0       | 0          |
+| G — Extended coherence                 | 0        | 0       | 1          |
+| H — Security lint                      | 0        | 0       | 0          |
+
+| Severity   | Count |
+| ---------- | ----- |
+| CRITICAL   | 0     |
+| WARNING    | 0     |
+| SUGGESTION | 2     |
+
+### CRITICAL
+
+- None
+
+### WARNING
+
+- None
+
+### SUGGESTION
+
+#### S1 — [C] pageLimit retirement language lacks a parallel runtime-warning scenario
+
+**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/specs/ai-integrations-provider-adoption/spec.md` (line 187)
+
+> The exact `pageLimit` count guarantee SHALL be retired with migration warning/documentation
+
+The spec says "migration warning/documentation" (permitting documentation alone), while design D14 (line 163) says "with a migration warning" using identical phrasing to the `maxEntries` requirement that has an explicit runtime-warning scenario (spec lines 206–209). The `maxEntries` retirement has a dedicated scenario verifying the runtime warning; `pageLimit` does not.
+
+**Recommendation:** Either add a `pageLimit` retirement scenario that verifies the runtime warning (paralleling the `maxEntries` scenario at line 206), or align the spec/design language to clarify that documentation alone suffices for `pageLimit` while `maxEntries` requires the runtime warning.
+
+**Autofixable:** No (requires a product-policy judgment on whether a runtime warning is needed for `pageLimit`)
+
+---
+
+#### S2 — [G] Task 5.3 covers maxEntries migration warning but not pageLimit's
+
+**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md` (line 43)
+
+> 5.3 Retire native `maxEntries` with a migration warning and remove legacy end-window soft stops
+
+Design D14 requires `pageLimit` retirement "with a migration warning" (line 163), using the same phrasing as the `maxEntries` requirement. Task 5.3 explicitly covers the `maxEntries` runtime migration warning but not `pageLimit`'s. Task 5.9 documents both retirements but is scoped as a documentation task.
+
+**Recommendation:** Expand task 5.3 to include the `pageLimit` migration warning, or add a note to task 5.9 that the runtime warning emission is part of its scope, so the implementation requirement is unambiguously tasked.
+
+**Autofixable:** Yes (if design D14 phrasing is accepted as canonical)
+
+---
+
+### Auditor independence
+
+This audit was performed by an isolated subagent with no access to authoring rationale. The auditor received only the artifact paths, condensed sibling ownership claims, convention document paths, and the A–H checklist.
+
+### Outcome
+
+**Audit clean (no CRITICAL)** — 0 CRITICAL, 0 WARNING, 2 SUGGESTION findings remain.
+
+Fixes to one file can introduce new drift elsewhere — re-run the audit after resolving remaining findings.
+
+### Maintainer-side disposition
+
+Source: [independent Fullsend report](https://github.com/redhat-developer/rhdh-plugins/pull/5869#issuecomment-7528844734). The timestamp, audited revision and finding counts above are the actual published result.
+
+Source workflow: https://github.com/redhat-developer/rhdh-plugins/actions/runs/48149865466. S1/S2 require no change in this scope correction: D14 already requires a pageLimit migration warning, and task 5.9 explicitly documents both retired settings with warnings. The cited wording and task 5.3 predate this PR; a separate per-setting scenario or redistribution among existing MCP tasks is a refinement for later implementation/task reconciliation, not an NPX/OCI regression. No documentation-only alternative to the existing warning requirement is adopted. Profile/task contracts are unchanged after this audited revision.
+
+---
+
+# Earlier independent audit snapshots (historical)
+
+The following reports and their dispositions describe their own revisions, not the current profile.
+
+## Audit Report: ai-catalog-provider-adoption
+
+**Change:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
+**Schema:** spec-driven | **Status:** draft
 **Last audited:** 2026-12-08T19:55:39Z
 **Audited revision:** `c9d5ca2848739d86d1ea49f39ad96ea1fbcc61ec`
 

@@ -162,11 +162,14 @@ text. Checked items below record the author's local verification only.
       qualification remains future work (task 7.3). Dated history is kept.
 - [x] AC-23 Formatting, OpenSpec validation, local-link and task-reference
       checks were run on this revision; results are recorded below.
-- [ ] AC-24 Fresh Fullsend review and an independent Fullsend OpenSpec audit
-      of the corrected profile. Fullsend review completed on `8482b8775d`;
-      audits of `8482b8775d` and `c9d5ca2848` are recorded in `audit.md`.
-      Re-audit is pending after the explicit validator-name clarification;
-      no runtime qualification or maintainer acceptance is claimed.
+- [x] AC-24 Fresh Fullsend review and independent Fullsend OpenSpec audits
+      completed for the corrected profile. Review on `8482b8775d` had no
+      remaining actionable items. Latest audit: workflow `48149865466`,
+      revision `d2ba6c4a7c`, 0 CRITICAL / 0 WARNING / 2 SUGGESTION, recorded
+      with the prior snapshots and dispositions in `audit.md`. Both suggestions
+      concern inherited MCP warning detail already required by D14/task 5.9;
+      no additional profile change is warranted. Later edits here record
+      evidence only; no runtime qualification or maintainer acceptance is claimed.
 - [ ] AC-25 Maintainer acceptance of the corrected NPX/OCI scope (AC-12 still
       applies).
 
@@ -188,4 +191,5 @@ both workspaces reports none broken. The 20 Boost and 33 ai-integrations
 adoption task IDs are preserved and unchecked, with task references resolving
 locally or through the explicit relocation handoff. Modified journals retain
 their prior bytes and parse as JSONL. These are local checks, not an independent
-audit or runtime qualification. AC-24 remains pending the review/audit cycle.
+audit or runtime qualification. The separate independent audit evidence is
+recorded under AC-24 and in `audit.md`.
