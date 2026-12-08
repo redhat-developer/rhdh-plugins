@@ -4,7 +4,7 @@ kind: Component
 metadata:
   name: red-hat-developer-hub-orchestrator-frontend
   title: '@red-hat-developer-hub/backstage-plugin-orchestrator'
-  description: Orchestrator Plugin for Backstage
+  description: Provides the portal interface for running workflows and monitoring their execution.
   annotations:
     github.com/project-slug: red-hat-developer-hub/backstage-plugins
     github.com/team-slug: red-hat-developer-hub/orchestrator-codeowners
@@ -17,6 +17,5 @@ metadata:
 spec:
   type: backstage-frontend-plugin
   lifecycle: active
-  owner: orchestrator-team
-  system: rhdh
-  subcomponentOf: red-hat-developer-hub-orchestrator
+  owner: group:default/orchestrator-team
+  subcomponentOf: component:default/red-hat-developer-hub-orchestrator
