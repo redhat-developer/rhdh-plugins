@@ -744,8 +744,9 @@ remain decisions for the designated follow-on stories.
 
 Boost's declaration ranges now align with the v0.9.1 candidate, but native
 module installation, RHDH dynamic-plugin services and recovery behavior have
-not been runtime-qualified here. ai-integrations still has a distinct older
-baseline.
+not been runtime-qualified here. ai-integrations now also declares Backstage
+1.57.4, but retains its own native-module host/runtime qualification gate
+despite matching dependency ranges.
 
 **Mitigation:** Use the per-workspace matrix and native-first direction in
 Decision 8. Require explicit dependency, host/database and safety evidence

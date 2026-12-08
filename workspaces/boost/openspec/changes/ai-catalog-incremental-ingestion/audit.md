@@ -1,5 +1,67 @@
 ## Audit Report: ai-catalog-incremental-ingestion
 
+**Audited revision:** `edb42f66474a99fbb0586a39c7de1931fafa589c`
+
+**Last audited:** 2026-12-08T21:05:41Z
+
+**Change:** `workspaces/boost/openspec/changes/ai-catalog-incremental-ingestion/`
+**Schema:** `spec-driven`
+**Artifacts:** proposal.md, design.md, specs/ai-catalog-incremental-ingestion/spec.md, tasks.md, acceptance-checklist.md
+**Apply-ready minimum:** All required artifacts (proposal, design, specs, tasks) have status `done`. Passed.
+
+### Summary
+
+| Category                             | CRITICAL | WARNING | SUGGESTION |
+| ------------------------------------ | -------- | ------- | ---------- |
+| A Entity propagation                 | 0        | 1       | 1          |
+| B Enum / vocabulary                  | 0        | 0       | 0          |
+| C Semantic contradiction             | 0        | 0       | 0          |
+| D Codebase & convention grounding    | 0        | 0       | 0          |
+| E Namespace & cross-change ownership | 0        | 0       | 0          |
+| F Template/copy-paste residue        | 0        | 0       | 0          |
+| G Extended coherence                 | 0        | 0       | 0          |
+| H Security lint                      | 0        | 0       | 0          |
+
+### CRITICAL
+
+- None
+
+### WARNING
+
+- **(A)** `workspaces/boost/openspec/changes/ai-catalog-incremental-ingestion/design.md` line 749 — Risk 1 states _"ai-integrations still has a distinct older baseline"_ but the Context compatibility matrix (line 97), Decision 8 (lines 714–715), and the spec’s per-workspace qualification requirement all state ai-integrations now declares Backstage 1.57.4 — the same as Boost. The Risk 1 description was not updated during the 2026-12-08 baseline correction that updated the rest of the document.
+  - **Recommendation:** Replace the stale _"distinct older baseline"_ wording in Risk 1 with text consistent with the corrected matrix, e.g., _"ai-integrations has its own adoption gate despite matching declaration ranges."_ (Autofixable: one unambiguous canonical value exists in the Context matrix.)
+
+### SUGGESTION
+
+- **(A)** `workspaces/boost/openspec/changes/ai-catalog-incremental-ingestion/acceptance-checklist.md` line 131 — Checked item 5.2 records ai-integrations as _"1.54.6 / catalog-node ^2.2.4"_, while the design Context matrix, proposal, and the checklist’s own 2026-12-08 reconciliation section (lines 284–290) all state 1.57.4. The checklist convention says checked items are point-in-time records not rewritten.
+  - **Recommendation:** Consider adding an inline note to item 5.2 (e.g., _"superseded by the 2026-12-08 correction below"_) to reduce reader confusion, or accept the existing convention as sufficient. (Autofixable: clarifying note can be appended.)
+
+### Auditor details
+
+- Independent auditor: spawned as an isolated general-purpose subagent with artifact paths, ownership map, convention doc paths, and the A–H checklist. No authoring rationale was provided.
+- Sibling ownership map: 15 Boost siblings + 2 ai-integrations siblings evaluated. No ownership conflicts detected (category E clean).
+- Convention docs loaded: `workspaces/boost/AGENTS.md`, repo-root `AGENTS.md`. No convention violations detected (categories D, H clean).
+
+---
+
+**Audit clean (no CRITICAL)** — 1 WARNING and 1 SUGGESTION remain.
+
+Fixes to one file can introduce new drift elsewhere — re-run the audit after resolving remaining findings.
+
+### Maintainer-side disposition
+
+Source: [independent Fullsend report](https://github.com/redhat-developer/rhdh-plugins/pull/5869#issuecomment-7528844734). The timestamp, audited revision and finding counts above are the actual published result.
+
+Source workflow: https://github.com/redhat-developer/rhdh-plugins/actions/runs/48159059359. W1 accepted: Risk 1 now reflects the completed ai-integrations 1.57.4 upgrade while keeping separate host/runtime qualification. S1 needs no change: checked item 5.2 is a dated historical observation explicitly superseded by the 2026-12-08 reconciliation section. The first audit warning about the current evidence table is fixed. Re-audit follows this last current-baseline wording correction.
+
+---
+
+# Earlier independent audit snapshots (historical)
+
+The following reports and their dispositions describe their own revisions, not the current profile.
+
+## Audit Report: ai-catalog-incremental-ingestion
+
 **Change:** `workspaces/boost/openspec/changes/ai-catalog-incremental-ingestion/`
 **Schema:** spec-driven | **Status:** draft
 **Last audited:** 2026-12-08T20:50:00Z
