@@ -1,3 +1,5 @@
+import type { NotebookSessionDocument } from '@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common';
+
 /*
  * Copyright Red Hat, Inc.
  *
@@ -42,17 +44,12 @@ export interface NotebookSession {
 
 /**
  * Document within a session
+ *
+ * Alias of the shared NotebookSessionDocument contract from
+ * intelligent-assistant-common, kept for the internal call sites that
+ * predate the shared package.
  */
-export interface SessionDocument {
-  document_id: string;
-  source_type: 'text' | 'pdf' | 'md' | 'json' | 'yaml' | 'log';
-  created_at: string;
-  updated_at: string;
-  /** Processing lifecycle state (additive; from the document store) */
-  status?: NotebookDocumentStatus;
-  /** Failure detail when status is failed (additive) */
-  error?: string;
-}
+export type SessionDocument = NotebookSessionDocument;
 
 /**
  * API Response types
@@ -184,49 +181,14 @@ export const createDocumentListResponse = (
 };
 
 /**
- * Document processing lifecycle state
+ * Document processing lifecycle state and the document-related API response
+ * shapes are shared with the frontend via
+ * `@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common`
+ * (RHIDP-18487); re-exported here for internal callers.
  */
-
-export type NotebookDocumentStatus =
-  'uploading' | 'processing' | 'completed' | 'failed';
-
-/**
- * A document within a notebook session, as returned by
- * `GET /v1/sessions/:sessionId/documents`.
- *
- * @public
- */
-export interface NotebookSessionDocument {
-  /** The document title (documents are keyed by title within a session) */
-  document_id: string;
-  source_type: 'text' | 'pdf' | 'md' | 'json' | 'yaml' | 'log';
-  created_at: string;
-  updated_at: string;
-  /** Processing lifecycle state */
-  status?: NotebookDocumentStatus;
-  /** Failure detail when status is `failed` */
-  error?: string;
-}
-
-/** Response of `POST /v1/sessions/:sessionId/documents/:documentId/retry`.
- *
- * @public
- */
-export interface NotebookDocumentRetryResponse {
-  status: 'processing' | 'error';
-  document_id?: string;
-  session_id?: string;
-  message?: string;
-  error?: string;
-}
-
-/** Response of `GET /v1/sessions/:sessionId/documents/:documentId/status`.
- *
- * @public
- */
-export interface NotebookDocumentStatusResponse {
-  status: NotebookDocumentStatus;
-  document_id: string;
-  session_id: string;
-  error?: string;
-}
+export type {
+  NotebookDocumentRetryResponse,
+  NotebookDocumentStatus,
+  NotebookDocumentStatusResponse,
+  NotebookSessionDocument,
+} from '@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common';

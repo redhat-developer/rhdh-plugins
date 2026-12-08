@@ -75,6 +75,48 @@ describe('DocumentStore', () => {
     });
   });
 
+  describe('insertLegacy', () => {
+    it('creates a completed row without raw bytes', async () => {
+      const created = await store.insertLegacy({
+        session_id: SESSION,
+        user_id: USER,
+        title: 'Legacy Doc',
+        file_type: 'text',
+        created_at: '2026-01-01T00:00:00.000Z',
+      });
+
+      expect(created).toBe(true);
+      expect(db.rows).toHaveLength(1);
+      expect(db.rows[0]).toMatchObject({
+        session_id: SESSION,
+        user_id: USER,
+        title: 'Legacy Doc',
+        file_type: 'text',
+        status: 'completed',
+        error: null,
+        file_name: null,
+        file: null,
+        attempt: 1,
+        created_at: '2026-01-01T00:00:00.000Z',
+      });
+    });
+
+    it('returns false when a row for the title already exists', async () => {
+      await store.insert(params());
+      const created = await store.insertLegacy({
+        session_id: SESSION,
+        user_id: USER,
+        title: 'Test Doc',
+        file_type: 'text',
+      });
+
+      expect(created).toBe(false);
+      expect(db.rows).toHaveLength(1);
+      // The existing row was not overwritten
+      expect(db.rows[0].file).toEqual(Buffer.from('raw-bytes'));
+    });
+  });
+
   describe('insertOrReplace', () => {
     it('inserts when no row with the title exists', async () => {
       const row = await store.insertOrReplace(params());
@@ -107,6 +149,18 @@ describe('DocumentStore', () => {
 
       expect(replaced.status).toBe('uploading');
       expect(replaced.error).toBeNull();
+    });
+
+    it('bumps the attempt so a stale pipeline cannot overwrite the row', async () => {
+      const original = await store.insert(params());
+      expect(original.attempt).toBe(1);
+
+      const replaced = await store.insertOrReplace(
+        params({ file: Buffer.from('new-bytes') }),
+      );
+
+      expect(replaced.attempt).toBe(2);
+      expect(db.rows[0].attempt).toBe(2);
     });
   });
 
@@ -175,15 +229,78 @@ describe('DocumentStore', () => {
     });
   });
 
-  describe('clearBlob', () => {
-    it('nulls the file column', async () => {
+  describe('guarded writes', () => {
+    it('updateStatus applies while the row is on the expected attempt', async () => {
       const row = await store.insert(params());
 
-      await store.clearBlob(row.id);
+      await expect(
+        store.updateStatus(row.id, 'processing', null, row.attempt),
+      ).resolves.toBe(true);
+      expect(db.rows[0].status).toBe('processing');
+    });
+
+    it('updateStatus is a no-op for a stale attempt', async () => {
+      const row = await store.insert(params());
+      const replaced = await store.insertOrReplace(params());
+
+      await expect(
+        store.updateStatus(row.id, 'processing', null, row.attempt),
+      ).resolves.toBe(false);
 
       const updated = await store.findBySessionAndTitle(SESSION, 'Test Doc');
+      expect(updated!.status).toBe('uploading'); // replace state untouched
+      expect(updated!.attempt).toBe(replaced.attempt);
+    });
+
+    it('complete marks the row completed and clears the blob in one write', async () => {
+      const row = await store.insert(params());
+      await store.updateStatus(row.id, 'processing');
+
+      await expect(store.complete(row.id, row.attempt)).resolves.toBe(true);
+
+      const updated = await store.findBySessionAndTitle(SESSION, 'Test Doc');
+      expect(updated!.status).toBe('completed');
+      expect(updated!.error).toBeNull();
       expect(updated!.file).toBeNull();
-      expect(updated!.status).toBe('uploading'); // untouched
+    });
+
+    it('complete is a no-op for a stale attempt', async () => {
+      const row = await store.insert(params());
+      await store.insertOrReplace(params()); // bumps the attempt
+
+      await expect(store.complete(row.id, row.attempt)).resolves.toBe(false);
+
+      const updated = await store.findBySessionAndTitle(SESSION, 'Test Doc');
+      expect(updated!.status).toBe('uploading');
+      expect(updated!.file).toEqual(Buffer.from('raw-bytes'));
+    });
+
+    it('startRetry claims a failed row and bumps its attempt', async () => {
+      const row = await store.insert(params());
+      await store.updateStatus(row.id, 'failed', 'boom');
+
+      const retryRow = await store.startRetry(row.id, row.attempt);
+
+      expect(retryRow).toMatchObject({
+        id: row.id,
+        status: 'uploading',
+        error: null,
+        attempt: row.attempt + 1,
+      });
+    });
+
+    it('startRetry loses the race when the attempt already moved', async () => {
+      const row = await store.insert(params());
+      await store.updateStatus(row.id, 'failed', 'boom');
+      // A concurrent retry/re-upload already moved the row to a new attempt
+      await store.insertOrReplace(params());
+
+      await expect(
+        store.startRetry(row.id, row.attempt),
+      ).resolves.toBeUndefined();
+
+      const updated = await store.findBySessionAndTitle(SESSION, 'Test Doc');
+      expect(updated!.attempt).toBe(2); // not bumped to 3
     });
   });
 
@@ -271,6 +388,31 @@ describe('DocumentStore', () => {
 
       const row = await store.findBySessionAndTitle(SESSION, 'Test Doc');
       expect(row!.error).toBe('custom message');
+    });
+
+    it('skips recently-touched rows when a staleness cutoff is given', async () => {
+      const fresh = await store.insert(params());
+      const stale = await store.insert(
+        params({ title: 'Doc B', file_name: 'b.pdf' }),
+      );
+      // Backdate Doc B past the cutoff, like a document interrupted by a
+      // restart of another replica
+      db.rows.find(r => r.id === stale.id)!.updated_at = new Date(
+        Date.now() - 11 * 60 * 1000,
+      ).toISOString();
+
+      const count = await store.markStaleProcessingFailed(
+        undefined,
+        new Date(Date.now() - 10 * 60 * 1000).toISOString(),
+      );
+
+      expect(count).toBe(1);
+      expect(
+        await store.findBySessionAndTitle(SESSION, fresh.title),
+      ).toMatchObject({ status: 'uploading' });
+      expect(
+        await store.findBySessionAndTitle(SESSION, stale.title),
+      ).toMatchObject({ status: 'failed' });
     });
   });
 

@@ -518,6 +518,30 @@ describe('Notebooks Router', () => {
         expect(response.body.error).toContain('Unsupported file type');
       });
 
+      it('should return 400 if title exceeds 255 characters', async () => {
+        const response = await request(app)
+          .put(`/notebooks/v1/sessions/${sessionId}/documents`)
+          .field('title', 'a'.repeat(256))
+          .field('fileType', 'txt')
+          .attach('file', Buffer.from('Content'), 'test.txt');
+
+        expect(response.status).toBe(400);
+        expect(response.body.error).toContain('255 characters or less');
+        expect(await documentStore.listBySession(sessionId)).toHaveLength(0);
+      });
+
+      it('should return 400 if newTitle exceeds 255 characters', async () => {
+        const response = await request(app)
+          .put(`/notebooks/v1/sessions/${sessionId}/documents`)
+          .field('title', 'Short')
+          .field('newTitle', 'a'.repeat(256))
+          .field('fileType', 'txt')
+          .attach('file', Buffer.from('Content'), 'test.txt');
+
+        expect(response.status).toBe(400);
+        expect(response.body.error).toContain('255 characters or less');
+      });
+
       it('should create a document from a pdf', async () => {
         (extractText as jest.Mock).mockResolvedValueOnce({
           totalPages: 1,
@@ -626,6 +650,88 @@ describe('Notebooks Router', () => {
         );
         expect(listResponse.body.documents).toHaveLength(1);
         expect(listResponse.body.documents[0].document_id).toBe('Replaced Doc');
+      });
+
+      it('should remove the old title row and vector entry on an upload with rename', async () => {
+        await request(app)
+          .put(`/notebooks/v1/sessions/${sessionId}/documents`)
+          .field('title', 'Notes')
+          .field('fileType', 'txt')
+          .attach('file', Buffer.from('Old content'), 'notes.txt');
+        await waitForDocumentStatus(
+          'Notes',
+          body => body.status === 'completed',
+        );
+
+        const response = await request(app)
+          .put(`/notebooks/v1/sessions/${sessionId}/documents`)
+          .field('title', 'Notes')
+          .field('newTitle', 'Notes v2')
+          .field('fileType', 'txt')
+          .attach('file', Buffer.from('New content'), 'notes-v2.txt');
+
+        expect(response.status).toBe(202);
+        expect(response.body.document_id).toBe('Notes v2');
+        await waitForDocumentStatus(
+          'Notes v2',
+          body => body.status === 'completed',
+        );
+
+        // The document list shows only the new title
+        const listResponse = await request(app).get(
+          `/notebooks/v1/sessions/${sessionId}/documents`,
+        );
+        expect(
+          listResponse.body.documents.map((d: any) => d.document_id),
+        ).toEqual(['Notes v2']);
+
+        // The old title has no vector entry either, so it can no longer
+        // answer session queries
+        const operator = VectorStoresOperator.getInstance(
+          LIGHTSPEED_CORE_ADDR,
+          mockServices.logger.mock(),
+        );
+        const filesResponse = await operator.vectorStores.files.list(sessionId);
+        const titles = filesResponse.data.map((f: any) => f.attributes?.title);
+        expect(titles).not.toContain('Notes');
+        expect(titles).toContain('Notes v2');
+      });
+
+      it('should return 409 when an upload with rename targets an existing title', async () => {
+        await request(app)
+          .put(`/notebooks/v1/sessions/${sessionId}/documents`)
+          .field('title', 'Report')
+          .field('fileType', 'txt')
+          .attach('file', Buffer.from('Original report'), 'report.txt');
+        await waitForDocumentStatus(
+          'Report',
+          body => body.status === 'completed',
+        );
+
+        const response = await request(app)
+          .put(`/notebooks/v1/sessions/${sessionId}/documents`)
+          .field('title', 'Draft')
+          .field('newTitle', 'Report')
+          .field('fileType', 'txt')
+          .attach('file', Buffer.from('Draft content'), 'draft.txt');
+
+        expect(response.status).toBe(409);
+        expect(response.body.error).toContain(
+          'A resource with the title "Report" already exists',
+        );
+
+        // The existing document is untouched
+        const listResponse = await request(app).get(
+          `/notebooks/v1/sessions/${sessionId}/documents`,
+        );
+        expect(
+          listResponse.body.documents.map((d: any) => d.document_id),
+        ).toEqual(['Report']);
+        const status = await waitForDocumentStatus(
+          'Report',
+          body => body.status === 'completed',
+        );
+        expect(status.error).toBeUndefined();
       });
     });
 
@@ -841,7 +947,7 @@ describe('Notebooks Router', () => {
           file: Buffer.from('content'),
         });
         await documentStore.updateStatus(row.id, 'failed', 'boom');
-        await documentStore.clearBlob(row.id);
+        mockDb.rows.find(r => r.id === row.id)!.file = null;
 
         const response = await request(app).post(
           `/notebooks/v1/sessions/${sessionId}/documents/${encodeURIComponent('Blobless Doc')}/retry`,
@@ -876,6 +982,47 @@ describe('Notebooks Router', () => {
           body => body.status === 'completed',
         );
         expect(finalStatus.error).toBeUndefined();
+      });
+
+      it('returns 409 when a concurrent retry already claimed the document', async () => {
+        const row = await documentStore.insertOrReplace({
+          session_id: sessionId,
+          user_id: mockUserId,
+          title: 'Raced Doc',
+          file_name: 'raced.txt',
+          file_type: 'txt',
+          file: Buffer.from('raced content'),
+        });
+        await documentStore.updateStatus(row.id, 'failed', 'boom');
+
+        // The route reads the row, but a concurrent retry/re-upload moved
+        // its attempt before the route's claim
+        const current = await documentStore.findBySessionAndTitle(
+          sessionId,
+          'Raced Doc',
+        );
+        const staleRead = { ...current!, attempt: current!.attempt - 1 };
+        mockDb.rows.find(r => r.id === row.id)!.attempt = current!.attempt + 1;
+        const getDocumentSpy = jest
+          .spyOn(DocumentService.prototype, 'getDocument')
+          .mockResolvedValue(staleRead);
+
+        try {
+          const response = await request(app).post(
+            `/notebooks/v1/sessions/${sessionId}/documents/${encodeURIComponent('Raced Doc')}/retry`,
+          );
+
+          expect(response.status).toBe(409);
+          expect(response.body.error).toContain('concurrently retried');
+          // The row was not driven to processing by the losing request
+          const stored = await documentStore.findBySessionAndTitle(
+            sessionId,
+            'Raced Doc',
+          );
+          expect(stored!.status).toBe('failed');
+        } finally {
+          getDocumentSpy.mockRestore();
+        }
       });
     });
   });

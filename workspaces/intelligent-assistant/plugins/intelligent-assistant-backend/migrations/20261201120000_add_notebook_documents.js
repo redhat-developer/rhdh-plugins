@@ -17,9 +17,10 @@
 /**
  * Persisted notebook document metadata + raw upload bytes (RHIDP-18487).
  *
- * The `file` column is a PostgreSQL `bytea` blob holding the raw uploaded
- * bytes between upload and successful vectorization; it is cleared once a
- * document completes so completed documents do not grow the table.
+ * The `file` column is a binary blob (bytea on PostgreSQL, blob elsewhere)
+ * holding the raw uploaded bytes between upload and successful
+ * vectorization; it is cleared once a document completes so completed
+ * documents do not grow the table.
  *
  * @param {import('knex').Knex} knex
  */
@@ -32,8 +33,14 @@ exports.up = async function up(knex) {
     table.string('file_name'); // original upload filename (nullable)
     table.string('file_type').notNullable();
     table.string('status').notNullable().defaultTo('uploading');
+    // Generation counter: bumped on every re-upload/retry of a title so a
+    // stale background pipeline cannot overwrite a newer attempt's state
+    table.integer('attempt').notNullable().defaultTo(1);
     table.text('error'); // failure detail, set when status = 'failed'
-    table.specificType('file', 'bytea'); // raw bytes, cleared after completion
+    // Raw bytes, cleared after completion. `binary` maps to bytea on
+    // PostgreSQL and blob on sqlite/mysql, keeping the migration portable
+    // across plugin database clients.
+    table.binary('file');
 
     table.timestamp('created_at').notNullable().defaultTo(knex.fn.now());
     table.timestamp('updated_at').notNullable().defaultTo(knex.fn.now());

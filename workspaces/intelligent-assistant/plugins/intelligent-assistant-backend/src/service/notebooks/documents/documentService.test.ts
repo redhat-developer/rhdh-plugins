@@ -26,7 +26,7 @@ import {
 } from '../../../../__fixtures__/lightspeedCoreHandlers';
 import { SessionService } from '../sessions/sessionService';
 import { VectorStoresOperator } from '../VectorStoresOperator';
-import { DocumentService } from './documentService';
+import { backfillLegacyDocuments, DocumentService } from './documentService';
 import {
   DocumentStore,
   IaNotebookDocumentRow,
@@ -91,7 +91,8 @@ describe('DocumentService', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    jest.restoreAllMocks();
+    server.resetHandlers();
   });
 
   /** Insert a document row directly through the store. */
@@ -107,6 +108,20 @@ describe('DocumentService', () => {
       file: Buffer.from('# Test content'),
       ...overrides,
     });
+  };
+
+  /** Poll until the predicate passes (background pipeline transitions). */
+  const waitFor = async (
+    predicate: () => boolean,
+    timeoutMs = 5000,
+  ): Promise<void> => {
+    const deadline = Date.now() + timeoutMs;
+    while (!predicate()) {
+      if (Date.now() > deadline) {
+        throw new Error('Timed out waiting for condition');
+      }
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
   };
 
   describe('uploadFile', () => {
@@ -169,7 +184,7 @@ describe('DocumentService', () => {
 
     it('fails a row whose blob is gone', async () => {
       const row = await insertRow();
-      await store.clearBlob(row.id);
+      mockDb.rows.find(r => r.id === row.id)!.file = null;
       const cleared = await store.findBySessionAndTitle(sessionId, 'Test Doc');
 
       await documentService.processDocument(cleared!);
@@ -177,6 +192,126 @@ describe('DocumentService', () => {
       const updated = await store.findBySessionAndTitle(sessionId, 'Test Doc');
       expect(updated!.status).toBe('failed');
       expect(updated!.error).toMatch(/no longer available/);
+    });
+
+    it('abandons a stale pipeline instead of overwriting the newer attempt', async () => {
+      const row1 = await insertRow({ file_name: 'old.md' });
+      // Re-upload under the same title while pipeline 1 is notionally running
+      const row2 = await insertRow({
+        file: Buffer.from('# New content'),
+        file_name: 'new.md',
+      });
+      expect(row2.attempt).toBe(row1.attempt + 1);
+
+      const uploadSpy = jest
+        .spyOn(documentService, 'uploadFile')
+        .mockResolvedValue('file-new');
+
+      // The newer attempt completes first
+      await documentService.processDocument(row2);
+      // The stale pipeline finishes afterwards
+      await documentService.processDocument(row1);
+
+      const updated = await store.findBySessionAndTitle(sessionId, 'Test Doc');
+      expect(updated).toMatchObject({
+        status: 'completed',
+        attempt: row2.attempt,
+      });
+      expect(updated!.file).toBeNull();
+      // Only the newer pipeline reached the Files API, and the vector entry
+      // still serves the new content
+      expect(uploadSpy).toHaveBeenCalledTimes(1);
+      expect(
+        await documentService.findFileByTitle(sessionId, 'Test Doc'),
+      ).toMatchObject({ id: 'file-new' });
+      uploadSpy.mockRestore();
+    });
+
+    it('does not persist a failure from a stale pipeline', async () => {
+      const row = await insertRow();
+      let releaseGate = () => {};
+      const gate = new Promise<void>(resolve => {
+        releaseGate = resolve;
+      });
+      const uploadSpy = jest
+        .spyOn(documentService, 'uploadFile')
+        .mockImplementation(async () => {
+          await gate;
+          throw new Error('Files API unavailable');
+        });
+
+      try {
+        const pipeline = documentService.processDocument(row);
+        // Wait for the pipeline to claim the row, then re-upload the title
+        // behind its back
+        await waitFor(() => {
+          const stored = mockDb.rows.find(r => r.id === row.id)!;
+          return stored.status === 'processing';
+        });
+        await insertRow({ file: Buffer.from('# New content') });
+
+        releaseGate();
+        await pipeline;
+
+        // The stale failure must not mark the replaced row failed
+        const updated = await store.findBySessionAndTitle(
+          sessionId,
+          'Test Doc',
+        );
+        expect(updated!.status).toBe('uploading');
+        expect(updated!.attempt).toBe(row.attempt + 1);
+      } finally {
+        releaseGate();
+        uploadSpy.mockRestore();
+      }
+    });
+
+    it('follows a rename that lands while the pipeline is attaching', async () => {
+      const row = await insertRow();
+      let releaseGate = () => {};
+      const gate = new Promise<void>(resolve => {
+        releaseGate = resolve;
+      });
+      let upsertReached = false;
+      const originalUpsert =
+        documentService.upsertDocument.bind(documentService);
+      const upsertSpy = jest
+        .spyOn(documentService, 'upsertDocument')
+        .mockImplementation(async (sid: string, t: string, opts?: any) => {
+          if (!upsertReached) {
+            upsertReached = true;
+            await gate;
+          }
+          return originalUpsert(sid, t, opts);
+        });
+
+      try {
+        const pipeline = documentService.processDocument(row);
+        await waitFor(() => upsertReached);
+        // The pipeline captured the old title; rename the row behind its
+        // back before the vector entry is created
+        await store.rename(sessionId, 'Test Doc', 'Renamed Doc');
+
+        releaseGate();
+        await pipeline;
+
+        const updated = await store.findBySessionAndTitle(
+          sessionId,
+          'Renamed Doc',
+        );
+        expect(updated).toMatchObject({ status: 'completed' });
+        // The vector entry followed the row to its new title; the old
+        // title has none, so it cannot linger as a searchable orphan
+        expect(
+          await documentService.findFileByTitle(sessionId, 'Renamed Doc'),
+        ).not.toBeNull();
+        expect(
+          await documentService.findFileByTitle(sessionId, 'Test Doc'),
+        ).toBeNull();
+      } finally {
+        releaseGate();
+        upsertSpy.mockRestore();
+      }
     });
   });
 
@@ -329,6 +464,48 @@ describe('DocumentService', () => {
       expect(result.file_id).toBe(fileId2);
       expect(result.replaced).toBe(true);
     });
+
+    it('restores the original entry when the re-create fails after delete (rollback)', async () => {
+      const fileId = await documentService.uploadFile(
+        'Original content',
+        'Rollback Title',
+      );
+      await documentService.upsertDocument(sessionId, 'Rollback Title', {
+        fileType: 'text',
+        fileId,
+      });
+      const original = await documentService.findFileByTitle(
+        sessionId,
+        'Rollback Title',
+      );
+      expect(original).not.toBeNull();
+
+      // The old entry is deleted, then the re-create fails once; the
+      // rollback re-create goes through
+      const createSpy = jest
+        .spyOn(operator.vectorStores.files, 'create')
+        .mockRejectedValueOnce(new Error('vector store unavailable'));
+
+      const replacementFileId = await documentService.uploadFile(
+        'Updated content',
+        'Rollback Title',
+      );
+      await expect(
+        documentService.upsertDocument(sessionId, 'Rollback Title', {
+          fileType: 'text',
+          fileId: replacementFileId,
+        }),
+      ).rejects.toThrow();
+
+      // The rollback re-created the original entry under the same title
+      const restored = await documentService.findFileByTitle(
+        sessionId,
+        'Rollback Title',
+      );
+      expect(restored).not.toBeNull();
+      expect(restored!.id).toBe(original!.id);
+      expect(createSpy).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe('renameDocument', () => {
@@ -359,6 +536,28 @@ describe('DocumentService', () => {
       await expect(
         documentService.renameDocument(sessionId, 'Doc A', 'Doc B'),
       ).rejects.toThrow(ConflictError);
+    });
+
+    it('rolls the DB rename back when the vector-store rename fails', async () => {
+      const row = await insertRow();
+      await documentService.processDocument(row);
+
+      // The vector-store re-create under the new title fails
+      jest
+        .spyOn(operator.vectorStores.files, 'create')
+        .mockRejectedValueOnce(new Error('vector store unavailable'));
+
+      await expect(
+        documentService.renameDocument(sessionId, 'Test Doc', 'Renamed'),
+      ).rejects.toThrow();
+
+      // The DB rename was rolled back: the row is still under the old title
+      expect(
+        await store.findBySessionAndTitle(sessionId, 'Test Doc'),
+      ).toBeDefined();
+      expect(
+        await store.findBySessionAndTitle(sessionId, 'Renamed'),
+      ).toBeUndefined();
     });
   });
 
@@ -398,6 +597,147 @@ describe('DocumentService', () => {
       await expect(
         documentService.deleteDocument(sessionId, 'non-existent-title'),
       ).rejects.toThrow(NotFoundError);
+    });
+
+    it('deletes a legacy document that exists only in the vector store', async () => {
+      // Pre-persistence documents have a vector entry but no DB row
+      const fileId = await documentService.uploadFile(
+        'Legacy content',
+        'Legacy Doc',
+      );
+      await documentService.upsertDocument(sessionId, 'Legacy Doc', {
+        fileType: 'text',
+        fileId,
+      });
+      expect(
+        await store.findBySessionAndTitle(sessionId, 'Legacy Doc'),
+      ).toBeUndefined();
+      expect(
+        await documentService.findFileByTitle(sessionId, 'Legacy Doc'),
+      ).not.toBeNull();
+
+      await documentService.deleteDocument(sessionId, 'Legacy Doc');
+
+      expect(
+        await documentService.findFileByTitle(sessionId, 'Legacy Doc'),
+      ).toBeNull();
+    });
+
+    it('keeps the DB row when the vector-store delete fails, so the delete can be retried', async () => {
+      const row = await insertRow();
+      await documentService.processDocument(row);
+      const vectorFile = await documentService.findFileByTitle(
+        sessionId,
+        'Test Doc',
+      );
+      expect(vectorFile).not.toBeNull();
+
+      jest
+        .spyOn(operator.vectorStores.files, 'delete')
+        .mockRejectedValueOnce(new Error('vector store unavailable'));
+
+      await expect(
+        documentService.deleteDocument(sessionId, 'Test Doc'),
+      ).rejects.toThrow();
+
+      // The row survived: a later DELETE can clean up the vector entry
+      // instead of orphaning it behind a 404
+      expect(
+        await store.findBySessionAndTitle(sessionId, 'Test Doc'),
+      ).toBeDefined();
+    });
+
+    it('removes the vector entry and DB row of a replaced title (removeDocument)', async () => {
+      const row = await insertRow({ title: 'Old Title' });
+      await documentService.processDocument(row);
+      expect(
+        await documentService.findFileByTitle(sessionId, 'Old Title'),
+      ).not.toBeNull();
+
+      await documentService.removeDocument(sessionId, 'Old Title');
+
+      expect(
+        await documentService.findFileByTitle(sessionId, 'Old Title'),
+      ).toBeNull();
+      expect(
+        await store.findBySessionAndTitle(sessionId, 'Old Title'),
+      ).toBeUndefined();
+    });
+  });
+
+  describe('backfillLegacyDocuments', () => {
+    it('imports vector-only documents as completed rows and makes them listable', async () => {
+      // A pre-persistence document: vector entry, no DB row
+      const fileId = await documentService.uploadFile(
+        'Legacy content',
+        'Legacy Doc',
+      );
+      await documentService.upsertDocument(sessionId, 'Legacy Doc', {
+        fileType: 'text',
+        fileId,
+      });
+      expect(
+        await store.findBySessionAndTitle(sessionId, 'Legacy Doc'),
+      ).toBeUndefined();
+
+      const imported = await backfillLegacyDocuments(operator, store, logger);
+
+      expect(imported).toBe(1);
+      const row = await store.findBySessionAndTitle(sessionId, 'Legacy Doc');
+      expect(row).toMatchObject({
+        status: 'completed',
+        error: null,
+        file: null,
+        user_id: mockUserId,
+        file_type: 'text',
+      });
+      const documents = await documentService.listDocuments(sessionId);
+      expect(documents.map(d => d.document_id)).toContain('Legacy Doc');
+    });
+
+    it('is idempotent across runs', async () => {
+      const fileId = await documentService.uploadFile(
+        'Legacy content',
+        'Legacy Doc',
+      );
+      await documentService.upsertDocument(sessionId, 'Legacy Doc', {
+        fileType: 'text',
+        fileId,
+      });
+
+      await expect(
+        backfillLegacyDocuments(operator, store, logger),
+      ).resolves.toBe(1);
+      await expect(
+        backfillLegacyDocuments(operator, store, logger),
+      ).resolves.toBe(0);
+      expect(await store.listBySession(sessionId)).toHaveLength(1);
+    });
+
+    it('skips vector stores that are not notebook sessions', async () => {
+      // No user_id in the metadata: not a notebook session
+      const otherStore = await operator.vectorStores.create({
+        name: 'Non-session store',
+        metadata: {},
+      });
+      const file = await operator.files.create({
+        file: {
+          name: 'other.md',
+          buffer: Buffer.from('Other content'),
+        },
+        purpose: 'assistants',
+      });
+      await operator.vectorStores.files.create(otherStore.id, {
+        file_id: file.id,
+        attributes: { title: 'Other Doc', source_type: 'text' },
+      });
+
+      const imported = await backfillLegacyDocuments(operator, store, logger);
+
+      expect(imported).toBe(0);
+      expect(
+        await store.findBySessionAndTitle(otherStore.id, 'Other Doc'),
+      ).toBeUndefined();
     });
   });
 });

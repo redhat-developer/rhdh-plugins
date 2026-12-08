@@ -39,14 +39,31 @@ export function createMockDocumentDb(initialRows: Row[] = []): {
     return err;
   };
 
+  type Comparison = { column: string; op: string; value: any };
+
+  const compare = (row: Row, { column, op, value }: Comparison): boolean => {
+    const actual =
+      row[column] instanceof Date
+        ? row[column].getTime()
+        : new Date(row[column] as any).getTime();
+    const expected =
+      value instanceof Date ? value.getTime() : new Date(value).getTime();
+    if (Number.isNaN(actual) || Number.isNaN(expected)) {
+      return row[column] === value;
+    }
+    return op === '<' ? actual < expected : actual > expected;
+  };
+
   const filter = (
     wheres: Row,
     whereIn?: { column: string; values: any[] },
+    comparisons: Comparison[] = [],
   ): Row[] =>
     rows.filter(
       row =>
         Object.entries(wheres).every(([key, value]) => row[key] === value) &&
-        (!whereIn || whereIn.values.includes(row[whereIn.column])),
+        (!whereIn || whereIn.values.includes(row[whereIn.column])) &&
+        comparisons.every(comparison => compare(row, comparison)),
     );
 
   const pick = (row: Row, columns?: string[]): Row =>
@@ -57,13 +74,28 @@ export function createMockDocumentDb(initialRows: Row[] = []): {
   const makeBuilder = (
     wheres: Row = {},
     whereIn?: { column: string; values: any[] },
+    comparisons: Comparison[] = [],
   ) => {
-    const matched = () => filter(wheres, whereIn);
+    const matched = () => filter(wheres, whereIn, comparisons);
     return {
-      where: (condition: Row) =>
-        makeBuilder({ ...wheres, ...condition }, whereIn),
+      where: (conditionOrColumn: Row | string, op?: string, value?: any) =>
+        typeof conditionOrColumn === 'string'
+          ? makeBuilder(
+              wheres,
+              whereIn,
+              comparisons.concat({
+                column: conditionOrColumn,
+                op: op!,
+                value,
+              }),
+            )
+          : makeBuilder(
+              { ...wheres, ...conditionOrColumn },
+              whereIn,
+              comparisons,
+            ),
       whereIn: (column: string, values: any[]) =>
-        makeBuilder(wheres, { column, values }),
+        makeBuilder(wheres, { column, values }, comparisons),
       insert: async (row: Row) => {
         if (
           rows.some(

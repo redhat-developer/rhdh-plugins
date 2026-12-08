@@ -638,9 +638,7 @@ export const NotebookView = ({
   useEffect(() => {
     const completedOrFailed = pollingResults.filter(
       r =>
-        (r.status === 'completed' ||
-          r.status === 'failed' ||
-          r.status === 'cancelled') &&
+        (r.status === 'completed' || r.status === 'failed') &&
         !processedIds.current.has(r.documentId),
     );
 

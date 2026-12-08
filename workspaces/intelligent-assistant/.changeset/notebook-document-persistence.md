@@ -1,4 +1,5 @@
 ---
+'@red-hat-developer-hub/backstage-plugin-intelligent-assistant': patch
 '@red-hat-developer-hub/backstage-plugin-intelligent-assistant-backend': minor
 '@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common': minor
 ---
@@ -7,7 +8,7 @@ Persist AI Notebooks document uploads in the plugin database and process them as
 
 - Document uploads return `202` immediately after the metadata and raw bytes are stored; parsing and vector-store indexing run in the background, and documents appear in the session's document list right away with a `status` (`uploading` / `processing` / `completed` / `failed`) and, on failure, a persisted `error` detail.
 - Failed documents can be re-processed via the new `POST /v1/sessions/:sessionId/documents/:documentId/retry` endpoint without re-uploading the file.
-- Documents interrupted by a plugin restart are marked `failed` (retryable) at boot; a configurable staleness threshold (`intelligent-assistant.notebooks.documentStaleAfterMinutes`, default 10) also reports stale in-flight documents as failed on read.
+- In-flight documents whose last update is older than a configurable staleness threshold (`intelligent-assistant.notebooks.documentStaleAfterMinutes`, default 10) are reported as `failed` (retryable) on read and persisted as `failed` at plugin startup; recently-touched rows are never swept, which keeps restart recovery safe with multiple backend replicas.
 - Document list and status responses gain additive `status` and `error` fields, with shared types exported from `@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common`.
 
-Note: documents uploaded before this change exist only in the vector store and will not appear in the document list; re-upload them to make them visible.
+Documents uploaded before this change exist only in the vector store; at startup the plugin imports them into the document store as `completed` rows (without their raw bytes), so they remain visible in the document list and fully manageable. The frontend document-status type now uses the shared `NotebookDocumentStatus` contract, replacing the stale `'in_progress'`/`'cancelled'` status values.

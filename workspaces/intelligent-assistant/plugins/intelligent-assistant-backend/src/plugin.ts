@@ -20,8 +20,17 @@ import {
 } from '@backstage/backend-plugin-api';
 
 import { migrate } from './database/migration';
+import {
+  DEFAULT_LIGHTSPEED_SERVICE_HOST,
+  DEFAULT_LIGHTSPEED_SERVICE_PORT,
+} from './service/constant';
 import { createNotebooksRouter } from './service/notebooks';
+import {
+  backfillLegacyDocuments,
+  staleProcessingMs,
+} from './service/notebooks/documents/documentService';
 import { DocumentStore } from './service/notebooks/documents/documentStore';
+import { VectorStoresOperator } from './service/notebooks/VectorStoresOperator';
 import { createRouter } from './service/router';
 
 /**
@@ -83,12 +92,46 @@ export const intelligentAssistantPlugin = createBackendPlugin({
             );
           } else {
             const documentStore = new DocumentStore(await database.getClient());
-            const interrupted = await documentStore.markStaleProcessingFailed();
+            // Only fail rows already past the staleness TTL: a row another
+            // replica is actively processing (and recently touched) must not
+            // be failed by this replica's restart
+            const staleBefore = new Date(
+              Date.now() - staleProcessingMs(config),
+            ).toISOString();
+            const interrupted = await documentStore.markStaleProcessingFailed(
+              undefined,
+              staleBefore,
+            );
             if (interrupted > 0) {
               logger.warn(
                 `Marked ${interrupted} notebook document(s) interrupted by a restart as failed`,
               );
             }
+
+            // Import documents uploaded before the persistence layer
+            // existed (they live only in the vector store) so they appear
+            // in the document list and stay manageable. Runs in the
+            // background; a failed run retries on the next restart.
+            const lightSpeedPort =
+              config.getOptionalNumber('intelligent-assistant.servicePort') ??
+              DEFAULT_LIGHTSPEED_SERVICE_PORT;
+            const operator = VectorStoresOperator.getInstance(
+              `http://${DEFAULT_LIGHTSPEED_SERVICE_HOST}:${lightSpeedPort}`,
+              logger,
+            );
+            backfillLegacyDocuments(operator, documentStore, logger)
+              .then(imported => {
+                if (imported > 0) {
+                  logger.info(
+                    `Imported ${imported} pre-persistence notebook document(s) into the document store`,
+                  );
+                }
+              })
+              .catch(err =>
+                logger.warn(
+                  `Failed to import pre-persistence notebook documents (will retry on next restart): ${err}`,
+                ),
+              );
 
             http.use(
               await createNotebooksRouter({

@@ -39,6 +39,7 @@ import {
   HTTP_STATUS_ACCEPTED,
   HTTP_STATUS_GONE,
   HTTP_STATUS_INTERNAL_ERROR,
+  MAX_DOCUMENT_TITLE_LENGTH,
   MAX_QUERY_LENGTH,
   MAX_QUERY_RETRIES,
   NOTEBOOKS_SYSTEM_PROMPT,
@@ -402,6 +403,22 @@ export async function createNotebooksRouter(
         return;
       }
 
+      // Titles are stored in a varchar(255) column; reject early instead of
+      // surfacing a raw DB error (applies to both the original and the
+      // effective, renamed title)
+      const effectiveTitle = newTitle || title;
+      if (
+        String(title).length > MAX_DOCUMENT_TITLE_LENGTH ||
+        String(effectiveTitle).length > MAX_DOCUMENT_TITLE_LENGTH
+      ) {
+        handleError(
+          logger,
+          res,
+          `title must be ${MAX_DOCUMENT_TITLE_LENGTH} characters or less`,
+        );
+        return;
+      }
+
       if (!fileType || !isValidFileType(fileType)) {
         handleError(
           logger,
@@ -427,12 +444,24 @@ export async function createNotebooksRouter(
 
       await sessionService.fetchSession(sessionId, userId);
 
-      // An upload that also renames replaces the row stored under the
-      // original title (previous API semantics)
-      if (newTitle && newTitle !== title) {
-        await options.documentStore.delete(sessionId, title);
+      // An upload that also renames replaces the document stored under the
+      // original title (previous API semantics) — but must not silently
+      // destroy a different document already stored under the new title:
+      // reject with 409 like the pre-persistence upsert did
+      const isRename = Boolean(newTitle) && newTitle !== title;
+      if (isRename) {
+        const collides =
+          (await options.documentStore.findBySessionAndTitle(
+            sessionId,
+            effectiveTitle,
+          )) ||
+          (await documentService.findFileByTitle(sessionId, effectiveTitle));
+        if (collides) {
+          throw new ConflictError(
+            `A resource with the title "${effectiveTitle}" already exists in this session`,
+          );
+        }
       }
-      const effectiveTitle = newTitle || title;
 
       // Persist metadata + raw bytes, then acknowledge immediately. The
       // parse → upload → vectorize pipeline runs fully in the background
@@ -445,6 +474,14 @@ export async function createNotebooksRouter(
         file_type: fileType,
         file: req.file.buffer,
       });
+
+      // Drop the old title's DB row and vector-store entry only after the
+      // new row exists, so a failure in between can never lose the original
+      // document — a partial state is retryable (or cleanable via DELETE)
+      // instead
+      if (isRename) {
+        await documentService.removeDocument(sessionId, title);
+      }
 
       res.status(HTTP_STATUS_ACCEPTED).json({
         status: 'processing',
@@ -514,6 +551,19 @@ export async function createNotebooksRouter(
         return;
       }
 
+      // Atomically claim the retry (compare-and-swap on the attempt): a
+      // concurrent retry or re-upload of the same title loses the race and
+      // gets a 409 instead of driving a second pipeline for the row
+      const retryRow = await options.documentStore.startRetry(
+        row.id,
+        row.attempt,
+      );
+      if (!retryRow) {
+        throw new ConflictError(
+          `Document "${documentId}" was concurrently retried or re-uploaded; fetch its status and retry again if needed`,
+        );
+      }
+
       res.status(HTTP_STATUS_ACCEPTED).json({
         status: 'processing',
         document_id: documentId,
@@ -523,7 +573,7 @@ export async function createNotebooksRouter(
 
       // Re-drive the pipeline from the stored bytes; no re-upload needed
       documentService
-        .processDocument(row)
+        .processDocument(retryRow)
         .catch((err: any) =>
           logger.error(`Background retry crashed for "${documentId}": ${err}`),
         );
@@ -545,12 +595,11 @@ export async function createNotebooksRouter(
         return;
       }
 
-      const MAX_TITLE_LENGTH = 255;
-      if (title.trim().length > MAX_TITLE_LENGTH) {
+      if (title.trim().length > MAX_DOCUMENT_TITLE_LENGTH) {
         handleError(
           logger,
           res,
-          `title must be ${MAX_TITLE_LENGTH} characters or less`,
+          `title must be ${MAX_DOCUMENT_TITLE_LENGTH} characters or less`,
         );
         return;
       }

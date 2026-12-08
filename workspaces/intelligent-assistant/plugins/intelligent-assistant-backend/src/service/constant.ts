@@ -37,6 +37,9 @@ export const DEFAULT_GENERAL_RATE_LIMIT_MAX = 200;
  * Input validation limits for query endpoints
  */
 export const MAX_QUERY_LENGTH = 32000; // 32K characters (reasonable for LLM context)
+// Document titles are stored in a varchar(255) column and double as vector
+// store entry attributes; keep both write paths (upload + rename) aligned
+export const MAX_DOCUMENT_TITLE_LENGTH = 255;
 export const MAX_ATTACHMENT_SIZE_BYTES = 20 * 1024 * 1024; // 20MB (matches notebooks limit)
 export const MAX_TOTAL_ATTACHMENTS_SIZE_BYTES = 50 * 1024 * 1024; // 50MB total
 export const EXPRESS_JSON_BODY_LIMIT = '60mb';
