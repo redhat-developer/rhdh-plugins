@@ -214,6 +214,83 @@ export const conditionalPolicySchema = (z: Zod) =>
       ),
   });
 
+/**
+ * Permission criteria of a conditional policy, following the
+ * `PermissionCriteria` structure of `@backstage/plugin-permission-common`: a
+ * rule condition, or an `allOf`, `anyOf` or `not` combination of criteria.
+ * Only the structure is checked; rule names and parameters are left to the
+ * RBAC backend.
+ */
+const permissionCriteriaSchema = (z: Zod) => {
+  const criteria: ZodTypeAny = z.lazy(() =>
+    z.union([
+      z
+        .object({
+          rule: z.string().min(1),
+          resourceType: z.string().min(1),
+          params: z.record(z.unknown()).optional(),
+        })
+        .strict(),
+      z.object({ allOf: z.array(criteria).min(1) }).strict(),
+      z.object({ anyOf: z.array(criteria).min(1) }).strict(),
+      z.object({ not: criteria }).strict(),
+    ]),
+  );
+  return criteria;
+};
+
+/**
+ * Conditional policy accepted by the RBAC conditional-policy write
+ * operations. The action sends `result: CONDITIONAL` itself, and the policy
+ * ID is given separately for updates.
+ */
+export const conditionalPolicyWriteSchema = (z: Zod) =>
+  z.object({
+    roleEntityRef: roleEntityRefSchema(z).describe(
+      'Full entity reference of the role the policy applies to, e.g. role:default/developers.',
+    ),
+    pluginId: z
+      .string()
+      .min(1)
+      .describe(
+        'Plugin that provides the resource type and rules, e.g. catalog (see list-condition-rules).',
+      ),
+    resourceType: z
+      .string()
+      .min(1)
+      .describe('Resource type of the policy, e.g. catalog-entity.'),
+    permissionMapping: z
+      .array(permissionActionSchema(z))
+      .min(1)
+      .describe(
+        'Permission actions on the resource type the policy applies to.',
+      ),
+    // Kept as an open object in the published JSON schema, which has no
+    // recursive references, and checked against the criteria structure here.
+    conditions: z
+      .record(z.unknown())
+      .superRefine((value, ctx) => {
+        if (!permissionCriteriaSchema(z).safeParse(value).success) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message:
+              'Must be a condition { rule, resourceType, params? } or an object with only allOf (non-empty array), anyOf (non-empty array) or not, nested to any depth.',
+          });
+        }
+      })
+      .describe(
+        'Permission criteria: a condition { rule, resourceType, params? } using a rule from list-condition-rules, or { allOf: [...] }, { anyOf: [...] } or { not: ... } combining criteria.',
+      ),
+  });
+
+/** Conditional policy identifier, as returned by get-role. */
+export const conditionalPolicyIdSchema = (z: Zod) =>
+  z
+    .number()
+    .int()
+    .positive()
+    .describe('Conditional policy identifier, as returned by get-role.');
+
 export const pluginPermissionsSchema = (z: Zod) =>
   z.object({
     pluginId: z.string(),
@@ -248,15 +325,17 @@ export const pluginConditionRulesSchema = (z: Zod) =>
 /**
  * Validates a backend response body against the expected contract. Responses
  * that do not match are reported as backend failures rather than as empty or
- * partial results.
+ * partial results. For mutations, pass the request method so that the error
+ * states that the change may already have taken effect.
  */
 export function parseBackendResponse<T extends ZodTypeAny>(
   build: (z: Zod) => T,
   body: unknown,
+  method: string = 'GET',
 ): zod.infer<T> {
   const result = build(zod).safeParse(body);
   if (!result.success) {
-    throw unexpectedResponseError();
+    throw unexpectedResponseError(method);
   }
   return result.data;
 }

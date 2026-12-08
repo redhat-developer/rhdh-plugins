@@ -26,10 +26,13 @@ const READ_ACTIONS = [
 ];
 
 const WRITE_ACTIONS = [
+  'create-conditional-policy',
   'create-permissions',
   'create-role',
+  'delete-conditional-policy',
   'delete-permissions',
   'delete-role',
+  'update-conditional-policy',
   'update-permissions',
   'update-role',
 ];
@@ -74,8 +77,10 @@ describe('createRbacActions', () => {
         .map(a => [a.name, a.attributes]),
     );
 
-    // Repeating a role or permission-rule write fails or has a different
-    // effect, e.g. a repeated create conflicts, so none of them is idempotent.
+    // Repeating a role, permission-rule or conditional-policy write fails or
+    // can have a different effect, e.g. a repeated create conflicts or adds
+    // another policy, and a repeated update can overwrite an intervening
+    // change, so none of them is marked idempotent.
     expect(attributes).toEqual({
       'create-role': { readOnly: false, destructive: false, idempotent: false },
       'update-role': { readOnly: false, destructive: true, idempotent: false },
@@ -91,6 +96,21 @@ describe('createRbacActions', () => {
         idempotent: false,
       },
       'delete-permissions': {
+        readOnly: false,
+        destructive: true,
+        idempotent: false,
+      },
+      'create-conditional-policy': {
+        readOnly: false,
+        destructive: false,
+        idempotent: false,
+      },
+      'update-conditional-policy': {
+        readOnly: false,
+        destructive: true,
+        idempotent: false,
+      },
+      'delete-conditional-policy': {
         readOnly: false,
         destructive: true,
         idempotent: false,

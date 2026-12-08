@@ -20,14 +20,17 @@ import { actionsRegistryServiceRef } from '@backstage/backend-plugin-api/alpha';
 import { mcpRbacExtrasPlugin } from './plugin';
 
 const EXPECTED_ACTIONS = [
+  'create-conditional-policy',
   'create-permissions',
   'create-role',
+  'delete-conditional-policy',
   'delete-permissions',
   'delete-role',
   'get-role',
   'list-condition-rules',
   'list-permissions',
   'list-roles',
+  'update-conditional-policy',
   'update-permissions',
   'update-role',
 ];
