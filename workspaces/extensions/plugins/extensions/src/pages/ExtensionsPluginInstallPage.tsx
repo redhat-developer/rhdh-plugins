@@ -52,9 +52,9 @@ const PluginInstallHeader = () => {
       return displayName;
     }
     if (isPluginInstalled(plugin.data?.spec?.installStatus)) {
-      return t('actions.editTitle' as any, { displayName });
+      return t('actions.editTitle', { displayName });
     }
-    return t('actions.installTitle' as any, { displayName });
+    return t('actions.installTitle', { displayName });
   };
 
   const pluginLink = useRouteRef(pluginRouteRef)({

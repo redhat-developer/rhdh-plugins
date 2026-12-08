@@ -51,6 +51,11 @@ const expectedIconIds = [
   'developerHub',
   'account',
   'admin',
+  'article',
+  'bugReport',
+  'dashboard',
+  'forum',
+  'quiz',
 ];
 
 describe('commonIconsExtension', () => {

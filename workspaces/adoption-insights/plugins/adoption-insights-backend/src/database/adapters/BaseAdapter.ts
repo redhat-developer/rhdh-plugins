@@ -203,6 +203,57 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
       .groupByRaw('entityref');
   }
 
+  /**
+   * Create-click buckets for each template, matching the top_plugins trend
+   * series. Templates with no Create clicks are absent.
+   */
+  private buildTemplateClickTrendsQuery(
+    dateRange: [string, string],
+  ): Knex.QueryBuilder {
+    const db = this.db;
+    return db
+      .with('trend_data', qb =>
+        qb
+          .select(
+            db.raw(`context->>'entityRef' AS entityref`),
+            db.raw(this.getDynamicDateGrouping({ useTimestamp: false })),
+            db.raw('CAST(COUNT(*) as INTEGER) AS count'),
+          )
+          .from('events')
+          .where({
+            action: 'click',
+            subject: 'Create',
+            plugin_id: 'scaffolder',
+          })
+          .whereBetween('created_at', dateRange)
+          .groupByRaw('entityref, date'),
+      )
+      .with('aggregated_trends', qb =>
+        qb
+          .select(
+            'entityref',
+            db.raw(`
+              json(${this.getJsonAggregationQuery('date', 'count')}) AS trend,
+              COALESCE((SELECT count FROM trend_data td WHERE td.entityref = t.entityref ORDER BY date LIMIT 1), 0) AS first_count,
+              COALESCE((SELECT count FROM trend_data td WHERE td.entityref = t.entityref ORDER BY date DESC LIMIT 1), 0) AS last_count
+            `),
+          )
+          .from('trend_data AS t')
+          .groupBy('entityref'),
+      )
+      .select(
+        'entityref',
+        'trend',
+        db.raw(`
+          CASE
+          WHEN first_count = 0 THEN NULL
+          ELSE ROUND(((last_count - first_count) * 100.0) / NULLIF(first_count, 0), 2)
+          END AS trend_percentage
+        `),
+      )
+      .from('aggregated_trends');
+  }
+
   private buildTopTemplatesByClicksQuery(
     dateRange: [string, string],
     limit: number,
@@ -214,16 +265,25 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
       .as('template_clicks');
     const runs =
       this.buildTemplateRunTotalsQuery(dateRange).as('template_runs');
+    const trends =
+      this.buildTemplateClickTrendsQuery(dateRange).as('template_trends');
 
     return db
       .from(clicks)
       .leftJoin(runs, 'template_clicks.entityref', 'template_runs.entityref')
+      .leftJoin(
+        trends,
+        'template_clicks.entityref',
+        'template_trends.entityref',
+      )
       .select(
         'template_clicks.entityref',
         'template_clicks.count',
         'template_clicks.last_used',
         db.raw('COALESCE(template_runs.runs, 0) AS runs'),
         db.raw('COALESCE(template_runs.minutes, 0) AS minutes'),
+        'template_trends.trend',
+        'template_trends.trend_percentage',
       )
       .orderBy('template_clicks.count', 'desc');
   }
@@ -239,16 +299,21 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
       .as('template_runs');
     const clicks =
       this.buildTemplateClickCountsQuery(dateRange).as('template_clicks');
+    const trends =
+      this.buildTemplateClickTrendsQuery(dateRange).as('template_trends');
 
     return db
       .from(runs)
       .leftJoin(clicks, 'template_runs.entityref', 'template_clicks.entityref')
+      .leftJoin(trends, 'template_runs.entityref', 'template_trends.entityref')
       .select(
         'template_runs.entityref',
         db.raw('COALESCE(template_clicks.count, 0) AS count'),
         'template_clicks.last_used',
         'template_runs.runs',
         'template_runs.minutes',
+        'template_trends.trend',
+        'template_trends.trend_percentage',
       )
       .orderBy('template_runs.runs', 'desc');
   }
@@ -264,15 +329,23 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
         : this.buildTopTemplatesByClicksQuery(dateRange, rowLimit);
 
     const data = await query;
-    return this.getResponseData(
+    const rows = this.transformJson(
       data.map((row: Record<string, unknown>) => ({
         ...row,
         count: Number(row.count),
         runs: Number(row.runs),
         minutes: Number(row.minutes),
       })),
-      'last_used',
+      'trend',
     );
+    for (const row of rows) {
+      if (Array.isArray(row.trend)) {
+        row.trend.sort((left: { date: string }, right: { date: string }) =>
+          String(left.date).localeCompare(String(right.date)),
+        );
+      }
+    }
+    return this.getResponseData(rows, 'last_used');
   }
 
   async getTimeSaved(): Promise<TimeSavedTotals> {

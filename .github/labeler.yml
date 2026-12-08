@@ -7,9 +7,6 @@ workspace/ai-integrations:
 workspace/app-defaults:
   - 'Workspace\\s*app-defaults'
 
-workspace/augment:
-  - 'Workspace\\s*augment'
-
 workspace/bulk-import:
   - 'Workspace\\s*bulk-import'
 
@@ -21,9 +18,6 @@ workspace/dcm:
 
 workspace/extensions:
   - 'Workspace\\s*extensions'
-
-workspace/global-header:
-  - 'Workspace\\s*global-header'
 
 workspace/homepage:
   - 'Workspace\\s*homepage'
@@ -43,6 +37,9 @@ workspace/noop:
 workspace/orchestrator:
   - 'Workspace\\s*orchestrator'
 
+workspace/pr-compass:
+  - 'Workspace\\s*pr-compass'
+
 workspace/quickstart:
   - 'Workspace\\s*quickstart'
 
@@ -51,6 +48,9 @@ workspace/repo-tools:
 
 workspace/scorecard:
   - 'Workspace\\s*scorecard'
+
+workspace/test-plugins:
+  - 'Workspace\\s*test-plugins'
 
 workspace/theme:
   - 'Workspace\\s*theme'

@@ -1,0 +1,91 @@
+# Proposal: AI Catalog Provider SDK Contracts
+
+## Why
+
+[RHIDP-18847](https://redhat.atlassian.net/browse/RHIDP-18847) defines SDK
+contracts that consume the accepted provider inventory, metadata, version and
+incremental-ingestion plans from RHIDP-18843 through RHIDP-18846. The recovered
+SDK is a compatibility baseline, not a replacement for Backstage's native
+incremental-ingestion lifecycle.
+
+## What Changes
+
+- Specify shared AI annotation/version validation and per-kind schema/mapping
+  responsibilities, preserving `AiResource`, `AiModelServerAPI` and `API`.
+- Add explicit target metadata validation for adopting providers, with shared
+  source context and caller-owned warnings; retain legacy asset validation
+  behavior for existing consumers and mixed catalogs.
+- Define public exports, dependency direction and compatibility against the
+  actual SDK v2.0.1 entry point and `ai-catalog-common` taxonomy package.
+- Specify version helper APIs and complete normalization rules while preserving
+  the RHIDP-18845 classification/original-value contract.
+  Comparison interprets each operand using its own source context and the
+  accepted whitespace/single-leading-`v` cleanup rules.
+- Define a native provider type boundary over Backstage's incremental provider,
+  leaving native scheduling, pagination state, marks, pacing and mutations to
+  the installed module. Additional source change-token state has a separate
+  explicitly scoped contract.
+- Retain existing legacy helper/interface APIs, identify actual breaking
+  behavior changes, and document consumer migration and conformance evidence.
+- Keep point-in-time OGX readiness evidence in this change's design.
+
+## Capabilities
+
+### New Capabilities
+
+- `sdk-public-api`: Package boundaries, exports and compatibility policy.
+- `sdk-validation-contracts`: Shared annotations, passive Locations, upstream
+  kind validation and per-entity error isolation.
+- `sdk-version-integration`: Version classification, normalization, original
+  preservation and comparison APIs.
+- `sdk-delta-sync-contracts`: Native adapter and additional source-state
+  boundaries, with the restored delta helper retained for legacy consumers.
+- `sdk-adapter-conformance`: Conformance and migration-readiness criteria.
+
+### Modified Capabilities
+
+None. No implemented provider specification is changed by this planning PR.
+
+## RHIDP-18848 Planning Revision
+
+The later [minimum safety contract](../ai-catalog-ingestion-safety/proposal.md#sibling-planning-contract-revisions)
+revises this change's per-entity isolation, complete ownership scope/source
+Locations, and separate source-token state requirements, corresponding design
+text, and future task 3.5. Individual record rejection follows normal catalog
+outcomes; complete valid enumeration permits legitimate removals, including all
+assets. Failed/incomplete collection reads cannot authorize sweeping.
+Additional platform guards remain optional, source-specific acknowledgment
+protocols conditional, and no universal SDK replay or last-good store is added.
+
+## Canonical Touchpoints
+
+Change type: **docs-only** planning.
+
+- Product PRDs and ADRs under `specifications/`: **None** modified.
+- Long-lived specifications under `openspec/specs/`: **None** modified.
+- Sibling change contracts are consumed as inputs, not silently overwritten:
+  [metadata/provenance](../ai-catalog-metadata-provenance/design.md),
+  [versions](../ai-catalog-version-semantics/design.md),
+  [incremental lifecycle](../ai-catalog-incremental-ingestion/design.md), and
+  the restored [SDK baseline](../ai-catalog-entity-model/specs/entity-provider-sdk/spec.md)
+  and [delta framework](../ai-catalog-entity-model/specs/delta-sync-framework/spec.md).
+  The entity-model change owns the recovered SDK baseline; this change extends
+  the same package with the five named SDK capabilities while retaining its
+  existing public interfaces and exports.
+
+## Non-Goals
+
+- Production code, workspace upgrades, publication or coding Jira creation.
+- Apply/archive or promotion of temporary conformance gaps to canonical specs.
+- Defining a separate recovery/replay/deletion policy: consume the RHIDP-18848
+  minimum above, with normal per-record outcomes and optional extra guards;
+  do not introduce a universal SDK replay, acknowledgment, or last-good store.
+- Concrete adoption/rollback profiles, owned by RHIDP-18849/RHIDP-18850.
+- Template, configuration or build scaffolding.
+
+## Impact
+
+All edits are change-local OpenSpec planning. Future code/test/code-documentation
+tasks remain unchecked and provisional for 1:1 coding stories under RHIDP-18842
+after prerequisite contracts are accepted. Merging this PR alone does not
+authorize immediate code generation or establish runtime/architect approval.

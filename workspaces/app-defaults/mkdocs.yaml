@@ -1,0 +1,15 @@
+site_name: RHDH App Defaults
+nav:
+  - About: index.md
+  - Global Header:
+      - About: global-header/index.md
+      - Configuration: global-header/configuration.md
+      - New Frontend System: global-header/new-frontend-system.md
+      - Notifications: global-header/notifications.md
+      - Components:
+          - Button and icons: global-header/components/button-and-icons.md
+          - Company logo: global-header/components/company-logo.md
+          - Divider: global-header/components/divider.md
+          - Spacer: global-header/components/spacer.md
+plugins:
+  - techdocs-core

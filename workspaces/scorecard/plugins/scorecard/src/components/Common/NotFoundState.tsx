@@ -50,7 +50,7 @@ const NotFoundState: React.FC<NotFoundStateProps> = ({
   const displayTitle = title ?? t('notFound.title');
   const displayDescription =
     description ??
-    t('notFound.description' as any, {
+    t('notFound.description', {
       indexFile: (
         <Typography
           component="span"

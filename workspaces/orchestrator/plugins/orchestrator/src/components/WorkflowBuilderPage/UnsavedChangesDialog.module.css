@@ -1,15 +1,154 @@
-/*
- * Alert warning surface:
- * - light: dimmer cream than default --bui-bg-warning (prototype)
- * - dark: lighter olive-brown than default dark --bui-bg-warning (#302008),
- *   which reads nearly black against the dialog
- */
+:global(.bui-DialogOverlay[data-testid='unsaved-changes-dialog']) {
+  top: 0 !important;
+  height: 100% !important;
+  z-index: 2000 !important;
+  background: #242424cc !important;
+}
+
+.dialog {
+  --dialog-border-radius: 0.5rem;
+  --questions-surface: var(--bui-bg-surface-1, var(--bui-bg-neutral-1));
+  --builder-recessed: var(--bui-bg-neutral-on-surface-0, #f2f2f2);
+  background: var(--questions-surface) !important;
+  border-radius: 0.5rem !important;
+  font-size: var(--bui-font-size-3);
+}
+
+:global([data-theme-mode='dark']) .dialog {
+  --questions-surface: var(
+    --bui-bg-surface-1,
+    var(--bui-redhat-theme-bg-primary, #292929)
+  );
+  --builder-recessed: var(--bui-bg-neutral-on-surface-0, #151515);
+}
+
+.dialog :global(.bui-DialogContent) {
+  background: var(--questions-surface) !important;
+  border-radius: 0.5rem !important;
+}
+
+.dialogHeader {
+  background: var(--questions-surface) !important;
+  border-bottom: 1px solid var(--bui-border-1) !important;
+  padding-inline: var(--bui-space-4) !important;
+  padding-block: var(--bui-space-3) !important;
+}
+
+.dialogHeader :global(.bui-DialogHeaderTitle) {
+  font-size: var(--bui-font-size-3) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+  line-height: 1.15 !important;
+}
+
+.dialogHeader :global(.bui-Button[slot='close']) {
+  color: var(--bui-fg-primary) !important;
+}
+
+.dialogBody {
+  padding: var(--bui-space-4) !important;
+  font-size: var(--bui-font-size-3);
+}
+
+.dialogFooter {
+  background: var(--questions-surface) !important;
+  border-top: 1px solid var(--bui-border-1) !important;
+  flex-direction: row !important;
+  justify-content: flex-end !important;
+  padding: var(--bui-space-3) var(--bui-space-4) !important;
+}
 
 .warningAlert {
   margin-bottom: 16px;
-  --alert-bg: #fffae7;
 }
 
-:global([data-theme-mode='dark']) .warningAlert {
-  --alert-bg: #3f351c;
+.confirmText {
+  margin: 0;
+  font-size: var(--bui-font-size-3) !important;
+}
+
+.footer {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bui-space-2);
+}
+
+.footerActions {
+  display: flex;
+  gap: var(--bui-space-2);
+}
+
+.dialogBtn {
+  border-radius: calc(0.25rem) !important;
+  font-family: var(--bui-font-regular) !important;
+  font-size: var(--bui-font-size-3) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.dialogBtnSecondary {
+  --bg: var(--builder-recessed) !important;
+  --bg-hover: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  ) !important;
+  --bg-active: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 10%,
+    var(--builder-recessed)
+  ) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: var(--builder-recessed) !important;
+  background-image: none !important;
+  border: none !important;
+  border-color: transparent !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.dialogBtnSecondary:hover,
+.dialogBtnSecondary[data-hovered] {
+  --bg: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  ) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  ) !important;
+  border: none !important;
+  outline: none !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.dialogBtnSecondary:disabled,
+.dialogBtnSecondary[aria-disabled='true'],
+.dialogBtnSecondary[data-disabled] {
+  --bg: var(--builder-recessed) !important;
+  --fg: var(--bui-fg-disabled, var(--bui-fg-secondary)) !important;
+  background-color: var(--builder-recessed) !important;
+  color: var(--bui-fg-disabled, var(--bui-fg-secondary)) !important;
+  opacity: 1 !important;
+}
+
+.dialogBtnPrimary {
+  --bg: var(--bui-bg-solid) !important;
+  --bg-hover: var(--bui-bg-solid-hover) !important;
+  --bg-active: var(--bui-bg-solid-pressed) !important;
+  --fg: var(--bui-fg-solid) !important;
+  background-color: var(--bui-bg-solid) !important;
+  background-image: none !important;
+  border: none !important;
+  color: var(--bui-fg-solid) !important;
+}
+
+.dialogBtnPrimary:hover,
+.dialogBtnPrimary[data-hovered] {
+  --bg: var(--bui-bg-solid-hover) !important;
+  background-color: var(--bui-bg-solid-hover) !important;
+  outline: none !important;
 }

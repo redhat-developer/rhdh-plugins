@@ -224,6 +224,15 @@ export const intelligentAssistantTranslationRef: TranslationRef<
     readonly 'conversation.category.pinnedChats': 'Pinned chats';
     readonly 'conversation.category.recent': 'Chats';
     readonly 'conversation.category.savedPrompts': 'Saved prompts';
+    readonly 'settings.menu.label': 'Settings';
+    readonly 'settings.menu.badge': 'New';
+    readonly 'settings.preferences.tab.title': 'Preferences';
+    readonly 'settings.preferences.pinnedChats.label': 'Pinned chats';
+    readonly 'settings.preferences.pinnedChats.description': 'Show pinned chats in the conversation history panel.';
+    readonly 'settings.preferences.savedPrompts.label': 'Saved prompts';
+    readonly 'settings.preferences.savedPrompts.description': 'Show saved prompts in the conversation history panel.';
+    readonly 'settings.preferences.screenContext.label': 'Screen context';
+    readonly 'settings.preferences.screenContext.description': 'Share your current screen with the assistant when sending messages. Off by default.';
     readonly 'settings.pinned.enable': 'Enable pinned chats';
     readonly 'settings.pinned.disable': 'Disable pinned chats';
     readonly 'settings.pinned.enabled.description': 'Pinned chats are currently enabled';
@@ -254,9 +263,6 @@ export const intelligentAssistantTranslationRef: TranslationRef<
     readonly 'contextChip.aria.pause': 'Pause screen context: {{label}}';
     readonly 'contextChip.aria.resume': 'Resume screen context';
     readonly 'settings.panel.title': 'Settings';
-    readonly 'settings.mcp.label': 'MCP and Prompt Settings';
-    readonly 'settings.prompt.label': 'Prompt Settings';
-    readonly 'settings.mcp.badge': 'New';
     readonly 'mcp.settings.title': 'MCP servers';
     readonly 'mcp.settings.selectedCount': '{{selectedCount}} of {{totalCount}} selected';
     readonly 'mcp.settings.closeAriaLabel': 'Close MCP settings';
