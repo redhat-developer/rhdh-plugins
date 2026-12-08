@@ -4,7 +4,7 @@ kind: Component
 metadata:
   name: red-hat-developer-hub-bulk-import-frontend
   title: '@red-hat-developer-hub/backstage-plugin-bulk-import'
-  description: Bulk import frontend plugin for Backstage
+  description: Lets users browse repositories, select them for catalog import, and track import requests.
   annotations:
     github.com/project-slug: red-hat-developer-hub/backstage-plugins
     github.com/team-slug: rhdh/maintainers-plugins
@@ -15,8 +15,7 @@ metadata:
       icon: source
       type: source
 spec:
-  type: backstage-frontend-plugin
+  type: backstage-plugin-package
   lifecycle: active
-  owner: rhdh-ui-team
-  system: rhdh
-  subcomponentOf: red-hat-developer-hub-bulk-import
+  owner: group:default/rhdh-ui-team
+  subcomponentOf: component:default/red-hat-developer-hub-bulk-import
