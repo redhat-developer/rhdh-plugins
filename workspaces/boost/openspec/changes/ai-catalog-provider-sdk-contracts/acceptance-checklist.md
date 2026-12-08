@@ -83,3 +83,14 @@ installation/host compatibility remains a qualification gate, not a result.
 - [x] No production code, runtime tests, package publication or coding Jira
       creation is included in this PR: the PR diff contains only OpenSpec
       planning artifacts and scaffold cleanup; no coding Jira was created.
+
+## Version-semantics consolidation — December 8
+
+Issue #5874 retires seven duplicate
+[version-semantics tasks](../ai-catalog-version-semantics/tasks.md) in favor
+of existing tasks here: 1.1 (export), 2.1–2.2 (type/classifier), 2.3
+(classifier tests) and 2.6 (`buildVersionAnnotations`, consuming 2.4). Tasks
+1.1, 2.3 and 2.6 gained precise references to the version example matrix,
+classification boundaries and blank/original cases. No task was added,
+renumbered or checked; all 36 IDs remain unchecked. The quality-gate results
+above describe their own revision; this handoff is not a new audit.

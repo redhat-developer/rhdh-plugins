@@ -124,3 +124,20 @@ above retain their recorded scope and do not certify the relocated change.
 [Fullsend run 47915927926](https://github.com/redhat-developer/rhdh-plugins/actions/runs/47915927926) audited revision `98e2109073`: 0 CRITICAL, 0 WARNING and 2 SUGGESTION. The [audit report](audit.md) preserves the actual findings and dispositions. Both observations predate the task-handoff edits: optional historical normalization traceability and an unchanged scenario's Jira-based precondition. Neither requires changing this PR's workspace-qualified supersession mappings.
 
 All 15 active tasks remain unchecked. The seven superseded provider placeholders remain historical IDs, not duplicate coding-story inputs. No version semantic, source classification or runtime behavior changes were made during this audit cycle.
+
+## SDK-owner consolidation — December 8
+
+Issue #5874 supersedes seven duplicate entries in favor of their existing
+owners in [SDK-contracts tasks](../ai-catalog-provider-sdk-contracts/tasks.md):
+1.1 → 2.1–2.2, 1.2 → 2.3, 1.3 → 1.1, 2.3 → 2.6 (consuming 2.4), 2.4 → 2.6,
+5.1 → 2.3, and 5.4 → 2.3/2.6. The original IDs and text are struck through,
+not checked; nothing was implemented. SDK task 2.3 now names this change's
+[version example matrix](design.md#version-example-matrix) and
+[classification boundary examples](design.md#classification-boundary-examples),
+and 2.6 names the whitespace-cleanup and missing/empty/whitespace-only cases.
+
+**8 active future tasks remain unchecked:** 2.1, 2.2, 5.2, 5.3 and 6.1–6.4.
+The seven provider supersessions in sections 3–4 are unchanged. The 22/19/15
+counts, audit results and journal lines above describe their own revisions.
+This mechanical handoff used targeted local checks, not a new independent
+audit. Semantic rules, taxonomy and runtime behavior are unchanged.
