@@ -325,6 +325,10 @@ describe('createRouter', () => {
       ['rejects an invalid pull request ID', 'id=not-an-id&provider=github'],
       ['requires the id query parameter', 'provider=github'],
       ['requires the provider query parameter', 'id=github.com/acme/repo%2342'],
+      [
+        'rejects a malformed repository path',
+        'id=github.com/./repo%2342&provider=github',
+      ],
     ])('%s', async (_name, query) => {
       const res = await request(app)
         .get('/pull-request')

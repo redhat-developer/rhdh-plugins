@@ -19,6 +19,12 @@ import {
   parsePullRequestId,
   validateGetPullRequestQuery,
 } from './validateGetPullRequestQuery';
+import { isValidRepoPath } from './schemas';
+
+jest.mock('./schemas', () => {
+  const actual = jest.requireActual('./schemas');
+  return { ...actual, isValidRepoPath: jest.fn(actual.isValidRepoPath) };
+});
 
 describe('validateGetPullRequestQuery', () => {
   it('parses a pull request ID and provider into their parts', () => {
@@ -47,6 +53,31 @@ describe('validateGetPullRequestQuery', () => {
     });
   });
 
+  it('parses the largest safe integer', () => {
+    expect(
+      validateGetPullRequestQuery({
+        id: 'github.com/acme/repo#9007199254740991',
+        provider: 'github',
+      }).parts,
+    ).toEqual({
+      host: 'github.com',
+      repo: 'acme/repo',
+      number: 9007199254740991,
+    });
+  });
+
+  it('validates the repo path', () => {
+    const mocked = jest.mocked(isValidRepoPath);
+    mocked.mockClear();
+
+    validateGetPullRequestQuery({
+      id: 'github.com/acme/repo#42',
+      provider: 'github',
+    });
+
+    expect(mocked).toHaveBeenCalledWith('acme/repo');
+  });
+
   it.each([
     ['missing', undefined],
     ['empty', ''],
@@ -54,7 +85,20 @@ describe('validateGetPullRequestQuery', () => {
     ['without a repo', 'github.com/#42'],
     ['with a non-numeric number', 'github.com/acme/repo#abc'],
     ['with a query string', 'github.com/acme/repo#42?x=1'],
-  ])('rejects %s', (_name, id) => {
+    ['with a single-segment repo', 'github.com/repo#42'],
+    ['with a dot segment', 'github.com/./repo#42'],
+    ['with a dot-dot segment', 'github.com/../repo#42'],
+    ['with an empty repo segment', 'github.com//repo#42'],
+    ['with a control character in the repo', 'github.com/acme/r\x07epo#42'],
+    ['with a query delimiter in the repo', 'github.com/acme/repo?x=1#42'],
+    ['with a fragment delimiter in the repo', 'github.com/acme/re#po#42'],
+    ['with zero', 'github.com/acme/repo#0'],
+    ['with leading zeros', 'github.com/acme/repo#007'],
+    [
+      'with an out-of-range number',
+      'github.com/acme/repo#99999999999999999999',
+    ],
+  ])('rejects id: %s', (_name, id) => {
     expect(() =>
       validateGetPullRequestQuery({ id, provider: 'github' }),
     ).toThrow(InputError);

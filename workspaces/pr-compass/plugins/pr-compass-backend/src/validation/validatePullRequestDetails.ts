@@ -18,12 +18,44 @@ import type { PullRequestDetails } from '@red-hat-developer-hub/backstage-plugin
 import { pullRequestDetailsSchema } from './schemas';
 
 /**
- * Validates a pull request details payload returned by a provider.
- * Returns `undefined` when the payload is invalid.
+ * Validates a pull request details returned by a provider and bounds
+ * its comments to the requested limit. Returns `undefined` when payload is invalid.
  */
 export function validatePullRequestDetails(
   details: unknown,
-): PullRequestDetails | undefined {
+  expected: {
+    /** SCM provider type that produced the payload, e.g. `github`. */
+    provider: string;
+    host: string;
+    /** Repository in the form of `owner/repo`. */
+    repo: string;
+    number: number;
+    /** Maximum number of recent comments. */
+    commentsLimit: number;
+  },
+): { valid: PullRequestDetails; commentsExcessCount: number } | undefined {
   const result = pullRequestDetailsSchema.safeParse(details);
-  return result.success ? result.data : undefined;
+  if (
+    !result.success ||
+    result.data.provider !== expected.provider ||
+    result.data.host.toLowerCase() !== expected.host.toLowerCase() ||
+    result.data.repo.toLowerCase() !== expected.repo.toLowerCase() ||
+    result.data.number !== expected.number
+  ) {
+    return undefined;
+  }
+
+  const { comments } = result.data;
+  if (comments.length <= expected.commentsLimit) {
+    return { valid: result.data, commentsExcessCount: 0 };
+  }
+  const newestComments = comments.slice(-expected.commentsLimit);
+  return {
+    valid: {
+      ...result.data,
+      comments: newestComments,
+      commentsTruncated: true,
+    },
+    commentsExcessCount: comments.length - expected.commentsLimit,
+  };
 }

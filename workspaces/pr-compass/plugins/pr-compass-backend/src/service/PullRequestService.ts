@@ -150,14 +150,26 @@ export class PullRequestService {
               ...(ownedRepositories.get(source.host.toLowerCase()) ?? []),
             ],
           });
-          const { valid, invalidCount } = validatePullRequests(result.items);
+          const { valid, invalidCount, excessCount } = validatePullRequests(
+            result.items,
+            perSourceLimit,
+            { provider: source.type, host: source.host },
+          );
           if (invalidCount > 0) {
             this.logger.warn(
               `Discarded ${invalidCount} invalid pull request(s) from source '${sourceId}'`,
             );
           }
+          if (excessCount > 0) {
+            this.logger.warn(
+              `Discarded ${excessCount} pull request(s) beyond the limit of ${perSourceLimit} from source '${sourceId}'`,
+            );
+          }
           gatheredPRs.push(...valid);
-          return { sourceId, truncated: result.truncated };
+          return {
+            sourceId,
+            truncated: result.truncated || excessCount > 0,
+          };
         } catch (error) {
           const code = PullRequestProviderError.is(error)
             ? error.code
@@ -229,21 +241,15 @@ export class PullRequestService {
       );
     }
 
+    let details: PullRequestDetails;
     try {
-      const details = await prProvider.getPullRequest({
+      details = await prProvider.getPullRequest({
         host: source.host,
         token,
         repo,
         number,
         commentsLimit: RECENT_COMMENTS_LIMIT,
       });
-      const valid = validatePullRequestDetails(details);
-      if (valid) {
-        return valid;
-      }
-      const message = `Provider '${source.type}' returned an invalid payload for pull request '${id}'`;
-      this.logger.warn(message);
-      throw new Error(message);
     } catch (error) {
       const code = PullRequestProviderError.is(error)
         ? error.code
@@ -273,5 +279,25 @@ export class PullRequestService {
           );
       }
     }
+
+    const validatedDetails = validatePullRequestDetails(details, {
+      provider: source.type,
+      host: source.host,
+      repo,
+      number,
+      commentsLimit: RECENT_COMMENTS_LIMIT,
+    });
+    if (!validatedDetails) {
+      const message = `Provider '${source.type}' returned an invalid payload for pull request '${id}'`;
+      this.logger.warn(message);
+      throw new Error(message);
+    }
+    const { valid, commentsExcessCount } = validatedDetails;
+    if (commentsExcessCount > 0) {
+      this.logger.warn(
+        `Discarded ${commentsExcessCount} comment(s) beyond the limit of ${RECENT_COMMENTS_LIMIT} returned by provider '${source.type}' for pull request '${id}'`,
+      );
+    }
+    return valid;
   }
 }

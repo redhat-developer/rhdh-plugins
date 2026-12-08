@@ -16,8 +16,9 @@
 
 import { InputError } from '@backstage/errors';
 import { z } from 'zod';
+import { isValidRepoPath } from './schemas';
 
-/** Matches `host/owner/repo#number`; the repo may contain additional `/` segments, e.g. GitLab subgroups. */
+/** Matches `host/owner/repo#number`, with possibly nested repo segments. */
 const PULL_REQUEST_ID_REGEX = /^([^/]+)\/(.+)#(\d+)$/;
 
 export interface PullRequestIdParts {
@@ -27,11 +28,7 @@ export interface PullRequestIdParts {
   number: number;
 }
 
-/**
- * Parses a pull request ID in the form of `host/owner/repo#number` into
- * its parts. The repo may contain additional `/` segments, e.g. GitLab
- * subgroups.
- */
+/** Parses a pull request ID into its host, repo and number. */
 export function parsePullRequestId(id: string): PullRequestIdParts {
   const match = PULL_REQUEST_ID_REGEX.exec(id);
   if (!match) {
@@ -39,7 +36,22 @@ export function parsePullRequestId(id: string): PullRequestIdParts {
       "Query parameter 'id': must be 'host/owner/repo#number'",
     );
   }
-  return { host: match[1], repo: match[2], number: Number(match[3]) };
+  const [, host, repo, digits] = match;
+  if (!isValidRepoPath(repo)) {
+    throw new InputError(
+      "Query parameter 'id': repo must be at least two nonempty '/'-separated segments of safe characters",
+    );
+  }
+  const number = Number(digits);
+  if (
+    !(Number.isSafeInteger(number) && number > 0) ||
+    String(number) !== digits
+  ) {
+    throw new InputError(
+      "Query parameter 'id': number must be a positive safe integer",
+    );
+  }
+  return { host, repo, number };
 }
 
 export function validateGetPullRequestQuery(query: unknown): {

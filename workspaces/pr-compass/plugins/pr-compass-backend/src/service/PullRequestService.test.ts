@@ -29,10 +29,12 @@ import {
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import {
   PullRequestProviderError,
+  type ListPullRequestsResult,
   type PullRequestProvider,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-node';
 import { pr, prDetails } from '../../__fixtures__';
 import { createMockPullRequestProvider } from '../../__fixtures__/mockPullRequestProvider';
+import { RECENT_COMMENTS_LIMIT } from '../constants';
 import { PullRequestProvidersRegistry } from '../providers/PullRequestProvidersRegistry';
 import type { CatalogRepositoryService } from './CatalogRepositoryService';
 import { PullRequestService } from './PullRequestService';
@@ -253,6 +255,52 @@ describe('PullRequestService', () => {
     );
   });
 
+  it('discards pull requests beyond the per-source limit and reports the source as truncated', async () => {
+    service = new PullRequestService({
+      sourceResolver,
+      providersRegistry: registry,
+      catalogRepositoryService: {
+        getOwnedRepositories,
+      } as unknown as CatalogRepositoryService,
+      logger,
+      maxPullRequests: 4,
+    });
+    github.listPullRequests.mockResolvedValue({
+      items: [
+        pr({ number: 1, updatedAt: '2026-01-04T00:00:00Z' }),
+        pr({ number: 2, updatedAt: '2026-01-03T00:00:00Z' }),
+        pr({ number: 3, updatedAt: '2026-01-02T00:00:00Z' }),
+        pr({ number: 4, updatedAt: '2026-01-01T00:00:00Z' }),
+      ],
+      truncated: false,
+    });
+    gitlab.listPullRequests.mockResolvedValue({ items: [], truncated: false });
+
+    const result = await service.list({
+      ...options,
+      scmTokens: {
+        'github:github.com': 'github-token',
+        'gitlab:gitlab.com': 'gitlab-token',
+      },
+    });
+
+    expect(github.listPullRequests).toHaveBeenCalledWith(
+      expect.objectContaining({ limit: 2 }),
+    );
+    expect(result.items.map(item => item.id)).toEqual([
+      'github.com/acme/repo#1',
+      'github.com/acme/repo#2',
+    ]);
+    expect(result.total).toBe(2);
+    expect(result.sources).toEqual([
+      { sourceId: 'github:github.com', truncated: true },
+      { sourceId: 'gitlab:gitlab.com', truncated: false },
+    ]);
+    expect(logger.warn).toHaveBeenCalledWith(
+      "Discarded 2 pull request(s) beyond the limit of 2 from source 'github:github.com'",
+    );
+  });
+
   it('throws when the maximum is below the number of sources being queried', async () => {
     service = new PullRequestService({
       sourceResolver,
@@ -450,6 +498,27 @@ describe('PullRequestService', () => {
       "Discarded 3 invalid pull request(s) from source 'github:github.com'",
     );
     expect(logger.warn.mock.calls[0][0]).not.toContain('ghu_secret');
+  });
+
+  it('reports FETCH_FAILED when the provider returns a malformed payload', async () => {
+    github.listPullRequests.mockResolvedValue({
+      truncated: false,
+    } as unknown as ListPullRequestsResult);
+    gitlab.listPullRequests.mockResolvedValue({ items: [], truncated: false });
+
+    const result = await service.list({
+      ...options,
+      scmTokens: {
+        'github:github.com': 'github-token',
+        'gitlab:gitlab.com': 'gitlab-token',
+      },
+    });
+
+    expect(result.sources).toEqual([
+      { sourceId: 'github:github.com', error: SourceErrorCodes.FETCH_FAILED },
+      { sourceId: 'gitlab:gitlab.com', truncated: false },
+    ]);
+    expect(result.items).toEqual([]);
   });
 
   it('removes duplicates', async () => {
@@ -782,6 +851,8 @@ describe('PullRequestService', () => {
       const expected = prDetails({
         number: 1,
         host: 'scm.example',
+        provider: 'gitlab',
+        id: 'scm.example/acme/repo#1',
         updatedAt: '2026-01-01T00:00:00Z',
       });
       gitlab.getPullRequest.mockResolvedValue(expected);
@@ -868,21 +939,16 @@ describe('PullRequestService', () => {
           ...getOptions,
         }),
       ).rejects.toThrow(
-        "Failed to retrieve pull request 'github.com/acme/repo#1'",
+        "Provider 'github' returned an invalid payload for pull request 'github.com/acme/repo#1'",
       );
       expect(logger.warn).toHaveBeenCalledWith(
         "Provider 'github' returned an invalid payload for pull request 'github.com/acme/repo#1'",
       );
     });
 
-    it('throws when the provider omits the comments truncation flag', async () => {
-      const { commentsTruncated, ...withoutFlag } = prDetails({
-        number: 1,
-        updatedAt: '2026-01-01T00:00:00Z',
-      });
-      expect(commentsTruncated).toBe(false);
+    it('throws when the provider returns a valid payload for a different pull request', async () => {
       github.getPullRequest.mockResolvedValue(
-        withoutFlag as unknown as PullRequestDetails,
+        prDetails({ repo: 'acme/other' }),
       );
 
       await expect(
@@ -891,7 +957,42 @@ describe('PullRequestService', () => {
           ...getOptions,
         }),
       ).rejects.toThrow(
-        "Failed to retrieve pull request 'github.com/acme/repo#1'",
+        "Provider 'github' returned an invalid payload for pull request 'github.com/acme/repo#1'",
+      );
+      expect(logger.warn).toHaveBeenCalledWith(
+        "Provider 'github' returned an invalid payload for pull request 'github.com/acme/repo#1'",
+      );
+    });
+
+    it('keeps the newest comments when the provider returns more than the limit', async () => {
+      const base = prDetails({ number: 1 });
+      const comments = Array.from(
+        { length: RECENT_COMMENTS_LIMIT + 10 },
+        (_, i) => ({
+          id: `${base.id}/comment/${i + 1}`,
+          author: base.author,
+          body: `Comment ${i + 1}`,
+          createdAt: new Date(Date.UTC(2026, 0, 1, 0, 0, i + 1)).toISOString(),
+        }),
+      );
+      github.getPullRequest.mockResolvedValue({
+        ...base,
+        comments,
+        commentsTruncated: false,
+      });
+
+      const details = await service.get({
+        scmTokens: { 'github:github.com': 'github-token' },
+        ...getOptions,
+      });
+
+      expect(details.comments).toHaveLength(RECENT_COMMENTS_LIMIT);
+      expect(details.comments.map(comment => comment.id)).toEqual(
+        comments.slice(10).map(comment => comment.id),
+      );
+      expect(details.commentsTruncated).toBe(true);
+      expect(logger.warn).toHaveBeenCalledWith(
+        "Discarded 10 comment(s) beyond the limit of 50 returned by provider 'github' for pull request 'github.com/acme/repo#1'",
       );
     });
   });

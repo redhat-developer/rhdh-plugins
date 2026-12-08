@@ -14,107 +14,150 @@
  * limitations under the License.
  */
 
-import { ScmUserAccountTypes } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
+import type { PullRequest } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import { pr } from '../../__fixtures__';
+import { pullRequestSchema } from './schemas';
 import { validatePullRequests } from './validatePullRequests';
 
 describe('validatePullRequests', () => {
+  const expected = { provider: 'github', host: 'github.com' };
+
   it('accepts pull requests matching schema', () => {
     const pullRequest = pr({ updatedAt: '2026-01-01T00:00:00.500Z' });
 
-    expect(validatePullRequests([pullRequest])).toEqual({
+    expect(validatePullRequests([pullRequest], 100, expected)).toEqual({
       valid: [pullRequest],
       invalidCount: 0,
+      excessCount: 0,
     });
   });
 
-  it('accepts an author account type', () => {
-    const human = pr({ number: 1 });
-    const bot = pr(
-      { number: 2 },
-      {
-        username: 'fullsend-ai-coder[bot]',
-        accountType: ScmUserAccountTypes.Bot,
-      },
-    );
+  it('validates each item with the pull request schema', () => {
+    const safeParse = jest.spyOn(pullRequestSchema, 'safeParse');
 
-    const { valid } = validatePullRequests([human, bot]);
+    validatePullRequests([pr({ number: 1 }), pr({ number: 2 })], 100, expected);
 
-    expect(valid.map(pullRequest => pullRequest.author.accountType)).toEqual([
-      ScmUserAccountTypes.User,
-      ScmUserAccountTypes.Bot,
-    ]);
+    expect(safeParse).toHaveBeenCalledTimes(2);
+    safeParse.mockRestore();
   });
+
+  it.each(['github.com/acme/repo#1', 42, null, true])(
+    'drops a non-object item (%j)',
+    item => {
+      const { valid, invalidCount } = validatePullRequests(
+        [item],
+        100,
+        expected,
+      );
+
+      expect(valid).toEqual([]);
+      expect(invalidCount).toBe(1);
+    },
+  );
 
   it.each([
-    ['a timestamp with an offset', { updatedAt: '2026-01-02T00:00:00+02:00' }],
-    ['an unknown badge', { badge: 'unknown' }],
-    [
-      'an id inconsistent with host, repo and number',
-      { id: 'github.com/other/repo#1' },
-    ],
-    ['a missing author', { author: undefined }],
-    [
-      'an author without a username',
-      { author: { id: 'github.com/123', avatarUrl: 'https://a.example/x' } },
-    ],
-    [
-      'a blank author username',
-      { author: { id: 'github.com/123', username: '' } },
-    ],
-    [
-      'an author without an account type',
-      { author: { id: 'github.com/123', username: 'jdoe' } },
-    ],
-    [
-      'an unknown author account type',
-      {
-        author: {
-          id: 'github.com/123',
-          username: 'jdoe',
-          accountType: 'Organization',
-        },
-      },
-    ],
-  ])('drops %s', (_name, overrides: Record<string, unknown>) => {
-    const pullRequest = pr({ updatedAt: '2026-01-01T00:00:00Z' });
+    ['provider', { provider: 'gitlab' }],
+    ['provider differs in casing', { provider: 'GitHub' }],
+    ['host', { host: 'scm.example', id: 'scm.example/acme/repo#1' }],
+  ])(
+    'drops a pull request describing a different source (%s)',
+    (_dimension, overrides: Partial<PullRequest>) => {
+      const pullRequest = {
+        ...pr({ updatedAt: '2026-01-01T00:00:00Z' }),
+        ...overrides,
+      };
 
-    const { valid, invalidCount } = validatePullRequests([
-      { ...pullRequest, ...overrides },
-    ]);
+      const { valid, invalidCount } = validatePullRequests(
+        [pullRequest],
+        100,
+        expected,
+      );
 
-    expect(valid).toEqual([]);
-    expect(invalidCount).toBe(1);
-  });
+      expect(valid).toEqual([]);
+      expect(invalidCount).toBe(1);
+    },
+  );
 
-  it('drops a non-object item', () => {
-    const { valid, invalidCount } = validatePullRequests([
-      'github.com/acme/repo#1',
-    ]);
+  it('accepts a pull request whose host differs only in casing', () => {
+    const pullRequest = pr({ host: 'GitHub.com' });
 
-    expect(valid).toEqual([]);
-    expect(invalidCount).toBe(1);
+    const { valid, invalidCount } = validatePullRequests(
+      [pullRequest],
+      100,
+      expected,
+    );
+
+    expect(valid).toEqual([pullRequest]);
+    expect(invalidCount).toBe(0);
   });
 
   it('keeps valid items alongside dropped ones', () => {
     const good = pr({ number: 1 });
     const bad = pr({ number: 2, updatedAt: 'yesterday' });
 
-    const { valid, invalidCount } = validatePullRequests([good, bad]);
+    const { valid, invalidCount } = validatePullRequests(
+      [good, bad],
+      100,
+      expected,
+    );
 
     expect(valid).toEqual([good]);
     expect(invalidCount).toBe(1);
   });
 
   it('counts multiple invalid pull requests', () => {
-    const { invalidCount } = validatePullRequests([
-      { ...pr({ number: 1 }), badge: 'invalid' },
-      {
-        ...pr({ number: 2, updatedAt: 'bad' }),
-        badge: '',
-      },
-    ]);
+    const { invalidCount } = validatePullRequests(
+      [
+        { ...pr({ number: 1 }), badge: 'invalid' },
+        {
+          ...pr({ number: 2, updatedAt: 'bad' }),
+          badge: '',
+        },
+      ],
+      100,
+      expected,
+    );
 
     expect(invalidCount).toBe(2);
   });
+
+  it('bounds the result to the limit and reports the excess', () => {
+    const pullRequests = [
+      pr({ number: 1 }),
+      pr({ number: 2 }),
+      pr({ number: 3 }),
+    ];
+
+    const { valid, invalidCount, excessCount } = validatePullRequests(
+      pullRequests,
+      2,
+      expected,
+    );
+
+    expect(valid).toEqual(pullRequests.slice(0, 2));
+    expect(invalidCount).toBe(0);
+    expect(excessCount).toBe(1);
+  });
+
+  it('does not validate items beyond the limit', () => {
+    const first = pr({ number: 1 });
+
+    const { valid, invalidCount } = validatePullRequests(
+      [first, { ...pr({ number: 2 }), badge: 'invalid' }],
+      1,
+      expected,
+    );
+
+    expect(valid).toEqual([first]);
+    expect(invalidCount).toBe(0);
+  });
+
+  it.each([undefined, null, 'not-an-array', { length: 0 }])(
+    'throws when items is not an array (%j)',
+    items => {
+      expect(() => validatePullRequests(items, 100, expected)).toThrow(
+        'Expected an array of pull requests',
+      );
+    },
+  );
 });

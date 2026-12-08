@@ -17,21 +17,49 @@
 import type { PullRequest } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import { pullRequestSchema } from './schemas';
 
-export function validatePullRequests(items: unknown[]): {
+/**
+ * Validates pull requests returned by a provider and bounds them to `limit`.
+ */
+export function validatePullRequests(
+  items: unknown,
+  limit: number,
+  expected: {
+    /** SCM provider type that produced the payload, e.g. `github`. */
+    provider: string;
+    host: string;
+  },
+): {
+  /** Pull requests that match the schema. */
   valid: PullRequest[];
+  /** Number of items dropped because they did not match the schema. */
   invalidCount: number;
+  /** Number of items dropped because the result exceeded the limit. */
+  excessCount: number;
 } {
+  if (!Array.isArray(items)) {
+    throw new Error(
+      `Expected an array of pull requests, got ${
+        items === null ? 'null' : typeof items
+      }`,
+    );
+  }
+  const boundedItems = items.slice(0, limit);
+  const excessCount = items.length - boundedItems.length;
   const valid: PullRequest[] = [];
   let invalidCount = 0;
 
-  items.forEach(item => {
+  boundedItems.forEach(item => {
     const result = pullRequestSchema.safeParse(item);
-    if (result.success) {
+    if (
+      result.success &&
+      result.data.provider === expected.provider &&
+      result.data.host.toLowerCase() === expected.host.toLowerCase()
+    ) {
       valid.push(result.data);
     } else {
       invalidCount += 1;
     }
   });
 
-  return { valid, invalidCount };
+  return { valid, invalidCount, excessCount };
 }
