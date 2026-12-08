@@ -35,7 +35,7 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { FieldHelpContent } from '../utils/resolveFieldHelp';
 
 const CLOSE_DELAY_MS = 200;
-/** Vertical gap between the "?" and the help paper (matches prototype). */
+/** Vertical gap between the "?" and the help paper. */
 const HELP_OFFSET_PX = 12;
 
 /**

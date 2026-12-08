@@ -56,6 +56,19 @@ jest.mock('../../hooks/useTranslation', () => ({
   }),
 }));
 
+jest.mock('../../hooks/useEntityFilterItems', () => ({
+  useEntityFilterItems: () => ({ items: [], loading: false }),
+}));
+
+jest.mock('../../hooks/useWorkflowsCount', () => ({
+  useAllWorkflowOverviews: () => ({
+    overviews: [],
+    loading: false,
+    tableLoading: false,
+    isReady: true,
+  }),
+}));
+
 jest.mock('./WorkflowBuilderCanvas', () => ({
   WorkflowBuilderCanvas: () => (
     <div data-testid="workflow-builder-canvas">canvas</div>
@@ -178,6 +191,20 @@ describe('WorkflowBuilderPage', () => {
     expect(getFieldInput('builder-identity-workflow-id')).toHaveValue(
       'later-name',
     );
+  });
+
+  it('shows the Identity name error on blur and clears it while typing', () => {
+    renderPage();
+    const nameInput = getFieldInput('builder-identity-name');
+
+    fireEvent.change(nameInput, { target: { value: '' } });
+    expect(screen.queryByText('common.requiredField')).not.toBeInTheDocument();
+
+    fireEvent.blur(nameInput);
+    expect(screen.getByText('common.requiredField')).toBeInTheDocument();
+
+    fireEvent.change(nameInput, { target: { value: 'Renamed' } });
+    expect(screen.queryByText('common.requiredField')).not.toBeInTheDocument();
   });
 
   it('warns before discarding on Close', () => {

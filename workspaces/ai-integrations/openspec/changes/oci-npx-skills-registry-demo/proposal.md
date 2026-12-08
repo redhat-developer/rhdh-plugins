@@ -93,13 +93,13 @@ provider capability. The `skills-common` capability supplies the
   acquisition foundation. Its current raw `/images` response is not the shared
   skill contract; the implementation must add normalized records, resolved
   digests, discovery, and scheduled refresh without breaking that endpoint.
-- [Model connector architecture](../transition-oai-connector-to-kserve-plugin/design.md#decision-1-two-plugin-architecture--connector--entity-provider):
+- [Model connector architecture](../archive/2026-12-07-transition-oai-connector-to-kserve-plugin/design.md#decision-1-two-plugin-architecture--connector--entity-provider):
   reuse the connector/router and catalog-provider separation for skills.
-- [AiResource foundation](../ai-resource-catalog-entity-kind/design.md#d5---oci-ingestion-performs-format-validation-only):
+- [AiResource foundation](../archive/2026-12-07-ai-resource-catalog-entity-kind/design.md#d5---oci-ingestion-performs-format-validation-only):
   reuse its schema and source-location convention. Its catalog processor stays
   format-only; acquisition is owned by the separate connector in this change.
 - `airesource-agent-typed-schema` owns agent fields, which are outside this change.
-- [Model-card TechDocs integration](../techdocs-modelcard-finalization/specs/techdocs-integration/spec.md):
+- [Model-card TechDocs integration](../../specs/techdocs-integration/spec.md):
   existing model-card URL-reader and TechDocs pattern to consult for
   compatibility. Skill TechDocs reuses the same HTTP-based connector
   Markdown route, discovery-resolved `backstage.io/techdocs-ref` annotation,

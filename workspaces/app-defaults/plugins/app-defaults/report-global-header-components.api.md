@@ -64,10 +64,11 @@ export interface HeaderIconButtonProps {
   ariaLabel?: string;
   color?: 'inherit' | 'primary' | 'secondary' | 'default';
   icon: string;
+  onClick?: () => void;
   size?: 'small' | 'medium' | 'large';
   title: string;
   titleKey?: string;
-  to: string;
+  to?: string;
   tooltip?: string;
 }
 

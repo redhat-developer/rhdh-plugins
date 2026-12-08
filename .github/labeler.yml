@@ -52,9 +52,6 @@ workspace/scorecard:
 workspace/test-plugins:
   - 'Workspace\\s*test-plugins'
 
-workspace/theme:
-  - 'Workspace\\s*theme'
-
 workspace/translations:
   - 'Workspace\\s*translations'
 

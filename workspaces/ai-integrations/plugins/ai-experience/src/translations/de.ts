@@ -62,7 +62,9 @@ const aiExperienceTranslationDe = createTranslationMessages({
     'sections.discoverModels':
       'Erkunden Sie die in Ihrer Organisation verfügbaren KI-Modelle und -Dienste.',
     'sections.viewAllModels': 'Alle {{count}} Modelle anzeigen',
+    'sections.viewAllModelsWithoutCount': 'Alle  Modelle anzeigen',
     'sections.viewAllTemplates': 'Alle {{count}} Templates anzeigen',
+    'sections.viewAllTemplatesWithoutCount': 'Alle  Templates anzeigen',
     'accessibility.close': 'schließen',
     'accessibility.aiIllustration': 'KI-Illustration',
     'accessibility.aiModelsIllustration': 'Illustration von KI-Modellen',

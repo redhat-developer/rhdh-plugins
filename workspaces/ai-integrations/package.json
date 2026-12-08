@@ -46,10 +46,10 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.0",
-    "@backstage/cli": "^0.36.5",
-    "@backstage/cli-defaults": "^0.1.5",
+    "@backstage/cli": "^0.36.8",
+    "@backstage/cli-defaults": "^0.1.8",
     "@backstage/e2e-test-utils": "^0.1.2",
-    "@backstage/repo-tools": "^0.19.0",
+    "@backstage/repo-tools": "^0.19.3",
     "@changesets/cli": "^2.27.1",
     "@jest/environment-jsdom-abstract": "^30.3.0",
     "@playwright/test": "1.65.0",
@@ -60,14 +60,12 @@
     "knip": "^5.27.4",
     "node-gyp": "^9.0.0",
     "prettier": "^2.3.2",
-    "typescript": "~5.7.0"
+    "typescript": "~5.9.0"
   },
   "resolutions": {
     "@types/react": "^18",
     "@types/react-dom": "^18",
-    "isolated-vm": "^6.0.1",
-    "@backstage/plugin-catalog": "2.0.1",
-    "@backstage/plugin-catalog-react": "^2.1.1"
+    "csv-stringify@npm:^5.6.5": "patch:csv-stringify@npm%3A5.6.5#~/.yarn/patches/csv-stringify-npm-5.6.5-b69ac1da11.patch"
   },
   "prettier": "@backstage/cli/config/prettier",
   "lint-staged": {
