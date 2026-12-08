@@ -46,11 +46,9 @@ export const TemplateSection = () => {
       </Grid>
       <Box sx={{ pt: 2 }}>
         <ViewMoreLink to={catalogTemplatesLink} underline="always">
-          {t('sections.viewAllTemplates' as any, {
-            count: templates?.totalItems
-              ? templates?.totalItems.toString()
-              : '',
-          })}
+          {templates?.totalItems
+            ? t('sections.viewAllTemplates', { count: templates.totalItems })
+            : t('sections.viewAllTemplatesWithoutCount')}
         </ViewMoreLink>
       </Box>
     </>
