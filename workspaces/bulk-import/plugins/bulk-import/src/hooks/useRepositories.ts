@@ -40,6 +40,7 @@ import {
   prepareDataForOrganizations,
   prepareDataForRepositories,
 } from '../utils/repository-utils';
+import { getBulkImportScmConfigStatus } from '../utils/scmConfig';
 
 function isLoginRejectedError(error: unknown): boolean {
   return (
@@ -88,6 +89,20 @@ export const useRepositories = (
     error: tokenFetchError,
   } = useAsync(async (): Promise<ScmTokenFetchResult | undefined> => {
     if (!scmAuth) return undefined;
+
+    // Avoid opening the SCM OAuth login dialog when integrations exist but the
+    // matching auth.providers entry is missing (raw 404 / Unknown auth provider).
+    const scmConfig = getBulkImportScmConfigStatus(configApi);
+    const approvalToolNeedsAuth =
+      options.approvalTool === ApprovalTool.Gitlab
+        ? scmConfig.hasGitLabIntegration && !scmConfig.hasGitLabAuthProvider
+        : scmConfig.hasGitHubIntegration && !scmConfig.hasGitHubAuthProvider;
+    if (scmConfig.hasMissingAuthProviders || approvalToolNeedsAuth) {
+      throw new Error(
+        'No user SCM credentials could be obtained. Please ensure your SCM OAuth integration is configured.',
+      );
+    }
+
     const hosts = await bulkImportApi.getSCMHosts();
     if (!hosts || hosts instanceof Response || !('github' in hosts))
       return undefined;
@@ -123,7 +138,7 @@ export const useRepositories = (
       );
     }
     return { kind: 'tokens', tokens: tokenRecord };
-  }, [scmAuth, bulkImportApi, options.approvalTool]);
+  }, [scmAuth, bulkImportApi, options.approvalTool, configApi]);
 
   const scmAuthTokens =
     scmTokenFetchResult?.kind === 'tokens'

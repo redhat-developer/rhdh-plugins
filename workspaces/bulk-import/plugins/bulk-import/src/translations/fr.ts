@@ -67,8 +67,12 @@ const bulkImportTranslationFr = createTranslationMessages({
     'common.select': 'Sélectionner',
     'common.update': 'Mise à jour',
     'common.view': 'Afficher',
+    'errors.addAuthProvidersToConfig':
+      'Ajoutez les entrées auth.providers correspondantes à votre fichier de configuration Backstage (app-config.yaml). Si GitHub ou GitLab n’est pas votre fournisseur de connexion principal, configurez-le comme fournisseur d’authentification auxiliaire.',
     'errors.addIntegrationsToConfig':
       'Pour résoudre ce problème, assurez-vous que les intégrations sont ajoutées à votre fichier de configuration Backstage (app-config.yaml).',
+    'errors.noAuthProvidersConfigured':
+      'Les intégrations SCM sont configurées, mais les fournisseurs d’authentification GitHub ou GitLab correspondants sont manquants. Bulk Import a besoin à la fois de integrations et de auth.providers pour lister les dépôts.',
     'errors.catalogEntityConflict':
       "Impossible de créer une nouvelle demande d'achat en raison d'un conflit d'entités de catalogue.",
     'errors.catalogInfoExists':

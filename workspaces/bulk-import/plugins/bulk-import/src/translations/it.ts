@@ -67,8 +67,12 @@ const bulkImportTranslationIt = createTranslationMessages({
     'common.select': 'Seleziona',
     'common.update': 'Aggiorna',
     'common.view': 'Visualizza',
+    'errors.addAuthProvidersToConfig':
+      'Aggiungere le voci auth.providers corrispondenti al file di configurazione di Backstage (app-config.yaml). Se GitHub o GitLab non è il provider di accesso principale, configurarlo come provider di autenticazione ausiliario.',
     'errors.addIntegrationsToConfig':
       'Per risolvere questo problema, assicurati che le integrazioni siano aggiunte al file di configurazione di Backstage (app-config.yaml).',
+    'errors.noAuthProvidersConfigured':
+      'Le integrazioni SCM sono configurate, ma mancano i provider di autenticazione GitHub o GitLab corrispondenti. Bulk Import richiede sia integrations sia auth.providers per elencare i repository.',
     'errors.catalogEntityConflict':
       "Impossibile creare una nuova RP a causa di un conflitto con un'entità del catalogo.",
     'errors.catalogInfoExists':

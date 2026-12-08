@@ -76,6 +76,7 @@ jest.mock('./Illustrations', () => ({
 
 const mockConfigApi = {
   getOptionalString: jest.fn(() => undefined),
+  has: jest.fn(() => false),
 };
 
 const mockIdentityApi = {
