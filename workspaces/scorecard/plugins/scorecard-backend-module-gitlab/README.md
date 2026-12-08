@@ -83,24 +83,24 @@ For self-hosted GitLab, point the source location at that host (for example `url
 
 ## Available Metrics
 
-| Metric ID                        | Description                                         | Type       | Time Window |
-| -------------------------------- | --------------------------------------------------- | ---------- | ----------- |
-| `gitlab.openIssues`              | Currently open issues                               | Number     | —           |
-| `gitlab.openedIssues7d`          | Issues opened in the last 7 days                    | Number     | 7 days      |
-| `gitlab.closedIssues7d`          | Issues closed in the last 7 days                    | Number     | 7 days      |
-| `gitlab.openMergeRequests`       | Currently open merge requests                       | Number     | —           |
-| `gitlab.openedMergeRequests7d`   | Merge requests opened in the last 7 days            | Number     | 7 days      |
-| `gitlab.closedMergeRequests7d`   | Merge requests closed or merged in the last 7 days  | Number     | 7 days      |
-| `gitlab.startedPipelines7d`      | Pipelines started in the last 7 days (`started_at`) | Number     | 7 days      |
-| `gitlab.successfulPipelines7d`   | Successful pipelines in the last 7 days             | Number     | 7 days      |
-| `gitlab.failedPipelines7d`       | Failed pipelines in the last 7 days                 | Number     | 7 days      |
-| `gitlab.pipelineSuccessRatio7d`  | Pipeline success ratio over the last 7 days         | Number (%) | 7 days      |
-| `gitlab.pipelineSuccessRatio24h` | Pipeline success ratio over the last 24 hours       | Number (%) | 24 hours    |
-| `gitlab.startedJobs7d`           | Jobs started in the last 7 days                     | Number     | 7 days      |
-| `gitlab.successfulJobs7d`        | Successful jobs in the last 7 days                  | Number     | 7 days      |
-| `gitlab.failedJobs7d`            | Failed jobs in the last 7 days                      | Number     | 7 days      |
-| `gitlab.jobSuccessRatio7d`       | Job success ratio over the last 7 days              | Number (%) | 7 days      |
-| `gitlab.jobSuccessRatio24h`      | Job success ratio over the last 24 hours            | Number (%) | 24 hours    |
+| Metric ID                        | Description                                        | Type       | Time Window |
+| -------------------------------- | -------------------------------------------------- | ---------- | ----------- |
+| `gitlab.openIssues`              | Currently open issues                              | Number     | —           |
+| `gitlab.openedIssues7d`          | Issues opened in the last 7 days                   | Number     | 7 days      |
+| `gitlab.closedIssues7d`          | Issues closed in the last 7 days                   | Number     | 7 days      |
+| `gitlab.openMergeRequests`       | Currently open merge requests                      | Number     | —           |
+| `gitlab.openedMergeRequests7d`   | Merge requests opened in the last 7 days           | Number     | 7 days      |
+| `gitlab.closedMergeRequests7d`   | Merge requests closed or merged in the last 7 days | Number     | 7 days      |
+| `gitlab.startedPipelines7d`      | Pipelines started in the last 7 days               | Number     | 7 days      |
+| `gitlab.successfulPipelines7d`   | Successful pipelines in the last 7 days            | Number     | 7 days      |
+| `gitlab.failedPipelines7d`       | Failed pipelines in the last 7 days                | Number     | 7 days      |
+| `gitlab.pipelineSuccessRatio7d`  | Pipeline success ratio over the last 7 days        | Number (%) | 7 days      |
+| `gitlab.pipelineSuccessRatio24h` | Pipeline success ratio over the last 24 hours      | Number (%) | 24 hours    |
+| `gitlab.startedJobs7d`           | Jobs started in the last 7 days                    | Number     | 7 days      |
+| `gitlab.successfulJobs7d`        | Successful jobs in the last 7 days                 | Number     | 7 days      |
+| `gitlab.failedJobs7d`            | Failed jobs in the last 7 days                     | Number     | 7 days      |
+| `gitlab.jobSuccessRatio7d`       | Job success ratio over the last 7 days             | Number (%) | 7 days      |
+| `gitlab.jobSuccessRatio24h`      | Job success ratio over the last 24 hours           | Number (%) | 24 hours    |
 
 Success ratio metrics are `successful / (successful + failed)` as a percentage. Pending, running, and canceled pipelines/jobs are ignored. When there are no successful or failed items in the window, the ratio metric is omitted and stored as a calculation error.
 
@@ -117,7 +117,7 @@ Success ratio metrics are `successful / (successful + failed)` as a percentage. 
 
 **Merge requests.** Prefer GraphQL connection totals. Open and opened-in-window counts always use GraphQL. `gitlab.closedMergeRequests7d` is the sum of `closedAfter` + `mergedAfter` counts. MR `closedAfter` requires GitLab **≥ 18.6**; if GraphQL reports that filter as unknown/unsupported, the client logs a warning and falls back to REST for that closed window only (`updatedAfter` candidate scan + `closed_at` / `merged_at` filtering, with a 1000-item / 10-page cap). Other GraphQL failures (auth, network, HTTP errors) are not retried via REST.
 
-**Pipelines (acceptance semantics).** Started windows count GraphQL nodes whose `startedAt` is in the window. Successful/failed (and ratio) windows filter by GraphQL status (`SUCCESS` / `FAILED`) and count nodes whose `finishedAt` is in the window. Pending, running, and canceled pipelines are ignored for success/failed/ratios. Candidates are bounded with `updatedAfter` (start/finish updates the pipeline). GraphQL connections return at most 100 nodes per page; this module cursor-pages up to a 1000-item safety cap and logs a warning when truncated. Pipelines started or finished in the window but not updated since the window start may be missed.
+**Pipelines (acceptance semantics).** Started windows count GraphQL nodes whose `startedAt` is in the window. Successful/failed (and ratio) windows filter by GraphQL status (`SUCCESS` / `FAILED`) and count nodes whose `finishedAt` is in the window. Pending, running, and canceled pipelines are ignored for success/failed/ratios. Candidates are bounded with `updatedAfter`; GitLab bumps `updated_at` on the same save that sets `startedAt`/`finishedAt`, so that bound does not miss pipelines by timestamp lag. GraphQL connections return at most 100 nodes per page; this module cursor-pages up to a 1000-item safety cap and logs a warning when truncated.
 
 **Jobs.** Time-window metrics use a single REST Jobs API walk (no per-status fetches). Started counts use `started_at`; successful/failed use `finished_at` + status. The walk pages with a 1000-item / 10-page cap and stops when a page has no `started_at`/`finished_at` activity in the window and its oldest `created_at` is before the window start; when the cap is hit the client logs a warning and returns a truncated count.
 
@@ -153,24 +153,24 @@ Started and successful pipeline/job counts use higher-is-better thresholds:
 
 ```yaml
 rules:
-  - key: error
-    expression: '<10'
-  - key: warning
-    expression: '10-50'
   - key: success
     expression: '>50'
+  - key: warning
+    expression: '10-50'
+  - key: error
+    expression: '<10'
 ```
 
 Pipeline and job success ratio metrics use:
 
 ```yaml
 rules:
-  - key: error
-    expression: '<50'
-  - key: warning
-    expression: '50-80'
   - key: success
     expression: '>80'
+  - key: warning
+    expression: '50-80'
+  - key: error
+    expression: '<50'
 ```
 
 ## Configuration
@@ -200,12 +200,12 @@ scorecard:
           pipelineSuccessRatio7d:
             thresholds:
               rules:
-                - key: error
-                  expression: '<70'
-                - key: warning
-                  expression: '70-90'
                 - key: success
                   expression: '>90'
+                - key: warning
+                  expression: '70-90'
+                - key: error
+                  expression: '<70'
 ```
 
 See [threshold configuration](../scorecard-backend/docs/thresholds.md) for details.
