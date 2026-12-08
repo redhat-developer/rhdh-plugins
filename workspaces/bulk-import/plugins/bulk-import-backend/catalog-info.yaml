@@ -15,7 +15,7 @@ metadata:
       icon: source
       type: source
 spec:
-  type: backstage-plugin-package
+  type: backstage-backend-plugin
   lifecycle: active
   owner: group:default/rhdh-team
   subcomponentOf: component:default/red-hat-developer-hub-bulk-import
