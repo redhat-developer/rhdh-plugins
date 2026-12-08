@@ -290,6 +290,10 @@ delete content: the OCI connector only cleans up after an authorized
 reconcile, and its storage pressure rejects new admissions, which surfaces as
 a reported source failure.
 
+This does not qualify a later per-revision ACK as complete across all earlier
+applied views. That known limitation belongs to the deferred accumulation work
+below; no new cross-view retention guarantee is implied.
+
 The following OCI-specific obligations from the earlier pilot profile are
 **deferred**, not dropped. They are not shared/SDK or NPX shipping
 requirements, and full OCI qualification is not claimed:
@@ -332,9 +336,13 @@ migration evidence rather than deferring a decision to that closed story.
 
 Category values are `model-server`, `mcp-server`, and `skill`. Preserve existing
 kind/type and unrelated source annotations, with SDK metadata written last.
-Every asset's `rhdh.io/ai-asset-source` equals its passive Location's canonical full ref
+For the shipping profiles, every asset's `rhdh.io/ai-asset-source` equals its passive Location's canonical full ref
 and that Location's `rhdh.io/ai-source-ref`; validate Locations separately with
 `validateSourceLocation`. All have `spec: {}` and no AI asset trio or targets.
+OCI uses the shared recipe where compatible, with any deferred conformance
+explicitly documented under D16/tasks 6.3–6.4. OCI exceptions do not relax NPX's
+contract or permit invalid catalog entities; any emitted source Location and
+adopted SDK metadata must pass their applicable validators.
 
 The Location name recipe is `ai-source-` plus the first 40 lowercase
 SHA-256 hex characters of UTF-8 `JSON.stringify(tuple)` with no extra whitespace.

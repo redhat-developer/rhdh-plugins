@@ -51,7 +51,8 @@ RHIDP-18850 owns the proposed implementation in the ai-integrations workspace
 [provider-adoption tasks](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md).
 Preserve these IDs as history, not additional coding-story inputs. The handoff
 records the proposed owner; coding still requires acceptance of the adoption
-profile/task revision, including D16/D17 and the section 6 pilot gate. It does
+profile/task revision, including D16/D17 and the corrected section 6 NPX shipping /
+OCI demo scope (issue #5868), through ordinary specification acceptance. It does
 not approve replacing `resolveVersion` today. Conditional legacy-helper examples
 remain compatibility evidence; adoption task 6.7 owns before/after fixtures.
 

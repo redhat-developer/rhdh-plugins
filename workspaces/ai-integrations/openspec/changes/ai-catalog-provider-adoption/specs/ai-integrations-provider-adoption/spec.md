@@ -236,8 +236,8 @@ marks SHALL NOT be described as a last-good cache or guaranteed page delivery.
 
 ### Requirement: SkillsCatalogProvider shared native lifecycle and safeguard disposition
 
-SkillsCatalogProvider is one catalog entity provider consuming `npx` and `oci`
-source types. Its required native lifecycle SHALL be functional for **both**:
+SkillsCatalogProvider SHALL provide a functional native lifecycle for both
+`npx` and `oci` source types as one catalog entity provider:
 `getProviderName()` returns `SkillsCatalogProvider:<config.id>`,
 `around(burst)` invokes `burst(context)` with reconstructible context, and
 `next(context, cursor)` returns actual source-view entities and passive
@@ -299,6 +299,8 @@ the full OCI release/ACK qualification matrix — are not shared, SDK or NPX
 shipping requirements. Deferring an OCI ACK SHALL NOT delete still-referenced
 content; the existing connector cleans up only after an authorized reconcile
 and treats capacity exhaustion as a source failure.
+A later per-revision ACK is not qualified as covering all prior applied views;
+cross-view retention completeness remains part of the deferred accumulation work.
 
 #### Scenario: NPX skills exercise native continuation and restart
 
@@ -358,7 +360,7 @@ and treats capacity exhaustion as a source failure.
 
 ### Requirement: Metadata, version, and source annotation compliance for ai-integrations
 
-Each asset SHALL receive SDK category, source and version annotations, required
+Each shipping-profile asset SHALL receive SDK category, source and version annotations, required
 version-scheme and conditional version-original. Providers SHALL call
 `buildVersionAnnotations(rawVersion, sourceOptions)` and validate using matching
 `validateAIAssetMetadata(entity, { warn, sourceOptions })` with bound warnings.
@@ -376,7 +378,7 @@ shared provider; they do not amend the shared semantic contract. They are
 required for NPX skills; OCI demo imports use the same builder path or an
 explicit compatibility default, with further OCI conformance deferred.
 
-Skills SHALL replace legacy `resolveVersion` display fallback with the accepted
+NPX-backed skills SHALL replace legacy `resolveVersion` display fallback with the accepted
 builder output, never prefill a digest fallback as a declared version. An absent
 version becomes unknown with no original; opaque supplied values retain their
 meaningful original under the accepted builder rules. `record.digest` remains
@@ -386,24 +388,30 @@ document before/after consumer behavior without changing entity identities.
 
 #### Scenario: Missing source version is unknown
 
-- **WHEN** model-catalog or a skill record has no declared version
+- **WHEN** model-catalog or an NPX skill record has no declared version
 - **THEN** builder input is `undefined`, output is `0.0.0-unknown` with scheme `unknown` and no original
 - **AND** a skill's full artifact digest/URI remains unchanged
 
 #### Scenario: Raw MCP and skills versions survive normalization
 
-- **WHEN** a source supplies a meaningful decorated or opaque version
+- **WHEN** a shipping-profile source supplies a meaningful decorated or opaque version
 - **THEN** the builder derives the adopted version/scheme/conditional original together
 - **AND** MCP raw-version identity/annotation and skills artifact/tuple identity remain unchanged
 
 ### Requirement: Source Location emission for ai-integrations
 
-Each configured source SHALL have a deterministic catalog-valid passive
+Each configured shipping-profile source SHALL have a deterministic catalog-valid passive
 `Location` with `spec: {}`, no targets and no AI asset trio. Every corresponding
 asset's `rhdh.io/ai-asset-source` SHALL exactly equal the Location's canonical
 full entity ref and its `rhdh.io/ai-source-ref` self-reference. Use
 `validateSourceLocation`, not the AI asset validator, for these entities.
 Descriptions/names SHALL NOT expose credentials or serialized secrets.
+
+OCI demo imports use the shared recipe where compatible, with deferred
+metadata/Location conformance explicitly documented under D16/tasks 6.3–6.4.
+Any emitted OCI source Location or adopted SDK metadata SHALL pass its
+applicable validator; these exceptions SHALL NOT weaken NPX's shipping contract
+or permit invalid catalog entities.
 
 The Location name recipe is `ai-source-` plus the first 40 lowercase
 SHA-256 hex characters of UTF-8 `JSON.stringify(tuple)` with no extra whitespace.
@@ -472,8 +480,8 @@ remain an explicit limitation; this story does not silently rename assets.
 
 ### Requirement: Cutover and rollback for ai-integrations providers
 
-Before native activation, shipping model-catalog, MCP and NPX-backed skills
-providers SHALL qualify separately deployable ordinary rollback artifacts
+Shipping model-catalog, MCP and NPX-backed skills providers SHALL qualify
+separately deployable ordinary rollback artifacts before native activation,
 retaining adopted metadata/Locations and safe failed reads, under tasks
 7.1–7.5. Skills rollback artifacts SHALL understand compatible
 committed/pending/view store records. OCI demo sources need only fixtures

@@ -168,17 +168,22 @@ text. Checked items below record the author's local verification only.
 - [ ] AC-25 Maintainer acceptance of the corrected NPX/OCI scope (AC-12 still
       applies).
 
-**Local evidence (2026-12-08):** `openspec validate ai-catalog-provider-adoption`
-passes, and `openspec validate --all` in ai-integrations passes 14/14
-(including the edited `oci-npx-skills-registry-demo`). Boost
-`openspec validate --all` reports 19/21; the two failures
-(`ai-catalog-metadata-provenance`, `connector-config-hot-reload`) are
-unchanged files with identical failures on the unmodified base revision.
-A relative-link/anchor check over all non-archived OpenSpec Markdown in both
-workspaces resolves every local link (356, up from 348 at base). A task-ID
-check finds no reference to a missing task in this change. Changed Markdown
-was formatted with Prettier 2.8.8 (ai-integrations) and 3.8.3 (Boost), the
-lockfile-resolved versions, invoked without the workspace config because the
-sandbox could not install workspace dependencies; Markdown output does not
-depend on the Backstage Prettier options. Full-workspace `yarn prettier:check`
-and `yarn tsc` were not run for this documentation-only revision.
+**Local evidence (2026-12-08, follow-up review environment):** immutable
+workspace installs succeeded. Workspace-configured formatting and
+`yarn prettier:check` pass in both workspaces, and ai-integrations `yarn tsc`
+passes. With the installed OpenSpec CLI 1.4.1, the two edited ai-integrations
+changes pass individually; the workspace-wide check passes 13/14. Its only
+failure is the unchanged canonical `ai-resource-entity-schema` requirement
+for optional `spec.scope`, whose opening uses MAY rather than SHALL/MUST.
+The same CLI reports the identical error on the unmodified base
+`f3a399557bc43aeec06b32f01630edde109d2ce2`. No canonical file is edited here.
+Boost's workspace-wide check passes 21/21. These observed results supersede
+the initial coder's different validation counts; its journal entry remains
+unchanged as history.
+
+A check of 344 local Markdown links/anchors across the active OpenSpecs in
+both workspaces reports none broken. The 20 Boost and 33 ai-integrations
+adoption task IDs are preserved and unchecked, with task references resolving
+locally or through the explicit relocation handoff. Modified journals retain
+their prior bytes and parse as JSONL. These are local checks, not an independent
+audit or runtime qualification. AC-24 remains pending the review/audit cycle.
