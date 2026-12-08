@@ -73,6 +73,15 @@ export const GITHUB_ACTIVITY_THRESHOLDS: ThresholdConfig = {
   ],
 } as const;
 
+/** High closed volume indicates healthy throughput. */
+export const GITHUB_THROUGHPUT_THRESHOLDS: ThresholdConfig = {
+  rules: [
+    { key: 'success', expression: '>50' },
+    { key: 'warning', expression: '10-50' },
+    { key: 'error', expression: '<10' },
+  ],
+} as const;
+
 export const GITHUB_FAILED_COUNT_THRESHOLDS: ThresholdConfig = {
   rules: [
     { key: 'success', expression: '<10' },

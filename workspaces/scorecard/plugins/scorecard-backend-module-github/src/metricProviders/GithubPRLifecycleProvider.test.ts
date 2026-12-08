@@ -102,7 +102,7 @@ describe('GithubPRLifecycleProvider', () => {
     );
   });
 
-  it('should return 0 when no events fall in the window', async () => {
+  it('should omit metrics when no events fall in the window', async () => {
     (githubClient.getPullRequestsWithReviews as jest.Mock).mockResolvedValue([
       {
         createdAt: daysAgoAt(20, '10:00:00.000Z'),
@@ -113,8 +113,14 @@ describe('GithubPRLifecycleProvider', () => {
 
     const results = await provider.calculateMetrics(mockEntity());
 
-    expect(results.get(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_REVIEW)).toBe(0);
-    expect(results.get(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_APPROVE)).toBe(0);
-    expect(results.get(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_MERGE)).toBe(0);
+    expect(results.has(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_REVIEW)).toBe(
+      false,
+    );
+    expect(results.has(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_APPROVE)).toBe(
+      false,
+    );
+    expect(results.has(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_MERGE)).toBe(
+      false,
+    );
   });
 });

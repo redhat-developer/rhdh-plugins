@@ -87,7 +87,7 @@ export class GithubPRPassRateProvider implements MetricProvider<'number'> {
     const { target } = getEntitySourceLocation(entity);
 
     const today = new DateHelper();
-    const since1d = today.getNthDaysAgo(1).toISOStringWithoutTime();
+    const since1d = today.getNthDaysAgo(1);
     const since7d = today.getNthDaysAgo(7).toISOStringWithoutTime();
 
     const prsWithCI = await this.githubClient.getPullRequestsWithCommitStatuses(

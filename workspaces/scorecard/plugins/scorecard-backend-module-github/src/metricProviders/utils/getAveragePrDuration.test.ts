@@ -72,7 +72,7 @@ describe('getAveragePrDuration', () => {
       ).toBe(1);
     });
 
-    it('should return 0 when no reviews fall in the window', () => {
+    it('should return undefined when no reviews fall in the window', () => {
       expect(
         getAverageTimeToFirstReview(
           [
@@ -83,7 +83,7 @@ describe('getAveragePrDuration', () => {
           ],
           since,
         ),
-      ).toBe(0);
+      ).toBeUndefined();
     });
   });
 

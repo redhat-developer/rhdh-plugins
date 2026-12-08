@@ -14,10 +14,15 @@
  * limitations under the License.
  */
 
+import { DEFAULT_NUMBER_THRESHOLDS } from '@red-hat-developer-hub/backstage-plugin-scorecard-common';
 import { mockEntity } from '../../__fixtures__/mockEntity';
 import { GithubIssuesProvider } from './GithubIssuesProvider';
 import { GithubClient } from '../github/GithubClient';
-import { GITHUB_ISSUES_METRIC_IDS, GITHUB_PROVIDER_IDS } from './GithubConfig';
+import {
+  GITHUB_ISSUES_METRIC_IDS,
+  GITHUB_PROVIDER_IDS,
+  GITHUB_THROUGHPUT_THRESHOLDS,
+} from './GithubConfig';
 
 jest.mock('@backstage/catalog-model', () => ({
   ...jest.requireActual('@backstage/catalog-model'),
@@ -42,11 +47,15 @@ describe('GithubIssuesProvider', () => {
 
   it('should return provider and metric ids', () => {
     expect(provider.getProviderId()).toBe(GITHUB_PROVIDER_IDS.ISSUES);
-    expect(provider.getMetrics().map(m => m.id)).toEqual([
+    const metrics = provider.getMetrics();
+    expect(metrics.map(m => m.id)).toEqual([
       GITHUB_ISSUES_METRIC_IDS.OPEN_ISSUES,
       GITHUB_ISSUES_METRIC_IDS.OPENED_ISSUES_7D,
       GITHUB_ISSUES_METRIC_IDS.CLOSED_ISSUES_7D,
     ]);
+    expect(metrics[0].thresholds).toEqual(DEFAULT_NUMBER_THRESHOLDS);
+    expect(metrics[1].thresholds).toEqual(DEFAULT_NUMBER_THRESHOLDS);
+    expect(metrics[2].thresholds).toEqual(GITHUB_THROUGHPUT_THRESHOLDS);
   });
 
   it('should calculate open, opened, and closed issue metrics', async () => {

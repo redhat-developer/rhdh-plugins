@@ -638,6 +638,12 @@ export class GithubClient {
         break;
       }
       cursor = response.search.pageInfo.endCursor;
+
+      if (page === maxPages - 1) {
+        this.logger.warn(
+          `GitHub PR CI pass-rate fetch truncated at ${allPRs.length} PRs for '${repository.owner}/${repository.repo}'`,
+        );
+      }
     }
 
     return allPRs.map(pr => {

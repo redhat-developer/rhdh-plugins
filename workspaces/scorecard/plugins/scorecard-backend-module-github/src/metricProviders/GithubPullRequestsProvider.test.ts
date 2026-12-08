@@ -14,12 +14,14 @@
  * limitations under the License.
  */
 
+import { DEFAULT_NUMBER_THRESHOLDS } from '@red-hat-developer-hub/backstage-plugin-scorecard-common';
 import { mockEntity } from '../../__fixtures__/mockEntity';
 import { GithubPullRequestsProvider } from './GithubPullRequestsProvider';
 import { GithubClient } from '../github/GithubClient';
 import {
   GITHUB_PROVIDER_IDS,
   GITHUB_PULL_REQUESTS_METRIC_IDS,
+  GITHUB_THROUGHPUT_THRESHOLDS,
 } from './GithubConfig';
 
 jest.mock('@backstage/catalog-model', () => ({
@@ -44,10 +46,13 @@ describe('GithubPullRequestsProvider', () => {
 
   it('should return provider and metric ids', () => {
     expect(provider.getProviderId()).toBe(GITHUB_PROVIDER_IDS.PULL_REQUESTS);
-    expect(provider.getMetrics().map(m => m.id)).toEqual([
+    const metrics = provider.getMetrics();
+    expect(metrics.map(m => m.id)).toEqual([
       GITHUB_PULL_REQUESTS_METRIC_IDS.OPENED_PRS_7D,
       GITHUB_PULL_REQUESTS_METRIC_IDS.CLOSED_PRS_7D,
     ]);
+    expect(metrics[0].thresholds).toEqual(DEFAULT_NUMBER_THRESHOLDS);
+    expect(metrics[1].thresholds).toEqual(GITHUB_THROUGHPUT_THRESHOLDS);
   });
 
   it('should calculate opened and closed PR metrics', async () => {

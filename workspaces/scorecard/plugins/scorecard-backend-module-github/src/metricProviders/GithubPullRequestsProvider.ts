@@ -30,6 +30,7 @@ import {
   GITHUB_METRIC,
   GITHUB_PROVIDER_IDS,
   GITHUB_PULL_REQUESTS_METRIC_IDS,
+  GITHUB_THROUGHPUT_THRESHOLDS,
 } from './GithubConfig';
 
 export class GithubPullRequestsProvider implements MetricProvider<'number'> {
@@ -68,7 +69,7 @@ export class GithubPullRequestsProvider implements MetricProvider<'number'> {
         description:
           'Number of pull requests closed in the last 7 days for a given GitHub repository.',
         type: 'number',
-        thresholds: DEFAULT_NUMBER_THRESHOLDS,
+        thresholds: GITHUB_THROUGHPUT_THRESHOLDS,
         history: true,
       },
     ];

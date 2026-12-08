@@ -121,8 +121,8 @@ export class GithubActionsProvider implements MetricProvider<'number'> {
     const lookbackSince = today
       .getNthDaysAgo(FETCH_LOOKBACK_DAYS)
       .toISOStringWithoutTime();
-    const since1d = today.getNthDaysAgo(1).toISOStringWithoutTime();
-    const since7d = today.getNthDaysAgo(7).toISOStringWithoutTime();
+    const since1d = today.getNthDaysAgo(1);
+    const since7d = today.getNthDaysAgo(7);
 
     const runs = await this.githubClient.getWorkflowRunsSince(
       target,

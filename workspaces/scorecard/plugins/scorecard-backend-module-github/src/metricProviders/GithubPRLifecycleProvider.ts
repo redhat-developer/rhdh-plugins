@@ -101,7 +101,7 @@ export class GithubPRLifecycleProvider implements MetricProvider<'number'> {
     const { target } = getEntitySourceLocation(entity);
 
     const today = new DateHelper();
-    const since7d = today.getNthDaysAgo(7).toISOStringWithoutTime();
+    const since7d = today.getNthDaysAgo(7);
     const lookbackSince = today
       .getNthDaysAgo(FETCH_LOOKBACK_DAYS)
       .toISOStringWithoutTime();
@@ -114,18 +114,23 @@ export class GithubPRLifecycleProvider implements MetricProvider<'number'> {
 
     const results = new Map<string, number>();
 
-    results.set(
-      GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_REVIEW,
-      getAverageTimeToFirstReview(prs, since7d),
-    );
-    results.set(
-      GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_APPROVE,
-      getTimeToFirstApproval(prs, since7d),
-    );
-    results.set(
-      GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_MERGE,
-      getTimeToMerge(prs, since7d),
-    );
+    const timeToReview = getAverageTimeToFirstReview(prs, since7d);
+    if (timeToReview !== undefined) {
+      results.set(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_REVIEW, timeToReview);
+    }
+
+    const timeToApprove = getTimeToFirstApproval(prs, since7d);
+    if (timeToApprove !== undefined) {
+      results.set(
+        GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_APPROVE,
+        timeToApprove,
+      );
+    }
+
+    const timeToMerge = getTimeToMerge(prs, since7d);
+    if (timeToMerge !== undefined) {
+      results.set(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_MERGE, timeToMerge);
+    }
 
     return results;
   }
