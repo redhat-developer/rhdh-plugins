@@ -99,6 +99,8 @@ ask those questions again.
 - [x] 3.1 Confirm that the initial 2.2 shipping adoption cohort is OGX model,
       OGX agent, model-catalog, and MCP-registry, with KServe as source-service
       support and no automatic OCI/NPX product-delivery commitment.
+      **Superseded 2026-12-08:** section 7 records NPX's shipping inclusion;
+      this checked item preserves the earlier decision.
 - [x] 3.2 Confirm the same explicit validation order in proposal, design,
       inventory, and specification: **OGX model smoke → OCI skills pilot →
       MCP-registry validation later → every remaining provider**. Ensure no current
@@ -169,14 +171,14 @@ Sections 1–4 above are documentation reviews against the linked implementation
 evidence, convention files, accepted Q1/Q2 scope/order, and Q3 source-evidence
 dispositions. External verification remains explicitly unperformed where stated.
 
-| RHIDP-18843 acceptance criterion                             | Evidence / current disposition                                                                                                                                                         |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Provider classes, packages, boundaries, implementation links | Inventory registration and source-service sections cover all five classes and their distinct source services.                                                                          |
-| Mutation/persistence and source paging/change evidence       | Inventory source and recovery sections record local behavior; source-evidence dispositions identify exact external unknowns, Q3 acceptance, follow-up owners, and later profile gates. |
-| Initial shipping, reference, and deferred scope              | Design D1 and inventory cohort/coverage tables preserve accepted scope and eventual all-provider coverage.                                                                             |
-| Representative pilot/order with explicit source limitations  | Design D4 and inventory pilot/disposition sections record OGX smoke → OCI pilot → MCP → all remaining providers, with limits and owners.                                               |
-| Upstream-tracking ownership constraints                      | Inventory SDK/ownership section links ai-integrations conventions, CODEOWNERS, and local tracking evidence without claiming independent upstream verification.                         |
-| Feed later OpenSpecs without coding stories                  | Design D3/D5, provider-by-provider handoff, and implementation-only tasks.md assign later work without generating coding stories.                                                      |
+| RHIDP-18843 acceptance criterion                             | Evidence / current disposition                                                                                                                                                                   |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Provider classes, packages, boundaries, implementation links | Inventory registration and source-service sections cover all five classes and their distinct source services.                                                                                    |
+| Mutation/persistence and source paging/change evidence       | Inventory source and recovery sections record local behavior; source-evidence dispositions identify exact external unknowns, Q3 acceptance, follow-up owners, and later profile gates.           |
+| Initial shipping, reference, and deferred scope              | Design D1 and inventory cohort/coverage tables preserve accepted scope and eventual all-provider coverage.                                                                                       |
+| Representative pilot/order with explicit source limitations  | Design D4 and inventory now record OGX model smoke → NPX skills qualification → MCP → all remaining providers; the 2026-12-08 correction supersedes the OCI pilot, preserving limits and owners. |
+| Upstream-tracking ownership constraints                      | Inventory SDK/ownership section links ai-integrations conventions, CODEOWNERS, and local tracking evidence without claiming independent upstream verification.                                   |
+| Feed later OpenSpecs without coding stories                  | Design D3/D5, provider-by-provider handoff, and implementation-only tasks.md assign later work without generating coding stories.                                                                |
 
 ### Scenario coverage review
 
@@ -191,7 +193,7 @@ The 17 scenarios are in the [planning specification](specs/ai-catalog-provider-a
 | Compare different version and identity models            | Inventory identity/ownership/metadata table                                                                                                              |
 | Record ownership changes as migration inputs             | Identity migration caveats and provider handoff constraints                                                                                              |
 | A client does not consume pagination or change feeds     | Source-enumeration table distinguishes local omission from external unknown                                                                              |
-| Distinguish the OCI enumeration boundaries               | Inventory OCI/snapshot rows and design D4 adaptation boundary                                                                                            |
+| Distinguish the skills enumeration boundaries            | Inventory OCI/NPX snapshot rows and design D4 native-page adaptation boundary                                                                            |
 | Close a required capability evidence gap                 | Q3 source-evidence dispositions, owning stories, later profile gate                                                                                      |
 | Preserve differences between current recovery mechanisms | Inventory failure/restart/deletion table and SDK-use section                                                                                             |
 | Account for OCI retention before later replacement       | Inventory durable replay, catalog visibility, revision, acknowledgment, and cleanup evidence                                                             |
@@ -366,11 +368,16 @@ lifecycle. Checked items below are the author's local verification only.
       20 unchecked tasks are unchanged apart from that link.
 - [x] 7.3 The inventory records both workspaces at Backstage 1.57.4 in a dated
       baseline note, without claiming native module qualification.
-- [ ] 7.4 Fresh Fullsend review and independent audit of this revision; the
-      reports recorded above describe earlier revisions only.
+- [x] 7.4 Fresh Fullsend review and independent audit completed for the
+      corrected cohort/profile. Latest audit: workflow `48168702896`, revision
+      `44c5898f12`, 0 CRITICAL / 0 WARNING / 3 SUGGESTION. The actual report
+      and earlier snapshot are preserved in `audit.md`. The three suggestions
+      are addressed by evidence-table corrections and the historical-checkpoint
+      note above; no profile or implementation-task changes follow this audit.
 
 Follow-up local verification (2026-12-08): workspace-configured formatting and
 `yarn prettier:check` pass; `yarn openspec:validate` passes 21/21 with the
 installed OpenSpec CLI 1.4.1. All 20 OGX implementation task IDs remain
 unchecked. Cross-workspace local links/anchors and append-only journals check
-cleanly. This does not refresh the earlier audit or complete item 7.4.
+cleanly. These local checks are separate from the independent audit recorded
+under item 7.4; neither claims runtime qualification or maintainer acceptance.

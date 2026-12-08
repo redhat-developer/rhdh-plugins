@@ -2,6 +2,121 @@
 
 **Change:** `workspaces/boost/openspec/changes/ai-catalog-provider-adoption/`
 **Schema:** spec-driven | **Status:** draft
+**Last audited:** 2026-12-08T21:02:00Z
+**Audited revision:** `44c5898f12a028197b2496307128d36f29838610`
+
+### Apply-ready minimum
+
+| Artifact                      | Present | Non-empty |
+| ----------------------------- | ------- | --------- |
+| proposal.md                   | Yes     | Yes       |
+| design.md                     | Yes     | Yes       |
+| tasks.md                      | Yes     | Yes       |
+| specs/ (at least one spec.md) | Yes     | Yes       |
+
+All required artifacts present. Audit proceeds.
+
+### Summary
+
+| Category                               | CRITICAL | WARNING | SUGGESTION |
+| -------------------------------------- | -------- | ------- | ---------- |
+| A — Entity propagation                 | 0        | 0       | 1          |
+| B — Enum / vocabulary                  | 0        | 0       | 0          |
+| C — Semantic contradiction             | 0        | 0       | 2          |
+| D — Codebase & convention grounding    | 0        | 0       | 0          |
+| E — Namespace & cross-change ownership | 0        | 0       | 0          |
+| F — Template/copy-paste residue        | 0        | 0       | 0          |
+| G — Extended coherence                 | 0        | 0       | 0          |
+| H — Security lint                      | 0        | 0       | 0          |
+
+| Severity   | Count |
+| ---------- | ----- |
+| CRITICAL   | 0     |
+| WARNING    | 0     |
+| SUGGESTION | 3     |
+
+### CRITICAL
+
+- None
+
+### WARNING
+
+- None
+
+### SUGGESTION
+
+#### S1 — [A] Scenario name in acceptance evidence table drifted from spec
+
+**File:** `workspaces/boost/openspec/changes/ai-catalog-provider-adoption/acceptance-checklist.md` (line 194)
+
+> Distinguish the OCI enumeration boundaries
+
+The scenario coverage table in the acceptance evidence section references the scenario name "Distinguish the OCI enumeration boundaries," but the corresponding scenario in `specs/ai-catalog-provider-adoption/spec.md` was renamed to "Distinguish the skills enumeration boundaries" during the NPX/OCI scope correction (issue #5868). The evidence table row no longer matches the current spec scenario title.
+
+**Recommendation:** Update the scenario name in the acceptance evidence table row (line 194) from "Distinguish the OCI enumeration boundaries" to "Distinguish the skills enumeration boundaries" to match the current spec.
+
+**Autofixable:** Yes (one unambiguous canonical spelling in the spec)
+
+---
+
+#### S2 — [C] Checked item 3.1 describes a four-member cohort superseded by five-member D1
+
+**File:** `workspaces/boost/openspec/changes/ai-catalog-provider-adoption/acceptance-checklist.md` (line 99)
+
+> Confirm that the initial 2.2 shipping adoption cohort is OGX model, OGX agent, model-catalog, and MCP-registry, with KServe as source-service support and no automatic OCI/NPX product-delivery commitment.
+
+Checked item 3.1 describes a four-member cohort with no NPX delivery commitment, but design D1 now lists five members including SkillsCatalogProvider for NPX-backed sources and states "NPX-backed skills ship in 2.2." Section 7 of the checklist acknowledges this as preserved historical text, but a reader encountering 3.1 alone would see a checked assertion that contradicts the current design without a local indicator that it has been superseded.
+
+**Recommendation:** Consider adding an inline dated note to item 3.1 (following the section 7 header pattern) so a reader does not need to reach section 7 to discover that the verified content has been superseded by the 2026-12-08 correction.
+
+**Autofixable:** No (requires judgment on historical-evidence presentation)
+
+---
+
+#### S3 — [C] Evidence row still claims D4 records "OCI pilot" after NPX supersession
+
+**File:** `workspaces/boost/openspec/changes/ai-catalog-provider-adoption/acceptance-checklist.md` (line 177)
+
+> Design D4 and inventory pilot/disposition sections record OGX smoke → OCI pilot → MCP → all remaining providers, with limits and owners.
+
+This evidence row makes a factual claim about what design D4 currently records, but D4 now records "OGX model smoke → NPX skills qualification → MCP-registry qualification → every remaining provider." Section 7 acknowledges the correction, but this row still asserts that D4 says "OCI pilot." The factual assertion in the evidence cell no longer matches the artifact it describes.
+
+**Recommendation:** Append a dated correction note to this evidence cell, or add a footnote pointer to section 7, so the row's claim matches the current state of D4.
+
+**Autofixable:** No (requires judgment on historical-evidence presentation)
+
+---
+
+### Auditor context
+
+The independent auditor was an isolated general-purpose subagent that received only the artifact paths, condensed sibling ownership claims from 26 active sibling changes across three workspaces (14 Boost, 11 ai-integrations including the linked counterpart, 1 mcp-integrations), convention document paths, and the A–H checklist. No authoring rationale was provided. All eight audit categories were evaluated; none ran degraded.
+
+No ownership conflicts were detected between this change's claims and the sibling map. The change explicitly consumes the sibling contracts (RHIDP-18844 through RHIDP-18848) as inputs via D3/D6–D11 references and assigns profile ownership to RHIDP-18849 (OGX, local) and RHIDP-18850 (ai-integrations counterpart).
+
+---
+
+**Audit clean (no CRITICAL)**
+
+No CRITICAL or WARNING findings remain. Three SUGGESTIONs are advisory — all relate to the acceptance-checklist evidence rows that describe historical decisions now superseded by the 2026-12-08 NPX/OCI scope correction. The underlying design, spec, proposal, inventory, and task artifacts are internally consistent after the correction. This audit is advisory output; it does not gate `/openspec-apply-change` or `/openspec-archive-change`.
+
+Fixes to one file can introduce new drift elsewhere — re-run the audit after resolving remaining findings.
+
+### Maintainer-side disposition
+
+Source: [independent Fullsend report](https://github.com/redhat-developer/rhdh-plugins/pull/5869#issuecomment-7528844734). The timestamp, audited revision and finding counts above are the actual published result.
+
+Source workflow: https://github.com/redhat-developer/rhdh-plugins/actions/runs/48168702896 (created 2026-12-08T21:45:05Z; completed 2026-12-08T22:01:04Z). The report-supplied Last audited timestamp above predates its workflow; it is preserved verbatim, with the verified workflow/revision providing provenance. Actual result: 0 CRITICAL, 0 WARNING, 3 SUGGESTION. S1/S3 accepted: current evidence rows now name the skills-boundary scenario and OGX → NPX → MCP order. S2 accepted: an inline dated supersession note preserves the historical checked cohort. Only acceptance evidence changed; design, specs, inventory and implementation tasks remain as audited. Targeted local checks suffice; no repeat Fullsend audit for these evidence-only edits.
+
+---
+
+# Earlier independent audit snapshots (historical)
+
+The following reports and their dispositions describe their own revisions, not the current profile.
+
+## Audit Report: ai-catalog-provider-adoption
+
+**Change:** `workspaces/boost/openspec/changes/ai-catalog-provider-adoption/`
+**Schema:** spec-driven | **Status:** draft
 **Last audited:** 2026-12-07T20:39:41Z
 **Audited revision:** `4b33fa2c679b25d0866e4172e24a2aaf785c4b39`
 

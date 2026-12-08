@@ -294,3 +294,11 @@ so host/module/runtime qualification remains a future gate (tasks 8.2/9.4).
 The rollout step now follows the corrected order, OGX model smoke → NPX skills
 qualification → MCP, with OCI skills as a nonshipping demo (issue #5868). No
 lifecycle contract, task ID or task status changed.
+
+**Independent audit completion:** Fullsend workflow `48161905547` audited
+revision `44c5898f12` at 2026-12-08T21:23:33Z and reported 0 CRITICAL,
+0 WARNING and 1 SUGGESTION. The actual report and earlier snapshots are
+preserved in `audit.md`. The remaining suggestion expressly permits the
+existing historical-record convention: checked item 5.2 is superseded by
+the dated reconciliation above. No further profile or task change is needed;
+subsequent edits record evidence only and do not claim runtime qualification.

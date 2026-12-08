@@ -1,5 +1,100 @@
 ## Audit Report: ai-catalog-incremental-ingestion
 
+**Last audited:** 2026-12-08T21:23:33Z
+
+**Audited revision:** `44c5898f12a028197b2496307128d36f29838610`
+
+**Change:** `workspaces/boost/openspec/changes/ai-catalog-incremental-ingestion/`
+**Schema:** `spec-driven` | **Status:** `draft`
+**Artifacts:** proposal.md, design.md, specs/ai-catalog-incremental-ingestion/spec.md, tasks.md, acceptance-checklist.md
+
+### Apply-ready minimum
+
+| Artifact                      | Present | Non-empty |
+| ----------------------------- | ------- | --------- |
+| proposal.md                   | Yes     | Yes       |
+| design.md                     | Yes     | Yes       |
+| tasks.md                      | Yes     | Yes       |
+| specs/ (at least one spec.md) | Yes     | Yes       |
+
+All required artifacts present. Audit proceeds.
+
+### Summary
+
+| Category                               | CRITICAL | WARNING | SUGGESTION |
+| -------------------------------------- | -------- | ------- | ---------- |
+| A — Entity propagation                 | 0        | 0       | 1          |
+| B — Enum / vocabulary                  | 0        | 0       | 0          |
+| C — Semantic contradiction             | 0        | 0       | 0          |
+| D — Codebase & convention grounding    | 0        | 0       | 0          |
+| E — Namespace & cross-change ownership | 0        | 0       | 0          |
+| F — Template/copy-paste residue        | 0        | 0       | 0          |
+| G — Extended coherence                 | 0        | 0       | 0          |
+| H — Security lint                      | 0        | 0       | 0          |
+
+| Severity   | Count |
+| ---------- | ----- |
+| CRITICAL   | 0     |
+| WARNING    | 0     |
+| SUGGESTION | 1     |
+
+### CRITICAL
+
+- None
+
+### WARNING
+
+- None
+
+### SUGGESTION
+
+#### S1 — [A] Historical checked item 5.2 references stale ai-integrations baseline
+
+**File:** `workspaces/boost/openspec/changes/ai-catalog-incremental-ingestion/acceptance-checklist.md` (line 130)
+
+> while ai-integrations remains **1.54.6 / catalog-node ^2.2.4**
+
+Checked item 5.2 records ai-integrations as 1.54.6 / catalog-node ^2.2.4. The design Context matrix (line 97), proposal (line 23), spec’s per-workspace qualification requirement, and this same file’s “2026-12-08 ai-integrations baseline and skills scope correction” reconciliation section (lines 287–296) all confirm ai-integrations is now on Backstage 1.57.4 / catalog-node ^3.0.0. The document’s own policy (line 287) states checked items are point-in-time records not rewritten, which is why this is a SUGGESTION rather than a WARNING.
+
+**Recommendation:** Consider adding an inline annotation to item 5.2 (e.g., “[superseded by the 2026-12-08 reconciliation below]”) to reduce reader confusion, or accept the existing convention that the reconciliation section at the bottom of the document serves this purpose. (Autofixable: clarifying note can be appended.)
+
+---
+
+### Auditor independence
+
+This audit was performed by an isolated general-purpose subagent with no access to authoring rationale. The auditor received only the artifact paths, condensed sibling ownership claims (14 Boost siblings evaluated), convention document paths, and the A–H checklist. All eight categories were evaluated; none ran degraded.
+
+**Category-by-category evaluation summary:**
+
+- **A (Entity propagation):** All key identifiers (five cursor/state concepts, five lifecycle phases, DeltaSyncManager/CursorStore/AIAssetEntityProvider names, extension point names, burstLength/burstInterval/restLength, RHIDP ticket numbers) consistently propagated across all artifacts. One minor historical item noted as S1.
+- **B (Enum/vocabulary):** Five cursor/state concepts, five lifecycle phases, five providers in inventory, five DeltaSyncManager adaptation requirements, 33 task IDs — all counts consistent.
+- **C (Semantic contradiction):** Design decisions satisfy all spec WHEN/THEN conditions. Non-goals consistent between proposal and design. No non-deterministic outcomes.
+- **D (Codebase & convention grounding):** Referenced file paths verified. Heading fragment anchors resolve. Table names verified against source constants. Scenario steps comply with AGENTS.md step discipline. Version values match design claims.
+- **E (Namespace & cross-change ownership):** `ai-catalog-incremental-ingestion` capability does not conflict with any sibling. Cross-references resolve. The ai-catalog-entity-model’s delta-sync-framework is correctly attributed. The ai-catalog-provider-sdk-contracts sibling is a downstream consumer.
+- **F (Template/copy-paste residue):** No paths or prefixes from a different project found.
+- **G (Extended coherence):** All 14 spec requirements have corresponding task sections. Lifecycle semantics consistent. Function signatures consistent at call sites.
+- **H (Security lint):** Docs-only change with no routes, endpoints, or authorization gaps.
+
+### Outcome
+
+**Audit clean (no CRITICAL)** — 0 CRITICAL, 0 WARNING, 1 SUGGESTION remain.
+
+Fixes to one file can introduce new drift elsewhere — re-run the audit after resolving remaining findings.
+
+### Maintainer-side disposition
+
+Source: [independent Fullsend report](https://github.com/redhat-developer/rhdh-plugins/pull/5869#issuecomment-7528844734). The timestamp, audited revision and finding counts above are the actual published result.
+
+Source workflow: https://github.com/redhat-developer/rhdh-plugins/actions/runs/48161905547. The independent result is 0 CRITICAL, 0 WARNING, 1 SUGGESTION. S1 needs no change: the document explicitly preserves checked historical observations and the 2026-12-08 reconciliation already supersedes item 5.2, an alternative expressly accepted by the recommendation. Current baseline statements now agree. No lifecycle/profile/task changes follow this audited revision; remaining edits only record completed audit evidence.
+
+---
+
+# Earlier independent audit snapshots (historical)
+
+The following reports and their dispositions describe their own revisions, not the current profile.
+
+## Audit Report: ai-catalog-incremental-ingestion
+
 **Audited revision:** `edb42f66474a99fbb0586a39c7de1931fafa589c`
 
 **Last audited:** 2026-12-08T21:05:41Z
