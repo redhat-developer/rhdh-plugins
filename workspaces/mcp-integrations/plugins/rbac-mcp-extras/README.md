@@ -69,7 +69,10 @@ name only.
 
 In permission rules, `policy` is one of `create`, `read`, `update`, `delete` or
 `use`, and `effect` is `allow` or `deny`. Rules returned by `get-role` can be
-passed as they are; fields other than the rule fields are ignored.
+passed as they are. `entityReference` is required only by `create-permissions`,
+which uses it as the role to assign each rule to. `update-permissions` and
+`delete-permissions` take the role from `roleEntityRef` alone and ignore any
+`entityReference` or `metadata` on a rule.
 
 Role `metadata` fields (`description`, `source`, `author`, `modifiedBy`,
 `owner`, `createdAt`, `lastModified`, `isDefault`) are returned as the RBAC
@@ -202,6 +205,9 @@ its own validation, source restrictions and audit logging:
 | `update-permissions` | `PUT /policies/:kind/:namespace/:name` with `{ oldPolicy, newPolicy }` |
 | `delete-permissions` | `DELETE /policies/:kind/:namespace/:name` with the rules to remove     |
 
+- Before sending any request, the actions reject role references that are not
+  full `role:<namespace>/<name>` references, empty rule lists, an empty
+  `permission`, and an unknown `policy` or `effect`.
 - Batches follow the backend's rules. The backend rejects the whole request if
   any rule is invalid, is a duplicate, already exists (create) or does not exist
   (update and delete). `update-permissions` is rejected when `oldPolicy` has

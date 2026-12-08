@@ -96,6 +96,34 @@ describe('createUpdatePermissionsAction', () => {
     });
   });
 
+  it('forwards only rule fields, e.g. when rules are copied from get-role', async () => {
+    const { fetchApi, invoke } = setup({ [POLICY_URL]: { status: 200 } });
+
+    await invoke({
+      oldPolicy: [
+        {
+          ...allowDelete,
+          entityReference: 'role:default/other',
+          metadata: { source: 'rest' },
+        },
+      ],
+      newPolicy: [
+        {
+          ...denyDelete,
+          entityReference: 'role:default/other',
+          metadata: { source: 'rest' },
+        },
+      ],
+    });
+
+    const [url, init] = fetchApi.mock.calls[0] as [string, any];
+    expect(url).toContain(POLICY_URL);
+    expect(JSON.parse(init.body)).toEqual({
+      oldPolicy: [allowDelete],
+      newPolicy: [denyDelete],
+    });
+  });
+
   it('acknowledges an update the backend found nothing to change for', async () => {
     const { invoke } = setup({ [POLICY_URL]: { status: 204 } });
 
