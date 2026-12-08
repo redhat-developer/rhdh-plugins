@@ -83,7 +83,7 @@ export function createFixturePullRequestProvider(
         ...pullRequest,
         description: `Description of '${pullRequest.title}'`,
         ciStatus: { state: PullRequestCIStates.Success },
-        comments: comments.slice(0, commentsLimit),
+        comments: comments.slice(-commentsLimit),
         commentsTruncated: comments.length > commentsLimit,
       };
     },
