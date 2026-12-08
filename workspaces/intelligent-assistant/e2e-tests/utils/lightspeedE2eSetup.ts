@@ -15,7 +15,7 @@
  */
 
 /// <reference types="node" />
-import type { Browser, Page } from '@playwright/test';
+import { expect, type Browser, type Page } from '@playwright/test';
 import { models, conversations, mockedShields } from '../fixtures/responses';
 import { openLightspeed, switchToLocale } from './testHelper';
 import {
@@ -171,6 +171,11 @@ export async function bootstrapLightspeedE2ePage(
 /**
  * Guest session with IA API mocks and a fixed permission matrix.
  * Installs the authorize mock on the browser context before any navigation.
+ *
+ * Cold RBAC webServer pays webpack on the first goto. Arming
+ * waitForIaPermissionAuthorize before that races the 30s waiter against
+ * compile + guest login (flaky on Node 24). Warm the app first, then arm
+ * and reload so the IA authorize POST is observed on a hot bundle.
  */
 export async function bootstrapLightspeedRbacE2ePage(
   browser: Browser,
@@ -186,11 +191,25 @@ export async function bootstrapLightspeedRbacE2ePage(
 
   await waitForRbacBackendReady(page);
 
-  // Arm before navigation so the authorize response cannot race past the waiter.
-  const authorizeSettled = waitForIaPermissionAuthorize(page);
+  // 1) Cold load + login (webpack / auto-guest happen here — no authorize timer).
   await page.goto('/');
   await loginAsGuest(page);
+
+  // 2) Arm waiter, then reload so FAB permission hooks fire again while we listen.
+  //    Session cookie persists; Enter is usually skipped on the second login.
+  const authorizeSettled = waitForIaPermissionAuthorize(page);
+  await page.reload();
+  await loginAsGuest(page);
   await authorizeSettled;
+
+  const fab = page.getByRole('button', {
+    name: translations['tooltip.fab.open'],
+  });
+  if (permissions.chat || permissions.notebooks) {
+    await expect(fab).toBeVisible();
+  } else {
+    await expect(fab).toHaveCount(0);
+  }
 
   return { page, locale: 'en', translations };
 }
