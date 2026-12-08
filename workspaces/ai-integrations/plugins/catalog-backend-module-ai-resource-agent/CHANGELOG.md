@@ -1,5 +1,13 @@
 # @red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-resource-agent
 
+## 1.0.1
+
+### Patch Changes
+
+- 54ebd90: Bump ai-integrations workspace to Backstage v1.57.4
+- Updated dependencies [54ebd90]
+  - @red-hat-developer-hub/backstage-plugin-catalog-model-ai-resource-agent@1.0.1
+
 ## 1.0.0
 
 ### Major Changes
