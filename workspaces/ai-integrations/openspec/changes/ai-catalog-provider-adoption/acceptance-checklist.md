@@ -163,8 +163,10 @@ text. Checked items below record the author's local verification only.
 - [x] AC-23 Formatting, OpenSpec validation, local-link and task-reference
       checks were run on this revision; results are recorded below.
 - [ ] AC-24 Fresh Fullsend review and an independent Fullsend OpenSpec audit
-      of this revision. Not yet performed; `audit.md` still describes revision
-      `00730a7bb5`.
+      of the corrected profile. Fullsend review completed on `8482b8775d`;
+      audits of `8482b8775d` and `c9d5ca2848` are recorded in `audit.md`.
+      Re-audit is pending after the explicit validator-name clarification;
+      no runtime qualification or maintainer acceptance is claimed.
 - [ ] AC-25 Maintainer acceptance of the corrected NPX/OCI scope (AC-12 still
       applies).
 

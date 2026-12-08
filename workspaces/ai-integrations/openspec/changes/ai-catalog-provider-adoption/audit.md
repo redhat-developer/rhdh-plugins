@@ -2,6 +2,103 @@
 
 **Change:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
 **Schema:** spec-driven | **Status:** draft
+**Last audited:** 2026-12-08T19:55:39Z
+**Audited revision:** `c9d5ca2848739d86d1ea49f39ad96ea1fbcc61ec`
+
+### Apply-ready minimum
+
+| Artifact                      | Present | Non-empty |
+| ----------------------------- | ------- | --------- |
+| proposal.md                   | Yes     | Yes       |
+| design.md                     | Yes     | Yes       |
+| tasks.md                      | Yes     | Yes       |
+| specs/ (at least one spec.md) | Yes     | Yes       |
+
+All required artifacts present. Audit proceeds.
+
+### Summary
+
+| Category                               | CRITICAL | WARNING | SUGGESTION |
+| -------------------------------------- | -------- | ------- | ---------- |
+| A — Entity propagation                 | 0        | 0       | 1          |
+| B — Enum / vocabulary                  | 0        | 0       | 0          |
+| C — Semantic contradiction             | 0        | 0       | 0          |
+| D — Codebase & convention grounding    | 0        | 0       | 1          |
+| E — Namespace & cross-change ownership | 0        | 0       | 0          |
+| F — Template/copy-paste residue        | 0        | 0       | 0          |
+| G — Extended coherence                 | 0        | 0       | 0          |
+| H — Security lint                      | 0        | 0       | 0          |
+
+| Severity   | Count |
+| ---------- | ----- |
+| CRITICAL   | 0     |
+| WARNING    | 0     |
+| SUGGESTION | 2     |
+
+### CRITICAL
+
+- None
+
+### WARNING
+
+- None
+
+### SUGGESTION
+
+#### S1 — [A] Tasks 5.5 and 6.4 omit `validateSourceLocation` function name
+
+**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md` (line 45)
+
+> Emit/validate the passive registry Location and matching source annotations
+
+The spec requirement (spec.md line 407) explicitly states "Use `validateSourceLocation`, not the AI asset validator" and task 4.5 already names this function. However, tasks 5.5 and 6.4 describe Location validation without propagating the explicit function name, creating a minor entity-propagation gap across task sections.
+
+**Recommendation:** Propagate the explicit function name `validateSourceLocation` into tasks 5.5 and 6.4, matching the spec requirement and task 4.5 which already names it. For example, change task 5.5 to include "validate it separately with `validateSourceLocation`" and add the same qualifier to task 6.4.
+
+**Autofixable:** Yes (if spec.md naming is accepted as canonical)
+
+---
+
+#### S2 — [D] Audit predates the 2026-12-08 scope correction
+
+**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/acceptance-checklist.md` (line 165)
+
+> AC-24 Fresh Fullsend review and an independent Fullsend OpenSpec audit of this revision. Not yet performed; audit.md still describes revision `00730a7bb5`.
+
+Per the workspace AGENTS.md review guideline (spec review section), when specification files are modified in the PR the audit should not predate those changes. The 2026-12-08 scope correction changed profile and task contracts (D16, Context, scenarios, sections 6/7). AC-24 correctly tracks this pending state, but the stale condition exists until a fresh audit runs against the current revision.
+
+**Recommendation:** This audit run itself addresses AC-24. Update the acceptance checklist to record the current audit's revision, run ID and finding counts once this report is published.
+
+**Autofixable:** No (requires checklist update referencing this run's results)
+
+---
+
+### Auditor independence
+
+This audit was performed by an isolated subagent with no access to authoring rationale. The auditor received only the artifact paths, condensed sibling ownership claims, convention document paths, and the A–H checklist.
+
+### Outcome
+
+**Audit clean (no CRITICAL)** — 0 CRITICAL, 0 WARNING, 2 SUGGESTION findings remain.
+
+Fixes to one file can introduce new drift elsewhere — re-run the audit after resolving remaining findings.
+
+### Maintainer-side disposition
+
+Source: [independent Fullsend report](https://github.com/redhat-developer/rhdh-plugins/pull/5869#issuecomment-7528844734). The timestamp, audited revision and finding counts above are the actual published result.
+
+S1 accepted as a mechanical clarification: tasks 5.5/6.4 now name the validateSourceLocation function already required by the normative spec. S2 accepted: AC-24 now records the actual review/audit revisions; the next independent pass is pending. No implementation task was completed or added.
+
+---
+
+# Earlier independent audit snapshots (historical)
+
+The following reports and their dispositions describe their own revisions, not the current profile.
+
+## Audit Report: ai-catalog-provider-adoption
+
+**Change:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
+**Schema:** spec-driven | **Status:** draft
 **Last audited:** 2026-12-08T19:35:40Z
 **Audited revision:** `8482b8775d4be474f9cfaca40b9733f8359b3f3d`
 
