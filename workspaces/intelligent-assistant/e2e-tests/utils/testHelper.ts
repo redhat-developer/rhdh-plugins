@@ -43,10 +43,24 @@ export const switchToLocale = async (page: Page, locale: string) => {
   if (baseLocale === 'en') return;
 
   const displayName = getLocaleDisplayName(locale);
-  await page.getByRole('link', { name: 'Settings' }).click();
+
+  // Prefer the sidebar Settings link; with the app-defaults global header the
+  // sidebar entry is hidden and Settings lives under the profile menu.
+  const sidebarSettings = page.getByRole('link', { name: 'Settings' });
+  if (await sidebarSettings.isVisible().catch(() => false)) {
+    await sidebarSettings.click();
+  } else {
+    await page.getByRole('button', { name: /Settings/i }).click();
+    await page.getByRole('menuitem', { name: 'Settings' }).click();
+  }
+
   await page.getByRole('button', { name: 'English' }).click();
   await page.getByRole('option', { name: displayName }).click();
-  await page.locator('a').filter({ hasText: 'Home' }).click();
+
+  // After the locale switch, nav labels are translated (Home → Startseite /
+  // Accueil / …). Navigate by URL instead of clicking the localized link.
+  // Catalog is mounted at `/` (see app-config page:catalog path).
+  await page.goto('/');
 };
 
 async function ensureGuestSession(page: Page) {
@@ -56,11 +70,17 @@ async function ensureGuestSession(page: Page) {
   }
   await enter.click();
   await enter.waitFor({ state: 'hidden', timeout: 15_000 }).catch(() => {});
-  const settings = page.getByRole('link', { name: 'Settings' });
+  const settings = page.getByRole('link', {
+    name: /Settings|Einstellungen|Ajustes|Paramètres|Impostazioni|設定/i,
+  });
+  const profileSettings = page.getByRole('button', { name: /Settings/i });
   const catalogTitle = page.locator('.bui-HeaderTitle').first();
+  const sidebar = page.getByTestId('sidebar-menu-scroll');
   await Promise.race([
     settings.waitFor({ state: 'visible', timeout: 15_000 }),
+    profileSettings.waitFor({ state: 'visible', timeout: 15_000 }),
     catalogTitle.waitFor({ state: 'visible', timeout: 15_000 }),
+    sidebar.waitFor({ state: 'visible', timeout: 15_000 }),
   ]).catch(() => {});
 }
 

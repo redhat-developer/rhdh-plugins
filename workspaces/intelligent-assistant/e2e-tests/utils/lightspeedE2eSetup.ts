@@ -53,8 +53,14 @@ export type BootstrapLightspeedE2eOptions = {
 async function waitForLoggedInShell(page: Page) {
   const enter = page.getByRole('button', { name: 'Enter' });
   const catalogTitle = page.locator('.bui-HeaderTitle').first();
-  const settings = page.getByRole('link', { name: 'Settings' });
-  const deadline = Date.now() + 15_000;
+  // Settings may be a sidebar link or a profile-menu button (app-defaults),
+  // and its label is localized after switchToLocale — match either form.
+  const settings = page.getByRole('link', {
+    name: /Settings|Einstellungen|Ajustes|Paramètres|Impostazioni|設定/i,
+  });
+  const profileSettings = page.getByRole('button', { name: /Settings/i });
+  const sidebar = page.getByTestId('sidebar-menu-scroll');
+  const deadline = Date.now() + 30_000;
 
   while (Date.now() < deadline) {
     // Never treat the sign-in page as logged-in (NFS can render titles there).
@@ -66,6 +72,12 @@ async function waitForLoggedInShell(page: Page) {
       return;
     }
     if (await settings.isVisible().catch(() => false)) {
+      return;
+    }
+    if (await profileSettings.isVisible().catch(() => false)) {
+      return;
+    }
+    if (await sidebar.isVisible().catch(() => false)) {
       return;
     }
     await page.waitForTimeout(250);
@@ -111,7 +123,7 @@ export async function loginAsGuest(page: Page) {
       return;
     } catch {
       if (attempt === maxAttempts) throw new Error('loginAsGuest failed');
-      await page.goto('/catalog');
+      await page.goto('/');
       await page.waitForTimeout(2000);
     }
   }
@@ -145,7 +157,7 @@ export async function bootstrapLightspeedE2ePage(
 
   await setupLightspeedApiMocks(page);
 
-  await page.goto('/catalog');
+  await page.goto('/');
   await loginAsGuest(page);
 
   await switchToLocale(page, locale);
