@@ -1,0 +1,14 @@
+# E2E-only auth stubs. Playwright mocks SCM hosts / repositories and never
+# performs real OAuth; these non-placeholder clientIds only satisfy the
+# frontend missing-auth.providers gate so the Add Repositories UI can render.
+auth:
+  environment: development
+  providers:
+    github:
+      development:
+        clientId: e2e-github-client-id
+        clientSecret: e2e-github-client-secret
+    gitlab:
+      development:
+        clientId: e2e-gitlab-client-id
+        clientSecret: e2e-gitlab-client-secret
