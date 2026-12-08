@@ -128,6 +128,12 @@ cannot safely be treated as rejected fetched records.
 
 **Status: Draft profile consuming merged shared contracts; maintainer review pending.**
 
+The active `mcp-registry-provider` change owns the existing scheduled MCP
+provider capability and its D1–D8 decisions. D14/D15 specify its future native
+adaptation; task 7.4 requires that capability owner's acceptance before
+canonical reconciliation. This profile does not replace that owner or promote
+its planned canonical destination during this correction.
+
 Each `next` fetches one registry page and returns mapped `API` entities plus
 an opaque continuation cursor, or `done: true` only at natural source exhaustion.
 The cursor carries source continuation, visited cursor values for loop detection,

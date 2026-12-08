@@ -2,6 +2,89 @@
 
 **Change:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
 **Schema:** spec-driven | **Status:** draft
+**Last audited:** 2026-12-08T19:35:40Z
+**Audited revision:** `8482b8775d4be474f9cfaca40b9733f8359b3f3d`
+
+### Apply-ready minimum
+
+| Artifact                      | Present | Non-empty |
+| ----------------------------- | ------- | --------- |
+| proposal.md                   | Yes     | Yes       |
+| design.md                     | Yes     | Yes       |
+| tasks.md                      | Yes     | Yes       |
+| specs/ (at least one spec.md) | Yes     | Yes       |
+
+All required artifacts present. Audit proceeds.
+
+### Summary
+
+| Category                               | CRITICAL | WARNING | SUGGESTION |
+| -------------------------------------- | -------- | ------- | ---------- |
+| A — Entity propagation                 | 0        | 0       | 0          |
+| B — Enum / vocabulary                  | 0        | 0       | 0          |
+| C — Semantic contradiction             | 0        | 0       | 0          |
+| D — Codebase & convention grounding    | 0        | 0       | 0          |
+| E — Namespace & cross-change ownership | 0        | 0       | 1          |
+| F — Template/copy-paste residue        | 0        | 0       | 0          |
+| G — Extended coherence                 | 0        | 0       | 0          |
+| H — Security lint                      | 0        | 0       | 0          |
+
+| Severity   | Count |
+| ---------- | ----- |
+| CRITICAL   | 0     |
+| WARNING    | 0     |
+| SUGGESTION | 1     |
+
+### CRITICAL
+
+- None
+
+### WARNING
+
+- None
+
+### SUGGESTION
+
+#### S1 — [E] MCP adoption sections do not explicitly name the sibling capability owner
+
+**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md` (line 129)
+
+> ### D14: MCP-registry native multi-page registration
+
+The skills sections (tasks.md section 6, design D16) explicitly name `oci-npx-skills-registry-demo` as the originating capability owner for `skills-catalog-provider`, with reconciliation deferred to task 7.4. The MCP sections (D14/D15) do not comparably name the sibling `mcp-registry-provider` change as the existing capability owner for decisions D1–D8 of that change. Task 7.4 references the canonical destination `mcp-registry-provider/spec.md` but does not name the sibling change that currently owns the scheduled provider's design decisions. The reconciliation is implied but not explicitly stated.
+
+**Recommendation:** Add a brief reconciliation note to D14 (or the MCP adoption context) explicitly naming the sibling `mcp-registry-provider` change as the existing capability owner, comparable to the skills section's statement about `oci-npx-skills-registry-demo`. This would make the bilateral coordination obligation visible in both directions.
+
+**Autofixable:** No (requires cross-change coordination outside this artifact set)
+
+---
+
+### Auditor independence
+
+This audit was performed by an isolated subagent with no access to authoring rationale. The auditor received only the artifact paths, condensed sibling ownership claims, convention document paths, and the A–H checklist.
+
+### Outcome
+
+**Audit clean (no CRITICAL)** — 0 CRITICAL, 0 WARNING, 1 SUGGESTION finding remains.
+
+Fixes to one file can introduce new drift elsewhere — re-run the audit after resolving remaining findings.
+
+### Maintainer-side disposition
+
+Source: [independent Fullsend report](https://github.com/redhat-developer/rhdh-plugins/pull/5869#issuecomment-7528844734). The timestamp, audited revision and finding counts above are the actual published result.
+
+S1 accepted: D14 now explicitly names active `mcp-registry-provider` as the existing capability owner and ties the future native adaptation to task 7.4 owner acceptance. No capability ownership or implementation scope changed. The profile changed after this snapshot; a fresh independent audit is pending.
+
+---
+
+# Earlier independent audit snapshots (historical)
+
+The following reports and their dispositions describe their own revisions, not the current profile.
+
+## Audit Report: ai-catalog-provider-adoption
+
+**Change:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
+**Schema:** spec-driven | **Status:** draft
 **Last audited:** 2026-12-07T20:16:50Z
 **Audited revision:** `00730a7bb591f1f95ab6f092dd4ecc3731142d94`
 
