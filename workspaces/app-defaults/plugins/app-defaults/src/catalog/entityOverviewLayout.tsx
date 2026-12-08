@@ -59,8 +59,9 @@ export type EntityOverviewLayoutProps = EntityContentLayoutProps & {
  * RHDH overview layout: NFS-composed cards with info (About, Links) on the left
  * and content cards on the right, matching RHDH 1.10 / demo.backstage.io.
  *
- * Plugin alerts from `EntityAlertBlueprint` / `entity-alert` extensions render
- * full-width in the warning band after built-in system warnings.
+ * Plugin alerts from `EntityAlertBlueprint` (attached to this layout's
+ * `alerts` input) render full-width in the warning band after built-in
+ * system warnings.
  *
  * @internal
  */

@@ -200,8 +200,10 @@ export default createFrontendPlugin({
 
 Use `EntityAlertBlueprint` with the shared `EntityAlert` component so plugin
 alerts match catalog system warnings (`EntityRelationWarning`,
-`EntityOrphanWarning`). Title renders as `{plugin}: {title}`. Return `null`
-when inactive.
+`EntityOrphanWarning`). Alerts attach to
+`entity-content-layout:catalog/rhdh` and render below system warnings when
+that RHDH Overview layout from app-defaults is installed. Title renders as
+`{plugin}: {title}`. Return `null` when inactive.
 
 `EntityAlert` props: `plugin`, `type` (`critical` | `warning` | `info`),
 `title`, optional `description`. Filter resolution priority: app-config

@@ -36,10 +36,11 @@ import { z } from 'zod';
  * 2. `params.filter` function
  * 3. `params.filter` string
  *
- * Alerts attach to `entity-content:catalog/overview` `alerts` and are rendered
- * **after** built-in system warnings (orphan, relation, processing), when the
- * RHDH catalog overview override from
+ * Alerts attach to `entity-content-layout:catalog/rhdh` `alerts` and are
+ * rendered **after** built-in system warnings (orphan, relation, processing)
+ * when the RHDH Overview layout from
  * `@red-hat-developer-hub/backstage-plugin-app-defaults` is installed.
+ * Disabling that layout restores stock upstream Overview (alerts go with it).
  *
  * @example
  * ```tsx
@@ -65,7 +66,7 @@ import { z } from 'zod';
  */
 export const EntityAlertBlueprint = createExtensionBlueprint({
   kind: 'entity-alert',
-  attachTo: { id: 'entity-content:catalog/overview', input: 'alerts' },
+  attachTo: { id: 'entity-content-layout:catalog/rhdh', input: 'alerts' },
   output: [
     coreExtensionData.reactElement,
     EntityCardBlueprint.dataRefs.filterFunction.optional(),

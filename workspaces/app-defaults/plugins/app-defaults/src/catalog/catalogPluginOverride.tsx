@@ -24,8 +24,9 @@ import { entityPageTabExtensions } from './entityPageTabExtensions';
 
 /**
  * Override of the Backstage catalog plugin that adds an empty state
- * when no catalog entities are available, RHDH overview layout with plugin
- * `alerts` input, NFS Dependencies tab, and legacy System Diagram entity tab.
+ * when no catalog entities are available, RHDH overview layout (with plugin
+ * `alerts` on that layout), NFS Dependencies tab, and legacy System Diagram
+ * entity tab.
  *
  * @public
  */

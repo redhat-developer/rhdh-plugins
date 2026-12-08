@@ -399,8 +399,9 @@ When this package’s **default feature loader** is enabled (`appDefaultsFeature
 
 ### Overview layout
 
-- Extension: `entity-content-layout:catalog/rhdh` on `entity-content:catalog/overview`
-- Overview content override adds an **`alerts`** input on `entity-content:catalog/overview` (same extension ID as upstream) so plugins can contribute warning-band messages without replacing the layout
+- Extension: `entity-content-layout:catalog/rhdh` on stock `entity-content:catalog/overview` (upstream overview content is **not** replaced)
+- That layout declares an **`alerts`** input so plugins can contribute warning-band messages; `EntityAlertBlueprint` attaches here
+- Disabling `entity-content-layout:catalog/rhdh` restores stock upstream Overview layout selection (`DefaultEntityContentLayout`) and drops plugin alerts with the RHDH layout
 - **Info** cards (About, Links) → **left** column — `type: info` is set in `catalog-plugin-override`, not in app config
 - **Content** cards (default / `type: content`) → **right** column
 - Full-width warnings for orphan, relation, and processing errors (same as upstream), then plugin **alerts**
@@ -502,7 +503,14 @@ app:
 
 ### Reverting to stock Backstage NFS entity UX
 
-1. **Overview columns only**: disable `entity-content-layout:catalog/rhdh` (exact disable syntax depends on your app’s extension config; omit the layout extension from app-defaults by not loading `catalogPluginOverride`, or override with stock layout).
+1. **Overview columns only**: disable the RHDH Overview layout. Stock upstream Overview layout selection applies again; plugin Overview alerts only render when the RHDH layout is active.
+
+```yaml
+app:
+  extensions:
+    - entity-content-layout:catalog/rhdh: false
+```
+
 2. **Stock relations card**: restore the original factory and disable both `rhdh-*-relations` extensions:
 
 ```yaml

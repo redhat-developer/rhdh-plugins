@@ -23,7 +23,7 @@ import { EntityAlertBlueprint } from './EntityAlertBlueprint';
 const emptyAlert = async () => null as unknown as ReactElement;
 
 describe('EntityAlertBlueprint', () => {
-  it('attaches to the overview alerts input', () => {
+  it('attaches to the RHDH overview layout alerts input', () => {
     const extension = EntityAlertBlueprint.make({
       name: 'missing-annotations',
       params: {
@@ -35,7 +35,7 @@ describe('EntityAlertBlueprint', () => {
     expect(spec.kind).toBe('entity-alert');
     expect(spec.name).toBe('missing-annotations');
     expect(spec.attachTo).toEqual({
-      id: 'entity-content:catalog/overview',
+      id: 'entity-content-layout:catalog/rhdh',
       input: 'alerts',
     });
   });
