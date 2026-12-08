@@ -152,10 +152,28 @@ describe('createDeletePermissionsAction', () => {
     },
   );
 
+  it('encodes the role reference in the request path', async () => {
+    const { fetchApi, invoke } = setup({
+      '/policies/role/team-a/my%20role': { status: 204 },
+    });
+
+    await expect(
+      invoke({ roleEntityRef: 'role:team-a/my role' }),
+    ).resolves.toEqual({
+      output: { roleEntityRef: 'role:team-a/my role', status: 204 },
+    });
+    expect(fetchApi).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ['an invalid role reference', { roleEntityRef: 'role:default/a/b' }],
     ['an empty rule list', { permissions: [] }],
+    ['an unknown action', { permissions: [{ ...allowRead, policy: 'write' }] }],
     ['an unknown effect', { permissions: [{ ...allowRead, effect: 'maybe' }] }],
+    [
+      'an empty permission',
+      { permissions: [{ ...allowRead, permission: '' }] },
+    ],
   ])('rejects %s before any request', async (_name, input) => {
     const { fetchApi, invoke } = setup({ [POLICY_URL]: { status: 204 } });
 

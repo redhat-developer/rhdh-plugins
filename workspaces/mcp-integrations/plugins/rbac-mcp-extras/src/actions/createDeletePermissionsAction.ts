@@ -18,6 +18,7 @@ import {
   parseRoleEntityRef,
   permissionRuleSchema,
   roleEntityRefSchema,
+  roleWriteAcknowledgementSchema,
 } from './schemas';
 
 export const createDeletePermissionsAction = ({
@@ -50,16 +51,9 @@ Other rules of the role are kept. The backend rejects the whole request if any l
             .describe('Existing rules of the role to remove.'),
         }),
       output: z =>
-        z.object({
-          roleEntityRef: z
-            .string()
-            .describe('Role the rules were removed from.'),
-          status: z
-            .number()
-            .describe(
-              'HTTP status returned by the RBAC backend: 204 when the rules were removed.',
-            ),
-        }),
+        roleWriteAcknowledgementSchema(z).describe(
+          'roleEntityRef is the role the rules were removed from. status is 204 when the rules were removed.',
+        ),
     },
     examples: [
       {

@@ -206,6 +206,11 @@ describe('createUpdatePermissionsAction', () => {
     ['an empty oldPolicy', { oldPolicy: [] }],
     ['an empty newPolicy', { newPolicy: [] }],
     ['an unknown action', { newPolicy: [{ ...denyDelete, policy: 'write' }] }],
+    ['an unknown effect', { newPolicy: [{ ...denyDelete, effect: 'maybe' }] }],
+    [
+      'an empty permission',
+      { oldPolicy: [{ ...allowDelete, permission: '' }] },
+    ],
   ])('rejects %s before any request', async (_name, input) => {
     const { fetchApi, invoke } = setup({ [POLICY_URL]: { status: 200 } });
 

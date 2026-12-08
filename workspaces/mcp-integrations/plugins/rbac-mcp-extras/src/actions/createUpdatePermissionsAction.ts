@@ -18,6 +18,7 @@ import {
   parseRoleEntityRef,
   permissionRuleSchema,
   roleEntityRefSchema,
+  roleWriteAcknowledgementSchema,
 } from './schemas';
 
 export const createUpdatePermissionsAction = ({
@@ -58,14 +59,9 @@ oldPolicy must list existing rules (see get-role) and may not have more rules th
             ),
         }),
       output: z =>
-        z.object({
-          roleEntityRef: z.string().describe('Role whose rules were updated.'),
-          status: z
-            .number()
-            .describe(
-              'HTTP status returned by the RBAC backend: 200 when updated, 204 when oldPolicy and newPolicy are identical.',
-            ),
-        }),
+        roleWriteAcknowledgementSchema(z).describe(
+          'roleEntityRef is the role whose rules were updated. status is 200 when updated, or 204 when oldPolicy and newPolicy are identical.',
+        ),
     },
     examples: [
       {
