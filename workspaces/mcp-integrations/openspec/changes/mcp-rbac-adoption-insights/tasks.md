@@ -31,9 +31,9 @@ Complete section 1 before fixing implementation contracts. Sections 3 and 4 depe
 - [x] 3.5 Implement `create-role`; test valid membership/metadata, live acknowledgement, duplicate/invalid rejection and one corresponding mutation only.
 - [x] 3.6 Implement `update-role`; test membership/metadata changes and existing old/new validation without silently replacing old values or adding a revision mechanism.
 - [x] 3.7 Implement `delete-role`; test full-role deletion, protected/default-role rejection and the backend's associated-data behavior without extra cleanup mutations.
-- [ ] 3.8 Implement `create-permissions`; test accepted rule lists, effects, duplicates and invalid payloads using the backend's existing batch behavior.
-- [ ] 3.9 Implement `update-permissions`; test accepted old/new rule updates and unsupported batch rejection without splitting the request into a new workflow.
-- [ ] 3.10 Implement `delete-permissions`; test selected rule removal and existing missing-rule/batch behavior without removing unrelated rules.
+- [x] 3.8 Implement `create-permissions`; test accepted rule lists, effects, duplicates and invalid payloads using the backend's existing batch behavior.
+- [x] 3.9 Implement `update-permissions`; test accepted old/new rule updates and unsupported batch rejection without splitting the request into a new workflow.
+- [x] 3.10 Implement `delete-permissions`; test selected rule removal and existing missing-rule/batch behavior without removing unrelated rules.
 - [ ] 3.11 Implement `create-conditional-policy`; test supported nested condition expressions, returned IDs and invalid/unknown rule parameters without unconditional fallback.
 - [ ] 3.12 Implement `update-conditional-policy`; test updates by ID, supported expressions, missing IDs and resource-scoped denial.
 - [ ] 3.13 Implement `delete-conditional-policy`; test deletion by ID, missing IDs, denial and backend acknowledgement handling.
