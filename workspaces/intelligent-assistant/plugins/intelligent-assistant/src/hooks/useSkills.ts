@@ -23,6 +23,10 @@ import { HttpError } from '../api/HttpError';
 import { Skill } from '../types';
 import { useIaSkillsPermission } from './useIaSkillsPermission';
 
+/**
+ * Fetches skills when enabled and the user's skills permission is allowed.
+ * `denied` covers both a denied permission check and an HTTP 403 from the catalog.
+ */
 export const useSkills = (
   enabled: boolean,
 ): {

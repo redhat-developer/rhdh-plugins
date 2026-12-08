@@ -31,6 +31,15 @@ import { Attachment, CaptureFeedback, Skill } from '../types';
 import { LightspeedAPI } from './api';
 import { HttpError } from './HttpError';
 
+const isSkill = (skill: unknown): skill is Skill =>
+  typeof skill === 'object' &&
+  skill !== null &&
+  'name' in skill &&
+  typeof skill.name === 'string' &&
+  skill.name.trim().length > 0 &&
+  'description' in skill &&
+  typeof skill.description === 'string';
+
 /**
  * @public
  * Lightspeed API client options
@@ -166,19 +175,7 @@ export class LightspeedApiClient implements LightspeedAPI {
     const result = await this.fetcher(`${baseUrl}/v1/skills`);
 
     const response = await result.json();
-    if (
-      !Array.isArray(response?.skills) ||
-      !response.skills.every(
-        (skill: unknown) =>
-          typeof skill === 'object' &&
-          skill !== null &&
-          'name' in skill &&
-          typeof skill.name === 'string' &&
-          skill.name.trim().length > 0 &&
-          'description' in skill &&
-          typeof skill.description === 'string',
-      )
-    ) {
+    if (!Array.isArray(response?.skills) || !response.skills.every(isSkill)) {
       throw new Error('Invalid skills catalog response');
     }
 

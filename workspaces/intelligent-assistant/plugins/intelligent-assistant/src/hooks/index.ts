@@ -26,6 +26,7 @@ export * from './useIaChatPermission';
 export * from './useIaMcpToolsPermission';
 export * from './useIaNotebooksPermission';
 export * from './useIaSkillsPermission';
+export * from './useSkills';
 export * from './useMcpConfigureModal';
 export * from './useNotebookConversationIds';
 export * from './useDisplayModeSettings';
