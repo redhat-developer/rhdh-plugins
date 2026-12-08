@@ -15,6 +15,7 @@
  */
 
 import type { ScmUser, SourceStatus, PullRequestBadge } from '../types';
+import type { PullRequestOverview } from './overview';
 
 /**
  * A pull request retrieved from an SCM.
@@ -49,4 +50,5 @@ export type ListPullRequestsResponse = {
   pageSize: number;
   total: number;
   sources: SourceStatus[];
+  overview?: PullRequestOverview;
 };

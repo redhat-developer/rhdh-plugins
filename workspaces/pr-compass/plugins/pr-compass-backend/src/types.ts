@@ -20,4 +20,7 @@ import type { PullRequestBadge } from '@red-hat-developer-hub/backstage-plugin-p
 export type PullRequestFilters = {
   /** Only return pull requests with this badge. */
   badge?: PullRequestBadge;
+  q?: string;
+  repo?: string;
+  author?: string;
 };

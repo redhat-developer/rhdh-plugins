@@ -15,6 +15,7 @@
  */
 
 export * from './badge';
+export * from './overview';
 export * from './pullRequest';
 export * from './scmUser';
 export * from './source';

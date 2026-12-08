@@ -17,30 +17,32 @@
 import { InputError } from '@backstage/errors';
 import { z } from 'zod';
 import { PullRequestBadges } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
-import type { PullRequestFilters } from '../types';
 import { MAX_PAGE_SIZE, DEFAULT_PAGE_SIZE } from './constants';
 
-export function validatePullRequestQuery(query: unknown): {
-  page: number;
-  pageSize: number;
-  includeOwnedRepositories: boolean;
-  filters: PullRequestFilters;
-} {
-  const schema = z.object({
-    page: z.coerce.number().int().min(1).default(1),
-    pageSize: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(MAX_PAGE_SIZE)
-      .default(DEFAULT_PAGE_SIZE),
-    includeOwnedRepositories: z
-      .enum(['true', 'false'])
-      .default('false')
-      .transform(value => value === 'true'),
-    badge: z.nativeEnum(PullRequestBadges).optional(),
-  });
+const schema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_PAGE_SIZE)
+    .default(DEFAULT_PAGE_SIZE),
+  includeOwnedRepositories: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform(value => value === 'true'),
+  badge: z.nativeEnum(PullRequestBadges).optional(),
+  q: z.string().trim().optional(),
+  repo: z.string().trim().min(1).optional(),
+  author: z.string().trim().min(1).optional(),
+  sort: z.enum(['ranked', 'latest', 'oldest']).optional(),
+  includeOverview: z
+    .enum(['true', 'false'])
+    .transform(value => value === 'true')
+    .optional(),
+});
 
+export function validatePullRequestQuery(query: unknown) {
   const parsed = schema.safeParse(query);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -49,6 +51,6 @@ export function validatePullRequestQuery(query: unknown): {
     );
   }
 
-  const { page, pageSize, includeOwnedRepositories, badge } = parsed.data;
-  return { page, pageSize, includeOwnedRepositories, filters: { badge } };
+  const { badge, q, repo, author, ...options } = parsed.data;
+  return { ...options, filters: { badge, q, repo, author } };
 }
