@@ -1,0 +1,21 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: rhdh-pkg-scorecard-backend-module-sonarqube
+  title: '@red-hat-developer-hub/backstage-plugin-scorecard-backend-module-sonarqube'
+  description: Adds SonarQube and SonarCloud code quality metrics to scorecards.
+  tags:
+    - backend-plugin-module
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-plugins
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/scorecard/plugins/scorecard-backend-module-sonarqube/
+    rhdh.redhat.com/npm-package: '@red-hat-developer-hub/backstage-plugin-scorecard-backend-module-sonarqube'
+  links:
+    - url: https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/scorecard/plugins/scorecard-backend-module-sonarqube
+      title: Package source
+      icon: github
+spec:
+  type: backstage-backend-plugin
+  lifecycle: active
+  owner: group:default/rhdh-team
+  subcomponentOf: component:default/scorecard
