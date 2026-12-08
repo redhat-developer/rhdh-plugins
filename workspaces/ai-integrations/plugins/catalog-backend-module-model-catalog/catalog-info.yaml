@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: rhdh-pkg-catalog-backend-module-model-catalog
   title: '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-model-catalog'
-  description: Imports models and model servers into the software catalog through the Model Catalog Bridge.
+  description: Imports models and model servers from various model serving platforms into the software catalog as AiModelServerAPI entities 
   tags:
     - backend-plugin-module
   annotations:
