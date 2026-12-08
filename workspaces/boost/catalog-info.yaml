@@ -2,8 +2,10 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: boost
-  description: AI assistant plugin for Backstage — a rewrite of the augment plugin.
+  title: AI Catalog
+  description: Helps users browse AI models, agents, skills, and MCP servers, and brings model and agent records into the software catalog from OGX.
 spec:
-  type: website
-  owner: durandom
+  type: backstage-plugin
+  owner: group:default/rhdh-ai
   lifecycle: experimental
+  system: rhdh-plugins
