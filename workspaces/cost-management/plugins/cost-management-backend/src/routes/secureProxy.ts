@@ -350,12 +350,15 @@ export const secureProxy: (options: RouterOptions) => RequestHandler =
           .json({ error: 'Invalid proxy path: traversal not allowed' });
       }
 
-      // Remove filter[exact:cluster] and filter[exact:project] from client
-      // params — these are injected by the server via injectRbacFilters().
-      const rbacControlledKeys = new Set([
-        'filter[exact:cluster]',
-        'filter[exact:project]',
-      ]);
+      // Strip client filter[exact:…] only when RBAC injects a ceiling;
+      // otherwise full-access users keep OpenShift Cost UI exact filters.
+      const hasRbacCeiling =
+        access.clusterFilters.length > 0 || access.projectFilters.length > 0;
+      const rbacControlledKeys = new Set(
+        hasRbacCeiling
+          ? ['filter[exact:cluster]', 'filter[exact:project]']
+          : [],
+      );
 
       const clientParams = parseClientQueryParams(
         req.originalUrl,

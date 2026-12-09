@@ -70,7 +70,8 @@ All communication with Red Hat Hybrid Cloud Console (RHHCC) happens server-side:
    then forwarded to RHHCC `https://console.redhat.com/api/cost-management/v1/`
 2. SSO token is acquired via OAuth2 `client_credentials` grant using `costManagement.clientId` /
    `costManagement.clientSecret` from `app-config.yaml` — never sent to the browser
-3. For full-access users, client `cluster`/`project` params pass through for UI filtering.
+3. For full-access users, client filter params (including OpenShift Cost
+   `filter[exact:…]`) pass through for UI filtering.
    For scoped users, RBAC-authorized filters are injected as `filter[exact:cluster]` /
    `filter[exact:project]`; client-supplied `filter[exact:…]` params are stripped to prevent bypass.
 4. Cluster/project data is cached in-memory with a 15-minute TTL to avoid redundant upstream calls
