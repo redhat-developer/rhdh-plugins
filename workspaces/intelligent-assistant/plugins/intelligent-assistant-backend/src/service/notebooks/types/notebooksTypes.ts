@@ -1,3 +1,5 @@
+import type { NotebookSessionDocument } from '@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common';
+
 /*
  * Copyright Red Hat, Inc.
  *
@@ -42,13 +44,12 @@ export interface NotebookSession {
 
 /**
  * Document within a session
+ *
+ * Alias of the shared NotebookSessionDocument contract from
+ * intelligent-assistant-common, kept for the internal call sites that
+ * predate the shared package.
  */
-export interface SessionDocument {
-  document_id: string;
-  source_type: 'text' | 'pdf' | 'md' | 'json' | 'yaml' | 'log';
-  created_at: string;
-  updated_at: string;
-}
+export type SessionDocument = NotebookSessionDocument;
 
 /**
  * API Response types
@@ -178,3 +179,16 @@ export const createDocumentListResponse = (
     count: documents.length,
   };
 };
+
+/**
+ * Document processing lifecycle state and the document-related API response
+ * shapes are shared with the frontend via
+ * `@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common`
+ * (RHIDP-18487); re-exported here for internal callers.
+ */
+export type {
+  NotebookDocumentRetryResponse,
+  NotebookDocumentStatus,
+  NotebookDocumentStatusResponse,
+  NotebookSessionDocument,
+} from '@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common';

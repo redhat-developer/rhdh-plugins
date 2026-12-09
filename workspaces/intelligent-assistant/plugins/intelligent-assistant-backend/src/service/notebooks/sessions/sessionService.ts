@@ -17,6 +17,7 @@
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { NotAllowedError, NotFoundError } from '@backstage/errors';
 
+import { DocumentStore } from '../documents/documentStore';
 import { NotebookSession, SessionMetadata } from '../types/notebooksTypes';
 import { buildVectorStoreMetadata, extractSessionFromMetadata } from '../utils';
 import { VectorStoresOperator } from '../VectorStoresOperator';
@@ -26,15 +27,22 @@ import { VectorStoresOperator } from '../VectorStoresOperator';
  * - Session ID is the vector store ID
  * - Session metadata stored in VectorStore metadata field
  * - Uses VectorStoresOperator to proxy through lightspeed-core
+ * - Document rows (and counts) come from the DocumentStore
  */
 export class SessionService {
   private logger: LoggerService;
   private client: VectorStoresOperator;
+  private store: DocumentStore;
   private providerId: string;
 
-  constructor(client: VectorStoresOperator, logger: LoggerService) {
+  constructor(
+    client: VectorStoresOperator,
+    logger: LoggerService,
+    store: DocumentStore,
+  ) {
     this.client = client;
     this.logger = logger;
+    this.store = store;
     this.providerId = 'notebooks';
   }
 
@@ -143,9 +151,7 @@ export class SessionService {
 
   private async getDocumentCount(sessionId: string): Promise<number> {
     try {
-      const filesResponse =
-        await this.client.vectorStores.files.list(sessionId);
-      return filesResponse.data?.length || 0;
+      return await this.store.countBySession(sessionId);
     } catch (error) {
       this.logger.warn(
         `Failed to fetch document count for session ${sessionId}: ${error}`,
@@ -264,6 +270,15 @@ export class SessionService {
       );
     }
 
+    // Delete persisted document rows
+    try {
+      await this.store.deleteBySession(sessionId);
+    } catch (error) {
+      this.logger.warn(
+        `Failed to clean up document rows for session ${sessionId}: ${error}`,
+      );
+    }
+
     // Delete the vector store
     await this.client.vectorStores.delete(sessionId);
     this.logger.info(`Session ${sessionId} deleted`);
@@ -301,10 +316,9 @@ export class SessionService {
     await Promise.all(
       sessions.map(async session => {
         try {
-          const filesResponse = await this.client.vectorStores.files.list(
+          session.document_count = await this.store.countBySession(
             session.session_id,
           );
-          session.document_count = filesResponse.data?.length || 0;
         } catch (error) {
           this.logger.warn(
             `Failed to fetch document count for session ${session.session_id}: ${error}`,

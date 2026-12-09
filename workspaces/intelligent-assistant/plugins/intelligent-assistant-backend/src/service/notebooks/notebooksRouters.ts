@@ -21,6 +21,7 @@ import type {
   UserInfoService,
 } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
+import { ConflictError, NotFoundError } from '@backstage/errors';
 import type { BasicPermission } from '@backstage/plugin-permission-common';
 
 import express, { Router } from 'express';
@@ -33,9 +34,12 @@ import { Readable, Transform } from 'stream';
 import {
   DEFAULT_LIGHTSPEED_SERVICE_HOST,
   DEFAULT_LIGHTSPEED_SERVICE_PORT,
+  DEFAULT_MAX_FILE_SIZE_MB,
   EXPRESS_JSON_BODY_LIMIT,
   HTTP_STATUS_ACCEPTED,
+  HTTP_STATUS_GONE,
   HTTP_STATUS_INTERNAL_ERROR,
+  MAX_DOCUMENT_TITLE_LENGTH,
   MAX_QUERY_LENGTH,
   MAX_QUERY_RETRIES,
   NOTEBOOKS_SYSTEM_PROMPT,
@@ -47,9 +51,9 @@ import {
   getIdentity,
 } from '../middleware/getIdentity';
 import { userPermissionAuthorization } from '../permission';
-import { convertToMarkdown } from './documents/documentConverter';
-import { isValidFileType } from './documents/documentHelpers';
+import { isValidFileSize, isValidFileType } from './documents/documentHelpers';
 import { DocumentService } from './documents/documentService';
+import { DocumentStore } from './documents/documentStore';
 import { SessionService } from './sessions/sessionService';
 import {
   createDocumentListResponse,
@@ -66,6 +70,7 @@ export interface NotebooksRouterOptions {
   httpAuth: HttpAuthService;
   userInfo: UserInfoService;
   permissions: PermissionsService;
+  documentStore: DocumentStore;
 }
 
 export async function createNotebooksRouter(
@@ -92,11 +97,16 @@ export async function createNotebooksRouter(
     lcsBaseUrl,
     logger,
   );
-  const sessionService = new SessionService(vectorStoresOperator, logger);
+  const sessionService = new SessionService(
+    vectorStoresOperator,
+    logger,
+    options.documentStore,
+  );
   const documentService = new DocumentService(
     vectorStoresOperator,
     logger,
     config,
+    options.documentStore,
   );
 
   const authorizer = userPermissionAuthorization(permissions);
@@ -393,6 +403,22 @@ export async function createNotebooksRouter(
         return;
       }
 
+      // Titles are stored in a varchar(255) column; reject early instead of
+      // surfacing a raw DB error (applies to both the original and the
+      // effective, renamed title)
+      const effectiveTitle = newTitle || title;
+      if (
+        String(title).length > MAX_DOCUMENT_TITLE_LENGTH ||
+        String(effectiveTitle).length > MAX_DOCUMENT_TITLE_LENGTH
+      ) {
+        handleError(
+          logger,
+          res,
+          `title must be ${MAX_DOCUMENT_TITLE_LENGTH} characters or less`,
+        );
+        return;
+      }
+
       if (!fileType || !isValidFileType(fileType)) {
         handleError(
           logger,
@@ -402,34 +428,74 @@ export async function createNotebooksRouter(
         return;
       }
 
-      await sessionService.fetchSession(sessionId, userId);
-
       if (!req.file) {
         handleError(logger, res, 'No file uploaded');
         return;
       }
 
-      const markdown = await convertToMarkdown(
-        req.file.buffer,
-        req.file.originalname,
-        fileType,
-      );
-      const fileId = await documentService.uploadFile(markdown, title);
+      if (!isValidFileSize(req.file.size)) {
+        handleError(
+          logger,
+          res,
+          `File exceeds maximum size of ${DEFAULT_MAX_FILE_SIZE_MB / (1024 * 1024)}MB`,
+        );
+        return;
+      }
+
+      await sessionService.fetchSession(sessionId, userId);
+
+      // An upload that also renames replaces the document stored under the
+      // original title (previous API semantics) — but must not silently
+      // destroy a different document already stored under the new title:
+      // reject with 409 like the pre-persistence upsert did
+      const isRename = Boolean(newTitle) && newTitle !== title;
+      if (isRename) {
+        const collides =
+          (await options.documentStore.findBySessionAndTitle(
+            sessionId,
+            effectiveTitle,
+          )) ||
+          (await documentService.findFileByTitle(sessionId, effectiveTitle));
+        if (collides) {
+          throw new ConflictError(
+            `A resource with the title "${effectiveTitle}" already exists in this session`,
+          );
+        }
+      }
+
+      // Persist metadata + raw bytes, then acknowledge immediately. The
+      // parse → upload → vectorize pipeline runs fully in the background
+      // and persists its own status transitions.
+      const row = await options.documentStore.insertOrReplace({
+        session_id: sessionId,
+        user_id: userId,
+        title: effectiveTitle,
+        file_name: req.file.originalname,
+        file_type: fileType,
+        file: req.file.buffer,
+      });
+
+      // Drop the old title's DB row and vector-store entry only after the
+      // new row exists, so a failure in between can never lose the original
+      // document — a partial state is retryable (or cleanable via DELETE)
+      // instead
+      if (isRename) {
+        await documentService.removeDocument(sessionId, title);
+      }
 
       res.status(HTTP_STATUS_ACCEPTED).json({
         status: 'processing',
-        document_id: newTitle || title,
+        document_id: effectiveTitle,
         session_id: sessionId,
         message: 'Resource upload started',
       });
 
-      // Attach file to vector store in background
-      const docName = newTitle || title;
       documentService
-        .upsertDocument(sessionId, title, { fileType, fileId, newTitle })
-        .then(() => logger.info(`Background upload succeeded: ${docName}`))
+        .processDocument(row)
         .catch((err: any) =>
-          logger.error(`Background upload failed: ${docName}`, err),
+          logger.error(
+            `Background processing crashed for "${effectiveTitle}": ${err}`,
+          ),
         );
     }),
   );
@@ -455,6 +521,65 @@ export async function createNotebooksRouter(
     }),
   );
 
+  notebooksRouter.post(
+    '/v1/sessions/:sessionId/documents/:documentId/retry',
+    expensiveRateLimiter,
+    requirePermission(iaNotebooksPermission),
+    express.json(),
+    requireSessionOwnership(),
+    withAuth(async (req, res) => {
+      const { sessionId, documentId } = req.params;
+
+      const row = await documentService.getDocument(sessionId, documentId);
+      if (!row) {
+        throw new NotFoundError(`Resource not found: ${documentId}`);
+      }
+
+      const { status } = documentService.effectiveStatus(row);
+      if (status !== 'failed') {
+        throw new ConflictError(
+          `Document "${documentId}" is not in a retryable state (status: ${row.status})`,
+        );
+      }
+
+      if (!row.file) {
+        res.status(HTTP_STATUS_GONE).json({
+          status: 'error',
+          error:
+            'The original file for this document is no longer available; please upload it again',
+        });
+        return;
+      }
+
+      // Atomically claim the retry (compare-and-swap on the attempt): a
+      // concurrent retry or re-upload of the same title loses the race and
+      // gets a 409 instead of driving a second pipeline for the row
+      const retryRow = await options.documentStore.startRetry(
+        row.id,
+        row.attempt,
+      );
+      if (!retryRow) {
+        throw new ConflictError(
+          `Document "${documentId}" was concurrently retried or re-uploaded; fetch its status and retry again if needed`,
+        );
+      }
+
+      res.status(HTTP_STATUS_ACCEPTED).json({
+        status: 'processing',
+        document_id: documentId,
+        session_id: sessionId,
+        message: 'Resource retry started',
+      });
+
+      // Re-drive the pipeline from the stored bytes; no re-upload needed
+      documentService
+        .processDocument(retryRow)
+        .catch((err: any) =>
+          logger.error(`Background retry crashed for "${documentId}": ${err}`),
+        );
+    }),
+  );
+
   notebooksRouter.patch(
     '/v1/sessions/:sessionId/documents/:documentId',
     generalRateLimiter,
@@ -470,19 +595,16 @@ export async function createNotebooksRouter(
         return;
       }
 
-      const MAX_TITLE_LENGTH = 255;
-      if (title.trim().length > MAX_TITLE_LENGTH) {
+      if (title.trim().length > MAX_DOCUMENT_TITLE_LENGTH) {
         handleError(
           logger,
           res,
-          `title must be ${MAX_TITLE_LENGTH} characters or less`,
+          `title must be ${MAX_DOCUMENT_TITLE_LENGTH} characters or less`,
         );
         return;
       }
 
-      await documentService.upsertDocument(sessionId, documentId, {
-        newTitle: title.trim(),
-      });
+      await documentService.renameDocument(sessionId, documentId, title.trim());
       res.json(
         createDocumentResponse(
           title.trim(),

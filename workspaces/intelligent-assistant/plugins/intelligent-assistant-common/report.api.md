@@ -21,6 +21,49 @@ export const iaPermissions: BasicPermission[];
 export const iaSkillsPermission: BasicPermission;
 
 // @public
+export interface NotebookDocumentRetryResponse {
+  // (undocumented)
+  document_id?: string;
+  // (undocumented)
+  error?: string;
+  // (undocumented)
+  message?: string;
+  // (undocumented)
+  session_id?: string;
+  // (undocumented)
+  status: 'processing' | 'error';
+}
+
+// @public
+export type NotebookDocumentStatus =
+  'uploading' | 'processing' | 'completed' | 'failed';
+
+// @public
+export interface NotebookDocumentStatusResponse {
+  // (undocumented)
+  document_id: string;
+  // (undocumented)
+  error?: string;
+  // (undocumented)
+  session_id: string;
+  // (undocumented)
+  status: NotebookDocumentStatus;
+}
+
+// @public
+export interface NotebookSessionDocument {
+  // (undocumented)
+  created_at: string;
+  document_id: string;
+  error?: string;
+  // (undocumented)
+  source_type: 'text' | 'pdf' | 'md' | 'json' | 'yaml' | 'log';
+  status?: NotebookDocumentStatus;
+  // (undocumented)
+  updated_at: string;
+}
+
+// @public
 export interface SavedPrompt {
   content: string;
   created_at: string;
