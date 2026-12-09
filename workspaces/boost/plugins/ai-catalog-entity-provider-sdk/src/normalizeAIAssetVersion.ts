@@ -56,6 +56,13 @@ const COMMIT_HASH_RE = /^[0-9a-f]{7,12}$/;
  * 4. **Fallback** — anything else becomes `0.0.0-unknown` and a
  *    warning is logged via the optional `warn` callback.
  *
+ * This is the retained legacy v2 normalizer; its output is unchanged.
+ * Its rules differ from the target rules used by
+ * {@link buildVersionAnnotations} (for example `v1.2.3`, `2.1` and full
+ * commits fall back to `0.0.0-unknown` here, and 7–12 character hex is
+ * treated as a commit). Switching this function to the target rules is
+ * reserved for a future major release with consumer migration.
+ *
  * @param sourceVersion - The raw version string from the source registry.
  * @param options - Optional configuration: `entityRef` for log context,
  *   `warn` callback (defaults to `console.warn`).
