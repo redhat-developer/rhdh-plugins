@@ -1,5 +1,12 @@
 # @red-hat-developer-hub/backstage-plugin-catalog-backend-module-extensions
 
+## 1.3.1
+
+### Patch Changes
+
+- b6e94e4: Declare `@types/semver` as a devDependency of catalog-backend-module-extensions. DynamicPackageInstallStatusProcessor and LocalPackageInstallStatusProcessor import `semver`, which ships no types. In the monorepo the typecheck only passes because the workspace `postinstall` installs the repo root, whose lockfile resolves `@types/semver` transitively and hoists it to the root `node_modules`. Standalone installs of the workspace (RHDH catalog sync, which strips that postinstall) fail `yarn tsc` with TS7016.
+  - @red-hat-developer-hub/backstage-plugin-extensions-common@1.3.1
+
 ## 1.3.0
 
 ### Minor Changes
