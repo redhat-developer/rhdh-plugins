@@ -6,7 +6,8 @@ docs-only planning scope accepted at
 [RHIDP-19956](https://redhat.atlassian.net/browse/RHIDP-19956) authorizes SDK
 implementation, whose current-release delivery and approved task 2.4 deferral
 to RHIDP-20014 are tracked in
-[tasks.md](tasks.md#tasks-ai-catalog-provider-sdk-contracts). This note does not
+[tasks.md](tasks.md#tasks-ai-catalog-provider-sdk-contracts). RHIDP-20014 has
+since delivered task 2.4 as a major SDK release. This note does not
 change accepted contracts or claim runtime qualification.
 
 ## Why
@@ -70,8 +71,9 @@ protocols conditional, and no universal SDK replay or last-good store is added.
 
 Change type: **SDK implementation**, following the docs-only planning baseline
 accepted at `9bdd4ec0ce40b57948195b1278b5c03081bd823c`. RHIDP-19956
-delivers the current-release code/tests/documentation; task 2.4 remains
-explicitly deferred to RHIDP-20014.
+delivers the current-release code/tests/documentation; task 2.4 was
+explicitly deferred to RHIDP-20014, which delivers the major normalizer
+migration.
 
 - Product PRDs and ADRs under `specifications/`: **None** modified.
 - Long-lived specifications under `openspec/specs/`: **None** modified.
@@ -101,7 +103,8 @@ explicitly deferred to RHIDP-20014.
 
 The accepted planning revision introduced unchecked code/test/documentation
 tasks. RHIDP-19956 now delivers 34 tasks in this execution change under
-RHIDP-18842, with implementation evidence in tasks.md; task 2.4 stays unchecked
-for RHIDP-20014. Shared SDK fixtures do not establish deployable production-host
+RHIDP-18842, with implementation evidence in tasks.md; task 2.4 stayed
+unchecked for RHIDP-20014, which has since delivered and checked it. Shared SDK
+fixtures do not establish deployable production-host
 qualification or runtime/architect approval. No canonical-spec promotion is
 included.

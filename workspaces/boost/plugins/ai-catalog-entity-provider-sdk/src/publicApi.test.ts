@@ -146,6 +146,38 @@ describe('public type compile fixtures', () => {
     expect(result).toBe(-1);
   });
 
+  it('types the SDK 3 normalizer with absent input, source context and warning options', () => {
+    // Existing SDK 2.x call shape still compiles.
+    const v2Call: string = sdk.normalizeAIAssetVersion('1.2.3', {
+      entityRef: 'airesource:default/a',
+      warn: () => {},
+    });
+    const absent: string = sdk.normalizeAIAssetVersion(undefined, {
+      warn: () => {},
+    });
+    const withContext: string = sdk.normalizeAIAssetVersion('2026-13-01', {
+      sourceOptions: { dateFormat: 'YYYY-DD-MM' },
+    });
+    const noOptions: string = sdk.normalizeAIAssetVersion('v1.2.3');
+    sdk.normalizeAIAssetVersion('20260708', {
+      warn: () => {},
+      // @ts-expect-error source context is nested under sourceOptions
+      dateFormat: 'YYYYMMDD',
+    });
+    expect(() =>
+      sdk.normalizeAIAssetVersion('20260708', {
+        // @ts-expect-error unsupported date formats are rejected
+        sourceOptions: { dateFormat: 'DD/MM/YYYY' },
+      }),
+    ).toThrow('Invalid VersionSourceOptions');
+    expect([v2Call, absent, withContext, noOptions]).toEqual([
+      '1.2.3',
+      '0.0.0-unknown',
+      '0.0.0-20260113',
+      '1.2.3',
+    ]);
+  });
+
   it('requires the target validator warn callback and returns void', () => {
     const entity: Entity = {
       apiVersion: 'backstage.io/v1alpha1',

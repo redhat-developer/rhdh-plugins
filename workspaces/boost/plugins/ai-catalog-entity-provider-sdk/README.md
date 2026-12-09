@@ -104,32 +104,57 @@ import {
 
 ## Version normalization
 
-The `normalizeAIAssetVersion` utility normalizes version strings from external registries into a semver-compatible format:
+`normalizeAIAssetVersion(sourceVersion, options?)` returns the target
+normalized `rhdh.io/ai-asset-version` value for a source version token. It
+applies the same classification and
+[target normalization table](#version-annotations-target-contract) as
+`buildVersionAnnotations`, and always returns the same normalized value for the
+same input and source context.
 
-| Input          | Output           | Rule                |
-| -------------- | ---------------- | ------------------- |
-| `1.2.3`        | `1.2.3`          | Semver pass-through |
-| `2.0.0-beta.1` | `2.0.0-beta.1`   | Semver pass-through |
-| `20260708`     | `0.0.0-20260708` | Date (compact)      |
-| `2026-07-08`   | `0.0.0-20260708` | Date (dashed)       |
-| `a1b2c3d`      | `0.0.0-a1b2c3d`  | Commit hash         |
-| `latest`       | `0.0.0-unknown`  | Fallback + warning  |
+- `sourceVersion` is the actual source token, or `undefined` when the source
+  has none.
+- `options.sourceOptions` is the same `VersionSourceOptions` passed to
+  `buildVersionAnnotations` (`dateFormat`, `digestAlgorithms`). Invalid source
+  options throw.
+- `options.entityRef` adds entity context to warnings.
+- `options.warn` receives warnings (default `console.warn`).
+
+| Input                    | `sourceOptions`                | Output                    | Warning |
+| ------------------------ | ------------------------------ | ------------------------- | ------- |
+| `1.2.3`, `1.2.3+build.1` | —                              | Unchanged                 | No      |
+| `v1.2.3`                 | —                              | `1.2.3`                   | No      |
+| `2.1`                    | —                              | `2.1.0`                   | No      |
+| `10.3.4.2`, `02.1`       | —                              | `0.0.0-unknown`           | Yes     |
+| `2026-13-01`             | `{ dateFormat: 'YYYY-DD-MM' }` | `0.0.0-20260113`          | No      |
+| `20260708`               | — (no date guessing)           | `0.0.0-unknown`           | Yes     |
+| Full 40-hex commit       | —                              | `0.0.0-<full hash>`       | No      |
+| `sha256:<64 hex>`        | —                              | `0.0.0-digest.<first 12>` | No      |
+| `latest`, `deadbeef`     | —                              | `0.0.0-unknown`           | Yes     |
+| `undefined`, `''`, `' '` | —                              | `0.0.0-unknown`           | Yes     |
+
+A warning is emitted whenever a `semver-like`, `opaque` or `unknown` token falls
+back to `0.0.0-unknown`. A valid SemVer token such as `0.0.0-unknown` passes
+through without a warning.
 
 ```ts
 import { normalizeAIAssetVersion } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk';
 
-normalizeAIAssetVersion('1.2.3'); // '1.2.3'
-normalizeAIAssetVersion('20260708'); // '0.0.0-20260708'
-normalizeAIAssetVersion('a1b2c3d'); // '0.0.0-a1b2c3d'
-normalizeAIAssetVersion('unknown-fmt', {
+normalizeAIAssetVersion('v1.2.3'); // '1.2.3'
+normalizeAIAssetVersion('2026-07-08', {
+  sourceOptions: { dateFormat: 'YYYY-MM-DD' },
+}); // '0.0.0-20260708'
+normalizeAIAssetVersion(source.version, {
   entityRef: 'airesource:default/my-agent',
   warn: msg => logger.warn(msg),
-}); // '0.0.0-unknown'
+}); // '0.0.0-unknown' and a warning when source.version is absent or opaque
 ```
 
-`normalizeAIAssetVersion` is the retained legacy v2 normalizer. Its output is
-unchanged by the target version helpers below. Switching it to the target table
-is reserved for a future major release with consumer migration fixtures.
+The result is a lossy display value. It does not replace provider identity
+inputs (entity names, `locationKey`) or full artifact digests, and it does not
+establish revision identity or equality. Use `buildVersionAnnotations` when
+the scheme and original must also be published. SDK 3.0 changed this
+function's outputs; see
+[Upgrading from SDK 2.x version normalization](#upgrading-from-sdk-2x-version-normalization).
 
 ## Version annotations (target contract)
 
@@ -199,19 +224,62 @@ deduplication key. The helpers produce no fingerprint and establish no revision
 identity. A full digest can be both the selected `digest` version and the
 locally compared artifact digest; these are distinct roles.
 
-### Legacy versus target normalization
+### Upgrading from SDK 2.x version normalization
 
-| Input       | `normalizeAIAssetVersion` (legacy v2) | `buildVersionAnnotations` (target)   |
-| ----------- | ------------------------------------- | ------------------------------------ |
-| `v1.2.3`    | `0.0.0-unknown`                       | `1.2.3`, original `v1.2.3`           |
-| `2.1`       | `0.0.0-unknown`                       | `2.1.0`, original `2.1`              |
-| `20260708`  | `0.0.0-20260708` (no context)         | `0.0.0-unknown` without `dateFormat` |
-| `deadbeef`  | `0.0.0-deadbeef` (7–12 hex rule)      | `0.0.0-unknown`, scheme `opaque`     |
-| Full commit | `0.0.0-unknown`                       | `0.0.0-<full hash>`, scheme `commit` |
-| Absent      | Not callable (requires a string)      | `0.0.0-unknown`, scheme `unknown`    |
+SDK 3.0 replaces the SDK 2.x rules of `normalizeAIAssetVersion` with the target
+table above. The export name, the `entityRef`/`warn` options and the
+`console.warn` default are unchanged, and SDK 2.x call sites still compile. The
+function now also accepts `undefined` and `options.sourceOptions`.
 
-Provider identity inputs are unaffected: neither helper changes entity names or
-`locationKey` values.
+Changed outputs (from
+[`normalizerMigrationFixtures.ts`](src/__testUtils__/normalizerMigrationFixtures.ts),
+which checks each SDK 2.x value against a frozen copy of the 2.x rules):
+
+| Input                                      | SDK 2.x                            | SDK 3.x                   |
+| ------------------------------------------ | ---------------------------------- | ------------------------- |
+| `1.2.3+build.1`, `2.0.0-beta.1+build.2`    | `0.0.0-unknown`                    | Unchanged token           |
+| `1.2.3-alpha-1`                            | `0.0.0-unknown`                    | `1.2.3-alpha-1`           |
+| `1.2.3-`, `1.0.0-rc.01`, `1.2.3-beta_1`    | Unchanged token (invalid SemVer)   | `0.0.0-unknown` + warning |
+| `v1.2.3`, `' v1.2.3 '`                     | `0.0.0-unknown`                    | `1.2.3`                   |
+| `2.1`, `0.0`                               | `0.0.0-unknown`                    | `2.1.0`, `0.0.0`          |
+| Full 40-hex commit                         | `0.0.0-unknown`                    | `0.0.0-<full hash>`       |
+| `sha256:<64 hex>`                          | `0.0.0-unknown`                    | `0.0.0-digest.<first 12>` |
+| `20260708`, `2026-07-08` without context   | `0.0.0-20260708`                   | `0.0.0-unknown` + warning |
+| `2026-13-01` with `YYYY-DD-MM`             | `0.0.0-20261301` (no validation)   | `0.0.0-20260113`          |
+| `2026-13-01` with `YYYY-MM-DD`, `20260230` | `0.0.0-20261301`, `0.0.0-20260230` | `0.0.0-unknown` + warning |
+| 7–12 character hex (`a1b2c3d`, `deadbeef`) | `0.0.0-<hex>`                      | `0.0.0-unknown` + warning |
+| Absent (`undefined`)                       | Not callable (`TypeError`)         | `0.0.0-unknown` + warning |
+
+Unchanged: strict SemVer without build metadata, `10.3.4.2`, `02.1`, `vv1.2.3`,
+opaque tags, malformed or unsupported digests, empty or blank strings (all
+`0.0.0-unknown` in both), dates with their declared format, and the
+`0.0.0-unknown` sentinel string.
+
+Warning changes: semver-like fallbacks warn
+`Semver-like version '<token>' has no SemVer conversion…`, and missing or blank
+input warns `Missing or blank version…` instead of
+`Unrecognized version format ''…`. Opaque tokens keep the
+`Unrecognized version format '<token>'…` text. Control characters in tokens are
+escaped. Every message still ends with `Normalized to 0.0.0-unknown`.
+
+To migrate:
+
+1. Pass the source's declared `dateFormat` (and `digestAlgorithms`, if not
+   `sha256`) as `sourceOptions`. Date tokens without it now become
+   `0.0.0-unknown`.
+2. Pass the actual source token or `undefined`, not a pre-filled fallback.
+   Pre-filled `'0.0.0-unknown'` still passes through unchanged without a
+   warning, so existing providers keep their output until they adopt this.
+3. Do not rely on short hex becoming `0.0.0-<hex>`. Short hashes are `opaque`;
+   publish full commits or keep the short value in
+   `rhdh.io/ai-asset-version-original` through `buildVersionAnnotations`.
+4. Re-ingest affected entities to update stored `rhdh.io/ai-asset-version`
+   values. Entity names, `locationKey` values and other identity inputs are
+   not derived from the normalizer and do not change.
+
+The in-repository OGX providers need no code change. Their emitted version
+annotation follows the table above (for example `v0.2.1` becomes `0.2.1`), as
+covered by the OGX provider tests.
 
 ### Comparing versions
 
@@ -446,16 +514,16 @@ the version, scheme `digest` keeps the full value as the original. See the
 
 ## Legacy and native helper disposition
 
-| API                                         | Status               | Use                                                                         |
-| ------------------------------------------- | -------------------- | --------------------------------------------------------------------------- |
-| `AIAssetEntityProvider`                     | Retained (legacy)    | Existing providers; `entities()`, `connect()`, optional `delta()` unchanged |
-| `DeltaSyncManager`, `CursorStore`           | Retained (legacy)    | Explicit delta mutations; not a wrapper of the incremental module           |
-| `InMemoryCursorStore`                       | Retained (dev/test)  | Not durable                                                                 |
-| `normalizeAIAssetVersion`                   | Retained (legacy v2) | Unchanged output; target table reserved for a major release                 |
-| `validateAIAssetEntity`, `AIAssetValidator` | Retained             | Legacy asset checks; processor also routes passive source Locations         |
-| `AIAssetIncrementalEntityProvider`          | New (native)         | Native adapters registered with the incremental module                      |
-| `SourceChangeStateStore`                    | New (contract)       | Additional verified change tokens only                                      |
-| Version helpers, `validateAIAssetMetadata`  | New (target)         | Adopting providers                                                          |
+| API                                         | Status              | Use                                                                         |
+| ------------------------------------------- | ------------------- | --------------------------------------------------------------------------- |
+| `AIAssetEntityProvider`                     | Retained (legacy)   | Existing providers; `entities()`, `connect()`, optional `delta()` unchanged |
+| `DeltaSyncManager`, `CursorStore`           | Retained (legacy)   | Explicit delta mutations; not a wrapper of the incremental module           |
+| `InMemoryCursorStore`                       | Retained (dev/test) | Not durable                                                                 |
+| `normalizeAIAssetVersion`                   | Retained (target)   | SDK 3.0 target table; same normalized value as `buildVersionAnnotations`    |
+| `validateAIAssetEntity`, `AIAssetValidator` | Retained            | Legacy asset checks; processor also routes passive source Locations         |
+| `AIAssetIncrementalEntityProvider`          | New (native)        | Native adapters registered with the incremental module                      |
+| `SourceChangeStateStore`                    | New (contract)      | Additional verified change tokens only                                      |
+| Version helpers, `validateAIAssetMetadata`  | New (target)        | Adopting providers                                                          |
 
 `DeltaSyncManager` stays available. It applies the mutation before saving the
 cursor, so a failed save is recovered by idempotent reprocessing on a later
@@ -551,13 +619,15 @@ assessment changes neither existing provider emission nor provider identity.
 | Documentation or behavior-preserving fix                             | Patch                                                                              |
 
 This release adds helpers/types and the marked-Location processor path described
-above. Existing exports, signatures and legacy AI asset/provider/delta/store
-behavior are unchanged; marked source Locations now receive dedicated validation
-and can be rejected. The target normalization table is exposed only through the new
-helpers, and moving `normalizeAIAssetVersion` onto it waits for a future major
-release tracked by [RHIDP-20014](https://redhat.atlassian.net/browse/RHIDP-20014).
-This is the explicit task 2.4 deferral; the existing function's output is not
-silently changed by finishing the other SDK tasks. The SDK now depends on
+above. Existing exports and legacy AI asset/provider/delta/store behavior are
+unchanged; marked source Locations now receive dedicated validation and can be
+rejected. SDK 3.0 is a **major** release because
+`normalizeAIAssetVersion` now applies the target normalization table
+([RHIDP-20014](https://redhat.atlassian.net/browse/RHIDP-20014), task 2.4).
+Its signature is widened to accept `undefined` and `sourceOptions`, and its
+outputs change as listed in
+[Upgrading from SDK 2.x version normalization](#upgrading-from-sdk-2x-version-normalization),
+with before/after fixtures in `normalizeAIAssetVersion.test.ts`. The SDK now depends on
 `ai-catalog-common` (taxonomy re-export) and on
 the incremental ingestion module (type declarations only).
 

@@ -194,6 +194,42 @@ describe('OgxModelEntityProvider', () => {
     expect(entity.spec.owner).toBe('unknown');
   });
 
+  // SDK 3 normalizer migration fixtures: [serverVersion, SDK 2.x, SDK 3.x].
+  it.each([
+    ['2.1.0', '2.1.0', '2.1.0'],
+    ['v0.2.1', '0.0.0-unknown', '0.2.1'],
+    ['2.1', '0.0.0-unknown', '2.1.0'],
+    ['1.2.3+build.1', '0.0.0-unknown', '1.2.3+build.1'],
+    ['a1b2c3d', '0.0.0-a1b2c3d', '0.0.0-unknown'],
+    ['latest', '0.0.0-unknown', '0.0.0-unknown'],
+  ])(
+    'emits the SDK 3 version for serverVersion %j (SDK 2.x: %s) without changing identity',
+    async (serverVersion, _v2, expected) => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: [{ id: 'model-1' }] }),
+      } as Response);
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const provider = new OgxModelEntityProvider({
+        config: { ...defaultConfig, serverVersion },
+        logger: mockServices.logger.mock(),
+        taskRunner,
+      });
+
+      await provider.connect(mockConnection);
+      await taskRunner.runAll();
+
+      const entity = (mockConnection.applyMutation as jest.Mock).mock
+        .calls[0][0].entities[0].entity;
+      expect(entity.metadata.annotations[AI_ASSET_VERSION_ANNOTATION]).toBe(
+        expected,
+      );
+      expect(entity.metadata.name).toBe('ogx-model-server');
+      warn.mockRestore();
+    },
+  );
+
   it('should send Authorization header when apiKey is configured', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,

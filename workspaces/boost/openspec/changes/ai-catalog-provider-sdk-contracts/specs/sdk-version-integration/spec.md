@@ -10,7 +10,9 @@ to preserve existing v2 normalizer output in RHIDP-19956/PR #5881. The future-ma
 [RHIDP-20014](https://redhat.atlassian.net/browse/RHIDP-20014), corresponding to
 unchecked task 2.4. The target annotation builder implements its independent
 accepted rules now; deferring the existing function's migration does not defer
-shared validation or native-conformance work.
+shared validation or native-conformance work. RHIDP-20014 later delivered that
+policy in the SDK 3.0 major release, and task 2.4 is checked with its evidence
+in [tasks.md](../../tasks.md#rhidp-20014-delivery-task-24).
 
 ## ADDED Requirements
 

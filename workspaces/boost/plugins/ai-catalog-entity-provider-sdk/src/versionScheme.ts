@@ -163,8 +163,8 @@ type ParsedSemver = {
 };
 
 /**
- * Internal classification result shared by the builder, validator and
- * comparator.
+ * Internal classification result shared by the builder, normalizer,
+ * validator and comparator.
  *
  * @internal
  */
@@ -375,8 +375,8 @@ export function classifyVersionScheme(
  *
  * Normalized values are lossy display values: they establish no source
  * identity, revision uniqueness or equality. Pass the real source token or
- * `undefined` — never a pre-filled fallback. This helper is independent of the
- * legacy {@link normalizeAIAssetVersion}, whose v2 behavior is unchanged.
+ * `undefined` — never a pre-filled fallback. {@link normalizeAIAssetVersion}
+ * returns the same normalized value for the same input and options.
  * Use it for AI assets only, never for passive source Locations.
  *
  * @param rawVersion - The actual source token, or `undefined`.

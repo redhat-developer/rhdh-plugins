@@ -59,9 +59,10 @@ coding story means 34 delivered tasks plus that one explicit deferral; it does
 not mean task 2.4 or the entire multi-release change has been implemented.
 RHIDP-20014 does not block provider adoption through the target builder.
 
-**Current delivery:** 34 tasks are implemented; task 2.4 is the sole unchecked,
-approved follow-up. The six review-completion tasks passed independent
-verification against the following executable evidence:
+**RHIDP-19956 delivery:** 34 tasks were implemented; task 2.4 was the sole
+unchecked, approved follow-up, later delivered by RHIDP-20014 (see
+[below](#rhidp-20014-delivery-task-24)). The six review-completion tasks passed
+independent verification against the following executable evidence:
 
 | Task | Delivered evidence                                                                                                                                                                                                           |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -78,8 +79,29 @@ hosts or concrete provider migrations owned by RHIDP-19957/RHIDP-19958.
 Tasks 2.5 and 2.6 are delivered for the new target builder and its private
 normalization implementation. They use the accepted table without depending
 on the deferred switch of the existing `normalizeAIAssetVersion` API tracked
-by task 2.4. That legacy output change remains unchecked for its planned major
-release; the independent builder/tests do not claim that migration is done.
+by task 2.4. That legacy output change remained unchecked at RHIDP-19956
+completion; the independent builder/tests do not claim that migration.
+
+### RHIDP-20014 delivery (task 2.4)
+
+[RHIDP-20014](https://redhat.atlassian.net/browse/RHIDP-20014) started from
+accepted revision `804191dde83dec022f48ebfa564c56a350a785c9` (main after PR
+#5881). It switches the existing `normalizeAIAssetVersion` export to the
+Decision 3 target table for a **major** SDK release. All 35 active task IDs are
+now checked; task 5.1 remains superseded by 4.3.
+
+| Requirement                                       | Delivered evidence                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Shared target rules, absent input, source context | [Normalizer](../../../plugins/ai-catalog-entity-provider-sdk/src/normalizeAIAssetVersion.ts) delegates to the private classifier used by `buildVersionAnnotations`; accepts `undefined` and `sourceOptions`; keeps `entityRef`/`warn` and the `console.warn` default.                                        |
+| Every table row, boundaries and collisions        | [Normalizer tests](../../../plugins/ai-catalog-entity-provider-sdk/src/normalizeAIAssetVersion.test.ts): all Decision 3 rows, invalid/ambiguous dates, omitted context, short/bare hex, malformed/unsupported digests, whitespace, collisions, builder parity, invalid options and warning context/defaults. |
+| Before/after fixtures                             | [Migration fixtures](../../../plugins/ai-catalog-entity-provider-sdk/src/__testUtils__/normalizerMigrationFixtures.ts) checked against a frozen copy of the SDK 2.x rules; the test lists every changed 2.x output.                                                                                          |
+| Consumer compatibility                            | [Public API compile fixtures](../../../plugins/ai-catalog-entity-provider-sdk/src/publicApi.test.ts) for 2.x and 3.x call shapes; OGX model/agent provider tests show changed annotation values with unchanged entity names and no OGX source change.                                                        |
+| API report, release and migration docs            | Updated `report.api.md`, a major SDK changeset, an OGX patch changeset and the README [migration guide](../../../plugins/ai-catalog-entity-provider-sdk/README.md#upgrading-from-sdk-2x-version-normalization).                                                                                              |
+
+Builder, classifier, validator and comparator behavior is unchanged. No
+provider migration, host qualification or canonical promotion is claimed. The
+companion `annotation-specification.md` normalizer text remains for the
+ai-integrations adoption task 7.4 closeout.
 
 ## Coding-story model and dependency gates
 
@@ -123,7 +145,8 @@ exception to the original one-story grouping; it is not delegated to adopters.
 
 Change type: **implementation in progress**, following the docs-only planning
 baseline accepted at `9bdd4ec0ce40b57948195b1278b5c03081bd823c`. RHIDP-19956
-adds SDK code, tests, API reports, release metadata and SDK documentation. No
+adds SDK code, tests, API reports, release metadata and SDK documentation;
+RHIDP-20014 adds the task 2.4 major normalizer migration. No
 PRD, ADR or implemented `openspec/specs` document is modified; temporary OGX
 readiness observations are not promoted to canonical specs.
 
@@ -142,7 +165,7 @@ readiness observations are not promoted to canonical specs.
 - [x] 2.1 Implement the seven-value `AIAssetVersionScheme` type, `VersionSourceOptions` supported date-format/digest-algorithm context and `AIAssetVersionInput` per-operand descriptor; keep runtime schema validation internal and assess exhaustive-consumer compatibility explicitly.
 - [x] 2.2 Implement `classifyVersionScheme` with the accepted source-token rules: meaningful whitespace cleanup, unknown blanks, strict/single-v SemVer, dotted semver-like, valid explicitly formatted dates, full 40-hex commits, supported algorithm-qualified digests, and opaque fallback.
 - [x] 2.3 Add classifier tests for all schemes and source contexts, covering every row of the [version example matrix](../ai-catalog-version-semantics/design.md#version-example-matrix) and the [classification boundary examples](../ai-catalog-version-semantics/design.md#classification-boundary-examples), including invalid calendar dates, missing date context, short/bare hex, malformed/unsupported digests, full hashes, leading-v boundaries and missing/empty/whitespace-only inputs classified as `unknown`; prevent date-to-short-hash fallthrough.
-- [ ] 2.4 Implement the complete target normalization table in the SDK for a planned major release, retaining existing warning/entity-ref options and documenting legacy-versus-target output changes without altering provider identity inputs. **DEFERRED by the maintainer to [RHIDP-20014](https://redhat.atlassian.net/browse/RHIDP-20014); not part of RHIDP-19956 completion and not implemented here.**
+- [x] 2.4 Implement the complete target normalization table in the SDK for a planned major release, retaining existing warning/entity-ref options and documenting legacy-versus-target output changes without altering provider identity inputs. **DEFERRED by the maintainer to [RHIDP-20014](https://redhat.atlassian.net/browse/RHIDP-20014); not part of RHIDP-19956 completion and not implemented by it.** Delivered by RHIDP-20014 for the SDK 3.0 major release; see [RHIDP-20014 delivery](#rhidp-20014-delivery-task-24).
 - [x] 2.5 Add normalizer tests for every table row: strict/decorated SemVer, supported and unsupported semver-like conversion, declared date formats/calendar validity, full commits, qualified digests, opaque and absent/blank inputs. Include the helper-specific [normalization-collision cases](../ai-catalog-version-semantics/design.md#decision-3-normalization-is-lossy--collision-documentation) (legacy unknown and date-format collapse versus target output) against the version example matrix and boundary references, normalizing declared/digest tokens without inventing identity guarantees (carries V 5.2 and the SDK part of V 5.3).
 - [x] 2.6 Implement `buildVersionAnnotations` with source context and the selected task 2.4 target-normalization rules independently of changes to the legacy normalizer; test actual absent input, documented whitespace cleanup, meaningful-original preservation before lossy conversion, omission for empty/whitespace-only and equal originals, `unknown` scheme for missing/empty/whitespace-only input, opaque-versus-unknown metadata, and full digest retention. Consume the version annotation constants created by task 1.1. Also test preservation of distinct supplied originals that normalize to the same value, and assert that absent originals, normalized equality and digest-prefix matches establish no revision identity and that no normalized-record fingerprint is produced (carries V 5.2 and the SDK part of V 5.3); actual source version, artifact URI/digest and observation-revision fixtures stay with the adopter tests named by V 5.3.
 - [x] 2.7 Implement `compareVersions(a: AIAssetVersionInput, b: AIAssetVersionInput)` with independent source context and accepted trim/single-leading-`v` cleanup; test SemVer precedence, mixed-format interpreted dates, missing context, invalid/absent tokens, different schemes and unordered semver-like values returning `undefined`, without fallback-string ordering or false opaque equality.
