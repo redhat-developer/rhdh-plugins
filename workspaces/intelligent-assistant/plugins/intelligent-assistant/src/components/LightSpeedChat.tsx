@@ -919,6 +919,11 @@ export const LightspeedChat = ({
     null,
   );
   const [deleteNotebookId, setDeleteNotebookId] = useState<string | null>(null);
+  /** Staged create-modal files, bound to the session they were created for. */
+  const [pendingNotebookUpload, setPendingNotebookUpload] = useState<{
+    sessionId: string;
+    files: File[];
+  } | null>(null);
   const effectiveNotebookId =
     routeNotebookId ?? (!isFullscreenMode ? activeNotebookId : undefined);
   const { data: activeNotebook, isError: activeNotebookError } =
@@ -926,6 +931,9 @@ export const LightspeedChat = ({
 
   useEffect(() => {
     if (effectiveNotebookId && activeNotebookError) {
+      setPendingNotebookUpload(prev =>
+        prev?.sessionId === effectiveNotebookId ? null : prev,
+      );
       if (isFullscreenMode) {
         navigate(`${LIGHTSPEED_PATH}/notebooks`, { replace: true });
       } else {
@@ -959,9 +967,6 @@ export const LightspeedChat = ({
     useState(!isFullscreenMode);
   const [notebookUploadModalOpen, setNotebookUploadModalOpen] = useState(false);
   const [createNotebookModalOpen, setCreateNotebookModalOpen] = useState(false);
-  const [pendingNotebookUploadFiles, setPendingNotebookUploadFiles] = useState<
-    File[]
-  >([]);
   const [conversationId, setConversationId] = useState<string>('');
   const [requestId, setRequestId] = useState<string>('');
   const [newChatCreated, setNewChatCreated] = useState<boolean>(false);
@@ -1144,14 +1149,17 @@ export const LightspeedChat = ({
   }, []);
 
   const handlePendingUploadFilesConsumed = useCallback(() => {
-    setPendingNotebookUploadFiles([]);
+    setPendingNotebookUpload(null);
   }, []);
 
   const handleCreateNotebookSubmit = useCallback(
     async ({ name, files }: CreateNotebookPayload) => {
       const session = await createNotebookMutation.mutateAsync({ name });
       if (files.length > 0) {
-        setPendingNotebookUploadFiles(files);
+        setPendingNotebookUpload({
+          sessionId: session.session_id,
+          files,
+        });
       }
       setActiveNotebookId(session.session_id);
       if (isFullscreenMode) {
@@ -2669,7 +2677,12 @@ export const LightspeedChat = ({
                     isUploadModalOpen={notebookUploadModalOpen}
                     onUploadModalOpenChange={setNotebookUploadModalOpen}
                     onUploadsInProgressChange={setNotebookUploadsInProgress}
-                    pendingUploadFiles={pendingNotebookUploadFiles}
+                    pendingUploadFiles={
+                      pendingNotebookUpload?.sessionId ===
+                      activeNotebook.session_id
+                        ? pendingNotebookUpload.files
+                        : undefined
+                    }
                     onPendingUploadFilesConsumed={
                       handlePendingUploadFilesConsumed
                     }
