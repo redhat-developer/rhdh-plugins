@@ -27,7 +27,7 @@ import {
   FULL_COMMIT,
   NORMALIZER_MIGRATION_FIXTURES,
   legacyV2NormalizeAIAssetVersion,
-} from './__testUtils__/normalizerMigrationFixtures';
+} from './__fixtures__/normalizerMigrationFixtures';
 
 const VERSION = 'rhdh.io/ai-asset-version';
 const ORIGINAL = 'rhdh.io/ai-asset-version-original';

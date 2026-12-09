@@ -232,7 +232,7 @@ table above. The export name, the `entityRef`/`warn` options and the
 function now also accepts `undefined` and `options.sourceOptions`.
 
 Changed outputs (from
-[`normalizerMigrationFixtures.ts`](src/__testUtils__/normalizerMigrationFixtures.ts),
+[`normalizerMigrationFixtures.ts`](src/__fixtures__/normalizerMigrationFixtures.ts),
 which checks each SDK 2.x value against a frozen copy of the 2.x rules):
 
 | Input                                      | SDK 2.x                            | SDK 3.x                   |
@@ -628,7 +628,7 @@ Its signature is widened to accept `undefined` and `sourceOptions`, and its
 outputs change as listed in
 [Upgrading from SDK 2.x version normalization](#upgrading-from-sdk-2x-version-normalization),
 with before/after data and the frozen SDK 2.x reference in
-[`src/__testUtils__/normalizerMigrationFixtures.ts`](src/__testUtils__/normalizerMigrationFixtures.ts),
+[`src/__fixtures__/normalizerMigrationFixtures.ts`](src/__fixtures__/normalizerMigrationFixtures.ts),
 checked by `normalizeAIAssetVersion.test.ts`. The SDK now depends on
 `ai-catalog-common` (taxonomy re-export) and on
 the incremental ingestion module (type declarations only).

@@ -27,7 +27,7 @@ import {
   FULL_COMMIT,
   DIGEST_HEX,
   DIGEST,
-} from './__testUtils__/normalizerMigrationFixtures';
+} from './__fixtures__/normalizerMigrationFixtures';
 
 const VERSION = 'rhdh.io/ai-asset-version';
 const SCHEME = 'rhdh.io/ai-asset-version-scheme';
