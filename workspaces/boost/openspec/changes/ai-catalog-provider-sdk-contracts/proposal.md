@@ -4,7 +4,8 @@ Implementation-status note (December 9, 2026): this proposal retains the
 docs-only planning scope accepted at
 `9bdd4ec0ce40b57948195b1278b5c03081bd823c`. The later coding story
 [RHIDP-19956](https://redhat.atlassian.net/browse/RHIDP-19956) authorizes SDK
-implementation, whose current partial progress is tracked in
+implementation, whose current-release delivery and approved task 2.4 deferral
+to RHIDP-20014 are tracked in
 [tasks.md](tasks.md#tasks-ai-catalog-provider-sdk-contracts). This note does not
 change accepted contracts or claim runtime qualification.
 

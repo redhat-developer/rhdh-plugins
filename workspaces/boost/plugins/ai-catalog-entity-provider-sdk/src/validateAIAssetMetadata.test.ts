@@ -212,7 +212,7 @@ describe('validateAIAssetMetadata', () => {
     [
       'invalid category',
       { 'rhdh.io/ai-asset-category': 'skill-bundle' },
-      /invalid rhdh\.io\/ai-asset-category value 'skill-bundle'/,
+      /invalid rhdh\.io\/ai-asset-category value\. Allowed:/,
     ],
     [
       'missing version',

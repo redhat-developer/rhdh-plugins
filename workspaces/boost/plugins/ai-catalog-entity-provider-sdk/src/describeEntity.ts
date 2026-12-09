@@ -31,14 +31,14 @@ export function describeEntity(entity: Entity): string {
       ? entity.metadata.name
       : undefined;
   const namespace =
-    typeof entity?.metadata?.namespace === 'string'
-      ? entity.metadata.namespace
-      : 'default';
+    entity?.metadata?.namespace === undefined
+      ? 'default'
+      : entity.metadata.namespace;
   const specType =
     typeof entity?.spec?.type === 'string' ? entity.spec.type : undefined;
 
   const parts: string[] = [];
-  if (kind && name) {
+  if (kind && name && typeof namespace === 'string' && namespace) {
     parts.push(
       `entityRef '${escapeDiagnosticValue(
         `${kind.toLocaleLowerCase('en-US')}:${namespace.toLocaleLowerCase(

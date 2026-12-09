@@ -168,8 +168,10 @@ not a TypeScript change in this story.
 **Implementation status (December 9, 2026):** RHIDP-19956 now routes Locations
 marked with `rhdh.io/ai-source-ref` to the separate `validateSourceLocation`
 function in the SDK processor. Ordinary Location and legacy AI asset paths
-remain separate. This is partial SDK delivery: target-host integration remains
-open under [SDK task 3.3](../ai-catalog-provider-sdk-contracts/tasks.md#3-validation-contracts).
+remain separate. [SDK task 3.3](../ai-catalog-provider-sdk-contracts/tasks.md#3-validation-contracts)
+now includes shared catalog-host integration evidence for passive/ordinary
+Locations and mixed legacy/target assets. Concrete provider migration and
+deployable production-host qualification remain adoption work.
 The historical planning boundary above does not describe current code readiness.
 
 Malformed source references, a referenced non-Location kind, and a mismatching

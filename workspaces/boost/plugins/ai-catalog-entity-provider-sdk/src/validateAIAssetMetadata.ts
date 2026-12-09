@@ -111,17 +111,25 @@ export function validateAIAssetMetadata(
   entity: Entity,
   options: AIAssetMetadataValidationOptions,
 ): void {
+  const context = describeEntity(entity);
   if (
     typeof options !== 'object' ||
     options === null ||
     typeof options.warn !== 'function'
   ) {
     throw new Error(
-      'Invalid AIAssetMetadataValidationOptions: a warn callback is required',
+      `Invalid AIAssetMetadataValidationOptions: a warn callback is required${context}`,
     );
   }
-  const sourceOptions = parseVersionSourceOptions(options.sourceOptions);
-  const context = describeEntity(entity);
+  let sourceOptions: VersionSourceOptions;
+  try {
+    sourceOptions = parseVersionSourceOptions(options.sourceOptions);
+  } catch {
+    throw new Error(
+      `Invalid VersionSourceOptions${context}: dateFormat and ` +
+        'digestAlgorithms must use supported values',
+    );
+  }
   const fail: (message: string) => never = message => {
     throw new Error(`Invalid AI asset metadata${context}: ${message}`);
   };
@@ -137,7 +145,7 @@ export function validateAIAssetMetadata(
   }
   if (!AIAssetCategorySchema.safeParse(category).success) {
     fail(
-      `invalid ${AI_ASSET_CATEGORY_ANNOTATION} value ${formatDiagnosticValue(category)}. ` +
+      `invalid ${AI_ASSET_CATEGORY_ANNOTATION} value. ` +
         `Allowed: ${AI_ASSET_CATEGORIES.join(', ')}`,
     );
   }

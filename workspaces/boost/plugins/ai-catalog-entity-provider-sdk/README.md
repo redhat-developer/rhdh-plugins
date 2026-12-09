@@ -315,8 +315,9 @@ standard catalog processing.
 This routing is new processor behavior: a marked Location with invalid source
 metadata is now rejected, whereas previous SDK versions ignored it. Adding
 `rhdh.io/ai-source-ref` opts the Location into this contract. Existing legacy
-AI asset annotation checks are unchanged. Processor unit tests cover this
-routing; task 3.3 remains open for target-host integration fixtures.
+AI asset annotation checks are unchanged. Processor unit tests and
+`catalogValidation.integration.test.ts` cover this route in the SDK test host;
+deployable production-host qualification remains with provider adoption.
 
 ## Native incremental ingestion
 
@@ -487,7 +488,8 @@ named in parentheses provide shared fixtures.
    store (`validateAIAssetMetadata.test.ts`).
 5. **Native synchronization.** Implement `AIAssetIncrementalEntityProvider`,
    return `done: true` only for the whole ownership scope, and throw failed
-   reads to the module (`publicApi.test.ts`, `importSideEffects.test.ts`).
+   reads to the module (`publicApi.test.ts`, `importSideEffects.test.ts`,
+   `nativeIngestionConformance.test.ts`).
 6. **Shared safety minimum.** Individual record errors follow normal catalog
    outcomes. Failed polls never complete a scan or authorize a sweep. Normal
    deletions come from complete enumeration or explicit source deletions.
@@ -514,15 +516,27 @@ lets the module sweep unmarked entities → rest until the next scheduled scan.
 
 ### Current versus target readiness
 
-| Observation                                          | Readiness                                                        |
-| ---------------------------------------------------- | ---------------------------------------------------------------- |
-| Required annotation trio present                     | Baseline conformant; target source refs still need adoption work |
-| No scheme/original annotations, no passive Locations | Adaptable through the helpers above                              |
-| Direct full mutations, no native module registration | Native adoption pending in the adoption profile                  |
-| No `DeltaSyncManager` usage                          | Not a native nonconformance                                      |
+The December 9, 2026 readiness assessment compares the current
+[OGX model provider](../ogx-entity-provider/src/providers/OgxModelEntityProvider.ts),
+[agent provider](../ogx-entity-provider/src/providers/OgxAgentEntityProvider.ts)
+and [catalog module](../ogx-entity-provider/src/module.ts) with the accepted
+[OGX adoption profile](../../openspec/changes/ai-catalog-provider-adoption/specs/ogx-provider-adoption/spec.md).
+It distinguishes SDK contract evidence from production-adopter qualification.
 
-Verify these examples against the accepted adoption profile when it is
-implemented. Temporary gaps stay out of canonical behavior specifications.
+| Current OGX evidence                                                                                                     | Accepted target and SDK evidence                                                                                                                                                                                                   | Remaining adoption work                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Both providers emit category/version/source; source is the legacy `ogx` label.                                           | The explicit target validator requires canonical source refs and the builder's version metadata; `validateAIAssetMetadata.test.ts` verifies both accepted target values and rejection of legacy-only metadata on this opt-in path. | RHIDP-19957 migrates provider emission; legacy asset checks still admit current entities.                     |
+| No passive source Locations or version scheme/original annotations are emitted.                                          | `catalogValidation.integration.test.ts` exercises passive Locations and target/legacy assets against the catalog host; version helper tests verify actual absence, originals and declared source context.                          | RHIDP-19957 emits the model/agent source Locations and correlated asset metadata.                             |
+| The providers implement ordinary `EntityProvider`, submit direct full mutations and use ordinary scheduler registration. | `nativeIngestionConformance.test.ts` verifies SDK test providers registered with the real incremental module; the module owns pages, pacing and complete-provider reconciliation.                                                  | RHIDP-19957 packages and qualifies the OGX native adapters and their deployment/cutover.                      |
+| Provider names and entity mapping are established by the current source.                                                 | The accepted profile preserves those names and identity inputs; SDK helpers do not rename entities or derive identity from normalized versions.                                                                                    | Provider-specific identity, migration and rollback fixtures stay with RHIDP-19957.                            |
+| No `DeltaSyncManager` is used by the current OGX providers.                                                              | The accepted native contract is the upstream incremental-provider interface, not mandatory use of that legacy helper; compile/import fixtures verify this boundary.                                                                | Lack of the legacy helper alone is not a native-conformance defect. Native registration still needs adoption. |
+
+The SDK fixtures qualify shared behavior with test providers. They do not claim
+that the unchanged OGX binary implements its target profile or that either
+workspace's deployable host is qualified. Boost host qualification remains
+adoption task 3.4, and ai-integrations host qualification remains its task 7.3.
+Temporary readiness gaps stay out of canonical behavior specifications; this
+assessment changes neither existing provider emission nor provider identity.
 
 ## Compatibility and release migration
 
@@ -539,7 +553,10 @@ above. Existing exports, signatures and legacy AI asset/provider/delta/store
 behavior are unchanged; marked source Locations now receive dedicated validation
 and can be rejected. The target normalization table is exposed only through the new
 helpers, and moving `normalizeAIAssetVersion` onto it waits for a future major
-release. The SDK now depends on `ai-catalog-common` (taxonomy re-export) and on
+release tracked by [RHIDP-20014](https://redhat.atlassian.net/browse/RHIDP-20014).
+This is the explicit task 2.4 deferral; the existing function's output is not
+silently changed by finishing the other SDK tasks. The SDK now depends on
+`ai-catalog-common` (taxonomy re-export) and on
 the incremental ingestion module (type declarations only).
 
 | Workspace       | Backstage | Native module         | Status                                                                                                                                                                |
@@ -547,8 +564,8 @@ the incremental ingestion module (type declarations only).
 | Boost           | 1.57.4    | ^0.9.1 (declarations) | Host/runtime qualification in [Boost adoption task 3.4](../../openspec/changes/ai-catalog-provider-adoption/tasks.md)                                                 |
 | ai-integrations | 1.57.4    | Not yet installed     | Module, host wiring and runtime qualification in [ai-integrations adoption task 7.3](../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md) |
 
-Matching Backstage versions do not qualify a host. This SDK does not claim
-runtime qualification. See the lifecycle
+Matching Backstage versions and passing SDK test-host fixtures do not qualify
+either workspace's deployable production host. See the lifecycle
 [Decision 8 integration path](../../openspec/changes/ai-catalog-incremental-ingestion/design.md#decision-8-native-first-integration-with-per-workspace-compatibility-gates).
 
 Catalog architect and maintainer approvals for the native adoption path remain

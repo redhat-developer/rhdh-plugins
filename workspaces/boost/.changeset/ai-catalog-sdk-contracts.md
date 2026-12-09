@@ -15,6 +15,9 @@ Add shared AI catalog provider exports and passive source Location validation:
 - `validateAIAssetMetadata` for explicit target metadata validation with a
   required `warn` callback, and `validateSourceLocation` for passive source
   `Location` entities.
+- Validation diagnostics include available entity identity and type context,
+  escape control characters and withhold arbitrary rejected category values
+  and source payloads. Existing annotation acceptance rules are unchanged.
 - The `SourceChangeStateStore` contract, a type-only
   `AIAssetIncrementalEntityProvider` alias and an `EntityIteratorResult`
   re-export from the upstream incremental-ingestion module, and an
@@ -31,4 +34,7 @@ it does not include a switch to target normalization on legacy APIs.
 
 The upstream incremental-ingestion package is installed for the published
 native type declarations; importing the SDK does not load or activate its
-runtime. Target-host integration fixtures remain outstanding in SDK task 3.3.
+runtime. Shared catalog/native-module fixtures verify the SDK contracts with
+test providers and SQLite; deployable production-host qualification remains
+with provider adoption. The major switch of the existing normalizer is
+explicitly deferred to RHIDP-20014.

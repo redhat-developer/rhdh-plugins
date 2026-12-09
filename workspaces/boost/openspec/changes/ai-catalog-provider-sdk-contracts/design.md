@@ -40,7 +40,10 @@ Backstage baselines are Boost **1.57.4** and ai-integrations **1.57.4**
 [ai-integrations](../../../../ai-integrations/backstage.json) manifests.
 The [accepted lifecycle design](../ai-catalog-incremental-ingestion/design.md)
 records the evaluated native module v0.9.1 API and per-workspace installation,
-dependency and host/runtime qualification gates. No module is installed here.
+dependency and host/runtime qualification gates. No module was installed by
+that planning work; the SDK now has the declaration dependency and shared test
+host documented in its README. Production-host qualification remains adoption
+work.
 
 ## Goals / Non-Goals
 
