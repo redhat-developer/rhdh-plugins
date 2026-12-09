@@ -34,9 +34,9 @@ Complete section 1 before fixing implementation contracts. Sections 3 and 4 depe
 - [x] 3.8 Implement `create-permissions`; test accepted rule lists, effects, duplicates and invalid payloads using the backend's existing batch behavior.
 - [x] 3.9 Implement `update-permissions`; test accepted old/new rule updates and unsupported batch rejection without splitting the request into a new workflow.
 - [x] 3.10 Implement `delete-permissions`; test selected rule removal and existing missing-rule/batch behavior without removing unrelated rules.
-- [x] 3.11 Implement `create-conditional-policy`; test supported nested condition expressions, returned IDs and invalid/unknown rule parameters without unconditional fallback.
-- [x] 3.12 Implement `update-conditional-policy`; test updates by ID, supported expressions, missing IDs and resource-scoped denial.
-- [x] 3.13 Implement `delete-conditional-policy`; test deletion by ID, missing IDs, denial and backend acknowledgement handling.
+- [x] 3.11 Implement `create-conditional-policy`; test supported nested condition expressions, returned IDs and backend rule validation responses without unconditional fallback.
+- [x] 3.12 Implement `update-conditional-policy`; test updates by ID and selector, supported expressions, missing IDs and resource-scoped denial.
+- [x] 3.13 Implement `delete-conditional-policy`; test deletion by ID and selector, missing or ambiguous matches, denial and backend acknowledgement handling.
 
 ## 4. Implement the two Adoption Insights actions
 

@@ -14,8 +14,10 @@
  * limitations under the License.
  */
 import { RbacActionOptions, rbacRequest } from './rbacRequest';
+import { resolveConditionalPolicyId } from './resolveConditionalPolicyId';
 import {
   conditionalPolicyIdSchema,
+  conditionalPolicyTargetSchema,
   conditionalPolicyWriteSchema,
 } from './schemas';
 
@@ -29,8 +31,8 @@ export const createUpdateConditionalPolicyAction = ({
     name: 'update-conditional-policy',
     title: 'Update RBAC Conditional Policy',
     description: `
-Replaces an existing RBAC conditional policy, identified by its ID (see get-role). The change takes effect immediately.
-All policy fields must be given; a policy from get-role can be edited and passed back.
+Replaces an existing RBAC conditional policy. The change takes effect immediately.
+Provide either its ID or a selector for the existing policy, and supply the complete replacement.
     `,
     attributes: {
       destructive: true,
@@ -39,14 +41,12 @@ All policy fields must be given; a policy from get-role can be edited and passed
     },
     schema: {
       input: z =>
-        conditionalPolicyWriteSchema(z).extend({
-          id: conditionalPolicyIdSchema(z).describe(
-            'Identifier of the conditional policy to update, as returned by get-role.',
-          ),
-        }),
+        conditionalPolicyWriteSchema(z).merge(conditionalPolicyTargetSchema(z)),
       output: z =>
         z.object({
-          id: z.number().describe('Identifier of the updated policy.'),
+          id: conditionalPolicyIdSchema(z).describe(
+            'Identifier of the updated policy.',
+          ),
           status: z
             .number()
             .describe(
@@ -58,11 +58,20 @@ All policy fields must be given; a policy from get-role can be edited and passed
       {
         title: 'Restrict a conditional policy to owned components',
         input: {
-          id: 1,
+          selector: {
+            roleEntityRef: 'role:default/developers',
+            pluginId: 'catalog',
+            resourceType: 'catalog-entity',
+            action: 'delete',
+            permissionName: 'catalog.entity.delete',
+          },
           roleEntityRef: 'role:default/developers',
           pluginId: 'catalog',
           resourceType: 'catalog-entity',
-          permissionMapping: ['update', 'delete'],
+          permissionMapping: [
+            { name: 'catalog.entity.refresh', action: 'update' },
+            { name: 'catalog.entity.delete', action: 'delete' },
+          ],
           conditions: {
             allOf: [
               {
@@ -82,12 +91,13 @@ All policy fields must be given; a policy from get-role can be edited and passed
       },
     ],
     action: async ({ input, credentials, logger }) => {
-      const { id, ...policy } = input;
+      const { id: inputId, selector, ...policy } = input;
+      const id = await resolveConditionalPolicyId(
+        { id: inputId, selector },
+        { auth, discovery, fetchApi, credentials },
+      );
       logger.info(`Updating RBAC conditional policy ${id}`);
 
-      // One PUT that replaces the policy with the caller's values. The current
-      // policy is never fetched or merged here, and a rejected update is never
-      // replaced by an unconditional rule.
       const { status } = await rbacRequest({
         auth,
         discovery,

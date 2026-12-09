@@ -101,15 +101,58 @@ describe('createUpdateConditionalPolicyAction', () => {
     });
   });
 
+  it('looks up the existing policy independently of its replacement', async () => {
+    const selectorUrl =
+      '/roles/conditions?roleEntityRef=role%3Adefault%2Fdevelopers&pluginId=catalog&resourceType=catalog-entity&actions=update';
+    const { fetchApi, invoke } = setup({
+      [selectorUrl]: { status: 200, body: developersConditions },
+      [CONDITION_URL]: { status: 200 },
+    });
+
+    await expect(
+      invoke({
+        id: undefined,
+        selector: {
+          roleEntityRef: 'role:default/developers',
+          pluginId: 'catalog',
+          resourceType: 'catalog-entity',
+          action: 'update',
+        },
+        permissionMapping: ['delete'],
+      }),
+    ).resolves.toEqual({ output: { id: 7, status: 200 } });
+
+    expect(fetchApi).toHaveBeenCalledTimes(2);
+    expect(fetchApi).toHaveBeenNthCalledWith(
+      1,
+      `http://backend.example.com/api/permission${selectorUrl}`,
+      expect.objectContaining({ method: 'GET' }),
+    );
+    const [url, init] = fetchApi.mock.calls[1] as [string, any];
+    expect(url).toBe(
+      `http://backend.example.com/api/permission${CONDITION_URL}`,
+    );
+    expect(init.method).toBe('PUT');
+    expect(JSON.parse(init.body)).toEqual({
+      ...existingPolicy,
+      permissionMapping: ['delete'],
+      conditions: updatedConditions,
+      result: 'CONDITIONAL',
+    });
+  });
+
   it('accepts a policy copied from get-role with edited fields', async () => {
     const { fetchApi, invoke } = setup({ [CONDITION_URL]: { status: 200 } });
 
-    await invoke({ ...developersConditions[0], permissionMapping: ['delete'] });
+    const permissionMapping = [
+      { name: 'catalog.entity.delete', action: 'delete' },
+    ];
+    await invoke({ ...developersConditions[0], permissionMapping });
 
     const [, init] = fetchApi.mock.calls[0] as [string, any];
     expect(JSON.parse(init.body)).toEqual({
       ...existingPolicy,
-      permissionMapping: ['delete'],
+      permissionMapping,
       result: 'CONDITIONAL',
     });
   });

@@ -16,9 +16,23 @@
 import { mockCredentials } from '@backstage/backend-test-utils';
 import { actionsRegistryServiceMock } from '@backstage/backend-test-utils/alpha';
 import { createDeleteConditionalPolicyAction } from './createDeleteConditionalPolicyAction';
-import { createMockServices, MockResponse, mockFetch } from './testUtils';
+import {
+  createMockServices,
+  developersConditions,
+  MockResponse,
+  mockFetch,
+} from './testUtils';
 
 const CONDITION_URL = '/roles/conditions/7';
+const SELECTOR_URL =
+  '/roles/conditions?roleEntityRef=role%3Adefault%2Fdevelopers&pluginId=catalog&resourceType=catalog-entity&actions=delete';
+const selector = {
+  roleEntityRef: 'role:default/developers',
+  pluginId: 'catalog',
+  resourceType: 'catalog-entity',
+  action: 'delete',
+};
+const [policy] = developersConditions;
 
 describe('createDeleteConditionalPolicyAction', () => {
   const credentials = mockCredentials.user('user:default/admin');
@@ -33,7 +47,9 @@ describe('createDeleteConditionalPolicyAction', () => {
       discovery,
       fetchApi: fetchApi as any,
     });
-    const invoke = (input: Record<string, number | string> = { id: 7 }) =>
+    const invoke = (
+      input: Parameters<typeof actionsRegistry.invoke>[0]['input'] = { id: 7 },
+    ) =>
       actionsRegistry.invoke({
         id: 'test:delete-conditional-policy',
         input,
@@ -62,6 +78,97 @@ describe('createDeleteConditionalPolicyAction', () => {
       onBehalfOf: credentials,
       targetPluginId: 'permission',
     });
+  });
+
+  it('deletes only the policy that matches the selector', async () => {
+    const { auth, fetchApi, invoke } = setup({
+      [SELECTOR_URL]: {
+        status: 200,
+        body: [
+          { ...policy, id: 8, roleEntityRef: 'role:default/other' },
+          { ...policy, id: 9, pluginId: 'other-plugin' },
+          { ...policy, id: 10, resourceType: 'other-resource' },
+          { ...policy, id: 11, permissionMapping: ['update'] },
+          {
+            ...policy,
+            permissionMapping: [
+              { name: 'catalog.entity.delete', action: 'delete' },
+            ],
+          },
+        ],
+      },
+      [CONDITION_URL]: { status: 204 },
+    });
+
+    await expect(invoke({ selector })).resolves.toEqual({
+      output: { id: 7, status: 204 },
+    });
+    expect(fetchApi).toHaveBeenCalledTimes(2);
+    expect(fetchApi).toHaveBeenNthCalledWith(
+      1,
+      `http://backend.example.com/api/permission${SELECTOR_URL}`,
+      expect.objectContaining({ method: 'GET' }),
+    );
+    expect(fetchApi).toHaveBeenNthCalledWith(
+      2,
+      `http://backend.example.com/api/permission${CONDITION_URL}`,
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+    expect(auth.getPluginRequestToken.mock.calls).toEqual([
+      [{ onBehalfOf: credentials, targetPluginId: 'permission' }],
+      [{ onBehalfOf: credentials, targetPluginId: 'permission' }],
+    ]);
+  });
+
+  it('uses the permission name to distinguish policies with the same action', async () => {
+    const { invoke } = setup({
+      [SELECTOR_URL]: {
+        status: 200,
+        body: [
+          {
+            ...policy,
+            permissionMapping: [
+              { name: 'catalog.entity.delete', action: 'delete' },
+            ],
+          },
+          {
+            ...policy,
+            id: 8,
+            permissionMapping: [
+              { name: 'catalog.location.delete', action: 'delete' },
+            ],
+          },
+          { ...policy, id: 9 },
+        ],
+      },
+      [CONDITION_URL]: { status: 204 },
+    });
+
+    await expect(
+      invoke({
+        selector: { ...selector, permissionName: 'catalog.entity.delete' },
+      }),
+    ).resolves.toEqual({ output: { id: 7, status: 204 } });
+  });
+
+  it.each([
+    ['no visible match', { status: 200, body: [] }, 'NotFoundError'],
+    [
+      'multiple matches',
+      { status: 200, body: [policy, { ...policy, id: 8 }] },
+      'ConflictError',
+    ],
+    [
+      'an invalid ID',
+      { status: 200, body: [{ ...policy, id: 0 }] },
+      'ServiceUnavailableError',
+    ],
+    ['a denied lookup', { status: 403 }, 'NotAllowedError'],
+  ])('does not write after %s', async (_name, response, name) => {
+    const { fetchApi, invoke } = setup({ [SELECTOR_URL]: response });
+
+    await expect(invoke({ selector })).rejects.toMatchObject({ name });
+    expect(fetchApi).toHaveBeenCalledTimes(1);
   });
 
   it('reports a missing or hidden policy ID as not found', async () => {
@@ -125,7 +232,12 @@ describe('createDeleteConditionalPolicyAction', () => {
   );
 
   it.each([
-    ['a missing ID', {}],
+    ['a missing ID and selector', {}],
+    ['an ID and selector together', { id: 7, selector }],
+    [
+      'a selector with an invalid action',
+      { selector: { ...selector, action: 'allow' } },
+    ],
     ['a non-integer ID', { id: 1.5 }],
     ['a negative ID', { id: -1 }],
     ['a string ID', { id: '7' }],

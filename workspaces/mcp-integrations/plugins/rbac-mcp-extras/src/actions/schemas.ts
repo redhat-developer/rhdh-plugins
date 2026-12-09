@@ -186,24 +186,29 @@ export const permissionRuleSchema = (z: Zod) =>
     effect: z.enum(['allow', 'deny']),
   });
 
+/** Conditional policy identifier, as returned by get-role. */
+export const conditionalPolicyIdSchema = (z: Zod) =>
+  z
+    .number()
+    .int()
+    .positive()
+    .describe('Conditional policy identifier, as returned by get-role.');
+
+const conditionalPolicyPermissionSchema = (z: Zod) =>
+  z.union([
+    permissionActionSchema(z),
+    z.object({ name: z.string().min(1), action: permissionActionSchema(z) }),
+  ]);
+
 export const conditionalPolicySchema = (z: Zod) =>
   z.object({
-    id: z
-      .number()
-      .describe(
-        'Conditional policy identifier, used to update or delete the policy.',
-      ),
+    id: conditionalPolicyIdSchema(z),
     roleEntityRef: z.string(),
     result: z.literal('CONDITIONAL'),
     pluginId: z.string(),
     resourceType: z.string(),
     permissionMapping: z
-      .array(
-        z.union([
-          permissionActionSchema(z),
-          z.object({ name: z.string(), action: permissionActionSchema(z) }),
-        ]),
-      )
+      .array(conditionalPolicyPermissionSchema(z))
       .describe(
         'Permission actions or named permissions the policy applies to.',
       ),
@@ -260,10 +265,10 @@ export const conditionalPolicyWriteSchema = (z: Zod) =>
       .min(1)
       .describe('Resource type of the policy, e.g. catalog-entity.'),
     permissionMapping: z
-      .array(permissionActionSchema(z))
+      .array(conditionalPolicyPermissionSchema(z))
       .min(1)
       .describe(
-        'Permission actions on the resource type the policy applies to.',
+        'Permission actions or named { name, action } permissions, in the format the RBAC backend accepts.',
       ),
     // Kept as an open object in the published JSON schema, which has no
     // recursive references, and checked against the criteria structure here.
@@ -283,13 +288,33 @@ export const conditionalPolicyWriteSchema = (z: Zod) =>
       ),
   });
 
-/** Conditional policy identifier, as returned by get-role. */
-export const conditionalPolicyIdSchema = (z: Zod) =>
-  z
-    .number()
-    .int()
-    .positive()
-    .describe('Conditional policy identifier, as returned by get-role.');
+export const conditionalPolicyTargetSchema = (z: Zod) =>
+  z.object({
+    id: conditionalPolicyIdSchema(z).optional(),
+    selector: z
+      .object({
+        roleEntityRef: roleEntityRefSchema(z),
+        pluginId: z.string().min(1),
+        resourceType: z.string().min(1),
+        action: permissionActionSchema(z).describe(
+          'One permission action covered by the existing policy.',
+        ),
+        permissionName: z
+          .string()
+          .min(1)
+          .optional()
+          .describe('Exact permission name when selecting a named mapping.'),
+      })
+      .strict()
+      .describe(
+        'Find an existing policy by role, plugin, resource type, and permission action. Provide either id or selector.',
+      )
+      .optional(),
+  });
+
+export type ConditionalPolicyTarget = zod.infer<
+  ReturnType<typeof conditionalPolicyTargetSchema>
+>;
 
 export const pluginPermissionsSchema = (z: Zod) =>
   z.object({

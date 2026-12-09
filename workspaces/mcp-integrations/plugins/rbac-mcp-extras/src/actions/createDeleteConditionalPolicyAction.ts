@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 import { RbacActionOptions, rbacRequest } from './rbacRequest';
-import { conditionalPolicyIdSchema } from './schemas';
+import { resolveConditionalPolicyId } from './resolveConditionalPolicyId';
+import {
+  conditionalPolicyIdSchema,
+  conditionalPolicyTargetSchema,
+} from './schemas';
 
 export const createDeleteConditionalPolicyAction = ({
   actionsRegistry,
@@ -26,7 +30,7 @@ export const createDeleteConditionalPolicyAction = ({
     name: 'delete-conditional-policy',
     title: 'Delete RBAC Conditional Policy',
     description: `
-Deletes an RBAC conditional policy, identified by its ID (see get-role). The change takes effect immediately.
+Deletes an RBAC conditional policy. The change takes effect immediately. Provide either its ID or a selector for the policy.
     `,
     attributes: {
       destructive: true,
@@ -34,15 +38,12 @@ Deletes an RBAC conditional policy, identified by its ID (see get-role). The cha
       idempotent: false,
     },
     schema: {
-      input: z =>
-        z.object({
-          id: conditionalPolicyIdSchema(z).describe(
-            'Identifier of the conditional policy to delete, as returned by get-role.',
-          ),
-        }),
+      input: conditionalPolicyTargetSchema,
       output: z =>
         z.object({
-          id: z.number().describe('Identifier of the deleted policy.'),
+          id: conditionalPolicyIdSchema(z).describe(
+            'Identifier of the deleted policy.',
+          ),
           status: z
             .number()
             .describe(
@@ -58,7 +59,12 @@ Deletes an RBAC conditional policy, identified by its ID (see get-role). The cha
       },
     ],
     action: async ({ input, credentials, logger }) => {
-      const { id } = input;
+      const id = await resolveConditionalPolicyId(input, {
+        auth,
+        discovery,
+        fetchApi,
+        credentials,
+      });
       logger.info(`Deleting RBAC conditional policy ${id}`);
 
       // One DELETE for the selected policy. Other policies and permission

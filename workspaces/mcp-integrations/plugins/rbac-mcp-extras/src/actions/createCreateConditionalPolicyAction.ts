@@ -31,7 +31,7 @@ export const createCreateConditionalPolicyAction = ({
     title: 'Create RBAC Conditional Policy',
     description: `
 Creates a conditional policy for an RBAC role and returns its ID. The change takes effect immediately.
-The backend checks the condition structure but may not check rule names or parameters; use list-condition-rules.
+Use list-condition-rules to find rule names and parameter schemas.
     `,
     attributes: {
       destructive: false,
@@ -62,7 +62,9 @@ The backend checks the condition structure but may not check rule names or param
           roleEntityRef: 'role:default/developers',
           pluginId: 'catalog',
           resourceType: 'catalog-entity',
-          permissionMapping: ['delete'],
+          permissionMapping: [
+            { name: 'catalog.entity.delete', action: 'delete' },
+          ],
           conditions: {
             rule: 'IS_ENTITY_OWNER',
             resourceType: 'catalog-entity',
