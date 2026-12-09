@@ -168,6 +168,7 @@ describe('TopCatalogEntitiesCard', () => {
           kind: 'api',
           name: 'secret',
           namespace: 'team-c',
+          last_used: '2025-06-05T12:00:00Z',
           count: 20,
         },
         {
@@ -175,6 +176,7 @@ describe('TopCatalogEntitiesCard', () => {
           kind: 'component',
           name: 'website',
           namespace: 'team-a',
+          last_used: '2025-06-05T11:00:00Z',
           count: 9,
           trend_percentage: 0,
         },
@@ -183,6 +185,7 @@ describe('TopCatalogEntitiesCard', () => {
           kind: 'component',
           name: 'artist-lookup',
           namespace: 'team-a',
+          last_used: '2025-06-04T10:00:00Z',
           count: 4,
           trend_percentage: 15,
         },
