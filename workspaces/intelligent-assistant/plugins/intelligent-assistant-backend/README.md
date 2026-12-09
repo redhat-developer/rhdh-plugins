@@ -266,6 +266,56 @@ settings panel:
 These endpoints power server selection and token configuration, including inline
 success/error feedback while users enter tokens.
 
+#### MCP user token encryption at rest
+
+Per-user MCP tokens saved via the settings UI are stored in the Backstage
+database (`lightspeed_mcp_user_settings`). Configure encryption so they are not
+stored as plaintext:
+
+```yaml
+intelligent-assistant:
+  mcp:
+    tokenEncryption:
+      keys:
+        - secret: ${LIGHTSPEED_MCP_TOKEN_SECRET}
+      # Optional: only for exceptional deployments that must store plaintext
+      # allowPlaintext: true
+```
+
+Behavior:
+
+- Prefer `intelligent-assistant.mcp.tokenEncryption.keys` (dedicated).
+- Otherwise fall back to `backend.auth.keys`, so installs that already
+  encrypt with that list keep the same primary key.
+- If neither is set, fall back to `backend.auth.externalAccess` entries whose
+  `type` is `legacy` (`options.secret`). That is where the RHDH Helm chart
+  puts `${BACKEND_SECRET}`. `type: static` tokens and `type: jwks` are caller
+  credentials, not encryption keys, and are ignored.
+- In production (`NODE_ENV=production`), missing keys **fail closed** (plugin
+  startup throws) unless `allowPlaintext: true` is set explicitly.
+- Outside production, missing keys log a warning and store plaintext (local/dev).
+
+`mcp.tokenEncryption` is intentionally not part of `mcpServers`. `mcpServers`
+lists servers (name, optional admin token, optional DCR). The encryption key
+is one secret for every per-user token in `lightspeed_mcp_user_settings`, and
+the encryptor is created once when the plugin starts.
+
+**Rotating off `backend.auth.keys`.** A dedicated key list does not also try
+the legacy key. Rows already encrypted with `backend.auth.keys` stay readable
+only if that old secret is still in the list. Put the new secret first (it
+encrypts new values) and the previous secret second (it decrypts old
+ciphertext). The store re-encrypts a row with the first secret the next time
+that token is read. Remove the old secret after those rows have been read.
+
+```yaml
+intelligent-assistant:
+  mcp:
+    tokenEncryption:
+      keys:
+        - secret: ${LIGHTSPEED_MCP_TOKEN_SECRET}
+        - secret: ${BACKEND_SECRET}
+```
+
 #### DCR authentication for Backstage-internal MCP servers (optional)
 
 By default, MCP servers use **static tokens** (`token` in app-config or a personal
