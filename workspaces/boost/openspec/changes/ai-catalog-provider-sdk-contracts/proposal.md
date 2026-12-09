@@ -88,5 +88,6 @@ Change type: **docs-only** planning.
 All edits are change-local OpenSpec planning. Future code/test/code-documentation
 tasks remain unchecked within one coding story for this workspace-qualified
 execution change under RHIDP-18842 after prerequisite contracts are accepted.
-The story records its accepted revision and x.y task coverage. Merging this PR alone does not
-authorize immediate code generation or establish runtime/architect approval.
+The story records its accepted revision and x.y task coverage. Merging this
+planning change alone does not authorize immediate code generation or establish
+runtime/architect approval.

@@ -71,9 +71,10 @@ This change is authored as docs-only planning. The
 [design](design.md) records ingestion lifecycle decisions; the
 [behavioral specification](specs/ai-catalog-incremental-ingestion/spec.md)
 defines acceptance scenarios. The [acceptance checklist](acceptance-checklist.md)
-tracks planning verification; [tasks](tasks.md) is reserved for future code,
-associated tests, and code documentation. File presence does not establish
-implementation readiness.
+tracks planning verification; [tasks](tasks.md) is a requirement-to-owner handoff
+record with no active local implementation tasks. SDK and the two workspace
+adoption changes own the delegated code, test and code-documentation checklists.
+Delegation and file presence do not establish implementation readiness.
 
 ## Capabilities
 

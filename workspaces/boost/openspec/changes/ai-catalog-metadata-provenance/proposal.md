@@ -52,9 +52,9 @@ This change is being authored as docs-only planning. The
 [design](design.md) records metadata and Location decisions; the
 [behavioral specification](specs/ai-catalog-metadata-provenance/spec.md)
 defines acceptance scenarios. The [acceptance checklist](acceptance-checklist.md)
-tracks planning verification; [tasks](tasks.md) is reserved for future code,
-associated tests, and code documentation. File presence does not establish
-implementation readiness.
+tracks planning verification; [tasks](tasks.md) maps requirements to SDK and
+workspace adoption execution owners, with zero standalone implementation tasks.
+Delegation and file presence do not establish implementation readiness.
 
 ## Non-Goals
 

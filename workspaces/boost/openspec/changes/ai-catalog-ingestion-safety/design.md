@@ -178,8 +178,9 @@ qualification remain adoption concerns.
 Load/SLA/disconnected qualification remains stretch. Canceled future tasks and
 superseded source entries retain their IDs without active checkboxes. Execution
 belongs to SDK and the two workspace adoption changes, each with one coding
-story under RHIDP-18842 and unchecked x.y checklist items. Planning evidence lives in the
-[acceptance checklist](acceptance-checklist.md), not implementation tasks.
+story under RHIDP-18842 and unchecked x.y checklist items. Planning evidence
+lives in the [acceptance checklist](acceptance-checklist.md), not implementation
+tasks.
 
 ## Risks and follow-up boundaries
 

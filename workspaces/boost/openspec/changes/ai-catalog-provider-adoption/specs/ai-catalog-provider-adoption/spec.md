@@ -241,6 +241,24 @@ The bridge/type verification required for RHIDP-18850 is now recorded in
 The prerequisite below remains part of the handoff contract, not an assertion
 that verification is still unassigned.
 
+**Planning acceptance and coding-story ownership (issue #5875):** RHIDP-18843's
+delivery contains no newly created coding stories or runtime package changes.
+Planning checks MUST stay in `acceptance-checklist.md`, separate from executable
+implementation checklists. Numbered tasks introduced by provider-profile stories
+MUST remain unchecked through planning merges. Coding-story mapping requires
+final specification acceptance.
+
+Each workspace-qualified execution change (shared SDK, Boost adoption and
+ai-integrations adoption) MUST map to one coding story. Each story MUST record
+the full change path, accepted revision and coverage of its x.y implementation
+tasks. Those x.y tasks MUST be checklist items within that story, not separate
+coding stories. Source requirement/handoff records MUST NOT create parallel
+execution backlogs. See the [shared story model and dependency gates](../../../ai-catalog-provider-sdk-contracts/tasks.md#coding-story-model-and-dependency-gates).
+Missing tasks/artifacts or pending evidence/approvals MUST NOT be described as
+completed implementation. Planning acceptance or merge MUST NOT mark
+implementation tasks complete. These are planning rules, not runtime scenario
+steps.
+
 #### Scenario: Prepare later provider profiles
 
 - **WHEN** the inventory and plan are handed to RHIDP-18849 or RHIDP-18850
@@ -256,20 +274,3 @@ that verification is still unassigned.
 - **AND** RHIDP-18850 owns verification of the model-catalog bridge response and
   field semantics against its consumed model-catalog-types contract before
   provider adaptation is specified
-
-**Planning acceptance and coding-story ownership (issue #5875):** RHIDP-18843's
-delivery contains no newly created coding stories or runtime package changes.
-Planning checks stay in `acceptance-checklist.md`, separate from executable
-implementation checklists. Numbered tasks introduced by provider-profile
-stories remain unchecked through planning merges and require final specification
-acceptance before coding-story mapping.
-
-There is one coding story per workspace-qualified execution change: shared SDK,
-Boost adoption and ai-integrations adoption. Each story records the full change
-path, accepted revision and coverage of its x.y implementation tasks. The x.y
-tasks are checklist items within that story, not separate coding stories.
-Source requirement/handoff records do not create parallel execution backlogs.
-See the [shared story model and dependency gates](../../../ai-catalog-provider-sdk-contracts/tasks.md#coding-story-model-and-dependency-gates).
-Missing tasks/artifacts or pending evidence/approvals must not be described as
-completed implementation. Planning acceptance or merge completes no
-implementation task. These are planning rules, not runtime scenario steps.
