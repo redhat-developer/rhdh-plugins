@@ -52,4 +52,9 @@ import type {
 export type AIAssetIncrementalEntityProvider<TCursor, TContext> =
   IncrementalEntityProvider<TCursor, TContext>;
 
+/**
+ * Native incremental-ingestion page result, re-exported without runtime loading.
+ *
+ * @public
+ */
 export type { EntityIteratorResult };

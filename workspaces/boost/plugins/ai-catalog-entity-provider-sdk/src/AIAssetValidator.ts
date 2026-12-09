@@ -92,7 +92,9 @@ export class AIAssetValidator implements CatalogProcessor {
    *
    * @returns Always false after successful annotation validation so another
    * processor remains responsible for validating the entity kind.
-   * @throws Error if a required AI asset annotation is missing or invalid.
+   * @throws Error if a required AI asset annotation is missing or invalid,
+   *   or a Location marked with `rhdh.io/ai-source-ref` fails
+   *   {@link validateSourceLocation} validation. Unmarked Locations are ignored.
    * @public
    */
   async validateEntityKind(entity: Entity): Promise<boolean> {

@@ -94,6 +94,15 @@ describe('validateSourceLocation', () => {
     ).toThrow(/Invalid or missing rhdh\.io\/ai-source-ref/);
   });
 
+  it.each([null, ' ', 'location:sources/another-source'])(
+    'uses the passive source diagnostic prefix for invalid source ref %s',
+    sourceRef => {
+      expect(() =>
+        validateSourceLocation(sourceLocation({ sourceRef })),
+      ).toThrow(/^Invalid passive source Location .*rhdh\.io\/ai-source-ref/);
+    },
+  );
+
   it.each(['target', 'targets', 'type'])(
     'rejects the active reader field spec.%s',
     field => {

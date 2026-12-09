@@ -1,9 +1,10 @@
 # Tasks: AI Catalog Provider SDK Contracts
 
-These are unchecked future code/test/code-documentation tasks, not work executed
-by RHIDP-18847's planning PR. This change is the **SDK** execution owner: after
-accepted SDK/safety/adoption specification prerequisites, the whole list maps to
-one later coding story under RHIDP-18842 for this workspace-qualified change,
+These code/test/code-documentation tasks were introduced unchecked by
+RHIDP-18847's planning PR. Their current checkboxes track implementation under
+[RHIDP-19956](https://redhat.atlassian.net/browse/RHIDP-19956). This change is
+the **SDK** execution owner: after accepted SDK/safety/adoption specification
+prerequisites, the whole list maps to that one coding story under RHIDP-18842,
 with each preserved x.y ID kept as a traceable checklist item in that story (see
 [coding-story model and dependency gates](#coding-story-model-and-dependency-gates)).
 RHIDP-18848 owns detailed recovery/replay/deletion requirements;
@@ -14,8 +15,8 @@ Version-semantics consolidation (December 8, issue #5874): tasks 1.1, 2.1–2.3
 and 2.6 below are the single execution owners for the superseded
 [version-semantics tasks](../ai-catalog-version-semantics/tasks.md) 1.1–1.3,
 2.3–2.4, 5.1 and 5.4. The version specification and design remain the source
-of the accepted semantic rules and example matrices. All 36 task IDs below are
-unchanged and remain unchecked; no parallel entries were added.
+of the accepted semantic rules and example matrices. At that planning baseline,
+all 36 task IDs were unchanged and unchecked; no parallel entries were added.
 
 Implementation-ownership consolidation (December 9, issue #5875): this list
 (SDK), the [Boost adoption tasks](../ai-catalog-provider-adoption/tasks.md) (B)
@@ -32,7 +33,9 @@ disposition. [Metadata/provenance](../ai-catalog-metadata-provenance/tasks.md)
 (M) keeps a requirement-to-owner map. A clause below that cites a source ID
 (for example "carries V 5.2") is a back-reference to that row, not a second
 map. Task 5.1 is superseded by 4.3. No ID was added or renumbered; 35 of the 36
-IDs remain active and all remain unchecked.
+IDs remained active and unchecked at the accepted planning revision
+`9bdd4ec0ce40b57948195b1278b5c03081bd823c`. Current implementation progress is
+recorded below.
 
 Implementation progress (December 9,
 [RHIDP-19956](https://redhat.atlassian.net/browse/RHIDP-19956)): the coding
@@ -45,17 +48,24 @@ normalizer switch waits for its major release, legacy processor diagnostics
 are unchanged, and the target-host, failed-collection and native-module
 integration fixtures are not yet delivered.
 
+Task 3.3 is partially delivered: `AIAssetValidator` now routes only Locations
+marked with `rhdh.io/ai-source-ref` to the separate `validateSourceLocation`
+function. Its unit fixtures cover valid/invalid passive Locations, ordinary
+Location pass-through and non-Location markers. This is a new processor path;
+legacy AI asset checks remain unchanged. Target-host integration coverage is
+still outstanding, so task 3.3 remains unchecked.
+
 ## Coding-story model and dependency gates
 
-Maintainer-agreed model (issue #5875): one future coding Jira story per
+Maintainer-agreed model (issue #5875): one coding Jira story per
 workspace-qualified execution change — **SDK** (this change), **B**
 (`workspaces/boost/openspec/changes/ai-catalog-provider-adoption/`) and **A**
 (`workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`).
 Individual x.y tasks remain traceable checklist items within their story;
 identical x.y IDs in different changes are not interchangeable. M, V, L and F
 remain normative requirement/example owners with handoff records, not coding
-backlogs. Story creation and estimation happen separately; this planning
-change creates no story.
+backlogs. RHIDP-19956 owns SDK implementation; RHIDP-19957 and RHIDP-19958 own
+B and A adoption respectively.
 
 | Prerequisite / milestone                                                                                                             | Gated work                                              |
 | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
@@ -64,7 +74,7 @@ change creates no story.
 | A NPX skills qualification                                                                                                           | A MCP qualification                                     |
 | Applicable SDK implementation (1.1, 2.x, 3.x) plus B (1.3/2.2 with 3.1/3.4) and A (4.4/5.4/6.3/6.7 with 7.1/7.3) annotation adoption | A 7.4 end-to-end `annotation-specification.md` closeout |
 
-- Future story-level blocking links: SDK blocks B; SDK blocks A. SDK
+- Story-level blocking links: SDK blocks B; SDK blocks A. SDK
   completion does not depend on B or A completion. Shared SDK conformance uses
   contract fixtures/test providers and its own native integration tests;
   actual host/runtime qualification stays with B 3.4 and A 7.3.
@@ -83,9 +93,11 @@ change creates no story.
 
 ## Canonical Touchpoints
 
-Change type: **docs-only** planning. No PRD, ADR or implemented `openspec/specs`
-document is modified. SDK code documentation is future implementation output;
-temporary OGX readiness observations are not promoted to canonical specs.
+Change type: **implementation in progress**, following the docs-only planning
+baseline accepted at `9bdd4ec0ce40b57948195b1278b5c03081bd823c`. RHIDP-19956
+adds SDK code, tests, API reports, release metadata and SDK documentation. No
+PRD, ADR or implemented `openspec/specs` document is modified; temporary OGX
+readiness observations are not promoted to canonical specs.
 
 <!-- After each completed task, commit the changes. -->
 

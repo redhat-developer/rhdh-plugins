@@ -309,6 +309,12 @@ asset annotation is required. `AIAssetValidator` routes Locations that carry
 the marker to this validator. Ordinary Locations without the marker keep
 standard catalog processing.
 
+This routing is new processor behavior: a marked Location with invalid source
+metadata is now rejected, whereas previous SDK versions ignored it. Adding
+`rhdh.io/ai-source-ref` opts the Location into this contract. Existing legacy
+AI asset annotation checks are unchanged. Processor unit tests cover this
+routing; task 3.3 remains open for target-host integration fixtures.
+
 ## Native incremental ingestion
 
 `AIAssetIncrementalEntityProvider<TCursor, TContext>` is a type-only alias of
@@ -317,6 +323,16 @@ re-exported for its pages. Both come from
 `@backstage/plugin-catalog-backend-module-incremental-ingestion` (^0.9.1).
 Importing the SDK never loads, registers or starts that module, a scheduler or
 a database.
+
+The incremental module is a required package dependency because its declarations
+are referenced by the SDK's published `index.d.ts`. Making it an optional peer
+could leave consumers without declarations needed to resolve the SDK's public
+entry point, including consumers that use only legacy exports. The install
+therefore includes the upstream package and its transitive dependencies; this
+does not register or start its runtime. A host using the native adapter must
+separately install/register and qualify a compatible module version under its
+adoption profile. The SDK dependency is not host wiring or a promise of
+compatibility with other upstream minor versions.
 
 ```ts
 import type {
@@ -511,8 +527,10 @@ implemented. Temporary gaps stay out of canonical behavior specifications.
 | Expanded `AIAssetVersionScheme` union                                | Assess exhaustive consumers; not automatically minor                               |
 | Documentation or behavior-preserving fix                             | Patch                                                                              |
 
-This release is additive. Existing exports, signatures and legacy behavior are
-unchanged. The target normalization table is exposed only through the new
+This release adds helpers/types and the marked-Location processor path described
+above. Existing exports, signatures and legacy AI asset/provider/delta/store
+behavior are unchanged; marked source Locations now receive dedicated validation
+and can be rejected. The target normalization table is exposed only through the new
 helpers, and moving `normalizeAIAssetVersion` onto it waits for a future major
 release. The SDK now depends on `ai-catalog-common` (taxonomy re-export) and on
 the incremental ingestion module (type declarations only).

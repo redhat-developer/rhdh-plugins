@@ -16,7 +16,7 @@
 
 import { stringifyEntityRef, type Entity } from '@backstage/catalog-model';
 import { AI_SOURCE_REF_ANNOTATION } from './annotations';
-import { describeEntity } from './entityDiagnostics';
+import { describeEntity } from './describeEntity';
 
 /** @internal */
 const ACTIVE_READER_FIELDS = ['type', 'target', 'targets'] as const;
@@ -56,46 +56,41 @@ export function isPassiveSourceLocationCandidate(entity: Entity): boolean {
  */
 export function validateSourceLocation(entity: Entity): void {
   const context = describeEntity(entity);
+  const fail: (message: string) => never = message => {
+    throw new Error(`Invalid passive source Location${context}: ${message}`);
+  };
 
   if (
     typeof entity?.kind !== 'string' ||
     entity.kind.toLocaleLowerCase('en-US') !== 'location'
   ) {
-    throw new Error(
-      `Invalid passive source Location${context}: kind must be Location`,
-    );
+    fail('kind must be Location');
   }
   if (typeof entity.metadata?.name !== 'string' || !entity.metadata.name) {
-    throw new Error(
-      `Invalid passive source Location${context}: metadata.name is required`,
-    );
+    fail('metadata.name is required');
   }
 
   const sourceRef = entity.metadata.annotations?.[AI_SOURCE_REF_ANNOTATION];
   if (typeof sourceRef !== 'string' || sourceRef.trim() === '') {
-    throw new Error(
-      `Invalid or missing ${AI_SOURCE_REF_ANNOTATION} annotation${context}`,
-    );
+    fail(`Invalid or missing ${AI_SOURCE_REF_ANNOTATION} annotation`);
   }
 
   const canonicalRef = stringifyEntityRef(entity);
   if (sourceRef !== canonicalRef) {
-    throw new Error(
-      `Mismatched ${AI_SOURCE_REF_ANNOTATION} annotation${context}: ` +
+    fail(
+      `Mismatched ${AI_SOURCE_REF_ANNOTATION} annotation: ` +
         `it must equal the Location's canonical entity reference '${canonicalRef}'`,
     );
   }
 
   const spec: unknown = entity.spec;
   if (typeof spec !== 'object' || spec === null || Array.isArray(spec)) {
-    throw new Error(
-      `Invalid passive source Location${context}: spec must be an object`,
-    );
+    fail('spec must be an object');
   }
   for (const field of ACTIVE_READER_FIELDS) {
     if (field in spec) {
-      throw new Error(
-        `Invalid passive source Location${context}: spec.${field} is an ` +
+      fail(
+        `spec.${field} is an ` +
           'active reader field and is not allowed on passive source Locations',
       );
     }

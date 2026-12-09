@@ -24,7 +24,7 @@ import {
   AI_ASSET_VERSION_SCHEME_ANNOTATION,
   AIAssetCategorySchema,
 } from './annotations';
-import { describeEntity } from './entityDiagnostics';
+import { describeEntity } from './describeEntity';
 import { escapeDiagnosticValue } from './escapeDiagnosticValue';
 import {
   classifyVersionToken,
@@ -72,7 +72,7 @@ function isCanonicalLocationRef(value: string): boolean {
 }
 
 /** @internal */
-function show(value: string | undefined): string {
+function formatDiagnosticValue(value: string | undefined): string {
   return value === undefined ? '(absent)' : `'${escapeDiagnosticValue(value)}'`;
 }
 
@@ -137,7 +137,7 @@ export function validateAIAssetMetadata(
   }
   if (!AIAssetCategorySchema.safeParse(category).success) {
     fail(
-      `invalid ${AI_ASSET_CATEGORY_ANNOTATION} value ${show(category)}. ` +
+      `invalid ${AI_ASSET_CATEGORY_ANNOTATION} value ${formatDiagnosticValue(category)}. ` +
         `Allowed: ${AI_ASSET_CATEGORIES.join(', ')}`,
     );
   }
@@ -173,7 +173,7 @@ export function validateAIAssetMetadata(
     (original === '' || original.trim() !== original || original === version)
   ) {
     fail(
-      `invalid ${AI_ASSET_VERSION_ORIGINAL_ANNOTATION} ${show(original)}: ` +
+      `invalid ${AI_ASSET_VERSION_ORIGINAL_ANNOTATION} ${formatDiagnosticValue(original)}: ` +
         'it must be a nonempty cleaned token that differs from the version',
     );
   }
@@ -181,7 +181,7 @@ export function validateAIAssetMetadata(
   if (!KNOWN_VERSION_SCHEMES.includes(scheme as AIAssetVersionScheme)) {
     options.warn(
       `AI asset metadata${context} uses unfamiliar ` +
-        `${AI_ASSET_VERSION_SCHEME_ANNOTATION} ${show(scheme)}; ` +
+        `${AI_ASSET_VERSION_SCHEME_ANNOTATION} ${formatDiagnosticValue(scheme)}; ` +
         'it is preserved without version-formation checks',
     );
     return;
@@ -213,9 +213,9 @@ export function validateAIAssetMetadata(
   ) {
     fail(
       `inconsistent version formation: expected version ` +
-        `${show(expected.normalized)}, scheme ${show(expected.scheme)} and ` +
-        `original ${show(expectedOriginal)} but found version ${show(version)}, ` +
-        `scheme ${show(scheme)} and original ${show(original)}`,
+        `${formatDiagnosticValue(expected.normalized)}, scheme ${formatDiagnosticValue(expected.scheme)} and ` +
+        `original ${formatDiagnosticValue(expectedOriginal)} but found version ${formatDiagnosticValue(version)}, ` +
+        `scheme ${formatDiagnosticValue(scheme)} and original ${formatDiagnosticValue(original)}`,
     );
   }
 }
