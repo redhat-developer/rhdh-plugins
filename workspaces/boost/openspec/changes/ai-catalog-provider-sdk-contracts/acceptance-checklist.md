@@ -3,8 +3,9 @@
 This is planning evidence for the [proposal](proposal.md), [design](design.md)
 and five SDK capability specs. Final maintainer acceptance, an independent
 OpenSpec audit, runtime qualification and architect approval are separate.
-The [future tasks](tasks.md) remain unchecked and provisional for 1:1 coding
-stories under RHIDP-18842 after prerequisite contracts are accepted.
+The [future tasks](tasks.md) remain unchecked checklist items within one coding
+story for this workspace-qualified execution change under RHIDP-18842 after
+prerequisite contracts are accepted.
 Checked specification items record artifact-level review against the accepted
 sibling contracts and confirmed grill-me decisions, not runtime implementation
 or architect approval. The PR records the current revision's independent audit;
@@ -108,6 +109,7 @@ and legacy-helper cases; 1.3/1.4/5.3/6.1/6.3/7.1/8.5 own the consolidated
 documentation chapters. **35 active tasks remain, all unchecked**; no ID was
 added or renumbered. The tasks header now records one coding story per
 workspace-qualified execution change and the dependency gates (SDK blocks B
-and A; SDK completion does not depend on them). The opening "1:1" wording
-above describes its own revision. This ownership edit used targeted local
+and A; SDK completion does not depend on them). The current proposal and
+checklist introduction use the same model. Historical checked records retain
+their original scope. This ownership edit used targeted local
 checks, not a new audit.

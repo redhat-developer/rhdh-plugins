@@ -12,8 +12,10 @@ maintainer's confirmation after code delivery. No promotion occurs here.
 RHIDP-18850 owns model-catalog, MCP-registry and SkillsCatalogProvider profiles
 in this workspace. The source-grounded D12–D17 profiles and tasks 4.1–7.5
 were relocated from Boost after maintainer review. These identifiers remain
-stable; they do not imply local D1–D11 or tasks 1–3. Every future coding story
-identifies this full workspace change path, task ID and accepted revision.
+stable; they do not imply local D1–D11 or tasks 1–3. One coding story under
+RHIDP-18842 covers this workspace-qualified execution change. It records the
+accepted revision and coverage of all in-scope x.y tasks, which remain checklist
+items within that story.
 
 The [shared inventory](../../../../boost/openspec/changes/ai-catalog-provider-adoption/provider-inventory.md) and
 [cohort/pilot decisions D1–D4](../../../../boost/openspec/changes/ai-catalog-provider-adoption/design.md#decisions) remain in Boost.

@@ -257,17 +257,19 @@ that verification is still unassigned.
   field semantics against its consumed model-catalog-types contract before
   provider adaptation is specified
 
-#### Scenario: Keep the coding-story mapping deferred
+**Planning acceptance and coding-story ownership (issue #5875):** RHIDP-18843's
+delivery contains no newly created coding stories or runtime package changes.
+Planning checks stay in `acceptance-checklist.md`, separate from executable
+implementation checklists. Numbered tasks introduced by provider-profile
+stories remain unchecked through planning merges and require final specification
+acceptance before coding-story mapping.
 
-- **WHEN** RHIDP-18843's delivery scope is reviewed
-- **THEN** it contains no newly created coding stories or runtime package changes
-- **AND** planning checks are in `acceptance-checklist.md`, separate from the
-  implementation-only `tasks.md`
-- **AND** numbered tasks introduced by later provider-profile stories remain
-  unchecked and have no coding-story mapping before final specification acceptance
-- **AND** it records the later requirement for exactly one coding story per
-  in-scope change-local x.y implementation task at an accepted revision, and
-  exactly one story for every such task
-- **AND** missing tasks/artifacts or pending evidence/approvals are not described
-  as completed implementation
-- **AND** planning acceptance or merge does not mark implementation tasks complete
+There is one coding story per workspace-qualified execution change: shared SDK,
+Boost adoption and ai-integrations adoption. Each story records the full change
+path, accepted revision and coverage of its x.y implementation tasks. The x.y
+tasks are checklist items within that story, not separate coding stories.
+Source requirement/handoff records do not create parallel execution backlogs.
+See the [shared story model and dependency gates](../../../ai-catalog-provider-sdk-contracts/tasks.md#coding-story-model-and-dependency-gates).
+Missing tasks/artifacts or pending evidence/approvals must not be described as
+completed implementation. Planning acceptance or merge completes no
+implementation task. These are planning rules, not runtime scenario steps.

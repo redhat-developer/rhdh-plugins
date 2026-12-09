@@ -392,7 +392,8 @@ back-references for transferred version, lifecycle and safety cases (for
 example the `serverVersion` config example, Location deconfiguration, HTTP
 429/5xx handoff and migration-before-scheduling). B records the OGX model smoke
 evidence that gates A's NPX qualification. **All 20 tasks remain unchecked**;
-none was added or renumbered. Item 6.3 and the proposal/design/spec "1:1"
-wording describe their own revision; the scenario wording is left for
-maintainer reconciliation rather than changed here. This ownership edit used
+none was added or renumbered. Item 6.3 retains its historical scope. Current
+proposal, design and spec ownership prose now use the agreed one-story-per-change
+model; planning governance is recorded as prose outside runtime scenario steps.
+This resolves the Fullsend review's related findings in this PR. This ownership edit used
 targeted local checks, not a new audit.

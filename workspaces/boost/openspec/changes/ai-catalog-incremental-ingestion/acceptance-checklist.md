@@ -6,10 +6,12 @@ This checklist records planning evidence for the [proposal](proposal.md),
 establish completed documentation/verification work only. Final maintainer
 acceptance and merge remain separate. Runtime qualification is not implied.
 
-The separate [tasks.md](tasks.md) contains only unchecked, provisional future
-code, test, and code-documentation tasks for later 1:1 coding-story mapping
-under [RHIDP-18842](https://redhat.atlassian.net/browse/RHIDP-18842). No
-implementation task is completed by merging this planning change. No
+The separate [tasks.md](tasks.md) is a requirement-to-owner handoff record with
+zero active local implementation tasks. SDK and the two workspace adoption
+changes own the unchecked code, test and code-documentation checklists, with
+one coding story per workspace-qualified execution change under
+[RHIDP-18842](https://redhat.atlassian.net/browse/RHIDP-18842). No implementation
+task is completed by merging this planning change. No
 production code, provider migration, publication, or coding stories are
 included.
 

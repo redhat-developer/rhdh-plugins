@@ -82,7 +82,7 @@ implementation tasks remain**; that means delegated, not implemented. The only
 conditional disposition is source-specific deletion/tombstone translation
 (4.3), which applies only to a profile that supports explicit deletions. No
 safety minimum, retry/coordination boundary or OCI qualification level
-changed. The earlier "1:1" wording in the proposal and design describes their
-own revision; the current model is one coding story per workspace-qualified
-execution change. This ownership edit used targeted local checks, not a new
+changed. The proposal and design now use the same model: one coding story per
+workspace-qualified execution change, with x.y tasks as its checklist.
+This ownership edit used targeted local checks, not a new
 independent audit.
