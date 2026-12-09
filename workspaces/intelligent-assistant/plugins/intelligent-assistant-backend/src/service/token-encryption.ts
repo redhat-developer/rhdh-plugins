@@ -29,15 +29,8 @@ const IV_LENGTH = 12;
 const AUTH_TAG_LENGTH = 16;
 const ENCRYPTED_PREFIX = 'enc:';
 
-/** Preferred dedicated config for MCP user-token encryption at rest. */
 const DEDICATED_KEYS_PATH = 'intelligent-assistant.mcp.tokenEncryption.keys';
-/** Legacy Backstage S2S keys — kept as a compatibility fallback. */
 const LEGACY_KEYS_PATH = 'backend.auth.keys';
-/**
- * Successor of backend.auth.keys. Only `type: legacy` entries carry the
- * shared secret (`options.secret`). `type: static` tokens and `type: jwks`
- * are caller credentials, not encryption keys.
- */
 const LEGACY_EXTERNAL_ACCESS_PATH = 'backend.auth.externalAccess';
 
 export interface DecryptResult {
@@ -80,10 +73,6 @@ function readKeySecrets(config: Config, path: string): string[] | undefined {
   return secrets.length > 0 ? secrets : undefined;
 }
 
-/**
- * Secrets from `backend.auth.externalAccess` entries with `type: legacy`.
- * This is the shape the RHDH Helm chart uses for `${BACKEND_SECRET}`.
- */
 function readLegacyExternalAccessSecrets(config: Config): string[] | undefined {
   const entries = config.getOptionalConfigArray(LEGACY_EXTERNAL_ACCESS_PATH);
   if (!entries?.length) {
@@ -96,12 +85,6 @@ function readLegacyExternalAccessSecrets(config: Config): string[] | undefined {
   return secrets.length > 0 ? secrets : undefined;
 }
 
-/**
- * Whether plaintext MCP token storage is allowed when no encryption keys are
- * configured. Explicit `allowPlaintext` wins; otherwise production
- * (`NODE_ENV === 'production'`) fails closed and other environments allow
- * plaintext for local/dev convenience.
- */
 export function isPlaintextTokenStorageAllowed(config: Config): boolean {
   const explicit = config.getOptionalBoolean(
     'intelligent-assistant.mcp.tokenEncryption.allowPlaintext',
@@ -184,8 +167,6 @@ export function createTokenEncryptor(
   config: Config,
   logger: LoggerService,
 ): TokenEncryptor {
-  // First match wins. backend.auth.keys stays ahead of externalAccess so
-  // installs that already encrypt with keys do not change primary key.
   const selected = [
     {
       secrets: readKeySecrets(config, DEDICATED_KEYS_PATH),

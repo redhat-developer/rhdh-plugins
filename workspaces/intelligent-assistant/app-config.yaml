@@ -42,10 +42,6 @@ intelligent-assistant:
   #     auth: dcr
   #   - name: test-mcp-server
   #     token: ${MCP_TOKEN_1}
-  #
-  # Prefer dedicated MCP token encryption keys (RHIDP-13539). Falls back to
-  # backend.auth.keys, then backend.auth.externalAccess type: legacy.
-  # Production fails closed when none of those secrets are set.
   # mcp:
   #   tokenEncryption:
   #     keys:
@@ -61,7 +57,7 @@ intelligent-assistant:
 backend:
   # Used for enabling authentication, secret is shared by all backend plugins
   # See https://backstage.io/docs/auth/service-to-service-auth for
-  # information on the format. Also used as a fallback for MCP token encryption.
+  # information on the format
   # auth:
   #   keys:
   #     - secret: ${BACKEND_SECRET}

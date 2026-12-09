@@ -57,9 +57,7 @@ export interface Config {
       auth?: 'dcr';
     }>;
     /**
-     * Process-wide MCP settings. Kept separate from `mcpServers`: that array
-     * lists servers, while token encryption is one key for every per-user
-     * token stored in the database.
+     * MCP settings for token encryption at rest.
      * @visibility backend
      */
     mcp?: {
@@ -69,11 +67,7 @@ export interface Config {
        */
       tokenEncryption?: {
         /**
-         * Secrets used to encrypt MCP user tokens at rest (AES-256-GCM).
-         * Preferred over backend.auth.keys and over
-         * backend.auth.externalAccess entries with type: legacy. The first
-         * entry is used for encryption; additional entries are accepted for
-         * decryption during key rotation.
+         * AES-256-GCM secrets. The first entry encrypts; later entries decrypt during key rotation.
          * @visibility backend
          */
         keys?: Array<{
