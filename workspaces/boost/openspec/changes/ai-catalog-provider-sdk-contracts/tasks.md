@@ -3,8 +3,8 @@
 These code/test/code-documentation tasks were introduced unchecked by
 RHIDP-18847's planning PR. Their current checkboxes track implementation under
 [RHIDP-19956](https://redhat.atlassian.net/browse/RHIDP-19956), except the
-explicitly deferred major normalizer migration in task 2.4, owned by
-[RHIDP-20014](https://redhat.atlassian.net/browse/RHIDP-20014). This change is
+major normalizer migration in task 2.4, originally deferred and now implemented
+under [RHIDP-20014](https://redhat.atlassian.net/browse/RHIDP-20014). This change is
 the **SDK** execution owner: after accepted SDK/safety/adoption specification
 prerequisites, current-release work maps to that coding story under RHIDP-18842,
 with each preserved x.y ID kept as a traceable checklist item in that story (see
@@ -49,15 +49,14 @@ The original coding commit delivered 28 of 35 tasks. Subsequent completion
 work is reflected in the current checkboxes only after independent verification;
 the approved release deferral below remains distinct from unfinished SDK work.
 
-**Maintainer-approved release boundary (December 9, 2026):** preserve the
-existing v2 `normalizeAIAssetVersion` outputs in RHIDP-19956/PR #5881.
-Task 2.4 remains unchecked and is assigned to the separately tracked major
-SDK migration in [RHIDP-20014](https://redhat.atlassian.net/browse/RHIDP-20014).
-The six completion tasks identified during review are required in this PR.
-Completion of this
-coding story means 34 delivered tasks plus that one explicit deferral; it does
-not mean task 2.4 or the entire multi-release change has been implemented.
-RHIDP-20014 does not block provider adoption through the target builder.
+**RHIDP-19956 release boundary (December 9, 2026, historical):** the maintainer
+preserved v2 `normalizeAIAssetVersion` outputs in RHIDP-19956/PR #5881 and
+left task 2.4 unchecked for the separate major SDK migration in
+[RHIDP-20014](https://redhat.atlassian.net/browse/RHIDP-20014). The six other
+completion tasks were required in #5881, yielding 34 delivered tasks and one
+explicit deferral at that baseline. The RHIDP-20014 delivery below now
+implements task 2.4; it was not a prerequisite for adoption through the target
+builder. No release publication or archive readiness is implied by a checkbox.
 
 **RHIDP-19956 delivery:** 34 tasks were implemented; task 2.4 was the sole
 unchecked, approved follow-up, later delivered by RHIDP-20014 (see
@@ -96,7 +95,7 @@ now checked; task 5.1 remains superseded by 4.3.
 | Every table row, boundaries and collisions        | [Normalizer tests](../../../plugins/ai-catalog-entity-provider-sdk/src/normalizeAIAssetVersion.test.ts): all Decision 3 rows, invalid/ambiguous dates, omitted context, short/bare hex, malformed/unsupported digests, whitespace, collisions, builder parity, invalid options and warning context/defaults. |
 | Before/after fixtures                             | [Migration fixtures](../../../plugins/ai-catalog-entity-provider-sdk/src/__testUtils__/normalizerMigrationFixtures.ts) checked against a frozen copy of the SDK 2.x rules; the test lists every changed 2.x output.                                                                                          |
 | Consumer compatibility                            | [Public API compile fixtures](../../../plugins/ai-catalog-entity-provider-sdk/src/publicApi.test.ts) for 2.x and 3.x call shapes; OGX model/agent provider tests show changed annotation values with unchanged entity names and no OGX source change.                                                        |
-| API report, release and migration docs            | Updated `report.api.md`, a major SDK changeset, an OGX patch changeset and the README [migration guide](../../../plugins/ai-catalog-entity-provider-sdk/README.md#upgrading-from-sdk-2x-version-normalization).                                                                                              |
+| API report, release and migration docs            | Updated `report.api.md`, a major SDK changeset, an OGX minor changeset and the README [migration guide](../../../plugins/ai-catalog-entity-provider-sdk/README.md#upgrading-from-sdk-2x-version-normalization).                                                                                              |
 
 Builder, classifier, validator and comparator behavior is unchanged. No
 provider migration, host qualification or canonical promotion is claimed. The

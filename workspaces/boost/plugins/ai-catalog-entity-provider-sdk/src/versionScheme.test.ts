@@ -23,10 +23,11 @@ import {
 } from './versionScheme';
 import { normalizeAIAssetVersion } from './normalizeAIAssetVersion';
 
-const FULL_COMMIT = 'a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2';
-const DIGEST_HEX =
-  '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
-const DIGEST = `sha256:${DIGEST_HEX}`;
+import {
+  FULL_COMMIT,
+  DIGEST_HEX,
+  DIGEST,
+} from './__testUtils__/normalizerMigrationFixtures';
 
 const VERSION = 'rhdh.io/ai-asset-version';
 const SCHEME = 'rhdh.io/ai-asset-version-scheme';

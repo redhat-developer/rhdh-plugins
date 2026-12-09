@@ -58,6 +58,10 @@ describe('OgxAgentEntityProvider', () => {
     taskRunner = new TaskRunnerMock();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('should return the correct provider name', () => {
     const config: OgxEntityProviderConfig = {
       baseUrl: 'http://localhost:8321',
@@ -225,7 +229,7 @@ describe('OgxAgentEntityProvider', () => {
   ])(
     'emits the SDK 3 version for agent version %j (SDK 2.x: %s) without changing identity',
     async (version, _v2, expected) => {
-      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
       const provider = new OgxAgentEntityProvider({
         config: {
           baseUrl: 'http://localhost:8321',
@@ -244,7 +248,6 @@ describe('OgxAgentEntityProvider', () => {
         expected,
       );
       expect(entity.metadata.name).toBe('ogx-agent-versioned-agent');
-      warn.mockRestore();
     },
   );
 

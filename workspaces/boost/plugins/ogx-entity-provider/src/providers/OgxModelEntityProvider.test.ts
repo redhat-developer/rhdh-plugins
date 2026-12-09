@@ -74,6 +74,10 @@ describe('OgxModelEntityProvider', () => {
     taskRunner = new TaskRunnerMock();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('should return the correct provider name', () => {
     const provider = new OgxModelEntityProvider({
       config: defaultConfig,
@@ -209,7 +213,7 @@ describe('OgxModelEntityProvider', () => {
         ok: true,
         json: async () => ({ data: [{ id: 'model-1' }] }),
       } as Response);
-      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
 
       const provider = new OgxModelEntityProvider({
         config: { ...defaultConfig, serverVersion },
@@ -226,7 +230,6 @@ describe('OgxModelEntityProvider', () => {
         expected,
       );
       expect(entity.metadata.name).toBe('ogx-model-server');
-      warn.mockRestore();
     },
   );
 

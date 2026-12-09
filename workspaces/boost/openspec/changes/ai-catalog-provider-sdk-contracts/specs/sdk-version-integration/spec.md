@@ -4,15 +4,16 @@ This contract implements the semantics accepted in
 [RHIDP-18845](../../../ai-catalog-version-semantics/specs/ai-catalog-version-semantics/spec.md).
 Classification uses the meaningful source token before lossy normalization.
 
-**Implementation release boundary (December 9, 2026):** the maintainer chose
-to preserve existing v2 normalizer output in RHIDP-19956/PR #5881. The future-major
-`normalizeAIAssetVersion` policy below remains accepted and is tracked by
-[RHIDP-20014](https://redhat.atlassian.net/browse/RHIDP-20014), corresponding to
-unchecked task 2.4. The target annotation builder implements its independent
-accepted rules now; deferring the existing function's migration does not defer
-shared validation or native-conformance work. RHIDP-20014 later delivered that
-policy in the SDK 3.0 major release, and task 2.4 is checked with its evidence
-in [tasks.md](../../tasks.md#rhidp-20014-delivery-task-24).
+**Historical release boundary (December 9, 2026):** the maintainer preserved
+v2 normalizer outputs in RHIDP-19956/PR #5881 and left task 2.4 unchecked for
+[RHIDP-20014](https://redhat.atlassian.net/browse/RHIDP-20014). The target
+annotation builder already supplied the accepted target rules independently;
+that deferral did not defer shared validation or native-conformance work.
+
+**RHIDP-20014 implementation:** `normalizeAIAssetVersion` now uses the target
+policy below for the next SDK major release. Task 2.4 is checked with evidence
+in [tasks.md](../../tasks.md#rhidp-20014-delivery-task-24); release publication
+and archive readiness remain separate from implementation completion.
 
 ## ADDED Requirements
 
@@ -122,7 +123,7 @@ fall through to a short-commit heuristic. The current normalizer's historical
 
 The SDK SHALL extend `normalizeAIAssetVersion` to accept absent input and
 source options while retaining its existing warning/entity-ref options.
-Its selected future-major behavior is:
+Its selected major-release behavior is:
 
 | Input scheme                               | Normalized value                                                               |
 | ------------------------------------------ | ------------------------------------------------------------------------------ |

@@ -627,7 +627,9 @@ rejected. SDK 3.0 is a **major** release because
 Its signature is widened to accept `undefined` and `sourceOptions`, and its
 outputs change as listed in
 [Upgrading from SDK 2.x version normalization](#upgrading-from-sdk-2x-version-normalization),
-with before/after fixtures in `normalizeAIAssetVersion.test.ts`. The SDK now depends on
+with before/after data and the frozen SDK 2.x reference in
+[`src/__testUtils__/normalizerMigrationFixtures.ts`](src/__testUtils__/normalizerMigrationFixtures.ts),
+checked by `normalizeAIAssetVersion.test.ts`. The SDK now depends on
 `ai-catalog-common` (taxonomy re-export) and on
 the incremental ingestion module (type declarations only).
 

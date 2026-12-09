@@ -72,7 +72,13 @@ metadata:
 **Purpose:** Records the version of the AI asset as reported by the source
 registry. Used for display, sorting, and change detection.
 
-**Format:** Free-form string. The current SDK helper
+**SDK 2.x baseline:** The numbered helper rules below are historical.
+RHIDP-20014 implements the SDK 3 target table; see the
+[SDK migration guide](../plugins/ai-catalog-entity-provider-sdk/README.md#upgrading-from-sdk-2x-version-normalization).
+Full provider annotation reconciliation remains ai-integrations adoption task
+7.4; this note does not claim that provider migration is complete.
+
+**Format:** Free-form string. The SDK 2.x helper
 `normalizeAIAssetVersion()` trims its string input, then applies the following
 rules in order:
 
