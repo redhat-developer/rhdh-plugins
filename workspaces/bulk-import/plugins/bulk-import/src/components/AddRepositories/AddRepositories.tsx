@@ -38,6 +38,7 @@ import { getCustomisedErrorMessage } from '../../utils/repository-utils';
 import {
   getBulkImportScmConfigStatus,
   getMissingAuthProvidersSnippet,
+  isApprovalToolMissingAuth,
 } from '../../utils/scmConfig';
 import { useDrawer } from '../DrawerContext';
 import { PreviewFileSidebar } from '../PreviewFile/PreviewFileSidebar';
@@ -130,7 +131,7 @@ const MissingConfigurationPage = ({
       >
         <img
           src={getImageForIconClass('missing-configuration')}
-          alt="Missing configuration"
+          alt=""
           style={{
             maxWidth: '100%',
             maxHeight: '100%',
@@ -196,7 +197,12 @@ export const AddRepositories = ({ error }: { error?: any }) => {
 
   // Integrations without matching auth.providers would open a broken SCM login
   // dialog (raw 404 / Unknown auth provider). Guide admins before that happens.
-  if (scmConfig.hasMissingAuthProviders) {
+  // Also cover mixed setups: one SCM is usable, but the selected approval tool
+  // points at an integration that still lacks auth.
+  if (
+    scmConfig.hasMissingAuthProviders ||
+    isApprovalToolMissingAuth(scmConfig, values.approvalTool)
+  ) {
     return (
       <MissingConfigurationPage
         description={t('errors.noAuthProvidersConfigured')}

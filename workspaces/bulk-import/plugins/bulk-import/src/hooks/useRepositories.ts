@@ -40,7 +40,10 @@ import {
   prepareDataForOrganizations,
   prepareDataForRepositories,
 } from '../utils/repository-utils';
-import { getBulkImportScmConfigStatus } from '../utils/scmConfig';
+import {
+  getBulkImportScmConfigStatus,
+  isApprovalToolMissingAuth,
+} from '../utils/scmConfig';
 
 function isLoginRejectedError(error: unknown): boolean {
   return (
@@ -92,12 +95,13 @@ export const useRepositories = (
 
     // Avoid opening the SCM OAuth login dialog when integrations exist but the
     // matching auth.providers entry is missing (raw 404 / Unknown auth provider).
+    // The Add Repositories UI should already show MissingConfigurationPage; this
+    // is a safety net for mixed-provider / race cases.
     const scmConfig = getBulkImportScmConfigStatus(configApi);
-    const approvalToolNeedsAuth =
-      options.approvalTool === ApprovalTool.Gitlab
-        ? scmConfig.hasGitLabIntegration && !scmConfig.hasGitLabAuthProvider
-        : scmConfig.hasGitHubIntegration && !scmConfig.hasGitHubAuthProvider;
-    if (scmConfig.hasMissingAuthProviders || approvalToolNeedsAuth) {
+    if (
+      scmConfig.hasMissingAuthProviders ||
+      isApprovalToolMissingAuth(scmConfig, options.approvalTool)
+    ) {
       throw new Error(
         'No user SCM credentials could be obtained. Please ensure your SCM OAuth integration is configured.',
       );

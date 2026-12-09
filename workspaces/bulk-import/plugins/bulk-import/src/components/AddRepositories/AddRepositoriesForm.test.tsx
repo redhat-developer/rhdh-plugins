@@ -34,6 +34,7 @@ import { useFormikContext } from 'formik';
 import { bulkImportApiRef } from '../../api/BulkImportBackendClient';
 import { mockGetImportJobs, mockGetRepositories } from '../../mocks/mockData';
 import {
+  ApprovalTool,
   ImportJobStatus,
   OrgAndRepoResponse,
   RepositorySelection,
@@ -246,7 +247,6 @@ describe('AddRepositoriesForm', () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId('code-snippet')).toBeInTheDocument();
     expect(screen.getByText('Documentation')).toBeInTheDocument();
-    expect(screen.getByAltText('Missing configuration')).toBeInTheDocument();
     expect(
       screen.getByTestId('missing-configuration-page'),
     ).toBeInTheDocument();
@@ -316,6 +316,70 @@ describe('AddRepositoriesForm', () => {
     expect(
       screen.queryByText('Selected repositories (0)', { exact: false }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('add-repository-footer'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('should show missing auth guidance for the selected approval tool in mixed SCM setups', async () => {
+    (useDrawer as jest.Mock).mockReturnValue({
+      openDrawer: false,
+      setOpenDrawer: jest.fn(),
+      setDrawerData: jest.fn(),
+    });
+    (useFormikContext as jest.Mock).mockReturnValue({
+      values: {
+        repositoryType: RepositorySelection.Repository,
+        approvalTool: ApprovalTool.Gitlab,
+      },
+      setFieldValue: jest.fn(),
+    });
+    render(
+      <Router>
+        <TestApiProvider
+          apis={[
+            [identityApiRef, mockIdentityApi],
+            [bulkImportApiRef, mockBulkImportApi],
+            [errorApiRef, new MockErrorApi()],
+            [
+              configApiRef,
+              new MockConfigApi({
+                catalog: {
+                  import: {
+                    entityFilename: 'test.yaml',
+                  },
+                },
+                integrations: {
+                  github: [{ host: 'github.com', token: 'test-token' }],
+                  gitlab: [{ host: 'gitlab.com', token: 'test-token' }],
+                },
+                auth: {
+                  environment: 'development',
+                  providers: {
+                    github: {
+                      development: {
+                        clientId: 'test-client-id',
+                        clientSecret: 'test-client-secret',
+                      },
+                    },
+                  },
+                },
+              }),
+            ],
+          ]}
+        >
+          <QueryClientProvider client={queryClient}>
+            <AddRepositories />
+          </QueryClientProvider>
+        </TestApiProvider>
+      </Router>,
+    );
+
+    expect(screen.getByText('Missing configurations')).toBeInTheDocument();
+    expect(screen.getByTestId('code-snippet').textContent).toContain('gitlab:');
+    expect(screen.getByTestId('code-snippet').textContent).not.toContain(
+      'github:',
+    );
     expect(
       screen.queryByTestId('add-repository-footer'),
     ).not.toBeInTheDocument();

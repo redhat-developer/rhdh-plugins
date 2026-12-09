@@ -19,6 +19,7 @@ import { MockConfigApi } from '@backstage/test-utils';
 import {
   getBulkImportScmConfigStatus,
   getMissingAuthProvidersSnippet,
+  isApprovalToolMissingAuth,
 } from './scmConfig';
 
 describe('scmConfig', () => {
@@ -136,6 +137,37 @@ describe('scmConfig', () => {
       expect(status.hasMissingAuthProviders).toBe(false);
       expect(status.hasUsableGitHub).toBe(false);
       expect(status.hasUsableGitLab).toBe(true);
+    });
+  });
+
+  describe('isApprovalToolMissingAuth', () => {
+    const mixedStatus = getBulkImportScmConfigStatus(
+      new MockConfigApi({
+        auth: {
+          environment: 'development',
+          providers: {
+            github: {
+              development: {
+                clientId: 'id',
+                clientSecret: 'secret',
+              },
+            },
+          },
+        },
+        integrations: {
+          github: [{ host: 'github.com', token: 'token' }],
+          gitlab: [{ host: 'gitlab.com', token: 'token' }],
+        },
+      }),
+    );
+
+    it('is false for GitHub when GitHub is usable in a mixed setup', () => {
+      expect(mixedStatus.hasMissingAuthProviders).toBe(false);
+      expect(isApprovalToolMissingAuth(mixedStatus, 'GIT')).toBe(false);
+    });
+
+    it('is true for GitLab when GitLab integration lacks auth', () => {
+      expect(isApprovalToolMissingAuth(mixedStatus, 'GITLAB')).toBe(true);
     });
   });
 

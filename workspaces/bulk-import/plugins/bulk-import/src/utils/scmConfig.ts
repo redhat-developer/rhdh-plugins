@@ -103,6 +103,25 @@ export function getBulkImportScmConfigStatus(
  * Sample app-config snippet for auth.providers matching the integrations that
  * are present but missing OAuth configuration for the active environment.
  */
+/**
+ * True when the selected approval tool's SCM integration is present but its
+ * matching auth.providers entry is not usable. Used for mixed setups where
+ * one SCM is fully configured and another is not — hasMissingAuthProviders is
+ * false in that case, but switching approval tool must still show guidance.
+ *
+ * ApprovalTool.Gitlab is `'GITLAB'`; everything else (including GitHub `'GIT'`)
+ * is treated as GitHub.
+ */
+export function isApprovalToolMissingAuth(
+  status: BulkImportScmConfigStatus,
+  approvalTool: string | undefined,
+): boolean {
+  if (approvalTool === 'GITLAB') {
+    return status.hasGitLabIntegration && !status.hasGitLabAuthProvider;
+  }
+  return status.hasGitHubIntegration && !status.hasGitHubAuthProvider;
+}
+
 export function getMissingAuthProvidersSnippet(
   status: BulkImportScmConfigStatus,
 ): string {
