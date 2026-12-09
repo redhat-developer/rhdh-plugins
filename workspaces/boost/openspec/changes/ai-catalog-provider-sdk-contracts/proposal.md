@@ -75,7 +75,11 @@ delivers the current-release code/tests/documentation; task 2.4 was
 explicitly deferred to RHIDP-20014, which delivers the major normalizer
 migration.
 
-- Product PRDs and ADRs under `specifications/`: **None** modified.
+- Product PRDs and ADRs under `specifications/`: **None** modified. The companion
+  [annotation specification](../../../specifications/annotation-specification.md)
+  receives SDK 2.x historical-baseline notes and a migration link only; its
+  full provider annotation reconciliation remains ai-integrations adoption
+  task 7.4.
 - Long-lived specifications under `openspec/specs/`: **None** modified.
 - Sibling change contracts are consumed as inputs, not silently overwritten:
   [metadata/provenance](../ai-catalog-metadata-provenance/design.md),

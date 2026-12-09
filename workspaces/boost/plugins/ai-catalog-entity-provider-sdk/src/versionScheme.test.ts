@@ -22,11 +22,10 @@ import {
   type VersionSourceOptions,
 } from './versionScheme';
 import { normalizeAIAssetVersion } from './normalizeAIAssetVersion';
-
 import {
-  FULL_COMMIT,
-  DIGEST_HEX,
   DIGEST,
+  DIGEST_HEX,
+  FULL_COMMIT,
 } from './__fixtures__/normalizerMigrationFixtures';
 
 const VERSION = 'rhdh.io/ai-asset-version';

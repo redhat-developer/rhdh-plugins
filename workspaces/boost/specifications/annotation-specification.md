@@ -334,9 +334,12 @@ entities need no casing migration.
   transformations will be designed after upstream kinds stabilize.
 - **Mapping updates** — this document will be updated as upstream RFCs evolve
   and confidence levels change.
-- **Version fallback — helper-specific; alignment pending.**
-  `normalizeAIAssetVersion()` (SDK) returns `0.0.0-unknown` for unrecognized
-  string inputs; it does not accept a missing value directly. The skills
+- **Version fallback — SDK 2.x baseline; provider alignment pending.**
+  In the SDK 2.x baseline, `normalizeAIAssetVersion()` returned
+  `0.0.0-unknown` for unrecognized string inputs and did not accept a missing
+  value directly. SDK 3 now accepts `undefined` and returns `0.0.0-unknown`
+  with a warning, as described in the [migration guide](../plugins/ai-catalog-entity-provider-sdk/README.md#upgrading-from-sdk-2x-version-normalization).
+  The skills
   `resolveVersion()` helper instead uses `0.0.0+<12 hex>` derived from the
   verified artifact digest in `record.digest` when the declared version is
   missing or unsupported. OCI uses the manifest digest; NPX uses its verified
