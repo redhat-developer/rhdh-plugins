@@ -6,17 +6,16 @@
 > Planning evidence and verification belong in
 > [acceptance-checklist.md](acceptance-checklist.md).
 >
-> RHIDP-18847 first settles shared/per-kind SDK APIs for sections 1–2 and the
-> SDK portions of sections 5–6. RHIDP-18849 now owns OGX adoption through the
+> RHIDP-18847 defines the accepted shared/per-kind SDK APIs and owns the
+> superseded SDK work through the task links below. RHIDP-18849 owns OGX adoption through the
 > concrete task mappings recorded in superseded section 3 below;
 > RHIDP-18850 now owns ai-integrations adoption through the concrete task
 > mappings recorded in superseded section 4 below. Their accepted
 > profiles and RHIDP-18846/18848 lifecycle/safety contracts constrain applicable
 > conformance work. Those are specification prerequisites, not coding stories
-> implementing these tasks. Later coding stories will map to the final numbered
-> tasks after all dependent contracts are accepted; function signatures, export
-> names and provider behavior remain for those designs; the annotation names
-> and semantic rules below reflect the maintainer-agreed contract.
+> implementing these tasks. [Issue #5875](https://github.com/redhat-developer/rhdh-plugins/issues/5875)
+> reconciles the remaining task ownership and coding-story mapping separately.
+> The annotation names and semantic rules below reflect the maintainer-agreed contract.
 >
 > **SDK-owner handoff — December 8 (issue #5874).** Seven duplicate entries
 > (1.1–1.3, 2.3–2.4, 5.1 and 5.4) are superseded by their existing owners in
