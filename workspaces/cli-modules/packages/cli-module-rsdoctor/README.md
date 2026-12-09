@@ -28,12 +28,12 @@ Convenience scripts exist as well:
 ```sh
 yarn build:rsdoctor                                            # app (= yarn workspace app build:rsdoctor)
 yarn workspace app start:rsdoctor                              # app dev server
-yarn workspace @internal/backstage-plugin-example build:rsdoctor
-yarn workspace @internal/backstage-plugin-example start:rsdoctor
+yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test build:rsdoctor
+yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test start:rsdoctor
 yarn rsdoctor:analyze                                          # re-open the app report
 yarn rsdoctor:analyze --port 4321 --no-open                    # fixed port, no browser
 yarn rsdoctor:check                                            # budgets against the last app build
-yarn workspace @internal/backstage-plugin-example check:rsdoctor  # same for the plugin
+yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test check:rsdoctor  # same for the plugin
 yarn rsdoctor:diff --baseline path/to/previous/.rsdoctor       # size changes since a previous build
 ```
 
@@ -228,7 +228,7 @@ actually load in the app.
 
 ### Plugin size budgets
 
-Budgets work the same way for plugins. `plugins/example/rsdoctor.budgets.json`
+Budgets work the same way for plugins. `plugins/rsdoctor-test/rsdoctor.budgets.json`
 limits the plugin's module federation build (numbers are gzipped, about 20%
 above the current sizes):
 
@@ -267,10 +267,10 @@ dependency chunk limits are the interesting ones: they catch a plugin that
 starts to pull in a new large library or splits into many more chunks.
 
 ```sh
-yarn workspace @internal/backstage-plugin-example build:rsdoctor            # build + budgets
-yarn workspace @internal/backstage-plugin-example check:rsdoctor            # re-check the last build
-yarn workspace @internal/backstage-plugin-example backstage-cli rsdoctor diff --baseline ../../previous/.rsdoctor
-CI=true yarn workspace @internal/backstage-plugin-example build:rsdoctor    # brief report + checks on CI
+yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test build:rsdoctor            # build + budgets
+yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test check:rsdoctor            # re-check the last build
+yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test backstage-cli rsdoctor diff --baseline ../../previous/.rsdoctor
+CI=true yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test build:rsdoctor    # brief report + checks on CI
 ```
 
 ## What to look at for chunk questions
@@ -280,7 +280,7 @@ contains and lets you drill into a chunk. The **Bundle > Treemap** view shows
 which packages dominate each chunk, and the **Module Graph** answers why a
 module is in the bundle at all (its import chain). For the plugin chunk
 analysis in `docs/example-plugin-chunk-analysis.md`, search the Bundle Size
-page for `plugins/example/src` to find the `main` chunk (sync registration)
+page for `plugins/rsdoctor-test/src` to find the `main` chunk (sync registration)
 and the small async chunk holding `TodoPage`.
 
 ## How the module works
