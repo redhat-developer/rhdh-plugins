@@ -53,7 +53,7 @@ maintainer confirmation. Shared contracts remain in Boost and are linked from
 
 - [ ] 5.1 Implement native `McpRegistryEntityProvider` pages, invoking `burst(context)` from `around(burst)`, with existing provider/locationKey `mcp-registry-provider`; complete only at natural registry exhaustion, never a truncated source window
 - [ ] 5.2 Replace in-memory buffering/checkpoints with an opaque native cursor containing source continuation, visited cursor values and nonsecret source/traversal configuration identity; reject incompatible resume pending qualified supported fresh enumeration, excluding native pacing/equivalent secret rotation, with no second checkpoint store
-- [ ] 5.3 Retire native `maxEntries` with a migration warning and remove legacy end-window soft stops; enumerate to natural source end across Backstage bursts without an all-page buffer, whole-scan cap failure or required entry-count cursor
+- [ ] 5.3 Retire native `maxEntries` and the exact legacy `pageLimit` key with migration warnings and remove legacy end-window soft stops; enumerate to natural source end across Backstage bursts without an all-page buffer, whole-scan cap failure or required entry-count cursor
 - [ ] 5.4 Build AI asset version annotations from raw `serverDoc.version`, preserving raw MCP annotations, raw-version-derived entity names, kind/type and mapping behavior
 - [ ] 5.5 Emit the passive registry Location and matching source annotations, validate it separately with `validateSourceLocation`, and retain the Location through valid empty completion
 - [ ] 5.6 Preserve filters/allowlist, mapping isolation and truthful sync-status annotation; remove cached fallback without claiming platform last-good retention, and report failed client/envelope/cursor reads incomplete
