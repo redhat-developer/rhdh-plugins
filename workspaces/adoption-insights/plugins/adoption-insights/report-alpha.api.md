@@ -92,6 +92,7 @@ export const adoptionInsightsTranslationRef: TranslationRef<
     readonly 'common.loading': string;
     readonly 'permission.title': string;
     readonly 'permission.description': string;
+    readonly 'homepage.noChange': string;
     readonly 'homepage.topPlugins.title': string;
     readonly 'homepage.topPlugins.visits': string;
     readonly 'homepage.topPlugins.empty': string;
@@ -100,6 +101,14 @@ export const adoptionInsightsTranslationRef: TranslationRef<
     readonly 'homepage.topPlugins.errorDescription': string;
     readonly 'homepage.topPlugins.permissionDenied': string;
     readonly 'homepage.topPlugins.trendTooltip': string;
+    readonly 'homepage.topTemplates.title': string;
+    readonly 'homepage.topTemplates.uses': string;
+    readonly 'homepage.topTemplates.empty': string;
+    readonly 'homepage.topTemplates.emptyDescription': string;
+    readonly 'homepage.topTemplates.error': string;
+    readonly 'homepage.topTemplates.errorDescription': string;
+    readonly 'homepage.topTemplates.permissionDenied': string;
+    readonly 'homepage.topTemplates.trendTooltip': string;
   }
 >;
 
