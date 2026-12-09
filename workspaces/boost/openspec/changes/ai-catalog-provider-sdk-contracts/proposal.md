@@ -68,7 +68,10 @@ protocols conditional, and no universal SDK replay or last-good store is added.
 
 ## Canonical Touchpoints
 
-Change type: **docs-only** planning.
+Change type: **SDK implementation**, following the docs-only planning baseline
+accepted at `9bdd4ec0ce40b57948195b1278b5c03081bd823c`. RHIDP-19956
+delivers the current-release code/tests/documentation; task 2.4 remains
+explicitly deferred to RHIDP-20014.
 
 - Product PRDs and ADRs under `specifications/`: **None** modified.
 - Long-lived specifications under `openspec/specs/`: **None** modified.
@@ -84,7 +87,9 @@ Change type: **docs-only** planning.
 
 ## Non-Goals
 
-- Production code, workspace upgrades, publication or coding Jira creation.
+- Workspace upgrades, package publication or coding Jira creation. Production
+  SDK code is now authorized by RHIDP-19956; the original planning story did
+  not deliver it.
 - Apply/archive or promotion of temporary conformance gaps to canonical specs.
 - Defining a separate recovery/replay/deletion policy: consume the RHIDP-18848
   minimum above, with normal per-record outcomes and optional extra guards;
@@ -94,9 +99,9 @@ Change type: **docs-only** planning.
 
 ## Impact
 
-All edits are change-local OpenSpec planning. Future code/test/code-documentation
-tasks remain unchecked within one coding story for this workspace-qualified
-execution change under RHIDP-18842 after prerequisite contracts are accepted.
-The story records its accepted revision and x.y task coverage. Merging this
-planning change alone does not authorize immediate code generation or establish
-runtime/architect approval.
+The accepted planning revision introduced unchecked code/test/documentation
+tasks. RHIDP-19956 now delivers 34 tasks in this execution change under
+RHIDP-18842, with implementation evidence in tasks.md; task 2.4 stays unchecked
+for RHIDP-20014. Shared SDK fixtures do not establish deployable production-host
+qualification or runtime/architect approval. No canonical-spec promotion is
+included.

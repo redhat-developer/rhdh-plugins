@@ -17,7 +17,10 @@ Add shared AI catalog provider exports and passive source Location validation:
   `Location` entities.
 - Validation diagnostics include available entity identity and type context,
   escape control characters and withhold arbitrary rejected category values
-  and source payloads. Existing annotation acceptance rules are unchanged.
+  and source payloads. This changes legacy `AIAssetValidator` and
+  `validateAIAssetEntity` error-message text: rejected values are no longer
+  echoed and available context is appended. Consumers must not match complete
+  error strings. Existing annotation acceptance rules are unchanged.
 - The `SourceChangeStateStore` contract, a type-only
   `AIAssetIncrementalEntityProvider` alias and an `EntityIteratorResult`
   re-export from the upstream incremental-ingestion module, and an

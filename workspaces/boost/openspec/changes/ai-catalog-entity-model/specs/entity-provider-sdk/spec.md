@@ -62,18 +62,23 @@ The SDK MUST be published as an installable npm package with shared validation u
 - **WHEN** a developer imports from `@red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk`
 - **THEN** they can use constants: `AI_ASSET_CATEGORY_ANNOTATION = 'rhdh.io/ai-asset-category'`, `AI_ASSET_VERSION_ANNOTATION = 'rhdh.io/ai-asset-version'`, `AI_ASSET_SOURCE_ANNOTATION = 'rhdh.io/ai-asset-source'`
 
+Diagnostic text includes available entity-reference, kind and `spec.type`
+context. The prefixes below identify the failed rule; callers must not depend
+on whole-message equality. Rejected category/source payloads are withheld.
+
 #### Scenario: Shared validation rejects invalid entities (RHIDP-15260)
 
 - **WHEN** `validateAIAssetEntity(entity)` is called with an entity missing `rhdh.io/ai-asset-category`
-- **THEN** it throws: `Error: Invalid or missing rhdh.io/ai-asset-category annotation. Allowed values: agent, skill, rule, mcp-server, ai-model, model-server`
+- **THEN** it throws an error starting with `Invalid or missing rhdh.io/ai-asset-category annotation. Allowed values: agent, skill, rule, mcp-server, ai-model, model-server`
 - **AND** **WHEN** called with an entity having `rhdh.io/ai-asset-category: invalid-value`
-- **THEN** it throws: `Error: Invalid rhdh.io/ai-asset-category value 'invalid-value'. Allowed: agent, skill, rule, mcp-server, ai-model, model-server`
+- **THEN** it throws an error starting with `Invalid rhdh.io/ai-asset-category value. Allowed: agent, skill, rule, mcp-server, ai-model, model-server`
 
-#### Scenario: Rejected category diagnostics escape control characters
+#### Scenario: Rejected category diagnostics withhold source payloads
 
 - **WHEN** `validateAIAssetEntity(entity)` receives category `ag` followed by a line feed and `ent`
 - **THEN** it rejects the original category value
-- **AND** its error displays the category as `ag\u000aent`, with a literal backslash escape instead of a line feed
+- **AND** its error does not include the rejected category value or its escaped representation
+- **AND** available identity/type context escapes controls instead of writing raw controls to the diagnostic
 
 #### Scenario: SDK has README, CHANGELOG, semver (RHIDP-15260)
 

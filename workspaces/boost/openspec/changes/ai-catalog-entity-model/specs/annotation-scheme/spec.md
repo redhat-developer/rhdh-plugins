@@ -25,18 +25,22 @@ The five minimum categories are `agent`, `skill`, `mcp-server`, `ai-model`, and 
 - **WHEN** an otherwise valid AI asset entity has `rhdh.io/ai-asset-category: rule`
 - **THEN** the CatalogProcessor validator accepts that category
 
+Diagnostic messages below specify rule prefixes, followed by available
+entity-reference, kind and `spec.type` context. Rejected category/source payloads
+are withheld; whole-message text is not a consumer API.
+
 #### Scenario: Missing category annotation rejected (AI entities only)
 
 - **WHEN** an entity is ingested that carries any `rhdh.io/ai-asset-*` annotation but has no `rhdh.io/ai-asset-category` value
-- **THEN** the CatalogProcessor validator rejects the entity with error: `Invalid or missing rhdh.io/ai-asset-category annotation. Allowed values: agent, skill, rule, mcp-server, ai-model, model-server`
+- **THEN** the CatalogProcessor validator rejects the entity with an error starting with: `Invalid or missing rhdh.io/ai-asset-category annotation. Allowed values: agent, skill, rule, mcp-server, ai-model, model-server`
 - **AND** the entity does NOT appear in the catalog
 - **AND** the error is logged with entity identifier and source registry
 - **AND** entities without any `rhdh.io/ai-asset-*` annotation are NOT affected by this validator
 
-#### Scenario: Invalid category annotation rejected with value shown (AI entities only)
+#### Scenario: Invalid category annotation rejected with value withheld (AI entities only)
 
 - **WHEN** an entity is ingested that carries any `rhdh.io/ai-asset-*` annotation and has an invalid `rhdh.io/ai-asset-category` value (e.g. `invalid-type`)
-- **THEN** the CatalogProcessor validator rejects the entity with error: `Invalid rhdh.io/ai-asset-category value 'invalid-type'. Allowed: agent, skill, rule, mcp-server, ai-model, model-server`
+- **THEN** the CatalogProcessor validator rejects the entity with an error starting with: `Invalid rhdh.io/ai-asset-category value. Allowed: agent, skill, rule, mcp-server, ai-model, model-server`
 - **AND** the entity does NOT appear in the catalog
 - **AND** the error is logged with entity identifier and source registry
 
@@ -44,7 +48,8 @@ The five minimum categories are `agent`, `skill`, `mcp-server`, `ai-model`, and 
 
 - **WHEN** an AI-annotated entity has category `ag` followed by a line feed and `ent`
 - **THEN** the CatalogProcessor validator rejects the original value
-- **AND** its error displays the category as `ag\u000aent`, with a literal backslash escape instead of a line feed
+- **AND** its error withholds the rejected category value and its escaped representation
+- **AND** available identity/type context contains no raw control characters
 
 #### Scenario: All entity providers populate category annotation (RHIDP-15255)
 

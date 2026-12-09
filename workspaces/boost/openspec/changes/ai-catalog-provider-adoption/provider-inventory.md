@@ -271,11 +271,17 @@ Other source-service constraints worth retaining:
   schema fork. Use `AiModelServerAPI` as the current model-server kind; upstream
   adoption and migration remain explicit later work.
 
-### Current SDK export reference
+### SDK export reference at the inventory baseline
 
 The [SDK entry point](../../../plugins/ai-catalog-entity-provider-sdk/src/index.ts)
-exports the following groups. This is an inventory of the existing surface, not
-selection of the future shared contracts or an adoption requirement.
+exported the following groups when this inventory was accepted. This historical
+table is not an exhaustive current export list or an adoption requirement.
+RHIDP-19956 adds version helpers/context types, target metadata and passive
+Location validation, source/version annotation constants and native/source-state
+contracts. See the [SDK API report](../../../plugins/ai-catalog-entity-provider-sdk/report.api.md)
+for the delivered inventory and the
+[public API contract](../ai-catalog-provider-sdk-contracts/specs/sdk-public-api/spec.md#requirement-public-export-inventory)
+for its requirements; concrete provider adoption remains separate.
 
 | Group                     | Exports / boundary                                                                                                                                                                                                          |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
