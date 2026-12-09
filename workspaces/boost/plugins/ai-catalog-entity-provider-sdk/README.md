@@ -281,9 +281,11 @@ An unfamiliar external scheme (for example `custom-v1`) is preserved and
 reported through `warn`. Its version formation is not recomputed, and the
 required annotations are still enforced. The function never logs to the
 console or rewrites annotations. Diagnostics name the entity reference, kind
-and `spec.type` where available. They never echo the source annotation value,
-credentials or other entity content. Kind-specific structural validation stays
-with the catalog's kind processors.
+and `spec.type` where available. Version-formation errors and unfamiliar-scheme
+warnings can display escaped version, original-version and scheme values.
+Source-reference values, rejected category values and unrelated entity payloads
+are not included. Kind-specific structural validation stays with the catalog's
+kind processors.
 
 ## Passive source Locations
 

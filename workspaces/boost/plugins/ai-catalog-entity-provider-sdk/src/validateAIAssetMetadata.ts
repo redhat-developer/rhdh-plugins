@@ -99,8 +99,10 @@ function formatDiagnosticValue(value: string | undefined): string {
  *   formation is not recomputed.
  *
  * Kind-specific structural validation stays with the catalog's kind processors.
- * Diagnostics name the entity reference, kind and `spec.type` where available
- * and never include the source annotation value or other entity content.
+ * Diagnostics name the entity reference, kind and `spec.type` where available.
+ * Version-formation errors and unfamiliar-scheme warnings can include escaped
+ * version, original-version and scheme values. Source-reference values,
+ * rejected category values and unrelated entity payloads are not included.
  *
  * @param entity - The AI asset entity to validate.
  * @param options - Source context and the required warning callback.
