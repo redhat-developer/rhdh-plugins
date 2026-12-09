@@ -206,9 +206,9 @@ that RHDH Overview layout from app-defaults is installed. Title renders as
 `{plugin}: {title}`. Return `null` when inactive.
 
 `EntityAlert` props: `plugin`, `type` (`critical` | `warning` | `info`),
-`title`, optional `description`. Filter resolution priority: app-config
-`config.filter` string, then `params.filter` function, then `params.filter`
-string.
+`title`, optional `description`. Filter resolution priority: app-config `config.filter` predicate/string, then
+`params.filter` function, then `params.filter` predicate/string. Prefer
+predicate objects; string filters are deprecated.
 
 ```tsx
 import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
@@ -220,7 +220,9 @@ import {
 const failingMetricsAlert = EntityAlertBlueprint.make({
   name: 'failing-metrics',
   params: {
-    filter: 'kind:component',
+    filter: {
+      $any: [{ 'spec.type': 'service' }, { 'spec.lifecycle': 'production' }],
+    },
     loader: async () => (
       <EntityAlert
         plugin="Scorecard"
@@ -246,7 +248,10 @@ app:
     - entity-alert:scorecard/failing-metrics: false
     - entity-alert:scorecard/failing-metrics:
         config:
-          filter: kind:component
+          filter:
+            $any:
+              - spec.type: service
+              - spec.lifecycle: production
 ```
 
 ### Contributing Custom Sidebar Elements

@@ -17,6 +17,11 @@
 import type { ReactElement } from 'react';
 import type { Entity } from '@backstage/catalog-model';
 import {
+  type FilterPredicate,
+  createZodV4FilterPredicateSchema,
+  filterPredicateToFilterFunction,
+} from '@backstage/filter-predicates';
+import {
   ExtensionBoundary,
   coreExtensionData,
   createExtensionBlueprint,
@@ -31,10 +36,13 @@ import { z } from 'zod';
  * Prefer returning {@link EntityAlert} from `loader` so plugin alerts match
  * catalog system warnings. Return `null` when the alert should not show.
  *
- * Filter resolution priority (config overrides params):
- * 1. `app-config` `filter` string (`config.filter`)
+ * Filter resolution priority (config overrides params), matching upstream
+ * entity cards:
+ * 1. `app-config` `filter` predicate object or string (`config.filter`)
  * 2. `params.filter` function
- * 3. `params.filter` string
+ * 3. `params.filter` predicate object or string
+ *
+ * String filters are deprecated; prefer predicate objects.
  *
  * Alerts attach to `entity-content-layout:catalog/rhdh` `alerts` and are
  * rendered **after** built-in system warnings (orphan, relation, processing)
@@ -49,7 +57,9 @@ import { z } from 'zod';
  * export const failingMetricsAlert = EntityAlertBlueprint.make({
  *   name: 'failing-metrics',
  *   params: {
- *     filter: 'kind:component',
+ *     filter: {
+ *       $any: [{ 'spec.type': 'service' }, { 'spec.lifecycle': 'production' }],
+ *     },
  *     loader: async () => (
  *       <EntityAlert
  *         plugin="Scorecard"
@@ -77,7 +87,9 @@ export const EntityAlertBlueprint = createExtensionBlueprint({
     filterExpression: EntityCardBlueprint.dataRefs.filterExpression,
   },
   configSchema: {
-    filter: z.string().optional(),
+    filter: z
+      .union([z.string(), createZodV4FilterPredicateSchema()])
+      .optional(),
   },
   *factory(
     {
@@ -85,7 +97,7 @@ export const EntityAlertBlueprint = createExtensionBlueprint({
       filter,
     }: {
       loader: () => Promise<ReactElement | null>;
-      filter?: string | ((entity: Entity) => boolean);
+      filter?: string | FilterPredicate | ((entity: Entity) => boolean);
     },
     { node, config },
   ) {
@@ -97,11 +109,27 @@ export const EntityAlertBlueprint = createExtensionBlueprint({
     );
 
     if (typeof config.filter === 'string') {
+      // eslint-disable-next-line no-console -- matches upstream entity filter deprecation
+      console.warn(
+        `DEPRECATION WARNING: Using a string-based filter in the configuration for '${node.spec.id}' is deprecated. Use an entity predicate object instead.`,
+      );
       yield EntityCardBlueprint.dataRefs.filterExpression(config.filter);
+    } else if (config.filter) {
+      yield EntityCardBlueprint.dataRefs.filterFunction(
+        filterPredicateToFilterFunction(config.filter),
+      );
     } else if (typeof filter === 'function') {
       yield EntityCardBlueprint.dataRefs.filterFunction(filter);
     } else if (typeof filter === 'string') {
+      // eslint-disable-next-line no-console -- matches upstream entity filter deprecation
+      console.warn(
+        `DEPRECATION WARNING: Using a string as the default filter for '${node.spec.id}' is deprecated. Use an entity predicate object instead.`,
+      );
       yield EntityCardBlueprint.dataRefs.filterExpression(filter);
+    } else if (filter) {
+      yield EntityCardBlueprint.dataRefs.filterFunction(
+        filterPredicateToFilterFunction(filter),
+      );
     }
   },
 });

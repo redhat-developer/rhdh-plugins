@@ -10053,6 +10053,7 @@ __metadata:
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/core-components": "npm:^0.18.16"
     "@backstage/core-plugin-api": "npm:^1.13.0"
+    "@backstage/filter-predicates": "npm:^0.2.1"
     "@backstage/frontend-plugin-api": "npm:^1.0.0"
     "@backstage/frontend-test-utils": "npm:^1.0.0"
     "@backstage/plugin-app-react": "npm:^0.3.0"

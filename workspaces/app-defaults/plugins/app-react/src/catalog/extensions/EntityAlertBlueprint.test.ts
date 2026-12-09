@@ -23,6 +23,16 @@ import { EntityAlertBlueprint } from './EntityAlertBlueprint';
 const emptyAlert = async () => null as unknown as ReactElement;
 
 describe('EntityAlertBlueprint', () => {
+  let warnSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    warnSpy.mockRestore();
+  });
+
   it('attaches to the RHDH overview layout alerts input', () => {
     const extension = EntityAlertBlueprint.make({
       name: 'missing-annotations',
@@ -52,6 +62,9 @@ describe('EntityAlertBlueprint', () => {
         }),
       ).get(EntityAlertBlueprint.dataRefs.filterExpression),
     ).toBe('kind:component');
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('DEPRECATION WARNING'),
+    );
   });
 
   it('yields a filter function from params', () => {
@@ -82,6 +95,9 @@ describe('EntityAlertBlueprint', () => {
         { config: { filter: 'kind:api' } },
       ).get(EntityAlertBlueprint.dataRefs.filterExpression),
     ).toBe('kind:api');
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('DEPRECATION WARNING'),
+    );
   });
 
   it('lets app-config filter take priority over params.filter string', () => {
@@ -97,5 +113,100 @@ describe('EntityAlertBlueprint', () => {
         { config: { filter: 'kind:api' } },
       ).get(EntityAlertBlueprint.dataRefs.filterExpression),
     ).toBe('kind:api');
+  });
+
+  it('yields a filter function from a params predicate object', () => {
+    const filterFn = createExtensionTester(
+      EntityAlertBlueprint.make({
+        name: 'test',
+        params: {
+          filter: {
+            $any: [
+              { 'spec.type': 'service' },
+              { 'spec.lifecycle': 'production' },
+            ],
+          },
+          loader: emptyAlert,
+        },
+      }),
+    ).get(EntityAlertBlueprint.dataRefs.filterFunction);
+
+    expect(filterFn).toEqual(expect.any(Function));
+    expect(
+      filterFn!({
+        apiVersion: 'backstage.io/v1alpha1',
+        kind: 'Component',
+        metadata: { name: 'svc' },
+        spec: { type: 'service' },
+      }),
+    ).toBe(true);
+    expect(
+      filterFn!({
+        apiVersion: 'backstage.io/v1alpha1',
+        kind: 'Component',
+        metadata: { name: 'lib' },
+        spec: { type: 'library', lifecycle: 'experimental' },
+      }),
+    ).toBe(false);
+  });
+
+  it('yields a filter function from an app-config predicate object', () => {
+    const filterFn = createExtensionTester(
+      EntityAlertBlueprint.make({
+        name: 'test',
+        params: {
+          loader: emptyAlert,
+        },
+      }),
+      {
+        config: {
+          filter: {
+            $any: [
+              { 'spec.type': 'service' },
+              { 'spec.lifecycle': 'production' },
+            ],
+          },
+        },
+      },
+    ).get(EntityAlertBlueprint.dataRefs.filterFunction);
+
+    expect(filterFn).toEqual(expect.any(Function));
+    expect(
+      filterFn!({
+        apiVersion: 'backstage.io/v1alpha1',
+        kind: 'Component',
+        metadata: { name: 'prod' },
+        spec: { type: 'library', lifecycle: 'production' },
+      }),
+    ).toBe(true);
+  });
+
+  it('lets app-config predicate take priority over params.filter', () => {
+    const filterFn = createExtensionTester(
+      EntityAlertBlueprint.make({
+        name: 'test',
+        params: {
+          filter: 'kind:component',
+          loader: emptyAlert,
+        },
+      }),
+      { config: { filter: { kind: 'API' } } },
+    ).get(EntityAlertBlueprint.dataRefs.filterFunction);
+
+    expect(filterFn).toEqual(expect.any(Function));
+    expect(
+      filterFn!({
+        apiVersion: 'backstage.io/v1alpha1',
+        kind: 'API',
+        metadata: { name: 'api' },
+      }),
+    ).toBe(true);
+    expect(
+      filterFn!({
+        apiVersion: 'backstage.io/v1alpha1',
+        kind: 'Component',
+        metadata: { name: 'cmp' },
+      }),
+    ).toBe(false);
   });
 });

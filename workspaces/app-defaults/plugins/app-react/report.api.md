@@ -9,6 +9,7 @@ import type { Entity } from '@backstage/catalog-model';
 import { ExtensionBlueprint } from '@backstage/frontend-plugin-api';
 import { ExtensionDataRef } from '@backstage/frontend-plugin-api';
 import { ExtensionInput } from '@backstage/frontend-plugin-api';
+import { FilterPredicate } from '@backstage/filter-predicates';
 import { FrontendModule } from '@backstage/frontend-plugin-api';
 import type { IconComponent } from '@backstage/core-plugin-api';
 import { JSX as JSX_2 } from 'react/jsx-runtime';
@@ -187,7 +188,7 @@ export const EntityAlertBlueprint: ExtensionBlueprint<{
   kind: 'entity-alert';
   params: {
     loader: () => Promise<ReactElement | null>;
-    filter?: string | ((entity: Entity) => boolean);
+    filter?: string | FilterPredicate | ((entity: Entity) => boolean);
   };
   output:
     | ExtensionDataRef<JSX_3.Element, 'core.reactElement', {}>
@@ -207,10 +208,10 @@ export const EntityAlertBlueprint: ExtensionBlueprint<{
       >;
   inputs: {};
   config: {
-    filter: string | undefined;
+    filter: string | FilterPredicate | undefined;
   };
   configInput: {
-    filter?: string | undefined;
+    filter?: string | FilterPredicate | undefined;
   };
   dataRefs: {
     filterFunction: ConfigurableExtensionDataRef<
