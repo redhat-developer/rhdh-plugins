@@ -70,9 +70,10 @@ export interface Config {
       tokenEncryption?: {
         /**
          * Secrets used to encrypt MCP user tokens at rest (AES-256-GCM).
-         * Preferred over backend.auth.keys. The first entry is used for
-         * encryption; additional entries are accepted for decryption during
-         * key rotation.
+         * Preferred over backend.auth.keys and over
+         * backend.auth.externalAccess entries with type: legacy. The first
+         * entry is used for encryption; additional entries are accepted for
+         * decryption during key rotation.
          * @visibility backend
          */
         keys?: Array<{

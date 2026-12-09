@@ -285,7 +285,12 @@ intelligent-assistant:
 Behavior:
 
 - Prefer `intelligent-assistant.mcp.tokenEncryption.keys` (dedicated).
-- Fall back to `backend.auth.keys` for compatibility with existing installs.
+- Otherwise fall back to `backend.auth.keys`, so installs that already
+  encrypt with that list keep the same primary key.
+- If neither is set, fall back to `backend.auth.externalAccess` entries whose
+  `type` is `legacy` (`options.secret`). That is where the RHDH Helm chart
+  puts `${BACKEND_SECRET}`. `type: static` tokens and `type: jwks` are caller
+  credentials, not encryption keys, and are ignored.
 - In production (`NODE_ENV=production`), missing keys **fail closed** (plugin
   startup throws) unless `allowPlaintext: true` is set explicitly.
 - Outside production, missing keys log a warning and store plaintext (local/dev).

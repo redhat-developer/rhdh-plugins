@@ -256,6 +256,98 @@ describe('createTokenEncryptor', () => {
     });
   });
 
+  describe('with backend.auth.externalAccess type legacy', () => {
+    const chartSecret = 'EXAMPLE-chart-EXAMPLE-chart-EXAMPLE!'; // notsecret
+    const config = new ConfigReader({
+      backend: {
+        auth: {
+          externalAccess: [
+            {
+              type: 'legacy',
+              options: {
+                secret: chartSecret,
+                subject: 'legacy-default-config',
+              },
+            },
+          ],
+        },
+      },
+    });
+
+    it('creates an enabled encryptor from the legacy externalAccess secret', () => {
+      const encryptor = createTokenEncryptor(config, mockLogger);
+      expect(encryptor.enabled).toBe(true);
+      expect(mockLogger.info).toHaveBeenCalledWith(
+        expect.stringContaining('backend.auth.externalAccess (type: legacy)'),
+      );
+      expect(encryptor.decrypt(encryptor.encrypt('hello')).plaintext).toBe(
+        'hello',
+      );
+    });
+
+    it('ignores static and jwks externalAccess entries', () => {
+      process.env.NODE_ENV = 'test';
+      const encryptor = createTokenEncryptor(
+        new ConfigReader({
+          backend: {
+            auth: {
+              externalAccess: [
+                {
+                  type: 'static',
+                  options: { token: 'static-caller-token', subject: 'caller' },
+                },
+                {
+                  type: 'jwks',
+                  options: { url: 'https://example.com/jwks' },
+                },
+              ],
+            },
+          },
+        }),
+        mockLogger,
+      );
+      expect(encryptor.enabled).toBe(false);
+    });
+
+    it('prefers backend.auth.keys over externalAccess when both are set', () => {
+      const keySecret = 'EXAMPLE-key-EXAMPLE-key-EXAMPLE!'; // notsecret
+      const encryptor = createTokenEncryptor(
+        new ConfigReader({
+          backend: {
+            auth: {
+              keys: [{ secret: keySecret }],
+              externalAccess: [
+                {
+                  type: 'legacy',
+                  options: { secret: chartSecret, subject: 'legacy' },
+                },
+              ],
+            },
+          },
+        }),
+        mockLogger,
+      );
+      const encrypted = encryptor.encrypt('hello');
+
+      const keysOnly = createTokenEncryptor(
+        new ConfigReader({
+          backend: { auth: { keys: [{ secret: keySecret }] } },
+        }),
+        mockLogger,
+      );
+      expect(keysOnly.decrypt(encrypted).plaintext).toBe('hello');
+
+      const externalOnly = createTokenEncryptor(config, mockLogger);
+      expect(externalOnly.decrypt(encrypted).plaintext).toBeNull();
+    });
+
+    it('does not fail closed in production when a legacy secret is set', () => {
+      process.env.NODE_ENV = 'production';
+      const encryptor = createTokenEncryptor(config, mockLogger);
+      expect(encryptor.enabled).toBe(true);
+    });
+  });
+
   describe('without encryption keys (plaintext fallback)', () => {
     const config = new ConfigReader({});
 
@@ -292,6 +384,30 @@ describe('createTokenEncryptor', () => {
       process.env.NODE_ENV = 'production';
       expect(() =>
         createTokenEncryptor(new ConfigReader({}), mockLogger),
+      ).toThrow(/MCP user token encryption is required/);
+    });
+
+    it('throws in production when externalAccess has only a static token', () => {
+      process.env.NODE_ENV = 'production';
+      expect(() =>
+        createTokenEncryptor(
+          new ConfigReader({
+            backend: {
+              auth: {
+                externalAccess: [
+                  {
+                    type: 'static',
+                    options: {
+                      token: 'static-caller-token',
+                      subject: 'caller',
+                    },
+                  },
+                ],
+              },
+            },
+          }),
+          mockLogger,
+        ),
       ).toThrow(/MCP user token encryption is required/);
     });
 

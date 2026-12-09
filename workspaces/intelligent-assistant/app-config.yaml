@@ -44,7 +44,8 @@ intelligent-assistant:
   #     token: ${MCP_TOKEN_1}
   #
   # Prefer dedicated MCP token encryption keys (RHIDP-13539). Falls back to
-  # backend.auth.keys when unset. Production fails closed without either.
+  # backend.auth.keys, then backend.auth.externalAccess type: legacy.
+  # Production fails closed when none of those secrets are set.
   # mcp:
   #   tokenEncryption:
   #     keys:

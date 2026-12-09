@@ -33,6 +33,12 @@ const ENCRYPTED_PREFIX = 'enc:';
 const DEDICATED_KEYS_PATH = 'intelligent-assistant.mcp.tokenEncryption.keys';
 /** Legacy Backstage S2S keys — kept as a compatibility fallback. */
 const LEGACY_KEYS_PATH = 'backend.auth.keys';
+/**
+ * Successor of backend.auth.keys. Only `type: legacy` entries carry the
+ * shared secret (`options.secret`). `type: static` tokens and `type: jwks`
+ * are caller credentials, not encryption keys.
+ */
+const LEGACY_EXTERNAL_ACCESS_PATH = 'backend.auth.externalAccess';
 
 export interface DecryptResult {
   plaintext: string | null;
@@ -70,6 +76,22 @@ function readKeySecrets(config: Config, path: string): string[] | undefined {
   }
   const secrets = keys
     .map(k => k.getOptionalString('secret'))
+    .filter((s): s is string => !!s);
+  return secrets.length > 0 ? secrets : undefined;
+}
+
+/**
+ * Secrets from `backend.auth.externalAccess` entries with `type: legacy`.
+ * This is the shape the RHDH Helm chart uses for `${BACKEND_SECRET}`.
+ */
+function readLegacyExternalAccessSecrets(config: Config): string[] | undefined {
+  const entries = config.getOptionalConfigArray(LEGACY_EXTERNAL_ACCESS_PATH);
+  if (!entries?.length) {
+    return undefined;
+  }
+  const secrets = entries
+    .filter(entry => entry.getOptionalString('type') === 'legacy')
+    .map(entry => entry.getOptionalString('options.secret'))
     .filter((s): s is string => !!s);
   return secrets.length > 0 ? secrets : undefined;
 }
@@ -163,13 +185,19 @@ export function createTokenEncryptor(
   logger: LoggerService,
 ): TokenEncryptor {
   const dedicatedSecrets = readKeySecrets(config, DEDICATED_KEYS_PATH);
-  const legacySecrets = readKeySecrets(config, LEGACY_KEYS_PATH);
-  const secrets = dedicatedSecrets ?? legacySecrets;
+  const legacyKeySecrets = readKeySecrets(config, LEGACY_KEYS_PATH);
+  const legacyExternalSecrets = readLegacyExternalAccessSecrets(config);
+  // Dedicated keys win. Otherwise keep backend.auth.keys ahead of
+  // externalAccess so installs that already encrypt with keys do not change
+  // primary key. externalAccess is what current RHDH charts actually set.
+  const secrets = dedicatedSecrets ?? legacyKeySecrets ?? legacyExternalSecrets;
   let source: string | undefined;
   if (dedicatedSecrets) {
     source = DEDICATED_KEYS_PATH;
-  } else if (legacySecrets) {
+  } else if (legacyKeySecrets) {
     source = LEGACY_KEYS_PATH;
+  } else if (legacyExternalSecrets) {
+    source = `${LEGACY_EXTERNAL_ACCESS_PATH} (type: legacy)`;
   }
 
   if (secrets && source) {
@@ -182,7 +210,8 @@ export function createTokenEncryptor(
   if (!isPlaintextTokenStorageAllowed(config)) {
     throw new Error(
       'MCP user token encryption is required: configure ' +
-        `${DEDICATED_KEYS_PATH} (preferred) or ${LEGACY_KEYS_PATH}, ` +
+        `${DEDICATED_KEYS_PATH} (preferred), ${LEGACY_KEYS_PATH}, ` +
+        `or ${LEGACY_EXTERNAL_ACCESS_PATH} with type: legacy, ` +
         'or set intelligent-assistant.mcp.tokenEncryption.allowPlaintext: true ' +
         'to explicitly permit plaintext storage.',
     );
@@ -190,9 +219,11 @@ export function createTokenEncryptor(
 
   logger.warn(
     'Token encryption disabled — no encryption keys configured ' +
-      `(tried ${DEDICATED_KEYS_PATH}, then ${LEGACY_KEYS_PATH}). ` +
+      `(tried ${DEDICATED_KEYS_PATH}, then ${LEGACY_KEYS_PATH}, ` +
+      `then ${LEGACY_EXTERNAL_ACCESS_PATH} type: legacy). ` +
       'MCP user tokens will be stored as plaintext. ' +
-      `Configure ${DEDICATED_KEYS_PATH} (preferred) or ${LEGACY_KEYS_PATH} for production deployments.`,
+      `Configure ${DEDICATED_KEYS_PATH} (preferred), ${LEGACY_KEYS_PATH}, ` +
+      `or ${LEGACY_EXTERNAL_ACCESS_PATH} type: legacy for production deployments.`,
   );
   return new PlaintextPassthrough();
 }
