@@ -36,4 +36,4 @@ export const LEARNING_SECTION_ITEMS = [
     buttonLink: '/learning-paths',
     target: undefined,
   },
-];
+] as const;

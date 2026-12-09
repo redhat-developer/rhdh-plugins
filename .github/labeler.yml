@@ -37,6 +37,9 @@ workspace/noop:
 workspace/orchestrator:
   - 'Workspace\\s*orchestrator'
 
+workspace/pr-compass:
+  - 'Workspace\\s*pr-compass'
+
 workspace/quickstart:
   - 'Workspace\\s*quickstart'
 
@@ -48,9 +51,6 @@ workspace/scorecard:
 
 workspace/test-plugins:
   - 'Workspace\\s*test-plugins'
-
-workspace/theme:
-  - 'Workspace\\s*theme'
 
 workspace/translations:
   - 'Workspace\\s*translations'

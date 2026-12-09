@@ -99,12 +99,12 @@ failure/deletion behavior or qualification for migration.
 - **AND** broader source pagination/change-feed capability is marked unverified
   unless separate contract or deployment evidence is cited
 
-#### Scenario: Distinguish the OCI enumeration boundaries
+#### Scenario: Distinguish the skills enumeration boundaries
 
-- **WHEN** the OCI skills pilot's pagination evidence is reviewed
-- **THEN** the inventory identifies native Quay discovery paging inside the
-  source connector separately from the catalog provider's single bounded
-  snapshot request
+- **WHEN** the skills pagination evidence is reviewed
+- **THEN** the inventory identifies NPX index and Quay discovery paging inside
+  the source connectors separately from the catalog provider's single bounded
+  snapshot request per source
 - **AND** it records the snapshot completeness/status and size limits
 - **AND** the shared-ingestion adaptation/verification boundary is assigned to
   RHIDP-18846 and RHIDP-18850 rather than recorded as already implemented
@@ -143,7 +143,7 @@ through existing facilities, with all scheduling/coordination Backstage-owned.
 
 #### Scenario: Account for OCI retention before later replacement
 
-- **WHEN** the OCI skills pilot is prepared for later adoption design
+- **WHEN** the OCI demo skills sources are prepared for later adoption design
 - **THEN** its profile inputs include durable delta replay, processed-catalog
   visibility checks, OCI revision acknowledgments, and retained-content cleanup
   ownership
@@ -164,10 +164,9 @@ product shipping commitments.
 
 - **WHEN** the plan's release scope is reviewed
 - **THEN** the initial adoption cohort names OGX model, OGX agent, model-catalog,
-  and MCP-registry providers
-- **AND** KServe/Kubeflow remains a supporting source service
-- **AND** the selected OCI pilot is outside the initial 2.2 shipping cohort
-- **AND** NPX remains a reference input for this stage
+  MCP-registry and SkillsCatalogProvider with NPX-backed sources
+- **AND** KServe/Kubeflow and the NPX connector remain supporting source services
+- **AND** OCI-backed skills are a nonshipping demo outside the 2.2 shipping cohort
 
 #### Scenario: Cover providers beyond the smoke path and pilot
 
@@ -181,8 +180,9 @@ product shipping commitments.
 
 ### Requirement: Validation follows the maintainer-selected progression
 
-The plan MUST specify OGX model smoke first, OCI skills as the representative
-pilot second, MCP-registry validation later, and coverage of all remaining
+The plan MUST specify OGX model smoke first, NPX skills as the representative
+skills qualification path second, MCP-registry validation later, and coverage
+of all remaining
 providers. It MUST explain the distinct purpose and limitations of each stage.
 This is a validation progression; detailed provider deployment and rollback
 steps remain owned by RHIDP-18849/RHIDP-18850.
@@ -190,8 +190,8 @@ steps remain owned by RHIDP-18849/RHIDP-18850.
 #### Scenario: Read the agreed validation order
 
 - **WHEN** the selected sequence is read from the proposal, design, and inventory
-- **THEN** all three identify OGX model smoke before OCI skills pilot and
-  MCP-registry validation after OCI
+- **THEN** all three identify OGX model smoke before NPX skills qualification
+  and MCP-registry validation after NPX skills
 - **AND** all three state eventual coverage of all entity providers across both
   workspaces
 - **AND** MCP is not identified as the pilot immediately following OGX
@@ -231,9 +231,15 @@ stories or production migrations are delivered by RHIDP-18843.
 change's RHDHPLAN-1507 functionality, associated automated tests, and
 documentation for that code. Planning checks MUST be tracked separately in
 `acceptance-checklist.md`. RHIDP-18843 introduced no numbered implementation
-tasks. RHIDP-18849 now defines the OGX subset, while RHIDP-18850 profiles/tasks
-remain pending. Provider-adoption tasks MUST remain unchecked through planning
+tasks. RHIDP-18849 defines the OGX subset; RHIDP-18850 defines the
+ai-integrations subset in the [ai-integrations workspace change](../../../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md).
+Provider-adoption tasks MUST remain unchecked through planning
 merges; coding-story creation waits for their final accepted revision.
+
+The bridge/type verification required for RHIDP-18850 is now recorded in
+[ai-integrations design D12](../../../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md#d12-model-catalog-bridge-response-verification).
+The prerequisite below remains part of the handoff contract, not an assertion
+that verification is still unassigned.
 
 #### Scenario: Prepare later provider profiles
 
@@ -245,8 +251,8 @@ merges; coding-story creation waits for their final accepted revision.
   metadata/SDK and lifecycle/safety contracts
 - **AND** source guarantees relied on by the profile have supporting evidence
   or an accepted safe limitation before profile acceptance
-- **AND** the OCI paging/retention adaptation remains explicitly assigned rather
-  than assumed complete
+- **AND** the skills native paging adaptation and deferred OCI retention
+  obligations remain explicitly assigned rather than assumed complete
 - **AND** RHIDP-18850 owns verification of the model-catalog bridge response and
   field semantics against its consumed model-catalog-types contract before
   provider adaptation is specified

@@ -19,6 +19,33 @@ The following read-only actions are provided:
 - `list-condition-rules` — lists the conditional rules exposed by each plugin,
   with their resource type and parameter schema.
 
+The following role write actions are provided. Each one performs exactly one
+RBAC backend request, and a successful write changes the live RBAC
+configuration immediately:
+
+- `create-role` — creates a role with its initial members and optional
+  `description` and `owner` (`POST /roles`). It does not assign permissions.
+- `update-role` — replaces a role's members and metadata, or renames it
+  (`PUT /roles/:kind/:namespace/:name`). The caller supplies the current
+  members in `oldRole` (for example from `get-role`) and the new values in
+  `newRole`. The action never fetches the old values itself, so the RBAC
+  backend rejects stale values instead of the action overwriting changes made
+  in the meantime.
+- `delete-role` — deletes the whole role and all of its memberships
+  (`DELETE /roles/:kind/:namespace/:name`). No further cleanup is performed;
+  permission rules and conditional policies are handled only as the RBAC
+  backend's role deletion handles them.
+
+The following permission rule write actions are provided. Successful writes
+change the live RBAC configuration immediately; see
+[Permission rule writes](#permission-rule-writes).
+
+- `create-permissions` — assigns permission rules to one or more roles.
+- `update-permissions` — replaces existing permission rules of a role with new
+  rules.
+- `delete-permissions` — removes the listed permission rules from a role,
+  keeping its other rules.
+
 ## Action names, inputs and outputs
 
 Actions are registered under the `rbac-mcp-extras` plugin ID. The actions
@@ -27,17 +54,43 @@ registry identifies them as `rbac-mcp-extras:<name>`. With the default
 `rbac-mcp-extras.<name>`; with `namespacedToolNames: false`, they see the short
 name only.
 
-| MCP tool name                          | Actions registry ID                    | Input                                      | Output                                                                                                    |
-| -------------------------------------- | -------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `rbac-mcp-extras.list-roles`           | `rbac-mcp-extras:list-roles`           | none (`{}`)                                | `roles`: array of `{ name, memberReferences, metadata? }`                                                 |
-| `rbac-mcp-extras.get-role`             | `rbac-mcp-extras:get-role`             | `roleEntityRef`, e.g. `role:default/admin` | `role`, `permissions` (assigned permission rules), `conditionalPolicies` (conditional policies with `id`) |
-| `rbac-mcp-extras.list-permissions`     | `rbac-mcp-extras:list-permissions`     | none (`{}`)                                | `plugins`: array of `{ pluginId, policies: [{ name, policy, resourceType? }] }`                           |
-| `rbac-mcp-extras.list-condition-rules` | `rbac-mcp-extras:list-condition-rules` | none (`{}`)                                | `plugins`: array of `{ pluginId, rules: [{ name, description, resourceType, paramsSchema? }] }`           |
+| MCP tool name                          | Actions registry ID                    | Input                                                                                                 | Output                                                                                                    |
+| -------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `rbac-mcp-extras.list-roles`           | `rbac-mcp-extras:list-roles`           | none (`{}`)                                                                                           | `roles`: array of `{ name, memberReferences, metadata? }`                                                 |
+| `rbac-mcp-extras.get-role`             | `rbac-mcp-extras:get-role`             | `roleEntityRef`, e.g. `role:default/admin`                                                            | `role`, `permissions` (assigned permission rules), `conditionalPolicies` (conditional policies with `id`) |
+| `rbac-mcp-extras.list-permissions`     | `rbac-mcp-extras:list-permissions`     | none (`{}`)                                                                                           | `plugins`: array of `{ pluginId, policies: [{ name, policy, resourceType? }] }`                           |
+| `rbac-mcp-extras.list-condition-rules` | `rbac-mcp-extras:list-condition-rules` | none (`{}`)                                                                                           | `plugins`: array of `{ pluginId, rules: [{ name, description, resourceType, paramsSchema? }] }`           |
+| `rbac-mcp-extras.create-role`          | `rbac-mcp-extras:create-role`          | `name`, `memberReferences`, `metadata?` (`description?`, `owner?`)                                    | `roleEntityRef`, `status` (`201`)                                                                         |
+| `rbac-mcp-extras.update-role`          | `rbac-mcp-extras:update-role`          | `roleEntityRef`, `oldRole` (`memberReferences`), `newRole` (`name?`, `memberReferences`, `metadata?`) | `roleEntityRef` (after any rename), `status` (`200`, or `204` when nothing changed)                       |
+| `rbac-mcp-extras.delete-role`          | `rbac-mcp-extras:delete-role`          | `roleEntityRef`                                                                                       | `roleEntityRef`, `status` (`204`)                                                                         |
+| `rbac-mcp-extras.create-permissions`   | `rbac-mcp-extras:create-permissions`   | `permissions`: array of `{ entityReference, permission, policy, effect }`                             | `roleEntityRefs`, `status` (`201`)                                                                        |
+| `rbac-mcp-extras.update-permissions`   | `rbac-mcp-extras:update-permissions`   | `roleEntityRef`, `oldPolicy` and `newPolicy`: arrays of `{ permission, policy, effect }`              | `roleEntityRef`, `status` (`200`, or `204` when nothing changed)                                          |
+| `rbac-mcp-extras.delete-permissions`   | `rbac-mcp-extras:delete-permissions`   | `roleEntityRef`, `permissions`: array of `{ permission, policy, effect }`                             | `roleEntityRef`, `status` (`204`)                                                                         |
+
+In permission rules, `policy` is one of `create`, `read`, `update`, `delete` or
+`use`, and `effect` is `allow` or `deny`. Rules returned by `get-role` can be
+passed as they are. `entityReference` is required only by `create-permissions`,
+which uses it as the role to assign each rule to. `update-permissions` and
+`delete-permissions` take the role from `roleEntityRef` alone and ignore any
+`entityReference` or `metadata` on a rule.
 
 Role `metadata` fields (`description`, `source`, `author`, `modifiedBy`,
 `owner`, `createdAt`, `lastModified`, `isDefault`) are returned as the RBAC
 backend reports them. They may be missing or `null`, for example `owner` on
 migrated roles.
+
+The role write actions check their input before sending any request, and these
+checks mirror the RBAC backend's role validation:
+
+- Role names, members and owners must be full entity references such as
+  `role:default/developers`, `user:default/alice` or `group:default/platform`.
+- `memberReferences` must list at least one member, in both `oldRole` and
+  `newRole` for `update-role`.
+- The owner must be a user or group reference.
+
+There is one intentional difference. The RBAC backend also accepts role
+references as members, but it does not support role inheritance, so the role
+write actions accept only user and group members.
 
 Example `get-role` input:
 
@@ -95,22 +148,110 @@ Example `list-roles` output (the input is `{}`):
 }
 ```
 
+Example `update-role` input that adds a member:
+
+```json
+{
+  "roleEntityRef": "role:default/developers",
+  "oldRole": { "memberReferences": ["group:default/dev-team"] },
+  "newRole": {
+    "memberReferences": ["group:default/dev-team", "user:default/alice"],
+    "metadata": { "owner": "group:default/platform" }
+  }
+}
+```
+
+The RBAC backend removes the members listed in `oldRole.memberReferences` and
+adds those in `newRole.memberReferences`, so list all current members in
+`oldRole` to replace the whole member list. When
+`newRole.metadata.description` is omitted, the RBAC backend keeps the current
+description. When `newRole.metadata.owner` is omitted, the RBAC backend clears
+the owner, so pass the current owner to keep it.
+
+The RBAC backend returns no content for role writes. The write actions
+therefore return an acknowledgement with the target `roleEntityRef` and the
+backend `status`, and never read the role back. Use `get-role` to inspect the
+resulting state.
+
+Example `update-permissions` input and output:
+
+```json
+{
+  "roleEntityRef": "role:default/developers",
+  "oldPolicy": [
+    { "permission": "catalog-entity", "policy": "delete", "effect": "allow" }
+  ],
+  "newPolicy": [
+    { "permission": "catalog-entity", "policy": "delete", "effect": "deny" }
+  ]
+}
+```
+
+```json
+{ "roleEntityRef": "role:default/developers", "status": 200 }
+```
+
 Each action also publishes these examples, and its JSON input and output
 schemas, through the actions registry.
+
+## Permission rule writes
+
+Each write action sends exactly one request to the RBAC backend, which applies
+its own validation, source restrictions and audit logging:
+
+| Action               | Backend operation                                                      |
+| -------------------- | ---------------------------------------------------------------------- |
+| `create-permissions` | `POST /policies` with the rule list                                    |
+| `update-permissions` | `PUT /policies/:kind/:namespace/:name` with `{ oldPolicy, newPolicy }` |
+| `delete-permissions` | `DELETE /policies/:kind/:namespace/:name` with the rules to remove     |
+
+- Before sending any request, the actions reject role references that are not
+  full `role:<namespace>/<name>` references, empty rule lists, an empty
+  `permission`, and an unknown `policy` or `effect`.
+- Batches follow the backend's rules. The backend rejects the whole request if
+  any rule is invalid, is a duplicate, already exists (create) or does not exist
+  (update and delete). `update-permissions` is rejected when `oldPolicy` has
+  more rules than `newPolicy`. The actions never split a request into several
+  backend calls.
+- Rules can only be changed for roles whose source is `rest` or `legacy`.
+  Rules of roles from other sources, such as a CSV file or configuration, are
+  rejected with a `NotAllowedError`.
+- `update-permissions` does not fetch the current rules. `oldPolicy` must list
+  rules that still exist (see `get-role`), otherwise the update is rejected.
+- The actions return the backend status as an acknowledgement. They do not
+  read the rules back, so the caller does not need read access; use
+  `get-role` to inspect the result.
+- Requests are never retried. If the backend fails or the connection drops
+  after the request was sent, the action reports that the outcome is unknown
+  and the change may already have taken effect. Inspect the current state
+  before deciding whether to retry.
 
 ## Authorization
 
 Every action calls the RBAC backend with a plugin request token issued on
 behalf of the MCP caller. No service or administrator credentials are used and
 tokens are not cached, so the RBAC backend evaluates its existing permissions
-(`policy.entity.read` for these actions), conditional filters and principal
-restrictions for the caller on every invocation.
+(`policy.entity.read` for the read actions, and `policy.entity.create`,
+`policy.entity.update` and `policy.entity.delete` for the create, update and
+delete write actions respectively), conditional filters and principal
+restrictions for the caller on every invocation. The RBAC backend only accepts
+writes from user principals, so a service principal can call the read actions
+but receives a `NotAllowedError` from the write actions.
+
+The RBAC backend also rejects writes to roles managed by another source, such
+as roles defined in a CSV file or in configuration (including the default
+role), with a `NotAllowedError`. The write actions return these rejections as
+a `NotAllowedError` that includes the RBAC backend's message, so the different
+causes can be told apart.
 
 The Backstage actions registry only accepts basic permissions as an action
-`visibilityPermission`, while `policy.entity.read` is a resource permission.
-These actions are therefore listed to all MCP clients, and access is enforced
-by the RBAC backend when an action is invoked. Action metadata contains no
-protected data.
+`visibilityPermission`, while `policy.entity.read`, `policy.entity.update` and
+`policy.entity.delete` are resource permissions. For consistency, no action
+sets a `visibilityPermission`, including `create-role` and
+`create-permissions` (whose `policy.entity.create` permission is basic). All
+actions are therefore listed to all MCP clients, and access is enforced by the
+RBAC backend when an action is invoked. Action metadata contains no protected
+data.
 
 `get-role` combines three reads (`GET /roles/:kind/:namespace/:name`,
 `GET /policies?entityRef=...` and `GET /roles/conditions?roleEntityRef=...`).
@@ -120,11 +261,19 @@ Errors are reported with the standard Backstage error types: `InputError`,
 `AuthenticationError`, `NotAllowedError`, `NotFoundError` (also used for roles
 that are hidden from the caller), `ConflictError` and `ServiceUnavailableError`.
 
+Write actions are never retried. If a write request fails without a response,
+or the backend fails with an unexpected status, the `ServiceUnavailableError`
+states that the outcome is unknown and that the change may already have taken
+effect. Inspect the current state, for example with `get-role`, before
+deciding whether to retry.
+
 ## Compatibility
 
 The REST contracts used by this plugin were verified against
 `@backstage-community/plugin-rbac-backend` 8.2.1 and the actions registry of
-`@backstage/backend-plugin-api` 1.10.0.
+`@backstage/backend-plugin-api` 1.10.0. The permission rule write contracts
+were verified against the 8.2.1 source and are covered by unit tests with a
+mocked backend, not yet by tests against a running RBAC backend.
 
 ## Installation
 

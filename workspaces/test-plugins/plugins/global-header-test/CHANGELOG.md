@@ -1,5 +1,13 @@
 # @red-hat-developer-hub/backstage-plugin-global-header-test
 
+## 0.9.1
+
+### Patch Changes
+
+- 2748188: Move this fixture plugin into the new `workspaces/test-plugins` workspace
+  (from the removed standalone global-header workspace). Public package name
+  and API are unchanged.
+
 ## 0.9.0
 
 ### Minor Changes

@@ -1,0 +1,13 @@
+.wrap {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+  line-height: 0;
+}
+
+.icon {
+  display: block;
+  overflow: visible;
+}

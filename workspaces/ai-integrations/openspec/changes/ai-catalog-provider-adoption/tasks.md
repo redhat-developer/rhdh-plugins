@@ -1,0 +1,105 @@
+# Tasks: ai-integrations Provider Adoption
+
+<!-- After each completed implementation task, commit its verified changes. -->
+
+**Status: 33 future implementation tasks; planning only.** Tasks 4.1–7.5
+retain their pre-relocation IDs. This workspace-local change now owns them;
+Boost owns OGX tasks 1–3 in its separate change. There are no missing local
+implementation groups. Task IDs name work, not execution order.
+
+After specification acceptance, each in-scope task maps to exactly one coding
+story under RHIDP-18842, qualified by the full
+`workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
+path, x.y ID and accepted revision. No stories are created by RHIDP-18850.
+Keep every task unchecked through planning merge. Section 6 follows the
+ordinary specification acceptance used by sections 4, 5 and 7; the former
+separate OCI-pilot gate is superseded by the 2026-12-08 NPX/OCI scope
+correction (issue #5868). Reviews, grill-me and audits belong in the separate
+[acceptance checklist](acceptance-checklist.md).
+
+## Canonical Touchpoints
+
+Docs-only planning. No runtime/package/canonical files change here. Task 7.4
+describes later canonical consolidation after implementation and ai-integrations
+maintainer confirmation. Shared contracts remain in Boost and are linked from
+[design](design.md#context).
+
+## 4. Model-catalog provider native adoption
+
+- [ ] 4.1 Implement the native adapter/registration for each `ModelCatalogResourceEntityProvider:<config.id>` using `around(burst)` and a single successful `next` page; preserve discovery/auth targeting the receiving `config.id` plugin
+- [ ] 4.2 Adapt the KServe source service's inventory-completeness gate: `/list` returns 503 before initial complete enumeration and after collection failure/incompleteness, 200 only for trustworthy complete observations; preserve its successful wire shape, distinguish established optional-kind absence from transient failure, and keep workload Ready separate
+- [ ] 4.3 Validate `{ uris: string[] }` and consumed `ModelCatalog` shape; HTTP/transport/parse and failed detail reads yield no final page, individually fetched unmappable records log/skip; accept explicit empty only from a completeness-qualified producer, preserve generator projection and use `undefined` for the unexposed version
+- [ ] 4.4 Apply SDK category/source/version annotations to model-catalog entities with the builder output taking precedence over copied source annotations; preserve kinds, names, spec overrides, links and model mappings
+- [ ] 4.5 Emit the deterministic passive bridge source Location, including on valid empty enumeration, and validate it separately with `validateSourceLocation`
+- [ ] 4.6 Honor `/list` 404/503 as logged not-ready/incomplete reported to Backstage; qualify producer/consumer compatibility before native activation, without retry scheduling or successful empty substitution
+- [ ] 4.7 Integrate `validateAIAssetMetadata` with the builder's source options and a provider-bound warning callback
+- [ ] 4.8 Add producer/consumer and native adapter tests for startup/failed enumeration versus genuine empty, optional-kind absence versus transient failure, workload readiness independence, bridge shape, detail failures versus record rejection, 404/503, registration, metadata/Locations and version absence
+- [ ] 4.9 Document model-catalog adoption, bridge evidence/limitations and failed-read/valid-empty behavior in the package documentation
+
+## 5. MCP-registry provider native adoption
+
+- [ ] 5.1 Implement native `McpRegistryEntityProvider` pages, invoking `burst(context)` from `around(burst)`, with existing provider/locationKey `mcp-registry-provider`; complete only at natural registry exhaustion, never a truncated source window
+- [ ] 5.2 Replace in-memory buffering/checkpoints with an opaque native cursor containing source continuation, visited cursor values and nonsecret source/traversal configuration identity; reject incompatible resume pending qualified supported fresh enumeration, excluding native pacing/equivalent secret rotation, with no second checkpoint store
+- [ ] 5.3 Retire native `maxEntries` with a migration warning and remove legacy end-window soft stops; enumerate to natural source end across Backstage bursts without an all-page buffer, whole-scan cap failure or required entry-count cursor
+- [ ] 5.4 Build AI asset version annotations from raw `serverDoc.version`, preserving raw MCP annotations, raw-version-derived entity names, kind/type and mapping behavior
+- [ ] 5.5 Emit the passive registry Location and matching source annotations, validate it separately with `validateSourceLocation`, and retain the Location through valid empty completion
+- [ ] 5.6 Preserve filters/allowlist, mapping isolation and truthful sync-status annotation; remove cached fallback without claiming platform last-good retention, and report failed client/envelope/cursor reads incomplete
+- [ ] 5.7 Integrate metadata validation with matching source options and provider-bound warnings
+- [ ] 5.8 Add tests for multi-page/restart recovery beyond the old 5,000-entry cap, compatible native pacing changes versus incompatible source/filter/mapping changes, repeated/expired cursors, mapping rejection/removal, metadata/Locations and raw version identity
+- [ ] 5.9 Document native MCP configuration/migration: source `pageSize` retained, `maxEntries` and exact `pageLimit` retired with warnings, native burst/rest options replacing provider limits/pacing, cursor compatibility, removed cache fallback, supported fresh-scan recovery and no provider retries
+
+## 6. SkillsCatalogProvider adoption — NPX shipping path, OCI demo imports
+
+**Scope (2026-12-08 correction, issue #5868):** NPX-backed skills belong to
+the RHDH 2.2 shipping cohort and are the representative skills qualification
+path after OGX smoke and before MCP qualification. OCI-backed skills remain a
+**nonshipping demo** whose basic catalog import must keep working. This
+supersedes the former "nonshipping OCI pilot (GATED)" designation; no
+separate experimental-pilot or shipping approval gate applies, but ordinary
+specification acceptance (AC-12/AC-25 in the acceptance checklist) and
+implementation qualification still do. Planning merge completes no coding task.
+
+SkillsCatalogProvider is one catalog entity provider consuming two source
+types. Its required native lifecycle — functional `getProviderName()`,
+`around(burst)` and `next(context, cursor)` registered with the upstream
+incremental-ingestion module — is shared by NPX and OCI. Backstage owns
+scheduling/backoff, cursor/mark persistence, page mutations and mark-and-sweep;
+no second ingestion engine is introduced. NPX and OCI connector backends remain
+source services. Deferred OCI-only obligations are listed in
+[D16](design.md#d16-skillscatalogprovider-native-pages-and-source-specific-safeguards)
+with their replacement ownership; they are not silently dropped.
+
+The originating `oci-npx-skills-registry-demo` change owns the existing skills
+capability. Canonical reconciliation of shipped NPX behavior is handled under
+task 7.4 with explicit acceptance from that owner; section 6 tasks do not claim
+or promote its canonical specification.
+
+- [ ] 6.1 Implement the shared SkillsCatalogProvider native lifecycle for both source types: functional `getProviderName()`, `around(burst)` that invokes `burst(context)`, and `next(context, cursor)` returning real source-view entities plus passive Locations, registered through the incremental-ingestion extension point; remove direct provider mutations and legacy scheduling, and preserve provider name, asset identity and per-source conflict keys. NPX is the representative shipping validation path; OCI imports through the same lifecycle using a working base implementation (complete-snapshot enumeration is acceptable), never an unconditional "not supported" throw or a successful empty completion substituted for a failed read
+- [ ] 6.2 Scope stable source views, durable source state and restart reconstruction to evidenced NPX/shared native-ingestion needs: reconstruct native context after restart from the existing source store without private native tables, and fail incomplete when view state is missing or incompatible; OCI retention/release adaptation is not a prerequisite for NPX shipment or a universal SDK requirement
+- [ ] 6.3 Apply SDK source/version/category metadata to NPX skills and migrate their source annotations to canonical Location refs while preserving skill identity, NPX `sourceUri#digest` references, TechDocs URLs and identity tuples; for OCI, specify only the compatibility work needed for working demo imports (same identity and OCI URI/digest/TechDocs references), deferring further OCI metadata conformance per D16
+- [ ] 6.4 Emit one deterministic passive Location per complete NPX skills config/type/source tuple in the configured namespace with correct source-reference correlation; validate it separately with `validateSourceLocation`, preserve it through ready-empty completion and prevent cross-config/invalid-name collisions. OCI sources use the same recipe where compatible; any OCI Location exception is explicit and must not produce invalid catalog entities
+- [ ] 6.5 Keep NPX-applicable ownership, failure and integrity safeguards (duplicate retention-owner rejection, cross-source collision checks, digest/integrity validation, failed/loading/partial preservation). Remove the mandatory OCI retained-content/ACK/release/409 redesign from the shipping acceptance path; existing OCI acknowledgment and content-retention mechanisms may remain where compatible with the native lifecycle, but full preservation or enhancement of their QoS is not a shipping gate (deferred per D16)
+- [ ] 6.6 Preserve healthy NPX source progress when a peer source fails, emitting newer ready/partial upserts without waiting for the peer; retain failed/loading committed data and unchanged-ready marking. In mixed NPX/OCI instances, deferred OCI hooks must not block normal NPX upserts or OCI import. Keep native whole-provider ownership/completion: a source locationKey is not an independent sweep partition, and no provider-wide completion or absence sweep occurs while any registered source is incomplete
+- [ ] 6.7 Replace legacy `resolveVersion` display fallback for NPX with `buildVersionAnnotations(record.version or undefined, sourceOptions)` and matching metadata validation; permit explicit OCI compatibility defaults or the same base builder path rather than every advanced source capability; preserve entity identity and full artifact digest/URI references and add before/after compatibility fixtures
+- [ ] 6.8 Make NPX the substantive native qualification path: multi-page continuation across a burst boundary, supported restart, metadata/Locations, peer failure, partial/ready-empty safety and deletion via native sweep, keeping source discovery pagination distinct from provider-native pagination. Add a basic OCI catalog-import regression proving OCI skills import through the shared lifecycle with no unsupported stub or false completion. Defer the extensive OCI content-release/ACK qualification matrix unless a part is necessary for basic imports
+- [ ] 6.9 Document shipping NPX guarantees, shared native ingestion (complete-snapshot enumeration over native pages, whole-provider completion), OCI demo behavior and the explicit deferred OCI guarantees listed in D16, plus metadata migration and the existing NPX/OCI source protocols
+- [ ] 6.10 Coordinate NPX shipping deployment/recovery qualification with section 7 (native host services/options, compatible ordinary recovery artifact for committed/pending skills state, stop/start and rollback) and keep the OCI fixtures needed to demonstrate functional demo imports; no OCI product rollout, publication or canonical promotion
+
+## 7. Shipping-cohort cutover, integration, and canonical update
+
+This section applies to **model-catalog, MCP and NPX-backed skills**. OCI-backed
+skills remain the nonshipping demo exception: OCI sources import through the
+shared SkillsCatalogProvider registration but are not part of shipping
+cutover/rollback qualification, and their fixtures stay under task 6.10. No
+separate shipping approval is required for NPX; ordinary implementation
+acceptance and qualification apply, including AC-12/AC-25 specification acceptance.
+
+Implementation order per shipping provider is metadata/adapter work → **7.5 → 7.1 →
+7.3 → 7.2 → 7.4**. Complete the OGX smoke, then NPX skills qualification,
+before MCP qualification. IDs remain stable for later 1:1 coding stories.
+
+- [ ] 7.1 After 7.5, wire exclusive native registration per provider (model-catalog, MCP and SkillsCatalogProvider) with existing provider names/locationKeys and remove legacy scheduler registration; preserve config and quiesce all old replicas/in-flight mutations before activation
+- [ ] 7.2 After 7.1/7.3, test per-provider cutover/rollback and final ordinary baseline, producer/consumer completeness compatibility, metadata/Locations, MCP fresh traversal/config mismatch and cold ordinary rollback beyond the legacy cap, NPX skills pending-state recovery, and mark-before-delivery recovery; distinguish restart from separately qualified re-adoption
+- [ ] 7.3 Package native host integrations for independent dynamic plugins with dependencies/services/migrations, native options and schedule mappings, ai-integrations native-module host qualification on its Backstage 1.57.4 baseline (resolved dependencies, not version strings alone), and host-startup fixtures including passive Locations
+- [ ] 7.4 Update package migration/code documentation and consolidate runtime-delivered model-catalog/MCP behavior into ai-integrations canonical destinations `workspaces/ai-integrations/openspec/specs/ai-model-server-entity-provider/spec.md` (already canonical) and `workspaces/ai-integrations/openspec/specs/mcp-registry-provider/spec.md` (proposed destination for the active change) after code delivery and ai-integrations maintainer confirmation; include shipped NPX skills behavior in this existing reconciliation task, coordinating with the `skills-catalog-provider` capability owner in active `oci-npx-skills-registry-demo` (destination not yet canonical); treat archived `ai-model-server-api-kind` as historical lineage, reconciling against its current canonical specs rather than reopening it. Obtain explicit acceptance from capability owners before future canonical writes/sync/archive; no canonical promotion occurs in this planning correction and no parallel permanent adoption capability is introduced
+- [ ] 7.5 Before native adoption, implement/qualify ordinary rollback artifacts retaining adopted metadata/Locations, bridge completeness safety and compatible NPX skills store state; MCP full replacement must enumerate the complete scope or withhold incomplete publication even after cold restart beyond the old cap; document artifacts/recovery limits without a runtime toggle

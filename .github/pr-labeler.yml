@@ -50,6 +50,10 @@ workspace/orchestrator:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/orchestrator/**']
 
+workspace/pr-compass:
+  - changed-files:
+      - any-glob-to-any-file: ['workspaces/pr-compass/**']
+
 workspace/quickstart:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/quickstart/**']
@@ -65,10 +69,6 @@ workspace/scorecard:
 workspace/test-plugins:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/test-plugins/**']
-
-workspace/theme:
-  - changed-files:
-      - any-glob-to-any-file: ['workspaces/theme/**']
 
 workspace/translations:
   - changed-files:

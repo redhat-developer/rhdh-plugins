@@ -459,14 +459,14 @@ applicable workspace conventions without rewriting upstream migration behavior.
 ### Requirement: Per-workspace native integration qualification
 
 The integration MUST evaluate the native incremental module against each
-workspace's actual baseline. Boost Backstage 1.57.4 with catalog-node 3.x no
-longer has the former catalog-node 2.x objection; ai-integrations Backstage
-1.54.6 remains a separate compatibility decision. Matching declarations MUST
-NOT be reported as completed host, database or runtime qualification.
+workspace's actual baseline. Boost and ai-integrations both declare Backstage
+1.57.4 with catalog-node 3.x, so the former catalog-node 2.x objection no longer
+applies to either. Matching declarations MUST NOT be reported as completed
+host, database or runtime qualification.
 
-Before ai-integrations adopts native ingestion, its adoption plan MUST establish
-a compatible module version or prerequisite workspace upgrade against its own
-baseline. Boost's version alignment MUST NOT be used as ai-integrations runtime
+Before ai-integrations adopts native ingestion, its adoption plan MUST qualify
+the module dependency, host wiring and runtime against its own resolved
+dependencies. Boost's version alignment MUST NOT be used as ai-integrations runtime
 qualification. These are adoption prerequisites, not runtime version-gating
 logic introduced by this change.
 

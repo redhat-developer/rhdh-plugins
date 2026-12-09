@@ -14,6 +14,11 @@ RHIDP-18841, defines the concrete OGX model and agent provider adoption profiles
 that consume the accepted inventory and the merged RHIDP-18844 through RHIDP-18848
 metadata/version/lifecycle/SDK/minimum-safety contracts.
 
+[RHIDP-18850](https://redhat.atlassian.net/browse/RHIDP-18850) owns the
+[workspace-local ai-integrations adoption change](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/proposal.md). This Boost change
+supplies its shared inventory/cohort and contract references, while its
+provider-specific design, tasks and acceptance checks live with those plugins.
+
 ## What Changes
 
 - Record current provider registration, configuration, identity, metadata,
@@ -24,9 +29,11 @@ metadata/version/lifecycle/SDK/minimum-safety contracts.
   inventory limits; later profiles must verify relied-on guarantees or define
   accepted safe limitations before acceptance.
 - Record the maintainer-selected adoption cohort: OGX model/agent, model-catalog,
-  and MCP-registry, with skills outside the initial 2.2 shipping cohort and
-  KServe retained as a supporting source service. The selected validation order is **OGX model smoke → OCI skills pilot →
-  MCP-registry validation later**. OCI remains outside the 2.2 shipping cohort.
+  MCP-registry and NPX-backed skills through SkillsCatalogProvider, with
+  KServe retained as a supporting source service. As corrected on 2026-12-08
+  (issue #5868), the validation order is **OGX model smoke → NPX skills
+  qualification → MCP-registry qualification**. OCI-backed skills remain a
+  nonshipping demo whose basic catalog import continues to work.
   Final designs depend on the shared contracts; this inventory does not deliver
   provider migration.
 - Establish **eventual adoption and conformance coverage for every catalog entity
@@ -56,18 +63,16 @@ metadata/version/lifecycle/SDK/minimum-safety contracts.
   normal Backstage-owned native restart recovery. Exact rollback version and
   packaging remain implementation choices; no new runtime mode is introduced.
 - Record individually verifiable implementation tasks for future code, tests,
-  and code documentation mapped 1:1 to RHIDP-18842 stories. Leave RHIDP-18850
-  ai-integrations profiles pending.
+  and code documentation mapped 1:1 to RHIDP-18842 stories.
+- Link the [ai-integrations adoption profiles](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/specs/ai-integrations-provider-adoption/spec.md), whose provider-specific
+  material and 33 tasks are owned in that workspace under RHIDP-18850.
 
-This change spans the accepted RHIDP-18843 inventory, current RHIDP-18849 OGX
-profiles, and pending RHIDP-18850 ai-integrations profiles. The
-[design](design.md) records the accepted cohort and pilot selection;
-the [behavioral specification](specs/ai-catalog-provider-adoption/spec.md)
-defines planning acceptance. The [acceptance checklist](acceptance-checklist.md)
-tracks planning verification and handoff. RHIDP-18849 now defines the OGX
-future code/test/code-documentation tasks in [tasks](tasks.md); RHIDP-18850
-ai-integrations profiles/tasks remain pending. No coding stories are created,
-and file presence does not establish runtime implementation readiness.
+This change owns the RHIDP-18843 inventory, RHIDP-18849 OGX profiles and 20 OGX
+tasks. [Design](design.md), [planning spec](specs/ai-catalog-provider-adoption/spec.md),
+[OGX spec](specs/ogx-provider-adoption/spec.md), [tasks](tasks.md) and
+[acceptance checks](acceptance-checklist.md) retain those responsibilities.
+RHIDP-18850 consumes the shared inputs from its own workspace change. No coding
+stories are created and planning merge establishes no runtime readiness.
 
 ## Capabilities
 
@@ -89,6 +94,9 @@ durable behavior into the existing canonical `ogx-entity-provider` specification
 and reconciles the profile delta before sync/archive. Do not create a parallel
 canonical `ogx-provider-adoption` specification. No canonical sync occurs here.
 
+The `ai-integrations-provider-adoption` capability is owned by the linked
+ai-integrations change. It is not a Boost capability or duplicate spec here.
+
 ### Modified Capabilities
 
 None under `openspec/specs/` is modified here. The OGX profile plans future
@@ -102,7 +110,7 @@ Change type: **docs-only** planning.
 
 - Product PRDs under `specifications/prd/`: **None** modified. The current
   [RHDHPLAN-1507](https://redhat.atlassian.net/browse/RHDHPLAN-1507) issue and
-  RHIDP-18843/RHIDP-18849 define this story's scope.
+  RHIDP-18843/RHIDP-18849/RHIDP-18850 define this story's scope.
 - ADRs under `specifications/adr/`: **None** modified. No shared-SDK or ingestion
   architecture decision is made here; cohort/pilot planning is change-local.
 - Long-lived specifications under `openspec/specs/`: **None** modified in this
@@ -117,11 +125,11 @@ Change type: **docs-only** planning.
 No production code, runtime migration, SDK API design, incremental-ingestion
 engine, package publication, or coding Jira stories. No TS/runtime/config/
 package/changeset changes, canonical specification promotion, generated
-schema/config templates, or Neo4j/bundle/stretch scope. Experimental OCI/NPX
-skills work is an input, not an automatic RHDH 2.2 commitment. No registry
+schema/config templates, or Neo4j/bundle/stretch scope. OCI skills remain a
+nonshipping demo, not an RHDH 2.2 commitment; NPX skills shipping scope is
+specified by the ai-integrations adoption change. No registry
 product selection, Neo4j/SkillBundle contract, or abandoned provider
-restoration is introduced. RHIDP-18850 ai-integrations profiles are not
-defined here.
+restoration is introduced.
 
 ## Impact
 

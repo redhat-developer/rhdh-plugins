@@ -53,6 +53,15 @@
       "gitTag": "@red-hat-developer-hub/backstage-plugin-global-header@3.3.1",
       "reason": "Merged into @red-hat-developer-hub/backstage-plugin-app-defaults",
       "archivedDate": "2026-11-30"
+    },
+    {
+      "pluginName": "@red-hat-developer-hub/backstage-plugin-theme",
+      "version": "1.5.2",
+      "workspace": "theme",
+      "plugin": "theme",
+      "gitTag": "@red-hat-developer-hub/backstage-plugin-theme@1.5.2",
+      "reason": "Merged into @red-hat-developer-hub/backstage-plugin-app-defaults",
+      "archivedDate": "2026-11-30"
     }
   ]
 }

@@ -13,6 +13,7 @@ The module provides:
     sidebar:
       settings: true
       logo: true
+      defaultPinned: false
     extensions:
       - sidebar-element:app/notifications: false
       - sidebar-spacer:app/bottom:
@@ -20,13 +21,40 @@ The module provides:
             priority: -20
   ```
 
-- Sidebar items and groups declared in `app-config.yaml` under `app.sidebar`, merged with the contributed ones (see [Sidebar items from app-config](#sidebar-items-from-app-config))
+- Sidebar items and groups declared in `app-config.yaml` under `app.sidebar`, merged with the contributed ones (see [Sidebar items from app-config](#sidebar-items-from-app-config)). Optional org default for pin state: [Default sidebar pin state](#default-sidebar-pin-state)
 - Extensible scaffolder template card (`templateCardExtension`)
 - Localized page layout (`component:app/core-page-layout`, replacing the default of `@backstage/plugin-app`): the page header title, tabs and breadcrumbs that `PageBlueprint` / `SubPageBlueprint` pass as plain English strings (e.g. Settings, Scaffolder, DevTools) are looked up in the `@red-hat-developer-hub/backstage-plugin-app-react` translations — titles under `pages.<title>` (shared with the sidebar), tab labels under `pageTabs.<title>`. Unknown titles keep their English label; add a key to the app-react translations (and each locale) to localize a new one
 - Common RHDH icon catalog via `IconBundleBlueprint` (`icon-bundle:app/common`) — same IDs as the legacy `CommonIcons` map (`home`, `group`, `category`, `extension`, `school`, `add`, `developerHub`, …)
 - **Plugin overrides** (via the default feature loader) for catalog, catalog-graph, API docs, TechDocs, and scaffolder — including empty-state pages and **RHDH catalog entity page defaults** (see below)
 - Learning Paths page at `/learning-paths` (`learningPathsModule`) with proxy-backed data and static JSON fallback
 - Global header masthead (wrapper module, default toolbar/menu items, and translations) loaded by the default feature loader — see [Global header](#global-header)
+- **RHDH theme** (`rhdhThemeModule`) — PatternFly-inspired light/dark `ThemeBlueprint` extensions, Red Hat fonts, and BUI tokens, loaded by the feature loader. OFS helpers (`getThemes`, `useThemes`, …) remain available from `@red-hat-developer-hub/backstage-plugin-app-defaults/theme-legacy`. Customize via `app.branding.theme` / `app.branding.customCSS` in `app-config.yaml`.
+- Optional org default Appearance theme via `app.defaultThemeMode` (see [Default theme mode](#default-theme-mode))
+
+## Theme
+
+The feature loader registers `rhdhThemeModule` (also exported as `./theme-module`).
+Workspace TechDocs cover registration, `app.branding` configuration, and
+migration from `@red-hat-developer-hub/backstage-plugin-theme`:
+
+- [Theme overview](../../docs/theme/index.md)
+- [Configuration](../../docs/theme/configuration.md)
+- [New Frontend System](../../docs/theme/new-frontend-system.md)
+- [Migration](../../docs/theme/migration.md)
+
+Quick NFS import when not using the feature loader (use `./theme-module` so
+other root imports do not pull theme side effects):
+
+```tsx
+import { createApp } from '@backstage/frontend-defaults';
+import rhdhThemeModule from '@red-hat-developer-hub/backstage-plugin-app-defaults/theme-module';
+
+export default createApp({
+  features: [rhdhThemeModule /* ... */],
+});
+```
+
+OFS helpers: `@red-hat-developer-hub/backstage-plugin-app-defaults/theme-legacy`.
 
 ## Customizing Learning Paths
 
@@ -84,6 +112,43 @@ The frontend then requests `{proxyBaseUrl}/custom-hub/learning-paths`.
 #### Fallback when the proxy is unavailable
 
 When the proxy request fails, the page uses bundled demo data from `src/learning-paths/data/data.json` (included in the plugin bundle at build time).
+
+## Default sidebar pin state
+
+Admins can set the default sidebar pin state for users who have not saved their own preference:
+
+```yaml
+app:
+  sidebar:
+    defaultPinned: false
+```
+
+Precedence:
+
+1. The user's saved preference in localStorage (`sidebarPinState`)
+2. `app.sidebar.defaultPinned` when set to a boolean
+3. Pinned (`true`) — the existing Backstage / RHDH product fallback
+
+Existing saved preferences are never overwritten. Changing `defaultPinned` only affects users who have never had a `sidebarPinState` value (including first-time visitors); after the first load the seeded value is stored like any other preference. When the key is unset or invalid, behavior matches today (sidebar pinned). Users can still change the pin state from the UI; that choice is stored in localStorage and takes precedence on later visits.
+
+## Default theme mode
+
+Admins can set the default Appearance theme for users who have not saved their own preference:
+
+```yaml
+app:
+  defaultThemeMode: dark
+```
+
+Valid values are `auto` (OS preference — the product fallback when the key is unset) or any installed theme id (`light`, `dark`, and customized ids such as `light-customized` when those themes are registered).
+
+Precedence:
+
+1. The user's saved preference in localStorage (`theme`)
+2. `app.defaultThemeMode` when set to an installed theme id
+3. Auto (OS preference) — existing Backstage / RHDH product fallback
+
+Existing saved preferences are never overwritten. Invalid or unknown values fall back to auto without crashing. Branding palettes (`app.branding.theme.{light,dark}.palette`) are unchanged. Users can still change the theme in Settings → Appearance.
 
 ## Sidebar items from app-config
 

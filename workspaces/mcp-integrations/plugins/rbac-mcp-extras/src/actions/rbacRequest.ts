@@ -59,10 +59,8 @@ export type RbacRequestOptions = {
   /** Credentials of the action caller. Never substituted with service credentials. */
   credentials: BackstageCredentials;
   /**
-   * The current actions are read-only and only use `GET`. The write methods,
-   * JSON bodies, no-content acknowledgements, 409 mapping and unknown-outcome
-   * reporting are groundwork for the follow-up RBAC write actions
-   * (RHIDP-19361, RHIDP-19362 and RHIDP-19363).
+   * HTTP method. Defaults to `GET`. For other methods, failures after the
+   * request was sent are reported as an unknown outcome.
    */
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   /** Path segments relative to the RBAC backend base URL; each one is URL-encoded. */
@@ -136,10 +134,18 @@ async function toActionError(
       return new AuthenticationError(
         'The caller is not authenticated for the RBAC backend.',
       );
-    case 403:
+    case 403: {
+      // For writes, the backend's message tells apart rejections such as a
+      // denied permission, a non-user principal or a role managed by another
+      // source. Reads keep the generic message.
+      const detail =
+        method === 'GET' ? undefined : await readSafeDetail(response);
       return new NotAllowedError(
-        'The caller is not permitted to perform this RBAC operation.',
+        detail
+          ? `The caller is not permitted to perform this RBAC operation: ${detail}`
+          : 'The caller is not permitted to perform this RBAC operation.',
       );
+    }
     case 404:
       return new NotFoundError(NOT_FOUND_OR_NOT_VISIBLE);
     case 409: {
