@@ -116,7 +116,7 @@ Run `yarn tsc` from the workspace root to type-check the whole workspace.
 
 ## When this harness is not enough
 
-The workspace's `packages/app` and `packages/backend` provide a Backstage app with the PR Compass backend. Start them from `workspaces/pr-compass` with `yarn start`. No pull request provider is registered by default, so the sources list is empty until a provider module is added.
+The workspace's `packages/app` and `packages/backend` provide a Backstage app with the PR Compass backend. Start them from `workspaces/pr-compass` with `yarn start`. The [GitHub module](../pr-compass-backend-module-github/DEVELOPING.md) is registered in `packages/backend`, so the sources list includes the configured GitHub integrations.
 
 To use a real provider with the backend harness, add its module as a development dependency, register it in `dev/index.ts` in place of the fixture providers, and configure its SCM integration in the harness [`app-config.yaml`](./app-config.yaml). Supply a real user token with the necessary repository permissions in `X-SCM-Tokens`.
 

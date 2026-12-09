@@ -33,6 +33,11 @@ backend.add(import('@backstage-community/plugin-rbac-backend'));
 backend.add(
   import('@red-hat-developer-hub/backstage-plugin-pr-compass-backend'),
 );
+backend.add(
+  import(
+    '@red-hat-developer-hub/backstage-plugin-pr-compass-backend-module-github'
+  ),
+);
 
 if (process.env.NODE_ENV === 'development') {
   backend.add(import('./fixtureProvider'));

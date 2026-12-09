@@ -29,6 +29,7 @@
     "@backstage/plugin-catalog-backend": "^4.0.4",
     "@backstage/plugin-permission-backend": "^0.7.17",
     "@red-hat-developer-hub/backstage-plugin-pr-compass-backend": "workspace:^",
+    "@red-hat-developer-hub/backstage-plugin-pr-compass-backend-module-github": "workspace:^",
     "@red-hat-developer-hub/backstage-plugin-pr-compass-common": "workspace:^",
     "@red-hat-developer-hub/backstage-plugin-pr-compass-node": "workspace:^",
     "app": "link:../app",
