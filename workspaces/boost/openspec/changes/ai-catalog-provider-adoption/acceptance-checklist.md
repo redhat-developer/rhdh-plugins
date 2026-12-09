@@ -183,27 +183,31 @@ dispositions. External verification remains explicitly unperformed where stated.
 ### Scenario coverage review
 
 This is inspection of planning artifacts, not execution of future runtime tests.
-The 17 scenarios are in the [planning specification](specs/ai-catalog-provider-adoption/spec.md).
+The current [planning specification](specs/ai-catalog-provider-adoption/spec.md)
+has **16 formal scenarios** (2026-12-09). The table also retains one historical
+row for the replaced coding-story governance scenario; that row is excluded
+from the current count. Its replacement is the
+[shared planning model](../ai-catalog-provider-sdk-contracts/tasks.md#coding-story-model-and-dependency-gates).
 
-| Scenario                                                 | Evidence in the planning artifacts                                                                                                                       |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Inventory the inspected provider baseline                | Inventory baseline, five registration entries, resolving source links                                                                                    |
-| Separate source services and support modules             | Source-services table and named catalog consumers                                                                                                        |
-| Reconcile changed provider discovery                     | Inventory coverage/handoff refresh rule; unchanged inspected HEAD                                                                                        |
-| Compare different version and identity models            | Inventory identity/ownership/metadata table                                                                                                              |
-| Record ownership changes as migration inputs             | Identity migration caveats and provider handoff constraints                                                                                              |
-| A client does not consume pagination or change feeds     | Source-enumeration table distinguishes local omission from external unknown                                                                              |
-| Distinguish the skills enumeration boundaries            | Inventory OCI/NPX snapshot rows and design D4 native-page adaptation boundary                                                                            |
-| Close a required capability evidence gap                 | Q3 source-evidence dispositions, owning stories, later profile gate                                                                                      |
-| Preserve differences between current recovery mechanisms | Inventory failure/restart/deletion table and SDK-use section                                                                                             |
-| Account for OCI retention before later replacement       | Inventory durable replay, catalog visibility, revision, acknowledgment, and cleanup evidence                                                             |
-| Record the initial shipping cohort                       | Design D1 and inventory cohort table                                                                                                                     |
-| Cover providers beyond the smoke path and pilot          | Design D1/D4 and all-five-provider handoff table                                                                                                         |
-| Read the agreed validation order                         | Proposal, design D4, and inventory pilot section                                                                                                         |
-| Define what the smoke path cannot establish              | Design D4 smoke limitation and inventory pilot comparison                                                                                                |
-| A provider uses an upstream-tracking entity model        | Inventory ownership section and linked conventions/tracking evidence                                                                                     |
-| Prepare later provider profiles                          | Design D3 and per-provider handoff with shared-contract/source-verification prerequisites                                                                |
-| Keep the coding-story mapping deferred                   | RHIDP-18843 inventory revision: planning checks separate, no numbered implementation tasks or coding stories; RHIDP-18849 later adds unchecked OGX tasks |
+| Scenario                                                             | Evidence in the planning artifacts                                                                                                                                           |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inventory the inspected provider baseline                            | Inventory baseline, five registration entries, resolving source links                                                                                                        |
+| Separate source services and support modules                         | Source-services table and named catalog consumers                                                                                                                            |
+| Reconcile changed provider discovery                                 | Inventory coverage/handoff refresh rule; unchanged inspected HEAD                                                                                                            |
+| Compare different version and identity models                        | Inventory identity/ownership/metadata table                                                                                                                                  |
+| Record ownership changes as migration inputs                         | Identity migration caveats and provider handoff constraints                                                                                                                  |
+| A client does not consume pagination or change feeds                 | Source-enumeration table distinguishes local omission from external unknown                                                                                                  |
+| Distinguish the skills enumeration boundaries                        | Inventory OCI/NPX snapshot rows and design D4 native-page adaptation boundary                                                                                                |
+| Close a required capability evidence gap                             | Q3 source-evidence dispositions, owning stories, later profile gate                                                                                                          |
+| Preserve differences between current recovery mechanisms             | Inventory failure/restart/deletion table and SDK-use section                                                                                                                 |
+| Account for OCI retention before later replacement                   | Inventory durable replay, catalog visibility, revision, acknowledgment, and cleanup evidence                                                                                 |
+| Record the initial shipping cohort                                   | Design D1 and inventory cohort table                                                                                                                                         |
+| Cover providers beyond the smoke path and pilot                      | Design D1/D4 and all-five-provider handoff table                                                                                                                             |
+| Read the agreed validation order                                     | Proposal, design D4, and inventory pilot section                                                                                                                             |
+| Define what the smoke path cannot establish                          | Design D4 smoke limitation and inventory pilot comparison                                                                                                                    |
+| A provider uses an upstream-tracking entity model                    | Inventory ownership section and linked conventions/tracking evidence                                                                                                         |
+| Prepare later provider profiles                                      | Design D3 and per-provider handoff with shared-contract/source-verification prerequisites                                                                                    |
+| ~~Keep the coding-story mapping deferred~~ **REPLACED — 2026-12-09** | Historical RHIDP-18843 planning evidence. The scenario is replaced by links to the shared planning model and acceptance evidence; it is not one of the current 16 scenarios. |
 
 ### Accepted-source verification — 2026-11-13
 
