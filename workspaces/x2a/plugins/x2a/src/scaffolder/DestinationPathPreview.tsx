@@ -25,7 +25,7 @@ type TemplateFormData = {
 };
 
 function trimSlashes(value: string): string {
-  return value.replace(/^\/+|\/+$/g, '');
+  return value.replace(/^\/+/, '').replace(/\/+$/, '');
 }
 
 /** Initializes the complete repository path and lets the user edit it. */

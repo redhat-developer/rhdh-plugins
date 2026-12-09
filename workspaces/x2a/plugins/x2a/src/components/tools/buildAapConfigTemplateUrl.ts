@@ -24,7 +24,8 @@ function toRepoPickerValue(repositoryUrl: string): string {
   try {
     const parsed = new URL(repositoryUrl);
     const parts = parsed.pathname
-      .replace(/^\/+|\/+$/g, '')
+      .replace(/^\/+/, '')
+      .replace(/\/+$/, '')
       .replace(/\.git$/i, '')
       .split('/');
     const repository = parts.pop();

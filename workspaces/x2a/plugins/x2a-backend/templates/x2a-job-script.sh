@@ -667,7 +667,7 @@ case "${PHASE}" in
 
     AAP_CONFIG_MODULE_NAME=$(normalize_ansible_role_name "${MODULE_NAME}")
     AAP_CONFIG_DIR="${ANSIBLE_DIR}/collections/ansible_collections/x2a/project/roles/${AAP_CONFIG_MODULE_NAME}/aap-configuration"
-    if [ ! -d "${AAP_CONFIG_DIR}" ]; then
+    if [[ ! -d "${AAP_CONFIG_DIR}" ]]; then
       ERROR_MESSAGE="AAP configuration not found at ${AAP_CONFIG_DIR} - migrate phase must complete first"
       exit 1
     fi

@@ -9,7 +9,7 @@ import { isChildPath } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
 import { createTemplateAction } from '@backstage/plugin-scaffolder-node';
 import YAML from 'yaml';
-import type { Pair, ParsedNode } from 'yaml';
+import type { Pair, ParsedNode, YAMLSeq } from 'yaml';
 import {
   buildScmHostMap,
   normalizeRepoUrl,
@@ -65,7 +65,7 @@ function singleEntry(
 ): Record<string, unknown> {
   const entries = document[key];
   if (!Array.isArray(entries)) {
-    throw new Error(`Invalid YAML structure: missing ${key}`);
+    throw new TypeError(`Invalid YAML structure: missing ${key}`);
   }
   if (entries.length !== 1 || !isRecord(entries[0])) {
     throw new Error(
@@ -77,29 +77,30 @@ function singleEntry(
 
 async function collectDraftFiles(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
-  const files: string[] = [];
-  for (const entry of entries) {
-    if (entry.isSymbolicLink()) {
-      throw new Error(
-        'AAP configuration draft must not contain symbolic links',
-      );
-    }
-    const entryPath = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      files.push(
-        ...(await collectDraftFiles(entryPath)).map(child =>
+  const files = await Promise.all(
+    entries.map(async entry => {
+      if (entry.isSymbolicLink()) {
+        throw new Error(
+          'AAP configuration draft must not contain symbolic links',
+        );
+      }
+      const entryPath = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        return (await collectDraftFiles(entryPath)).map(child =>
           posix.join(entry.name, child),
-        ),
-      );
-    } else if (entry.isFile()) {
-      files.push(entry.name);
-    } else {
+        );
+      }
+      if (entry.isFile()) {
+        return [entry.name];
+      }
       throw new Error(
         `Unsupported AAP configuration draft entry: ${entry.name}`,
       );
-    }
-  }
-  return files.sort();
+    }),
+  );
+  return files
+    .flat()
+    .sort((file, otherFile) => file.localeCompare(otherFile, 'en-US'));
 }
 
 async function readYamlDocument(
@@ -174,6 +175,33 @@ function preserveProjectScmCredential(
   generatedEntry.set('scm_credential', existingEntry.get('scm_credential'));
 }
 
+function mergeYamlSequence(
+  existingValue: YAMLSeq<ParsedNode>,
+  generatedValue: YAMLSeq<ParsedNode>,
+  key: string,
+): void {
+  for (const generatedEntry of generatedValue.items) {
+    const identity = resourceIdentity(generatedEntry);
+    const existingIndex = identity
+      ? existingValue.items.findIndex(
+          candidate => resourceIdentity(candidate) === identity,
+        )
+      : -1;
+    if (existingIndex < 0) {
+      existingValue.items.push(generatedEntry);
+      continue;
+    }
+
+    if (key === 'controller_projects') {
+      preserveProjectScmCredential(
+        existingValue.items[existingIndex],
+        generatedEntry,
+      );
+    }
+    existingValue.items[existingIndex] = generatedEntry;
+  }
+}
+
 function mergeYamlDocuments(
   existingContent: string,
   generatedContent: string,
@@ -185,10 +213,14 @@ function mergeYamlDocuments(
   }
   if (existingDocument.contents === null) return generatedDocument.toString();
   if (!YAML.isMap<ParsedNode, ParsedNode | null>(existingDocument.contents)) {
-    throw new Error('AAP configuration destination must contain a YAML object');
+    throw new TypeError(
+      'AAP configuration destination must contain a YAML object',
+    );
   }
   if (!YAML.isMap<ParsedNode, ParsedNode | null>(generatedDocument.contents)) {
-    throw new Error('Generated AAP configuration must contain a YAML object');
+    throw new TypeError(
+      'Generated AAP configuration must contain a YAML object',
+    );
   }
 
   const existingPairs: Pair<ParsedNode, ParsedNode | null>[] =
@@ -210,25 +242,7 @@ function mergeYamlDocuments(
       YAML.isSeq<ParsedNode>(existingPair.value) &&
       YAML.isSeq<ParsedNode>(pair.value)
     ) {
-      for (const generatedEntry of pair.value.items) {
-        const identity = resourceIdentity(generatedEntry);
-        const existingIndex = identity
-          ? existingPair.value.items.findIndex(
-              candidate => resourceIdentity(candidate) === identity,
-            )
-          : -1;
-        if (existingIndex >= 0) {
-          if (key === 'controller_projects') {
-            preserveProjectScmCredential(
-              existingPair.value.items[existingIndex],
-              generatedEntry,
-            );
-          }
-          existingPair.value.items[existingIndex] = generatedEntry;
-        } else {
-          existingPair.value.items.push(generatedEntry);
-        }
-      }
+      mergeYamlSequence(existingPair.value, pair.value, key);
     } else {
       existingPair.value = pair.value;
     }
@@ -406,10 +420,12 @@ async function git(
 
 export type GitRunner = typeof git;
 
+type GitCredentials = { username: string; password: string };
+
 function gitCredentials(
   provider: ReturnType<typeof resolveScmProvider>,
   token: string,
-): { username: string; password: string } {
+): GitCredentials {
   const augmentedToken = provider.augmentToken(token);
   const separator = augmentedToken.indexOf(':');
   if (separator === -1) {
@@ -487,6 +503,161 @@ async function localCommitExists(
     }
     throw error;
   }
+}
+
+async function checkoutSourceCommit(
+  runGit: GitRunner,
+  url: string,
+  branch: string,
+  commit: string,
+  sourceDir: string,
+  credentials: GitCredentials,
+  askpass: string,
+): Promise<void> {
+  await cloneRepository(
+    runGit,
+    url,
+    branch,
+    credentials.password,
+    credentials.username,
+    sourceDir,
+    askpass,
+  );
+
+  let commitExists = await localCommitExists(
+    runGit,
+    sourceDir,
+    commit,
+    credentials.password,
+    credentials.username,
+    askpass,
+  );
+  if (!commitExists) {
+    await runGit(
+      sourceDir,
+      ['fetch', '--no-tags', 'origin', branch],
+      credentials.password,
+      credentials.username,
+      askpass,
+    );
+    commitExists = await localCommitExists(
+      runGit,
+      sourceDir,
+      commit,
+      credentials.password,
+      credentials.username,
+      askpass,
+    );
+  }
+  if (!commitExists) {
+    throw new Error(
+      `Source commit ${commit} was not found on branch ${branch}`,
+    );
+  }
+  await runGit(
+    sourceDir,
+    ['checkout', '--detach', commit],
+    credentials.password,
+    credentials.username,
+    askpass,
+  );
+}
+
+async function validateSourceFiles(
+  sourceDir: string,
+  sourcePaths: string[],
+): Promise<void> {
+  const sourceDirReal = await realpath(sourceDir);
+  await Promise.all(
+    sourcePaths.map(async sourcePath => {
+      const sourceFile = resolve(sourceDir, sourcePath);
+      const missingFile = `Source repository is missing referenced file: ${sourcePath}`;
+      let sourceFileInfo;
+      try {
+        sourceFileInfo = await lstat(sourceFile);
+      } catch {
+        throw new Error(missingFile);
+      }
+      if (!sourceFileInfo.isFile() || sourceFileInfo.isSymbolicLink()) {
+        throw new Error(missingFile);
+      }
+
+      let sourceFileReal: string;
+      try {
+        sourceFileReal = await realpath(sourceFile);
+      } catch {
+        throw new Error(missingFile);
+      }
+      if (!isChildPath(sourceDirReal, sourceFileReal)) {
+        throw new Error(
+          'AAP configuration source path escapes the source workspace',
+        );
+      }
+    }),
+  );
+}
+
+async function prepareDestinationRepository(
+  runGit: GitRunner,
+  url: string,
+  branch: string,
+  destinationDir: string,
+  credentials: GitCredentials,
+  askpass: string,
+): Promise<boolean> {
+  const branchExists = await remoteBranchExists(
+    runGit,
+    url,
+    branch,
+    credentials.password,
+    credentials.username,
+    askpass,
+  );
+  await cloneRepository(
+    runGit,
+    url,
+    branchExists ? branch : undefined,
+    credentials.password,
+    credentials.username,
+    destinationDir,
+    askpass,
+  );
+  if (!branchExists) {
+    const existingCommit = await runGit(
+      destinationDir,
+      ['rev-list', '-n', '1', '--all'],
+      credentials.password,
+      credentials.username,
+      askpass,
+    );
+    await runGit(
+      destinationDir,
+      ['checkout', existingCommit ? '-B' : '--orphan', branch],
+      credentials.password,
+      credentials.username,
+      askpass,
+    );
+  }
+  return !branchExists;
+}
+
+async function writeDestinationFiles(
+  destinationRoot: string,
+  files: FinalizedFile[],
+): Promise<void> {
+  await Promise.all(
+    files.map(async file => {
+      const destinationFile = resolve(destinationRoot, file.relativePath);
+      if (!isChildPath(destinationRoot, destinationFile)) {
+        throw new Error(
+          'AAP configuration file escapes the destination workspace',
+        );
+      }
+      await mkdir(dirname(destinationFile), { recursive: true });
+      const content = await mergeDestinationYaml(destinationFile, file.content);
+      await writeFile(destinationFile, content);
+    }),
+  );
 }
 
 export type PublishAapConfigActionOptions = {
@@ -573,8 +744,6 @@ export function createPublishAapConfigAction(
         destinationProvider,
         input.destinationToken,
       );
-      const sourceBranch = input.sourceBranch;
-      const destinationBranch = input.destinationBranch;
       const artifactPath = relativePath(input.artifactPath, 'artifactPath');
       const destinationPath = relativePath(
         input.destinationPath,
@@ -598,53 +767,15 @@ export function createPublishAapConfigAction(
       );
 
       try {
-        await cloneRepository(
+        await checkoutSourceCommit(
           runGit,
           sourceUrl.toString(),
-          sourceBranch,
-          sourceCredentials.password,
-          sourceCredentials.username,
-          sourceDir,
-          askpass,
-        );
-        let sourceCommitExists = await localCommitExists(
-          runGit,
-          sourceDir,
+          input.sourceBranch,
           input.sourceCommit,
-          sourceCredentials.password,
-          sourceCredentials.username,
-          askpass,
-        );
-        if (!sourceCommitExists) {
-          await runGit(
-            sourceDir,
-            ['fetch', '--no-tags', 'origin', sourceBranch],
-            sourceCredentials.password,
-            sourceCredentials.username,
-            askpass,
-          );
-          sourceCommitExists = await localCommitExists(
-            runGit,
-            sourceDir,
-            input.sourceCommit,
-            sourceCredentials.password,
-            sourceCredentials.username,
-            askpass,
-          );
-        }
-        if (!sourceCommitExists) {
-          throw new Error(
-            `Source commit ${input.sourceCommit} was not found on branch ${sourceBranch}`,
-          );
-        }
-        await runGit(
           sourceDir,
-          ['checkout', '--detach', input.sourceCommit],
-          sourceCredentials.password,
-          sourceCredentials.username,
+          sourceCredentials,
           askpass,
         );
-
         const sourceRoot = resolve(sourceDir, artifactPath);
         const sourceRootInfo = await lstat(sourceRoot);
         if (!sourceRootInfo.isDirectory() || sourceRootInfo.isSymbolicLink()) {
@@ -663,83 +794,21 @@ export function createPublishAapConfigAction(
           scmCredentialName: input.scmCredentialName,
           executionEnvironmentName: input.executionEnvironmentName,
         });
-        for (const sourcePath of finalized.sourcePaths) {
-          const sourceFile = resolve(sourceDir, sourcePath);
-          let sourceFileInfo;
-          try {
-            sourceFileInfo = await lstat(sourceFile);
-          } catch {
-            throw new Error(
-              `Source repository is missing referenced file: ${sourcePath}`,
-            );
-          }
-          if (!sourceFileInfo.isFile() || sourceFileInfo.isSymbolicLink()) {
-            throw new Error(
-              `Source repository is missing referenced file: ${sourcePath}`,
-            );
-          }
-          let sourceFileReal: string;
-          try {
-            sourceFileReal = await realpath(sourceFile);
-          } catch {
-            throw new Error(
-              `Source repository is missing referenced file: ${sourcePath}`,
-            );
-          }
-          if (!isChildPath(sourceDirReal, sourceFileReal)) {
-            throw new Error(
-              'AAP configuration source path escapes the source workspace',
-            );
-          }
-        }
+        await validateSourceFiles(sourceDir, finalized.sourcePaths);
 
-        const destinationExists = await remoteBranchExists(
+        const createdDestinationBranch = await prepareDestinationRepository(
           runGit,
           destinationUrl.toString(),
-          destinationBranch,
-          destinationCredentials.password,
-          destinationCredentials.username,
+          input.destinationBranch,
+          destinationDir,
+          destinationCredentials,
           askpass,
         );
-        if (destinationExists) {
-          await cloneRepository(
-            runGit,
-            destinationUrl.toString(),
-            destinationBranch,
-            destinationCredentials.password,
-            destinationCredentials.username,
-            destinationDir,
-            askpass,
-          );
-        } else {
-          await cloneRepository(
-            runGit,
-            destinationUrl.toString(),
-            undefined,
-            destinationCredentials.password,
-            destinationCredentials.username,
-            destinationDir,
-            askpass,
-          );
-          const existingCommit = await runGit(
-            destinationDir,
-            ['rev-list', '-n', '1', '--all'],
-            destinationCredentials.password,
-            destinationCredentials.username,
-            askpass,
-          );
-          await runGit(
-            destinationDir,
-            existingCommit
-              ? ['checkout', '-B', destinationBranch]
-              : ['checkout', '--orphan', destinationBranch],
-            destinationCredentials.password,
-            destinationCredentials.username,
-            askpass,
+        if (createdDestinationBranch) {
+          ctx.logger.info(
+            `Created destination branch ${input.destinationBranch}`,
           );
         }
-        if (!destinationExists)
-          ctx.logger.info(`Created destination branch ${destinationBranch}`);
 
         const destinationRoot = resolve(destinationDir, destinationPath);
         if (!isChildPath(destinationDir, destinationRoot)) {
@@ -748,20 +817,7 @@ export function createPublishAapConfigAction(
         // The destination path may live inside an existing shared CaC
         // repository, so generated resources are merged into existing files.
         await mkdir(destinationRoot, { recursive: true });
-        for (const file of finalized.files) {
-          const destinationFile = resolve(destinationRoot, file.relativePath);
-          if (!isChildPath(destinationRoot, destinationFile)) {
-            throw new Error(
-              'AAP configuration file escapes the destination workspace',
-            );
-          }
-          await mkdir(dirname(destinationFile), { recursive: true });
-          const content = await mergeDestinationYaml(
-            destinationFile,
-            file.content,
-          );
-          await writeFile(destinationFile, content);
-        }
+        await writeDestinationFiles(destinationRoot, finalized.files);
         const stagedPaths = finalized.files.map(file =>
           posix.join(destinationPath, file.relativePath),
         );
@@ -797,7 +853,7 @@ export function createPublishAapConfigAction(
           );
           await runGit(
             destinationDir,
-            ['push', '--set-upstream', 'origin', destinationBranch],
+            ['push', '--set-upstream', 'origin', input.destinationBranch],
             destinationCredentials.password,
             destinationCredentials.username,
             askpass,
@@ -824,7 +880,7 @@ export function createPublishAapConfigAction(
           commitPath = `/-/commit/${commit}`;
         }
         ctx.output('destinationRepository', destinationUrl.toString());
-        ctx.output('destinationBranch', destinationBranch);
+        ctx.output('destinationBranch', input.destinationBranch);
         ctx.output('destinationCommitSha', commit);
         ctx.output('destinationCommitUrl', `${destinationBase}${commitPath}`);
         ctx.output('changed', Boolean(status));
