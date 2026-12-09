@@ -90,6 +90,166 @@ import { CATALOG_ENTITY_KINDS, WORKFLOW_HTTP_ERROR_CODES } from './types';
 
 type SelectOption = { id: string; label: string };
 
+type InjectFieldFlags = {
+  isLiteral: boolean;
+  showLiteralValueError: boolean;
+  questionKeyMissing: boolean;
+  questionNotFound: boolean;
+};
+
+const getInjectFieldFlags = (
+  field: WorkflowBuilderDataField,
+  questionKeys: Set<string>,
+  literalValueTouched: boolean,
+): InjectFieldFlags => {
+  const isLiteral = field.source === 'literal';
+  const key = field.key.trim();
+  const showLiteralValueError =
+    isLiteral &&
+    literalValueTouched &&
+    key !== '' &&
+    (field.literalValue ?? '').trim() === '';
+  return {
+    isLiteral,
+    showLiteralValueError,
+    questionKeyMissing: !isLiteral && key === '',
+    questionNotFound: !isLiteral && key !== '' && !questionKeys.has(key),
+  };
+};
+
+type InjectSourceSelectProps = {
+  source: WorkflowBuilderValueSource;
+  options: SelectOption[];
+  onSourceChange: (nextSource: WorkflowBuilderValueSource) => void;
+};
+
+const InjectSourceSelect = ({
+  source,
+  options,
+  onSourceChange,
+}: InjectSourceSelectProps) => {
+  const { t } = useTranslation();
+  return (
+    <Select
+      label={t('builder.step.howTheyAnswer')}
+      size="small"
+      selectedKey={source}
+      onSelectionChange={key => {
+        if (key === 'literal' || key === 'text' || key === 'entity') {
+          onSourceChange(key);
+        }
+      }}
+      options={options}
+    />
+  );
+};
+
+type InjectQuestionKeyFieldProps = {
+  value: string;
+  options: SelectOption[];
+  disabled: boolean;
+  invalid: boolean;
+  notFound: boolean;
+  noQuestionsHint: ReactNode;
+  onChange: (nextKey: string) => void;
+};
+
+const InjectQuestionKeyField = ({
+  value,
+  options,
+  disabled,
+  invalid,
+  notFound,
+  noQuestionsHint,
+  onChange,
+}: InjectQuestionKeyFieldProps) => {
+  const { t } = useTranslation();
+  return (
+    <div>
+      <Select
+        label={t('builder.step.question')}
+        size="small"
+        selectedKey={value}
+        onSelectionChange={key => onChange(typeof key === 'string' ? key : '')}
+        options={options}
+        isDisabled={disabled}
+        isInvalid={invalid}
+        data-testid="builder-inject-question-select"
+      />
+      {invalid ? (
+        <span className={styles.fieldError} role="alert">
+          {notFound
+            ? t('builder.step.questionNotFound')
+            : t('builder.step.questionRequired')}
+        </span>
+      ) : null}
+      {disabled ? noQuestionsHint : null}
+    </div>
+  );
+};
+
+type InjectLiteralValueFieldProps = {
+  value: string;
+  invalid: boolean;
+  onChange: (nextValue: string) => void;
+  onBlur: () => void;
+};
+
+const InjectLiteralValueField = ({
+  value,
+  invalid,
+  onChange,
+  onBlur,
+}: InjectLiteralValueFieldProps) => {
+  const { t } = useTranslation();
+  return (
+    <div>
+      <TextField
+        label={t('builder.step.literalValue')}
+        description={t('builder.step.literalValueHelper')}
+        value={value}
+        onChange={onChange}
+        onBlur={onBlur}
+        size="small"
+        placeholder={t('builder.step.literalValuePlaceholder')}
+        isInvalid={invalid}
+        data-testid="builder-inject-literal-value"
+      />
+      {invalid ? (
+        <span className={styles.fieldError} role="alert">
+          {t('builder.step.literalValueRequired')}
+        </span>
+      ) : null}
+    </div>
+  );
+};
+
+type InjectEntityKindFieldProps = {
+  value?: string;
+  onChange: (nextKind: string) => void;
+};
+
+const InjectEntityKindField = ({
+  value,
+  onChange,
+}: InjectEntityKindFieldProps) => {
+  const { t } = useTranslation();
+  return (
+    <Select
+      label={t('builder.step.catalogKind')}
+      description={t('builder.step.catalogKindHelper')}
+      size="small"
+      selectedKey={value || 'Component'}
+      onSelectionChange={key => {
+        if (typeof key === 'string') {
+          onChange(key);
+        }
+      }}
+      options={CATALOG_ENTITY_KINDS.map(kind => ({ id: kind, label: kind }))}
+    />
+  );
+};
+
 type InjectDataFieldCardProps = {
   field: WorkflowBuilderDataField;
   fieldIndex: number;
@@ -118,23 +278,20 @@ const InjectDataFieldCard = ({
   getCurrentFields,
 }: InjectDataFieldCardProps) => {
   const { t } = useTranslation();
-  const isLiteral = field.source === 'literal';
+  const {
+    isLiteral,
+    showLiteralValueError,
+    questionKeyMissing,
+    questionNotFound,
+  } = getInjectFieldFlags(field, injectQuestionKeys, literalValueTouched);
   const cardTitle = isLiteral
     ? t('builder.step.dataFieldFixedValue')
     : t('builder.step.dataFieldQuestionN').replace(
         '{{count}}',
         String(fieldIndex + 1),
       );
-  const literalValueMissing =
-    isLiteral &&
-    field.key.trim() !== '' &&
-    (field.literalValue ?? '').trim() === '';
-  const showLiteralValueError = literalValueMissing && literalValueTouched;
-  const questionKeyMissing = !isLiteral && field.key.trim() === '';
-  const questionNotFound =
-    !isLiteral &&
-    field.key.trim() !== '' &&
-    !injectQuestionKeys.has(field.key.trim());
+  const firstQuestionKey =
+    questionKeyOptions.find(option => option.id !== '')?.id ?? '';
 
   const replaceField = (nextField: WorkflowBuilderDataField) => {
     const current = getCurrentFields();
@@ -151,66 +308,6 @@ const InjectDataFieldCard = ({
       getCurrentFields().find(row => row.id === field.id) ?? field;
     replaceField({ ...current, ...patch });
   };
-
-  const keyField = isLiteral ? (
-    <TextField
-      label={t('builder.step.whatThisIs')}
-      description={t('builder.step.whatThisIsHelper')}
-      value={field.key}
-      onChange={value => patchField({ key: value })}
-      size="small"
-      placeholder={t('builder.step.whatThisIsPlaceholder')}
-    />
-  ) : (
-    <div>
-      <Select
-        label={t('builder.step.question')}
-        size="small"
-        selectedKey={field.key}
-        onSelectionChange={key =>
-          patchField({ key: typeof key === 'string' ? key : '' })
-        }
-        options={questionKeyOptions}
-        isDisabled={!hasQuestions}
-        isInvalid={questionKeyMissing || questionNotFound}
-        data-testid="builder-inject-question-select"
-      />
-      {questionKeyMissing || questionNotFound ? (
-        <span className={styles.fieldError} role="alert">
-          {questionNotFound
-            ? t('builder.step.questionNotFound')
-            : t('builder.step.questionRequired')}
-        </span>
-      ) : null}
-      {!hasQuestions ? noQuestionsHint : null}
-    </div>
-  );
-
-  // Keep this Select mounted in a stable place so mode switches do not
-  // remount it and emit spurious onSelectionChange(null) clears.
-  const howTheyAnswer = (
-    <Select
-      label={t('builder.step.howTheyAnswer')}
-      size="small"
-      selectedKey={field.source}
-      onSelectionChange={key => {
-        if (key !== 'literal' && key !== 'text' && key !== 'entity') {
-          return;
-        }
-        const firstQuestionKey =
-          questionKeyOptions.find(opt => opt.id !== '')?.id ?? '';
-        // Same as patchField: read the live row from stepRef via
-        // getCurrentFields — props can lag the last literal edit.
-        onFieldsChange(
-          changeInjectDataFieldSource(getCurrentFields(), field.id, key, {
-            questionKeys: injectQuestionKeys,
-            firstQuestionKey,
-          }),
-        );
-      }}
-      options={valueSourceOptions}
-    />
-  );
 
   return (
     <div className={styles.card}>
@@ -230,44 +327,52 @@ const InjectDataFieldCard = ({
         />
       </div>
       <div className={styles.fieldStack}>
-        {howTheyAnswer}
-        {keyField}
+        <InjectSourceSelect
+          source={field.source}
+          options={valueSourceOptions}
+          onSourceChange={nextSource =>
+            onFieldsChange(
+              changeInjectDataFieldSource(
+                getCurrentFields(),
+                field.id,
+                nextSource,
+                { questionKeys: injectQuestionKeys, firstQuestionKey },
+              ),
+            )
+          }
+        />
         {isLiteral ? (
-          <div>
-            <TextField
-              label={t('builder.step.literalValue')}
-              description={t('builder.step.literalValueHelper')}
-              value={field.literalValue ?? ''}
-              onChange={value => patchField({ literalValue: value })}
-              onBlur={onLiteralValueBlur}
-              size="small"
-              placeholder={t('builder.step.literalValuePlaceholder')}
-              isInvalid={showLiteralValueError}
-              data-testid="builder-inject-literal-value"
-            />
-            {showLiteralValueError ? (
-              <span className={styles.fieldError} role="alert">
-                {t('builder.step.literalValueRequired')}
-              </span>
-            ) : null}
-          </div>
+          <TextField
+            label={t('builder.step.whatThisIs')}
+            description={t('builder.step.whatThisIsHelper')}
+            value={field.key}
+            onChange={value => patchField({ key: value })}
+            size="small"
+            placeholder={t('builder.step.whatThisIsPlaceholder')}
+          />
+        ) : (
+          <InjectQuestionKeyField
+            value={field.key}
+            options={questionKeyOptions}
+            disabled={!hasQuestions}
+            invalid={questionKeyMissing || questionNotFound}
+            notFound={questionNotFound}
+            noQuestionsHint={noQuestionsHint}
+            onChange={nextKey => patchField({ key: nextKey })}
+          />
+        )}
+        {isLiteral ? (
+          <InjectLiteralValueField
+            value={field.literalValue ?? ''}
+            invalid={showLiteralValueError}
+            onChange={value => patchField({ literalValue: value })}
+            onBlur={onLiteralValueBlur}
+          />
         ) : null}
         {field.source === 'entity' ? (
-          <Select
-            label={t('builder.step.catalogKind')}
-            description={t('builder.step.catalogKindHelper')}
-            size="small"
-            selectedKey={field.entityKind || 'Component'}
-            onSelectionChange={key => {
-              if (typeof key !== 'string') {
-                return;
-              }
-              patchField({ entityKind: key });
-            }}
-            options={CATALOG_ENTITY_KINDS.map(kind => ({
-              id: kind,
-              label: kind,
-            }))}
+          <InjectEntityKindField
+            value={field.entityKind}
+            onChange={entityKind => patchField({ entityKind })}
           />
         ) : null}
       </div>
