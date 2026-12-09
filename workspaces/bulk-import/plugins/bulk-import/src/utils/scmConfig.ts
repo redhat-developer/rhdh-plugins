@@ -40,6 +40,9 @@ export type BulkImportScmConfigStatus = {
  * real clientId. Checking auth.providers.<id> alone is not enough: dynamic
  * auth plugins often inject a stub production block, while auth.environment
  * may still be development with no credentials.
+ *
+ * clientId is frontend-visible via this plugin's config.d.ts schema override;
+ * without that, the frontend only sees empty auth.providers.<id> objects.
  */
 function hasConfiguredAuthProvider(
   configApi: ConfigApi,
