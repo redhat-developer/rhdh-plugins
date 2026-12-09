@@ -55,6 +55,12 @@ Location pass-through and non-Location markers. This is a new processor path;
 legacy AI asset checks remain unchanged. Target-host integration coverage is
 still outstanding, so task 3.3 remains unchecked.
 
+Tasks 2.5 and 2.6 are delivered for the new target builder and its private
+normalization implementation. They use the accepted table without depending
+on the deferred switch of the existing `normalizeAIAssetVersion` API tracked
+by task 2.4. That legacy output change remains unchecked for its planned major
+release; the independent builder/tests do not claim that migration is done.
+
 ## Coding-story model and dependency gates
 
 Maintainer-agreed model (issue #5875): one coding Jira story per

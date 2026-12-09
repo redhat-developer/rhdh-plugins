@@ -337,6 +337,10 @@ separately install/register and qualify a compatible module version under its
 adoption profile. The SDK dependency is not host wiring or a promise of
 compatibility with other upstream minor versions.
 
+The declared `^0.9.1` range admits compatible 0.9 patch releases and excludes
+0.10.0. Moving to a different upstream minor requires an explicit dependency
+and compatibility review; it cannot occur through that range alone.
+
 ```ts
 import type {
   AIAssetIncrementalEntityProvider,
