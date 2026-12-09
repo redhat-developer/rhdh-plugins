@@ -2636,6 +2636,21 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@backstage/plugin-auth-backend-module-github-provider@npm:^0.5.9":
+  version: 0.5.9
+  resolution: "@backstage/plugin-auth-backend-module-github-provider@npm:0.5.9"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/errors": "npm:^1.4.0"
+    "@backstage/plugin-auth-node": "npm:^0.7.8"
+    "@backstage/plugin-catalog-node": "npm:^3.0.0"
+    passport-github2: "npm:^0.1.12"
+    zod: "npm:^3.25.76 || ^4.0.0"
+  checksum: 10c0/31fe316514f2d80ae5266c0a5f2c3b56de876e6cfba8f282fd47ec2afae655bacf98151130def8525a059115da94d8e3b35844a382f46538bbda0e43684b64f4
+  languageName: node
+  linkType: hard
+
 "@backstage/plugin-auth-backend-module-guest-provider@npm:^0.2.24":
   version: 0.2.25
   resolution: "@backstage/plugin-auth-backend-module-guest-provider@npm:0.2.25"
@@ -10841,6 +10856,7 @@ __metadata:
     "@backstage/cli": "npm:^0.36.7"
     "@backstage/plugin-app-backend": "npm:^0.5.19"
     "@backstage/plugin-auth-backend": "npm:^0.30.2"
+    "@backstage/plugin-auth-backend-module-github-provider": "npm:^0.5.9"
     "@backstage/plugin-auth-backend-module-guest-provider": "npm:^0.2.24"
     "@backstage/plugin-catalog-backend": "npm:^4.0.4"
     "@backstage/plugin-permission-backend": "npm:^0.7.17"
@@ -18224,17 +18240,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"json-with-bigint@npm:^3.5.12":
+"json-with-bigint@npm:^3.5.12, json-with-bigint@npm:^3.5.3":
   version: 3.5.14
   resolution: "json-with-bigint@npm:3.5.14"
   checksum: 10c0/de11ef824969a48fde760dbd13c8f15087feda74efed35d1eeb60836f77a6fc4142d4675ebb90d8d14c2653c1a34b5016f6c5574c07fa45536e7a5cdff44e536
-  languageName: node
-  linkType: hard
-
-"json-with-bigint@npm:^3.5.3":
-  version: 3.5.12
-  resolution: "json-with-bigint@npm:3.5.12"
-  checksum: 10c0/3c205a445ee946bbe2409fb3e1840617eb0bac9086934ed55fefbd584c8d5bfd288bdc9a44acc8e5ca4d1ccf83b5c2ebd63add5ef4b5ca656ef4f968bf832e79
   languageName: node
   linkType: hard
 
@@ -21447,7 +21456,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"passport-oauth2@npm:^1.7.0":
+"passport-github2@npm:^0.1.12":
+  version: 0.1.12
+  resolution: "passport-github2@npm:0.1.12"
+  dependencies:
+    passport-oauth2: "npm:1.x.x"
+  checksum: 10c0/70c763f40392f15509373d43014f4c32af8f4fa0a290c74f4b0125208c7aff5a0d55c16ead5663a964653622c759fa70adbc58e417577b206deb9a5a255b528c
+  languageName: node
+  linkType: hard
+
+"passport-oauth2@npm:1.x.x, passport-oauth2@npm:^1.7.0":
   version: 1.8.0
   resolution: "passport-oauth2@npm:1.8.0"
   dependencies:

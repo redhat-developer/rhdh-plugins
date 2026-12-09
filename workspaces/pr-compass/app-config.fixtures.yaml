@@ -13,4 +13,4 @@ prCompassFixtures:
 
 permission:
   rbac:
-    policies-csv-file: ../../examples/pr-compass-fixture-policy.csv
+    policies-csv-file: ../../examples/rbac-policy.csv

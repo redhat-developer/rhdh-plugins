@@ -38,3 +38,32 @@ BACKSTAGE_ENV=fixtures yarn start
 # Run tests
 yarn test:all
 ```
+
+### Sign in with GitHub
+
+The app signs in with the guest user by default. To sign in with your GitHub account:
+
+1. Create a GitHub OAuth app ([Settings → Developer settings](https://github.com/settings/developers)) with the callback URL `http://localhost:7007/api/auth/github/handler/frame`.
+2. Export the credentials before starting the backend:
+
+   ```bash
+   export AUTH_GITHUB_CLIENT_ID=<client-id>
+   export AUTH_GITHUB_CLIENT_SECRET=<client-secret>
+   ```
+
+3. Add a catalog location for your GitHub user entity in `app-config.local.yaml` — the `usernameMatchingUserEntityName` resolver requires a matching catalog user:
+
+   ```yaml
+   catalog:
+     locations:
+       - type: url
+         target: https://github.com/<login>/<repo>/blob/main/catalog-info.yaml
+         rules:
+           - allow: [User]
+   ```
+
+4. Grant the account PR Compass read access in `examples/rbac-policy.csv`:
+
+   ```csv
+   g, user:default/<github-login>, role:default/pr-compass-reader
+   ```

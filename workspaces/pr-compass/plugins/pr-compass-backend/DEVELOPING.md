@@ -126,7 +126,7 @@ Testing permissions requires Backstage app. The standalone harness uses mock aut
 
 These steps require the workspace app and backend started.
 
-In the workspace app, the guest user can manage roles at `/rbac` but does not automatically have `pr-compass.pull-request.read`. Create a role for `user:development/guest` and grant that permission to allow listing pull requests. Remove the permission to test the denied response.
+In the workspace app, the guest user can manage roles at `/rbac`. The example [`rbac-policy.csv`](../../examples/rbac-policy.csv) grants `pr-compass.pull-request.read` to `group:development/guests`, which includes the guest user, so listing pull requests is allowed by default. Remove the permission to test the denied response.
 
 To call the endpoint as the guest user, obtain a Backstage token and use it in the request:
 
