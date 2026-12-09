@@ -21,6 +21,7 @@ import type { ExtensionDefinition } from '@backstage/frontend-plugin-api';
 import { HomePageWidgetBlueprint } from '@backstage/plugin-home-react/alpha';
 import type { RendererProps } from '@backstage/plugin-home-react';
 
+import type { TopCatalogEntitiesCardProps } from '../homepage/topCatalogEntities/TopCatalogEntitiesCard';
 import type { TopPluginsCardProps } from '../homepage/topPlugins/TopPluginsCard';
 import type { TopTemplatesCardProps } from '../homepage/topTemplates/TopTemplatesCard';
 import { adoptionInsightsAccess } from '../permissions/adoptionInsightsAccess';
@@ -110,5 +111,37 @@ export const topTemplatesCardWidget = HomePageWidgetBlueprint.make({
     components: lazyTopTemplatesWidget(TopTemplatesCard => props => (
       <TopTemplatesCard {...props} />
     )),
+  },
+});
+
+function lazyTopCatalogEntitiesWidget(
+  factory: (
+    TopCatalogEntitiesCard: ComponentType<TopCatalogEntitiesCardProps>,
+  ) => (props?: TopCatalogEntitiesCardProps) => ReactElement,
+) {
+  return async () => {
+    const { TopCatalogEntitiesCard } = await import(
+      '../homepage/topCatalogEntities/TopCatalogEntitiesCard'
+    );
+    return { Content: factory(TopCatalogEntitiesCard) };
+  };
+}
+
+export const topCatalogEntitiesCardWidget = HomePageWidgetBlueprint.make({
+  name: 'top-catalog-entities-card',
+  attachTo: { id: 'page:homepage', input: 'widgets' },
+  if: adoptionInsightsAccess,
+  params: {
+    name: 'TopCatalogEntitiesCard',
+    title: 'Top catalog entities',
+    description:
+      'Org-wide most-viewed catalog entities from Adoption Insights. Supports auto, hybrid, and curated modes.',
+    layout: defaultCardLayout,
+    componentProps: {
+      Renderer: ConfigurablePopularContentRenderer,
+    },
+    components: lazyTopCatalogEntitiesWidget(
+      TopCatalogEntitiesCard => props => <TopCatalogEntitiesCard {...props} />,
+    ),
   },
 });

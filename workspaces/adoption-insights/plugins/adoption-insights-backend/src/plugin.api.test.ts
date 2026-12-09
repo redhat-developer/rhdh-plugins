@@ -550,6 +550,11 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
           namespace: 'default',
           last_used: '2025-06-05T10:00:00Z',
           count: 2,
+          trend: [
+            { date: '2025-06-03', count: 1 },
+            { date: '2025-06-05', count: 1 },
+          ],
+          trend_percentage: 0,
         },
         {
           plugin_id: 'catalog',
@@ -558,6 +563,8 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
           namespace: 'default',
           last_used: '2025-06-04T10:00:00Z',
           count: 1,
+          trend: [{ date: '2025-06-04', count: 1 }],
+          trend_percentage: 0,
         },
       ],
     });
@@ -578,6 +585,8 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
           namespace: 'default',
           last_used: '2025-06-04T10:00:00Z',
           count: 1,
+          trend: [{ date: '2025-06-04', count: 1 }],
+          trend_percentage: 0,
         },
       ],
     });
@@ -718,6 +727,76 @@ describe('GET /api/adoption-insights/events?type=top_templates trend percentage'
       last_used: '2025-06-04T10:00:00Z',
       runs: 0,
       minutes: 0,
+      trend: [
+        { date: '2025-06-03', count: 2 },
+        { date: '2025-06-04', count: 1 },
+      ],
+      trend_percentage: -50,
+    });
+  });
+});
+
+describe('GET /api/adoption-insights/events?type=top_catalog_entities trend percentage', () => {
+  const databases = TestDatabases.create({ ids: ['SQLITE_3'] });
+  let server: Server;
+
+  const rising = {
+    kind: 'Component',
+    name: 'rising',
+    namespace: 'team-a',
+  };
+  const falling = {
+    kind: 'API',
+    name: 'falling',
+    namespace: 'team-c',
+  };
+
+  beforeAll(async () => {
+    const knex = await databases.init('SQLITE_3');
+    ({ server } = await startAdoptionInsightsBackend({ knex }));
+    await knex('events').insert([
+      view('catalog', 'alice', rising, '2025-06-03T10:00:00.000Z'),
+      view('catalog', 'bob', rising, '2025-06-04T10:00:00.000Z'),
+      view('catalog', 'carol', rising, '2025-06-04T11:00:00.000Z'),
+      view('catalog', 'alice', falling, '2025-06-03T10:00:00.000Z'),
+      view('catalog', 'bob', falling, '2025-06-03T11:00:00.000Z'),
+      view('catalog', 'carol', falling, '2025-06-04T10:00:00.000Z'),
+    ]);
+  });
+
+  afterAll(() => {
+    server.close();
+  });
+
+  it('compares unequal first and last catalog-visit buckets', async () => {
+    const res = await request(server).get(
+      seededEventsUrl('top_catalog_entities'),
+    );
+
+    expect(res.status).toBe(200);
+    const byName = Object.fromEntries(
+      res.body.data.map((row: { name: string }) => [row.name, row]),
+    );
+    expect(byName.rising).toEqual({
+      plugin_id: 'catalog',
+      kind: 'component',
+      name: 'rising',
+      namespace: 'team-a',
+      count: 3,
+      last_used: '2025-06-04T11:00:00Z',
+      trend: [
+        { date: '2025-06-03', count: 1 },
+        { date: '2025-06-04', count: 2 },
+      ],
+      trend_percentage: 100,
+    });
+    expect(byName.falling).toEqual({
+      plugin_id: 'catalog',
+      kind: 'api',
+      name: 'falling',
+      namespace: 'team-c',
+      count: 3,
+      last_used: '2025-06-04T10:00:00Z',
       trend: [
         { date: '2025-06-03', count: 2 },
         { date: '2025-06-04', count: 1 },
