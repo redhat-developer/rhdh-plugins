@@ -228,6 +228,31 @@
   overflow: auto;
 }
 
+/*
+ * Input/Output schema info alerts only — match prototype dark info surface.
+ * Do not reuse builderInlineAlert (keeps existing step/starter alerts unchanged).
+ * Prototype dark --bui-bg-info is color-mix(#b6a6e9 12%, #292929); local theme
+ * token is a solid #132049, which looks different.
+ */
+.schemaFileAlert[data-status='info'] {
+  --alert-bg: color-mix(in srgb, #b6a6e9 12%, #292929);
+  --alert-fg: var(--bui-fg-info-on-bg, #a3cfff);
+  background-color: var(--alert-bg) !important;
+  color: var(--alert-fg) !important;
+  /* Match workflow / catalog template alerts (builderInlineAlert). */
+  border-radius: var(--bui-radius-3) !important;
+  /* The RHDH theme adds a status border and shadow to every .bui-Alert. */
+  border: none !important;
+  box-shadow: none !important;
+}
+
+:global([data-theme-mode='light']) .schemaFileAlert[data-status='info'] {
+  --alert-bg: var(--bui-bg-info, #dbeafe);
+  --alert-fg: var(--bui-fg-info-on-bg, #173da6);
+  background-color: var(--alert-bg) !important;
+  color: var(--alert-fg) !important;
+}
+
 .previewBox {
   display: flex;
   flex-direction: column;

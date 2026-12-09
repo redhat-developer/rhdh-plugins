@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-import { buildWorkflowFiles } from './buildWorkflowFiles';
+import {
+  buildWorkflowFiles,
+  derivedCallbackEventName,
+  propertyKeyForQuestion,
+} from './buildWorkflowFiles';
 import { DEFAULT_BUILDER_IDENTITY } from './starterFiles';
 import { appendStep, createDefaultStartStep, createStep } from './steps';
 import {
@@ -115,6 +119,7 @@ describe('buildWorkflowFiles', () => {
     expect(files.workflowYaml).toContain('start: "Begin"');
     expect(files.workflowYaml).toContain('events:');
     expect(files.workflowYaml).toContain('name: "ApprovalReceived"');
+    expect(files.workflowYaml).toContain('source: "/"');
     expect(files.workflowYaml).toContain('kind: consumed');
     expect(files.workflowYaml).toContain('arguments:');
     expect(files.workflowYaml).toContain('"vmName":');
@@ -133,6 +138,16 @@ describe('buildWorkflowFiles', () => {
     expect(onErrorsBlock).not.toContain('retryRef:');
     expect(files.workflowYaml).toContain('onEvents:');
     expect(files.workflowYaml).toContain('ApprovalReceived');
+  });
+
+  it('emits states: [] without a phantom start when the canvas is empty', () => {
+    const files = buildWorkflowFiles({
+      identity: DEFAULT_BUILDER_IDENTITY,
+      steps: [],
+    });
+
+    expect(files.workflowYaml).toContain('states: []');
+    expect(files.workflowYaml).not.toMatch(/start:\s*"/);
   });
 
   it('maps question answer types into the input schema', () => {
@@ -959,7 +974,7 @@ describe('buildWorkflowFiles', () => {
     expect(files.workflowYaml).toContain('eventRef: "Await replyCompleted"');
     expect(files.workflowYaml).toContain('eventTimeout: "PT30S"');
     expect(files.workflowYaml).toMatch(
-      /events:[\s\S]*name: "Await replyCompleted"[\s\S]*kind: consumed/,
+      /events:[\s\S]*name: "Await replyCompleted"[\s\S]*source: "\/"[\s\S]*kind: consumed/,
     );
     expect(files.workflowYaml).toContain('type: foreach');
     expect(files.workflowYaml).toContain('inputCollection: "${ .items }"');
@@ -1109,6 +1124,332 @@ describe('buildWorkflowFiles', () => {
     expect(files.workflowYaml).toContain('transition: "Inj"');
     expect(files.inputSchemaJson).toContain('"region"');
     expect(files.inputSchemaJson).toContain('"type": "string"');
+  });
+
+  it('emits custom CloudEvent source and type for consumed events', () => {
+    const wait: WorkflowBuilderStep = {
+      ...createStep('event', 'WaitSignal'),
+      id: 'ev-1',
+      isStart: true,
+      eventRefName: 'order.created',
+      eventSource: 'https://orders.example.com',
+      eventType: 'com.example.order.created',
+      end: true,
+    };
+    const callback: WorkflowBuilderStep = {
+      ...createStep('callback', 'Ask human'),
+      id: 'cb-1',
+      callbackFunctionRefName: 'function1',
+      callbackEventSource: '/approvals',
+      callbackEventType: 'com.example.approval.done',
+      end: true,
+    };
+
+    const files = buildWorkflowFiles({
+      identity: DEFAULT_BUILDER_IDENTITY,
+      steps: [wait, callback],
+      functions: [
+        {
+          id: 'fn1',
+          name: 'function1',
+          type: 'custom',
+          operation: 'sysout',
+          description: '',
+        },
+      ],
+    });
+
+    expect(files.workflowYaml).toContain('name: "order.created"');
+    expect(files.workflowYaml).toContain(
+      'source: "https://orders.example.com"',
+    );
+    expect(files.workflowYaml).toContain('type: "com.example.order.created"');
+    expect(files.workflowYaml).toContain('name: "Ask humanCompleted"');
+    expect(files.workflowYaml).toContain('source: "/approvals"');
+    expect(files.workflowYaml).toContain('type: "com.example.approval.done"');
+    expect(files.workflowYaml).toContain('kind: consumed');
+  });
+
+  it('uses parallel state-level next only (does not lift branch Connected-to)', () => {
+    const joinNext: WorkflowBuilderStep = {
+      ...createStep('operation', 'AfterJoin'),
+      id: 'after',
+      end: true,
+      actions: [{ id: 'a0', name: 'action', functionRefName: 'function1' }],
+    };
+    const branch1: WorkflowBuilderStep = {
+      ...createStep('operation', 'Branch 1'),
+      id: 'b1',
+      end: true,
+      actions: [{ id: 'a1', name: 'action', functionRefName: 'function1' }],
+    };
+    const branch2: WorkflowBuilderStep = {
+      ...createStep('operation', 'Branch 2'),
+      id: 'b2',
+      end: true,
+      actions: [{ id: 'a2', name: 'action', functionRefName: 'function1' }],
+    };
+    const parallel: WorkflowBuilderStep = {
+      ...createStep('parallel', 'Fan out'),
+      id: 'p1',
+      isStart: true,
+      end: false,
+      // State-level join next (SW 0.8)
+      transitionStepId: 'after',
+      parallelBranches: [
+        {
+          id: 'br1',
+          name: 'branch1',
+          functionRefName: 'function1',
+          // Canvas fan-out only — must not become parallel.transition
+          transitionStepId: 'b1',
+        },
+        {
+          id: 'br2',
+          name: 'branch2',
+          functionRefName: 'function1',
+          transitionStepId: 'b2',
+        },
+      ],
+      parallelCompletionType: 'allOf',
+    };
+
+    const withJoin = buildWorkflowFiles({
+      identity: DEFAULT_BUILDER_IDENTITY,
+      steps: [parallel, branch1, branch2, joinNext],
+      functions: [
+        {
+          id: 'fn1',
+          name: 'function1',
+          type: 'custom',
+          operation: 'sysout',
+          description: '',
+        },
+      ],
+    });
+
+    expect(withJoin.workflowYaml).toMatch(
+      /name: "Fan out"[\s\S]*?transition: "AfterJoin"/,
+    );
+    expect(withJoin.workflowYaml).not.toMatch(
+      /name: "Fan out"[\s\S]*?transition: "Branch 1"/,
+    );
+    // Canvas fan-out children are not SW states (avoids unreachable duplicates)
+    expect(withJoin.workflowYaml).not.toContain('name: "Branch 1"');
+    expect(withJoin.workflowYaml).not.toContain('name: "Branch 2"');
+    expect(withJoin.workflowYaml).toContain('name: "AfterJoin"');
+
+    const noJoin: WorkflowBuilderStep = {
+      ...parallel,
+      transitionStepId: undefined,
+      end: false,
+    };
+    const withoutJoin = buildWorkflowFiles({
+      identity: DEFAULT_BUILDER_IDENTITY,
+      steps: [noJoin, branch1, branch2],
+      functions: [
+        {
+          id: 'fn1',
+          name: 'function1',
+          type: 'custom',
+          operation: 'sysout',
+          description: '',
+        },
+      ],
+    });
+
+    // No state-level next → end (not Branch 1 from canvas Connected-to)
+    expect(withoutJoin.workflowYaml).toMatch(
+      /name: "Fan out"[\s\S]*?end:\s*\n\s*terminate: true/,
+    );
+    expect(withoutJoin.workflowYaml).not.toMatch(
+      /name: "Fan out"[\s\S]*?transition: "Branch/,
+    );
+    expect(withoutJoin.workflowYaml).not.toContain('name: "Branch 1"');
+    expect(withoutJoin.workflowYaml).not.toContain('name: "Branch 2"');
+  });
+
+  it('skips incomplete inject data fields when serializing', () => {
+    const regionKey = propertyKeyForQuestion('Region', 'q-region');
+    const inject: WorkflowBuilderStep = {
+      ...createStep('inject', 'Seed'),
+      id: 'inj',
+      isStart: true,
+      end: true,
+      dataFields: [
+        {
+          id: 'd1',
+          key: 'emptyLiteral',
+          source: 'literal',
+          literalValue: '',
+        },
+        {
+          id: 'd2',
+          key: 'zone',
+          source: 'literal',
+          literalValue: 'us-east-1',
+        },
+        {
+          id: 'd3',
+          key: 'missing_question',
+          source: 'text',
+        },
+        {
+          id: 'd4',
+          key: regionKey,
+          source: 'text',
+        },
+        {
+          id: 'd5',
+          key: '',
+          source: 'literal',
+          literalValue: 'ignored',
+        },
+      ],
+    };
+
+    const files = buildWorkflowFiles({
+      identity: DEFAULT_BUILDER_IDENTITY,
+      steps: [inject],
+      questions: [
+        {
+          id: 'q-region',
+          title: 'Region',
+          stepId: 'step-1',
+          answerType: 'string',
+          helpText: '',
+          defaultAnswer: '',
+          dropdownOptions: '',
+          required: false,
+          hidden: false,
+          readOnly: false,
+        },
+      ],
+    });
+
+    expect(files.workflowYaml).toContain('"zone": "us-east-1"');
+    expect(files.workflowYaml).toContain(
+      `"${regionKey}": "\${ .${regionKey} }"`,
+    );
+    expect(files.workflowYaml).not.toContain('emptyLiteral');
+    expect(files.workflowYaml).not.toContain('missing_question');
+  });
+
+  it('emits data: {} when every inject data field is incomplete', () => {
+    const inject: WorkflowBuilderStep = {
+      ...createStep('inject', 'Seed'),
+      id: 'inj',
+      isStart: true,
+      end: true,
+      dataFields: [
+        {
+          id: 'd1',
+          key: 'emptyLiteral',
+          source: 'literal',
+          literalValue: '',
+        },
+        {
+          id: 'd2',
+          key: 'missing',
+          source: 'text',
+        },
+      ],
+    };
+    const files = buildWorkflowFiles({
+      identity: DEFAULT_BUILDER_IDENTITY,
+      steps: [inject],
+    });
+    expect(files.workflowYaml).toContain('data: {}');
+    expect(files.workflowYaml).not.toMatch(/data:\s*\n\s*end:/);
+  });
+
+  it('derives callback event names from the uniquified state name', () => {
+    const callback: WorkflowBuilderStep = {
+      ...createStep('callback', 'Await approval'),
+      id: 'cb',
+      isStart: true,
+      end: true,
+      callbackFunctionRefName: 'function1',
+    };
+    expect(derivedCallbackEventName(callback, [callback])).toBe(
+      'Await approvalCompleted',
+    );
+
+    const files = buildWorkflowFiles({
+      identity: DEFAULT_BUILDER_IDENTITY,
+      steps: [callback],
+      functions: [
+        {
+          id: 'fn1',
+          name: 'function1',
+          type: 'custom',
+          operation: 'sysout',
+          description: '',
+        },
+      ],
+    });
+    expect(files.workflowYaml).toContain('eventRef: "Await approvalCompleted"');
+    expect(files.workflowYaml).toContain('name: "Await approvalCompleted"');
+  });
+
+  it('serializes a cyclic transition loop as SW 0.8 state transitions', () => {
+    const start: WorkflowBuilderStep = {
+      ...createDefaultStartStep('Start'),
+      id: 'start',
+      isStart: true,
+      end: false,
+      transitionStepId: 'step-2',
+      actions: [
+        {
+          id: 'a1',
+          name: 'action',
+          functionRefName: 'function1',
+        },
+      ],
+    };
+    const step2: WorkflowBuilderStep = {
+      ...createStep('operation', 'Step 2'),
+      id: 'step-2',
+      end: false,
+      transitionStepId: 'start',
+      actions: [
+        {
+          id: 'a2',
+          name: 'action',
+          functionRefName: 'function1',
+        },
+      ],
+    };
+
+    const files = buildWorkflowFiles({
+      identity: DEFAULT_BUILDER_IDENTITY,
+      steps: [start, step2],
+      functions: [
+        {
+          id: 'fn-1',
+          name: 'function1',
+          operation: 'sysout',
+          type: 'custom',
+          description: '',
+        },
+      ],
+    });
+
+    expect(files.workflowYaml).toContain('specVersion: "0.8"');
+    expect(files.workflowYaml).toContain('start: "Start"');
+    // Start → Step 2 → Start (no end on either; both are transitions)
+    expect(files.workflowYaml).toMatch(
+      /name: "Start"[\s\S]*?transition: "Step 2"/,
+    );
+    expect(files.workflowYaml).toMatch(
+      /name: "Step 2"[\s\S]*?transition: "Start"/,
+    );
+    expect(files.workflowYaml).not.toMatch(
+      /name: "Step 2"[\s\S]*?end:\s*\n\s*terminate/,
+    );
+    expect(files.inputSchemaJson).toContain(
+      `"title": "${DEFAULT_BUILDER_IDENTITY.name} parameters"`,
+    );
   });
 
   it('keeps output schema empty until enabled', () => {

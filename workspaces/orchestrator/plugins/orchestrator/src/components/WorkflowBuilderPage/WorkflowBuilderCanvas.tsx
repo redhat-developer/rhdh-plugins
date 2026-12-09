@@ -21,21 +21,27 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type MouseEvent,
+  type MouseEvent as ReactMouseEvent,
 } from 'react';
 import ReactFlow, {
   Background,
   BackgroundVariant,
+  BaseEdge,
   Controls,
+  EdgeLabelRenderer,
+  getSmoothStepPath,
   Handle,
   Position,
   useEdgesState,
   useNodesState,
   type Connection,
   type Edge,
+  type EdgeProps,
   type Node,
   type NodeChange,
   type NodeProps,
+  type OnConnectStart,
+  type ReactFlowInstance,
 } from 'reactflow';
 
 import { Button, Menu, MenuItem, MenuTrigger } from '@backstage/ui';
@@ -48,9 +54,16 @@ import {
 
 import { useTranslation } from '../../hooks/useTranslation';
 import quietActionStyles from './builderQuietAction.module.css';
-import { createStep, withConfiguredFlag } from './steps';
+import {
+  addOperationOnConnectDrop,
+  applyCanvasConnectResult,
+  createStep,
+  findStepParentLink,
+  isCanvasConnectAllowed,
+} from './steps';
 import { getStepTypeCatalogEntry, STEP_TYPE_CATALOG } from './stepTypeCatalog';
 import { StepTypeIcon } from './StepTypeIcon';
+import { getCanvasBodyShape } from './stepTypeShapes';
 import type { WorkflowBuilderStep, WorkflowBuilderStepType } from './types';
 import styles from './WorkflowBuilderCanvas.module.css';
 
@@ -58,6 +71,11 @@ import 'reactflow/dist/style.css';
 
 /** Step card width (~176×73 rectangle). */
 const STEP_WIDTH = 176;
+/** Default rectangle height — used to center drop-created nodes on the cursor. */
+const STEP_HEIGHT = 72;
+/** Prototype branch child offset from Switch / Parallel parent. */
+const BRANCH_OFFSET_X = 220;
+const BRANCH_OFFSET_Y = 160;
 
 type StepNodeData = {
   label: string;
@@ -67,9 +85,135 @@ type StepNodeData = {
   needsSetup?: boolean;
 };
 
+const shapeStroke = {
+  vectorEffect: 'non-scaling-stroke' as const,
+};
+
+/** Body / selection-ring stroke widths in screen px (non-scaling strokes). */
+const STEP_BODY_STROKE = 3;
+const STEP_RING_STROKE = 3;
+
+/**
+ * Outer selection ring: the same silhouette stroked wider and painted behind
+ * the body. The body fill + body stroke cover the ring's inner half, leaving a
+ * constant 3px ring flush against the border at every zoom level. A scaled
+ * silhouette instead leaves a gap that grows with zoom.
+ */
+const selectionRingBody = (
+  geometry: NonNullable<ReturnType<typeof getCanvasBodyShape>>,
+) => {
+  const ring = {
+    fill: 'none' as const,
+    stroke: 'var(--step-selected-ring, #0066cc)',
+    strokeWidth: STEP_BODY_STROKE + STEP_RING_STROKE * 2,
+    ...shapeStroke,
+  };
+
+  if (geometry.element === 'circle') {
+    return (
+      <circle cx={geometry.cx} cy={geometry.cy} r={geometry.r} {...ring} />
+    );
+  }
+  if (geometry.element === 'path') {
+    return <path d={geometry.path} {...ring} />;
+  }
+  if (geometry.element === 'callback') {
+    return <rect x="8" y="6" width="184" height="108" rx="6" {...ring} />;
+  }
+  return <polygon points={geometry.points} {...ring} />;
+};
+
+const StepShapeSvg = ({
+  type,
+  selected,
+}: {
+  type: WorkflowBuilderStepType;
+  selected: boolean;
+}) => {
+  const geometry = getCanvasBodyShape(type);
+  if (!geometry) {
+    return null;
+  }
+  const stroke = 'var(--step-type-color)';
+  const fill = 'var(--step-node-fill)';
+  const common = {
+    fill,
+    stroke,
+    strokeWidth: STEP_BODY_STROKE,
+    ...shapeStroke,
+  };
+  let body = null;
+  if (geometry.element === 'circle') {
+    body = (
+      <circle cx={geometry.cx} cy={geometry.cy} r={geometry.r} {...common} />
+    );
+  } else if (geometry.element === 'path') {
+    body = <path d={geometry.path} {...common} />;
+  } else if (geometry.element === 'callback') {
+    body = (
+      <g>
+        <rect x="8" y="6" width="184" height="108" rx="6" {...common} />
+        <line
+          x1="32"
+          y1="6"
+          x2="32"
+          y2="114"
+          stroke={stroke}
+          strokeWidth={STEP_BODY_STROKE}
+          {...shapeStroke}
+        />
+        <line
+          x1="168"
+          y1="6"
+          x2="168"
+          y2="114"
+          stroke={stroke}
+          strokeWidth={STEP_BODY_STROKE}
+          {...shapeStroke}
+        />
+      </g>
+    );
+  } else {
+    body = <polygon points={geometry.points} {...common} />;
+  }
+  return (
+    <svg
+      className={styles.stepShapeSvg}
+      viewBox={geometry.viewBox}
+      preserveAspectRatio="xMidYMid meet"
+      aria-hidden
+    >
+      {selected ? (
+        <g className={styles.stepShapeSelectionRing}>
+          {selectionRingBody(geometry)}
+        </g>
+      ) : null}
+      {body}
+    </svg>
+  );
+};
+
+const shapeBoxStyle = (
+  type: WorkflowBuilderStepType,
+): CSSProperties | undefined => {
+  const geometry = getCanvasBodyShape(type);
+  if (!geometry) {
+    return undefined;
+  }
+  const [, , vbW, vbH] = geometry.viewBox.split(/\s+/).map(Number);
+  if (!vbW || !vbH) {
+    return undefined;
+  }
+  // Keep width fixed; height follows viewBox so meet does not squash shapes.
+  const height = Math.round(STEP_WIDTH * (vbH / vbW));
+  return { width: STEP_WIDTH, height, minHeight: height };
+};
+
 const StepNode = ({ data, selected }: NodeProps<StepNodeData>) => {
   const { t } = useTranslation();
   const catalog = getStepTypeCatalogEntry(data.stepType);
+  const shaped = Boolean(getCanvasBodyShape(data.stepType));
+  const boxStyle = shapeBoxStyle(data.stepType);
 
   return (
     <div
@@ -78,6 +222,7 @@ const StepNode = ({ data, selected }: NodeProps<StepNodeData>) => {
       data-selected={selected ? 'true' : undefined}
       className={[
         styles.stepNode,
+        shaped ? styles.stepNodeShaped : undefined,
         selected ? styles.stepNodeSelected : undefined,
       ]
         .filter(Boolean)
@@ -85,44 +230,98 @@ const StepNode = ({ data, selected }: NodeProps<StepNodeData>) => {
       style={
         {
           ['--step-type-color' as string]: catalog.color,
+          ...boxStyle,
         } as CSSProperties
       }
     >
-      <div className={styles.badgeRow}>
-        {data.needsSetup ? (
-          <span className={`${styles.badge} ${styles.needsSetupBadge}`}>
-            <RiErrorWarningLine className={styles.badgeIcon} size="1em" />
-            {t('builder.canvas.needsSetup')}
-          </span>
-        ) : null}
-        {data.showStartBadge ? (
-          <span className={`${styles.badge} ${styles.startBadge}`}>
-            {t('builder.canvas.startBadge')}
-          </span>
-        ) : null}
-        {data.showEndBadge ? (
-          <span className={`${styles.badge} ${styles.endBadge}`}>
-            {t('builder.canvas.endBadge')}
-          </span>
-        ) : null}
+      {shaped ? (
+        <StepShapeSvg type={data.stepType} selected={!!selected} />
+      ) : null}
+      <div className={shaped ? styles.stepNodeContent : undefined}>
+        <div className={styles.badgeRow}>
+          {data.needsSetup ? (
+            <span className={`${styles.badge} ${styles.needsSetupBadge}`}>
+              <RiErrorWarningLine className={styles.badgeIcon} size="1em" />
+              {t('builder.canvas.needsSetup')}
+            </span>
+          ) : null}
+          {data.showStartBadge ? (
+            <span className={`${styles.badge} ${styles.startBadge}`}>
+              {t('builder.canvas.startBadge')}
+            </span>
+          ) : null}
+          {data.showEndBadge ? (
+            <span className={`${styles.badge} ${styles.endBadge}`}>
+              {t('builder.canvas.endBadge')}
+            </span>
+          ) : null}
+        </div>
+        <div className={styles.stepLabel}>{data.label}</div>
+        <div className={styles.stepType}>{t(catalog.canvasLabelKey)}</div>
       </div>
-      <div className={styles.stepLabel}>{data.label}</div>
-      <div className={styles.stepType}>{t(catalog.canvasLabelKey)}</div>
       <Handle
         type="target"
         position={Position.Top}
-        style={{ width: 6, height: 6 }}
+        className={styles.stepHandle}
       />
       <Handle
         type="source"
         position={Position.Bottom}
-        style={{ width: 6, height: 6 }}
+        className={styles.stepHandle}
       />
     </div>
   );
 };
 
+/** Smooth-step edge with an optional mid-path label (no insert control). */
+const LabeledEdge = ({
+  id,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  sourcePosition,
+  targetPosition,
+  style,
+  markerEnd,
+  label,
+}: EdgeProps) => {
+  const [edgePath, labelX, labelY] = getSmoothStepPath({
+    sourceX,
+    sourceY,
+    sourcePosition,
+    targetX,
+    targetY,
+    targetPosition,
+  });
+
+  return (
+    <>
+      <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={style} />
+      {label ? (
+        <EdgeLabelRenderer>
+          <div
+            className={styles.edgeLabelWrap}
+            style={{
+              transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
+            }}
+          >
+            <span className={styles.edgeLabel}>{label}</span>
+          </div>
+        </EdgeLabelRenderer>
+      ) : null}
+    </>
+  );
+};
+
 const nodeTypes = { step: StepNode };
+const edgeTypes = { labeled: LabeledEdge };
+
+/** Prototype parity: 2px subtle edges (RF default is 1px). */
+const EDGE_STYLE = {
+  strokeWidth: 2,
+  stroke: 'var(--pf-t--global--text--color--subtle, #b1b1b7)',
+} as const;
 
 const stepsToNodes = (
   steps: WorkflowBuilderStep[],
@@ -150,34 +349,76 @@ const stepsToNodes = (
 const stepsToEdges = (
   steps: WorkflowBuilderStep[],
   otherwiseLabel: string,
+  whenTrueLabel: string,
 ): Edge[] => {
   const edges: Edge[] = [];
+  const pushEdge = (
+    id: string,
+    source: string,
+    target: string,
+    label?: string,
+  ) => {
+    edges.push({
+      id,
+      source,
+      target,
+      type: 'labeled',
+      label,
+      style: EDGE_STYLE,
+    });
+  };
+
   for (const step of steps) {
     if (step.type === 'switch') {
       for (const condition of step.switchConditions ?? []) {
         if (condition.transitionStepId) {
-          edges.push({
-            id: `${step.id}-${condition.id}-${condition.transitionStepId}`,
-            source: step.id,
-            target: condition.transitionStepId,
-            label: condition.expression.trim() || undefined,
-          });
+          // Prototype: empty expression edges read "when true".
+          const label = condition.expression.trim() || whenTrueLabel;
+          pushEdge(
+            `${step.id}-${condition.id}-${condition.transitionStepId}`,
+            step.id,
+            condition.transitionStepId,
+            label,
+          );
         }
       }
       if (step.switchDefaultTransitionStepId) {
-        edges.push({
-          id: `${step.id}-default-${step.switchDefaultTransitionStepId}`,
-          source: step.id,
-          target: step.switchDefaultTransitionStepId,
-          label: otherwiseLabel,
-        });
+        pushEdge(
+          `${step.id}-default-${step.switchDefaultTransitionStepId}`,
+          step.id,
+          step.switchDefaultTransitionStepId,
+          otherwiseLabel,
+        );
+      }
+    } else if (step.type === 'parallel') {
+      for (const branch of step.parallelBranches ?? []) {
+        if (branch.transitionStepId) {
+          pushEdge(
+            `${step.id}-${branch.id}-${branch.transitionStepId}`,
+            step.id,
+            branch.transitionStepId,
+            branch.name || undefined,
+          );
+        }
+      }
+      if (!step.end && step.transitionStepId) {
+        const already = (step.parallelBranches ?? []).some(
+          branch => branch.transitionStepId === step.transitionStepId,
+        );
+        if (!already) {
+          pushEdge(
+            `${step.id}-${step.transitionStepId}`,
+            step.id,
+            step.transitionStepId,
+          );
+        }
       }
     } else if (!step.end && step.transitionStepId) {
-      edges.push({
-        id: `${step.id}-${step.transitionStepId}`,
-        source: step.id,
-        target: step.transitionStepId,
-      });
+      pushEdge(
+        `${step.id}-${step.transitionStepId}`,
+        step.id,
+        step.transitionStepId,
+      );
     }
   }
   return edges;
@@ -201,29 +442,72 @@ export const WorkflowBuilderCanvas = ({
 }: WorkflowBuilderCanvasProps) => {
   const { t } = useTranslation();
   const otherwiseLabel = t('builder.canvas.otherwise');
+  const whenTrueLabel = t('builder.canvas.whenTrue');
   const stepsRef = useRef(steps);
   stepsRef.current = steps;
+  const rfInstanceRef = useRef<ReactFlowInstance | null>(null);
+  /** Source node id while a handle drag is in progress. */
+  const connectingNodeIdRef = useRef<string | null>(null);
+  /** True when onConnect already wired to an existing handle. */
+  const connectSucceededRef = useRef(false);
+  /** Drop positions for nodes created via connect-end on empty pane. */
+  const dropPositionByIdRef = useRef<Map<string, { x: number; y: number }>>(
+    new Map(),
+  );
+
   const [nodes, setNodes, onNodesChange] = useNodesState(
     stepsToNodes(steps, selectedStepId),
   );
   const [edges, setEdges, onEdgesChange] = useEdgesState(
-    stepsToEdges(steps, otherwiseLabel),
+    stepsToEdges(steps, otherwiseLabel, whenTrueLabel),
   );
 
   // Rebuild graph + selection, but keep drag positions across edits/selection.
+  // New Switch/Parallel branch children are offset from the parent like the prototype.
   useEffect(() => {
     setNodes(current => {
       const byId = new Map(current.map(node => [node.id, node]));
       return stepsToNodes(steps, selectedStepId).map(node => {
         const prev = byId.get(node.id);
-        return prev ? { ...node, position: prev.position } : node;
+        if (prev) {
+          return { ...node, position: prev.position };
+        }
+        const dropPos = dropPositionByIdRef.current.get(node.id);
+        if (dropPos) {
+          dropPositionByIdRef.current.delete(node.id);
+          return { ...node, position: dropPos };
+        }
+        const parentLink = findStepParentLink(steps, node.id);
+        if (parentLink) {
+          const parentNode = byId.get(parentLink.parentId);
+          if (parentNode) {
+            // Center N branch columns around the parent (not only ±1).
+            const slot = parentLink.slotIndex - (parentLink.slotCount - 1) / 2;
+            return {
+              ...node,
+              position: {
+                x: parentNode.position.x + slot * BRANCH_OFFSET_X,
+                y: parentNode.position.y + BRANCH_OFFSET_Y,
+              },
+            };
+          }
+        }
+        return node;
       });
     });
-    setEdges(stepsToEdges(steps, otherwiseLabel));
-  }, [otherwiseLabel, selectedStepId, setEdges, setNodes, steps]);
+    setEdges(stepsToEdges(steps, otherwiseLabel, whenTrueLabel));
+  }, [
+    otherwiseLabel,
+    selectedStepId,
+    setEdges,
+    setNodes,
+    steps,
+    whenTrueLabel,
+  ]);
 
   // Add step only places a new node — no auto edge. Connect via
-  // drag handles or Next Step Link.
+  // drag handles or Next Step Link. First step after an empty canvas
+  // becomes Start (prototype parity).
   const onAddStepOfType = useCallback(
     (type: WorkflowBuilderStepType) => {
       const currentSteps = stepsRef.current;
@@ -240,7 +524,9 @@ export const WorkflowBuilderCanvas = ({
         '{{count}}',
         String(n),
       );
-      const next = createStep(type, label);
+      const created = createStep(type, label);
+      const next =
+        currentSteps.length === 0 ? { ...created, isStart: true } : created;
       const nextSteps = [...currentSteps, next];
       stepsRef.current = nextSteps;
       onStepsChange(nextSteps);
@@ -254,34 +540,124 @@ export const WorkflowBuilderCanvas = ({
       if (!connection.source || !connection.target) {
         return;
       }
-      const sourceId = connection.source;
-      const targetId = connection.target;
-      const nextSteps = stepsRef.current.map(step => {
-        if (step.id !== sourceId) {
-          return step;
-        }
-        // Switch edges are drawn from conditions / Otherwise only.
-        if (step.type === 'switch') {
-          return withConfiguredFlag({
-            ...step,
-            end: false,
-            switchDefaultTransitionStepId: targetId,
-          });
-        }
-        return withConfiguredFlag({
-          ...step,
-          end: false,
-          transitionStepId: targetId,
-        });
-      });
+      const { steps: nextSteps, connected } = applyCanvasConnectResult(
+        stepsRef.current,
+        connection.source,
+        connection.target,
+      );
+      // Only mark success when the model actually accepted the edge — a full
+      // Switch can refuse even though RF momentarily snaps a preview edge.
+      connectSucceededRef.current = connected;
+      if (!connected) {
+        return;
+      }
       stepsRef.current = nextSteps;
       onStepsChange(nextSteps);
     },
     [onStepsChange],
   );
 
+  // Block full-Switch / full-Parallel outgoings before the preview snaps.
+  // Cyclic links (A→B→A) are allowed — SW 0.8 transitions, same as prototype.
+  const isValidConnection = useCallback((connection: Connection | Edge) => {
+    if (!connection.source || !connection.target) {
+      return false;
+    }
+    return isCanvasConnectAllowed(
+      stepsRef.current,
+      connection.source,
+      connection.target,
+    );
+  }, []);
+
+  const onConnectStart: OnConnectStart = useCallback((_event, params) => {
+    // Only bottom/source drags can spawn a pane-drop Operation. Top/target
+    // drags are inbound-only — treating them as source creates reverse links.
+    connectingNodeIdRef.current =
+      params.handleType === 'source' ? params.nodeId : null;
+    connectSucceededRef.current = false;
+  }, []);
+
+  // Prototype: drop connection on empty pane → create End Operation.
+  const onConnectEnd = useCallback(
+    (event: MouseEvent | TouchEvent) => {
+      const sourceId = connectingNodeIdRef.current;
+      connectingNodeIdRef.current = null;
+      if (connectSucceededRef.current || !sourceId) {
+        return;
+      }
+      // Escape / non-pointer cancel: RF may still call onConnectEnd.
+      if (!('clientX' in event) && !('changedTouches' in event)) {
+        return;
+      }
+      const eventTarget = event.target;
+      if (!(eventTarget instanceof Element)) {
+        return;
+      }
+      // Only create on empty pane — not over nodes, handles, edges, or chrome.
+      if (
+        eventTarget.closest(
+          '.react-flow__node, .react-flow__handle, .react-flow__edge, .react-flow__controls, .react-flow__minimap',
+        ) ||
+        !eventTarget.closest('.react-flow__pane')
+      ) {
+        return;
+      }
+      const instance = rfInstanceRef.current;
+      if (!instance) {
+        return;
+      }
+      const { clientX, clientY } =
+        'changedTouches' in event ? event.changedTouches[0] : event;
+      const pointer = instance.screenToFlowPosition({
+        x: clientX,
+        y: clientY,
+      });
+      // RF positions by top-left; center the new card on the drop point.
+      const position = {
+        x: pointer.x - STEP_WIDTH / 2,
+        y: pointer.y - STEP_HEIGHT / 2,
+      };
+
+      const currentSteps = stepsRef.current;
+      const existingLabels = new Set(currentSteps.map(step => step.name));
+      let n = currentSteps.length + 1;
+      while (
+        existingLabels.has(
+          t('builder.canvas.stepLabel').replace('{{count}}', String(n)),
+        )
+      ) {
+        n += 1;
+      }
+      const label = t('builder.canvas.stepLabel').replace(
+        '{{count}}',
+        String(n),
+      );
+      const {
+        steps: nextSteps,
+        created,
+        connected,
+      } = addOperationOnConnectDrop(currentSteps, sourceId, label);
+      if (!connected) {
+        return;
+      }
+      dropPositionByIdRef.current.set(created.id, position);
+      stepsRef.current = nextSteps;
+      onStepsChange(nextSteps);
+      onSelectedStepIdChange(created.id);
+    },
+    [onSelectedStepIdChange, onStepsChange, t],
+  );
+
+  useEffect(
+    () => () => {
+      dropPositionByIdRef.current.clear();
+    },
+    [],
+  );
+
   const handleNodeClick = useCallback(
-    (_event: MouseEvent, node: Node) => {
+    (_event: ReactMouseEvent, node: Node) => {
       onSelectedStepIdChange(node.id);
     },
     [onSelectedStepIdChange],
@@ -291,29 +667,35 @@ export const WorkflowBuilderCanvas = ({
     onSelectedStepIdChange(null);
   }, [onSelectedStepIdChange]);
 
-  // Selection is owned by selectedStepId; ignore RF select changes so they
-  // cannot fight the controlled `selected` flag on nodes.
+  // Selection / delete are owned by selectedStepId + StepEditor confirm dialog.
+  // Ignore RF select/remove so keyboard Delete cannot silently drop a node
+  // (which would reappear on the next steps→nodes sync).
   const handleNodesChange = useCallback(
     (changes: NodeChange[]) => {
-      onNodesChange(changes.filter(change => change.type !== 'select'));
+      onNodesChange(
+        changes.filter(
+          change => change.type !== 'select' && change.type !== 'remove',
+        ),
+      );
     },
     [onNodesChange],
   );
 
-  const defaultEdgeOptions = useMemo(() => ({ type: 'smoothstep' }), []);
+  const defaultEdgeOptions = useMemo(
+    () => ({ type: 'labeled' as const, style: EDGE_STYLE }),
+    [],
+  );
   // Hide the graph until the first fitView completes so the starter step does
   // not paint at its layout origin (top-left) and then animate into place.
   const [viewReady, setViewReady] = useState(false);
 
-  const onInit = useCallback(
-    (instance: { fitView: (opts?: object) => void }) => {
-      requestAnimationFrame(() => {
-        instance.fitView({ padding: 0.35, maxZoom: 1, duration: 0 });
-        setViewReady(true);
-      });
-    },
-    [],
-  );
+  const onInit = useCallback((instance: ReactFlowInstance) => {
+    rfInstanceRef.current = instance;
+    requestAnimationFrame(() => {
+      instance.fitView({ padding: 0.35, maxZoom: 1, duration: 0 });
+      setViewReady(true);
+    });
+  }, []);
 
   return (
     <div className={styles.canvas} data-testid="workflow-builder-canvas">
@@ -361,16 +743,24 @@ export const WorkflowBuilderCanvas = ({
         onNodesChange={handleNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
+        isValidConnection={isValidConnection}
+        onConnectStart={onConnectStart}
+        onConnectEnd={onConnectEnd}
         onNodeClick={handleNodeClick}
         onPaneClick={handlePaneClick}
         onInit={onInit}
         nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
         defaultEdgeOptions={defaultEdgeOptions}
+        connectionLineStyle={EDGE_STYLE}
         defaultViewport={{ x: 0, y: 0, zoom: 1 }}
         minZoom={0.4}
         maxZoom={1.5}
         elementsSelectable
         selectNodesOnDrag={false}
+        // Disable RF’s built-in Delete/Backspace removal — StepEditor owns the
+        // confirm-and-delete flow (same as the Delete step button).
+        deleteKeyCode={null}
         proOptions={{ hideAttribution: true }}
         className={viewReady ? undefined : styles.canvasPending}
       >

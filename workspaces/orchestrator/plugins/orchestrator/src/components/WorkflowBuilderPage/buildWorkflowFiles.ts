@@ -16,7 +16,13 @@
 
 import * as yaml from 'js-yaml';
 
+import {
+  isCompleteInjectDataField,
+  questionPropertyKeys,
+  uniquePropertyKeyForQuestion,
+} from './injectDataFields';
 import { resolveWorkflowFileId } from './starterFiles';
+import { stepsForWorkflowStates } from './steps';
 import type {
   WorkflowBuilderActionArgument,
   WorkflowBuilderAdvancedSettings,
@@ -38,6 +44,7 @@ import {
   DEFAULT_BUILDER_CATALOG,
   DEFAULT_BUILDER_OUTPUT_SCHEMA,
   DEFAULT_CUSTOM_WIDGET,
+  DEFAULT_EVENT_SOURCE,
   DEFAULT_OUTPUT_SUMMARY_MESSAGE,
   isBackstagePickerWidget,
   isCatchAllWorkflowErrorCode,
@@ -45,6 +52,14 @@ import {
   WORKFLOW_TYPE_INFRASTRUCTURE_ANNOTATION,
   workflowErrorNameForCode,
 } from './types';
+
+export {
+  dataFieldsToInjectJson,
+  isCompleteInjectDataField,
+  propertyKeyForQuestion,
+  questionPropertyKeys,
+  uniquePropertyKeyForQuestion,
+} from './injectDataFields';
 
 /** Escape a value for inclusion inside a YAML double-quoted scalar. */
 const escapeYamlDoubleQuoted = (value: string): string =>
@@ -129,11 +144,18 @@ const emitInjectData = (
   data: unknown,
   level: number,
 ): void => {
-  lines.push(indent(level, 'data:'));
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    lines.push(indent(level, 'data: {}'));
     return;
   }
-  for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
+  const entries = Object.entries(data as Record<string, unknown>);
+  if (entries.length === 0) {
+    // Keep intent clear when every authored row was incomplete / skipped.
+    lines.push(indent(level, 'data: {}'));
+    return;
+  }
+  lines.push(indent(level, 'data:'));
+  for (const [key, value] of entries) {
     if (typeof value === 'string') {
       lines.push(
         indent(
@@ -221,9 +243,24 @@ const emitFunctionRef = (
   }
 };
 
-/** Derived consumed-event name for a callback state. */
-const callbackEventNameForState = (stateNameValue: string): string =>
+/** Derived consumed-event name for a callback state (SW eventRef + events:). */
+export const callbackEventNameForState = (stateNameValue: string): string =>
   `${stateNameValue}Completed`;
+
+/**
+ * Callback wait-event name as serialized for this step (matches uniquified
+ * state name + Completed). Use in the Callback tab so integrators see the
+ * contract without opening YAML.
+ */
+export const derivedCallbackEventName = (
+  step: WorkflowBuilderStep,
+  steps: WorkflowBuilderStep[],
+): string => {
+  const stateSteps = stepsForWorkflowStates(steps);
+  const names = uniqueStateNamesById(stateSteps);
+  const name = names.get(step.id) ?? (step.name.trim() || 'State');
+  return callbackEventNameForState(name);
+};
 
 const emitAction = (
   lines: string[],
@@ -524,31 +561,58 @@ const emitSwitchConditionExpression = (condition: {
   return raw || '${ true }';
 };
 
+/** Resolve CloudEvent source for a consumed event (SW 0.8 required). */
+const resolveConsumedEventSource = (raw: string | undefined): string => {
+  const trimmed = (raw ?? '').trim();
+  return trimmed || DEFAULT_EVENT_SOURCE;
+};
+
+/** Resolve CloudEvent type; empty falls back to the event definition name. */
+const resolveConsumedEventType = (
+  raw: string | undefined,
+  eventName: string,
+): string => {
+  const trimmed = (raw ?? '').trim();
+  return trimmed || eventName;
+};
+
+type SerializedEventDef = { source: string; type: string };
+
 /** Top-level `events:` from event/callback state refs (SW 0.8 consumed events). */
 const serializeEvents = (
   steps: WorkflowBuilderStep[],
   stateNames: Map<string, string>,
 ): string[] => {
-  const eventNames: string[] = [];
+  // name → { source, type } (first wins when the same event is referenced twice)
+  const events = new Map<string, SerializedEventDef>();
   for (const step of steps) {
     if (step.type === 'event') {
       const name = step.eventRefName?.trim() ?? '';
-      if (name) {
-        eventNames.push(name);
+      if (name && !events.has(name)) {
+        events.set(name, {
+          source: resolveConsumedEventSource(step.eventSource),
+          type: resolveConsumedEventType(step.eventType, name),
+        });
       }
     } else if (step.type === 'callback') {
-      eventNames.push(callbackEventNameForState(stateName(stateNames, step)));
+      const name = callbackEventNameForState(stateName(stateNames, step));
+      if (!events.has(name)) {
+        events.set(name, {
+          source: resolveConsumedEventSource(step.callbackEventSource),
+          type: resolveConsumedEventType(step.callbackEventType, name),
+        });
+      }
     }
   }
-  const names = [...new Set(eventNames)];
-  if (names.length === 0) {
+  if (events.size === 0) {
     return [];
   }
   const lines = ['events:'];
-  for (const name of names) {
+  for (const [name, def] of events) {
     lines.push(
       indent(1, `- name: ${yamlDoubleQuoted(name)}`),
-      indent(2, `type: ${yamlDoubleQuoted(name)}`),
+      indent(2, `source: ${yamlDoubleQuoted(def.source)}`),
+      indent(2, `type: ${yamlDoubleQuoted(def.type)}`),
       indent(2, 'kind: consumed'),
     );
   }
@@ -559,9 +623,9 @@ const serializeEvents = (
 const resolveStartName = (
   steps: WorkflowBuilderStep[],
   names: Map<string, string>,
-): string => {
+): string | undefined => {
   const start = steps.find(step => step.isStart) ?? steps[0];
-  return start ? stateName(names, start) : 'Start';
+  return start ? stateName(names, start) : undefined;
 };
 
 const serializeState = (
@@ -569,6 +633,7 @@ const serializeState = (
   steps: WorkflowBuilderStep[],
   names: Map<string, string>,
   workflowErrors: WorkflowBuilderWorkflowError[] = [],
+  questionKeys: Set<string> = new Set(),
 ): string[] => {
   const lines: string[] = [
     indent(1, `- name: ${yamlDoubleQuoted(stateName(names, step))}`),
@@ -583,17 +648,17 @@ const serializeState = (
 
   switch (step.type) {
     case 'inject': {
-      const fromFields = (step.dataFields ?? []).filter(field =>
-        field.key.trim(),
-      );
-      if (fromFields.length > 0) {
+      const rawFields = step.dataFields ?? [];
+      if (rawFields.length > 0) {
+        // Prefer structured fields whenever present so incomplete rows are not
+        // reintroduced via the injectDataJson mirror.
         const data: Record<string, string> = {};
-        for (const field of fromFields) {
-          data[field.key.trim()] = valueFromSource(
-            field.source,
-            field.key.trim(),
-            field.literalValue,
-          );
+        for (const field of rawFields) {
+          if (!isCompleteInjectDataField(field, questionKeys)) {
+            continue;
+          }
+          const key = field.key.trim();
+          data[key] = valueFromSource(field.source, key, field.literalValue);
         }
         emitInjectData(lines, data, 2);
       } else {
@@ -709,23 +774,10 @@ const serializeState = (
           }
         }
       }
-      // SW 0.8: next-step is on the parallel state. Prefer state-level; else
-      // lift a unanimous branch target, else the first branch target.
-      const branchTargets = branches
-        .map(branch => branch.transitionStepId)
-        .filter((id): id is string => Boolean(id));
-      const unanimous =
-        branchTargets.length > 0 &&
-        branchTargets.every(id => id === branchTargets[0])
-          ? branchTargets[0]
-          : undefined;
-      const branchTransitionId = unanimous ?? branchTargets[0];
-      const parallelStep: WorkflowBuilderStep =
-        !step.end && !step.transitionStepId && branchTransitionId
-          ? { ...step, transitionStepId: branchTransitionId }
-          : step;
-      emitErrorHandlers(lines, parallelStep, steps, names, workflowErrors);
-      emitTransitionOrEnd(lines, parallelStep, steps, names, 2);
+      // SW 0.8: next/end is only on the parallel state (post-join). Branch
+      // Connected-to values are canvas fan-out only — never lift them here.
+      emitErrorHandlers(lines, step, steps, names, workflowErrors);
+      emitTransitionOrEnd(lines, step, steps, names, 2);
       break;
     }
     case 'sleep': {
@@ -805,41 +857,6 @@ const serializeFunctions = (fns: WorkflowBuilderFunction[]): string[] => {
   }
   lines.push('');
   return lines;
-};
-
-export const propertyKeyForQuestion = (title: string, id: string): string => {
-  const slug = title
-    .trim()
-    .toLowerCase()
-    .split('')
-    .map(ch => (/[a-z0-9]/.test(ch) ? ch : '_'))
-    .join('')
-    .replace(/^_+/, '')
-    .replace(/_+$/, '')
-    .replace(/_+/g, '_');
-  return slug || `question_${id.slice(0, 8)}`;
-};
-
-/** Ensure schema/template property keys stay unique when titles collide. */
-export const uniquePropertyKeyForQuestion = (
-  title: string,
-  id: string,
-  used: Set<string>,
-): string => {
-  const base = propertyKeyForQuestion(title, id);
-  if (!used.has(base)) {
-    used.add(base);
-    return base;
-  }
-  const suffix = id.replace(/[^a-z0-9]/gi, '').slice(0, 8) || 'dup';
-  let key = `${base}_${suffix}`;
-  let n = 2;
-  while (used.has(key)) {
-    key = `${base}_${suffix}_${n}`;
-    n += 1;
-  }
-  used.add(key);
-  return key;
 };
 
 const ACTIVE_FETCH_WIDGETS_FOR_SCHEMA = new Set<string>(ACTIVE_FETCH_WIDGETS);
@@ -1464,8 +1481,12 @@ export const buildWorkflowFiles = ({
   const workflowId = resolveWorkflowFileId(identity.workflowId);
   const inputSchemaPath = `schemas/${workflowId}.schema.json`;
   const outputSchemaPath = `schemas/${workflowId}.output.schema.json`;
-  const stateNames = uniqueStateNamesById(steps);
-  const startName = resolveStartName(steps, stateNames);
+  // Canvas-only parallel branch children stay on the graph for authoring but
+  // must not become unreachable `states:` entries (SW join is state-level).
+  const stateSteps = stepsForWorkflowStates(steps);
+  const stateNames = uniqueStateNamesById(stateSteps);
+  const startName = resolveStartName(stateSteps, stateNames);
+  const questionKeys = questionPropertyKeys(questions);
   // Template owner is required; fall back only when the Catalog tab is unset.
   const owner = catalog.ownerRef.trim() || 'group:default/example';
   const expressionLangLine =
@@ -1476,6 +1497,25 @@ export const buildWorkflowFiles = ({
           )}`,
         ]
       : [];
+
+  // Empty canvas is intentional (prototype parity). Do not emit a phantom
+  // start: "Start" with states: [] — that is an invalid Serverless Workflow.
+  const startAndStates =
+    stateSteps.length === 0 || !startName
+      ? ['states: []']
+      : [
+          `start: ${yamlDoubleQuoted(startName)}`,
+          'states:',
+          ...stateSteps.flatMap(step =>
+            serializeState(
+              step,
+              stateSteps,
+              stateNames,
+              advancedSettings.errors,
+              questionKeys,
+            ),
+          ),
+        ];
 
   const workflowYaml = [
     `id: ${yamlDoubleQuoted(workflowId)}`,
@@ -1490,16 +1530,14 @@ export const buildWorkflowFiles = ({
     ...serializeOutputSchemaExtension(outputSchema, outputSchemaPath),
     '',
     ...serializeFunctions(functions),
-    ...serializeEvents(steps, stateNames),
+    ...serializeEvents(stateSteps, stateNames),
     ...serializeConstants(advancedSettings),
     ...serializeSecrets(advancedSettings),
-    ...serializeErrors(collectErrorDefinitions(steps, advancedSettings.errors)),
-    ...serializeTimeouts(advancedSettings, steps, stateNames),
-    `start: ${yamlDoubleQuoted(startName)}`,
-    'states:',
-    ...steps.flatMap(step =>
-      serializeState(step, steps, stateNames, advancedSettings.errors),
+    ...serializeErrors(
+      collectErrorDefinitions(stateSteps, advancedSettings.errors),
     ),
+    ...serializeTimeouts(advancedSettings, stateSteps, stateNames),
+    ...startAndStates,
     '',
   ].join('\n');
 

@@ -99,6 +99,15 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.canvas.addStep': 'Add step',
     'builder.canvas.needsSetup': 'Needs setup',
     'builder.canvas.otherwise': 'otherwise',
+    'builder.canvas.whenTrue': 'when true',
+    'builder.canvas.whenTrueStepName': 'When true',
+    'builder.canvas.otherwiseStepName': 'Otherwise',
+    'builder.canvas.branch1StepName': 'Branch 1',
+    'builder.canvas.branch2StepName': 'Branch 2',
+    'builder.canvas.branch1Name': 'branch1',
+    'builder.canvas.branch2Name': 'branch2',
+    'builder.canvas.branchNStepName': 'Branch {{count}}',
+    'builder.canvas.branchNName': 'branch{{count}}',
     'builder.canvas.startBadge': 'Start',
     'builder.canvas.endBadge': 'End',
     'builder.canvas.startLabel': 'Start',
@@ -130,10 +139,14 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.files.editFileAriaLabel': 'Edit {{fileName}}',
     'builder.files.download': 'Download',
     'builder.files.downloadZip': 'Download ZIP',
-    'builder.files.emptyOutputSchema':
-      '(empty — optional until you add content)',
     'builder.files.inputSchema': 'Input schema',
+    'builder.files.inputSchemaAlertTitle': 'Input schema',
+    'builder.files.inputSchemaAlertDescription':
+      "This JSON Schema defines the workflow's run-time questions. Apply changes to update the Questions tab. Edits in Questions are reflected here.",
     'builder.files.outputSchema': 'Output schema',
+    'builder.files.outputSchemaAlertTitle': 'Output schema (optional)',
+    'builder.files.outputSchemaAlertDescription':
+      'Describe the data this workflow returns. The workflow can still be built and run without an output schema.',
     'builder.files.starterWarning':
       'This is a basic starter structure. Add workflow details before applying changes.',
     'builder.files.template': 'Catalog template',
@@ -164,8 +177,6 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.functions.noSearchMatch': 'No functions match your search.',
     'builder.functions.notSet': 'Not set',
     'builder.functions.operation': 'Operation',
-    'builder.functions.operationHelper':
-      'Required (SW 0.8). REST: OpenAPI URI or URL (e.g. specs/api.json#opId). Custom: operation id (e.g. sysout).',
     'builder.functions.operationPlaceholder':
       'e.g. hitl:request or https://api.example.com/v1/resource',
     'builder.functions.operationRequired': 'Operation is required.',
@@ -489,9 +500,18 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.step.branchesHeading': 'BRANCHES ({{count}})',
     'builder.step.branchesIntro':
       'Two branch steps are added on the canvas so you can see the split. Each branch runs its own function at the same time.',
+    'builder.step.branchesEmptyTitle': 'No branches yet',
+    'builder.step.branchesEmptyDescription':
+      'Branches run at the same time. Add a branch and choose a function for that path.',
     'builder.step.branchFunctionHelper': 'Function this branch runs',
     'builder.step.branchN': 'Branch {{count}}',
     'builder.step.branchName': 'Branch name',
+    'builder.step.callbackEventSourceHelper':
+      'CloudEvent source for the event this step waits for after the action. Defaults to / when empty.',
+    'builder.step.callbackEventTypeHelper':
+      'CloudEvent type for the event this step waits for after the action. Defaults to the derived event name when empty.',
+    'builder.step.callbackEventNameHint':
+      'Resumes when event {{eventName}} is received.',
     'builder.step.callbackEventTimeout': 'Event timeout',
     'builder.step.callbackEventTimeoutHelper':
       'Optional. Maximum time to wait for the event.',
@@ -510,6 +530,8 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.step.connectedTo': 'Connected to',
     'builder.step.connectedToHelper':
       'A line is drawn to this step on the canvas.',
+    'builder.step.branchConnectedToHelper':
+      'Canvas fan-out only: a line is drawn to this branch step. The workflow continues after all branches join via Next Step Link on this Parallel step (Serverless Workflow 0.8).',
     'builder.step.dataEmptyDescription':
       'Data fields are written into workflow data when this step runs. Add a field to set a value for later steps.',
     'builder.step.dataEmptyTitle': 'No fields yet',
@@ -534,6 +556,15 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.step.eventNameHelper':
       'The workflow waits here until this event arrives',
     'builder.step.eventNamePlaceholder': 'e.g. approval-completed',
+    'builder.step.eventNameRequired': 'Event name is required.',
+    'builder.step.eventSource': 'Event source',
+    'builder.step.eventSourceHelper':
+      'CloudEvent source for this consumed event. Defaults to / when empty.',
+    'builder.step.eventSourcePlaceholder': '/',
+    'builder.step.eventType': 'Event type',
+    'builder.step.eventTypeHelper':
+      'CloudEvent type for this consumed event. Defaults to the event name when empty.',
+    'builder.step.eventTypePlaceholder': 'e.g. com.example.approval.completed',
     'builder.step.expression': 'Expression',
     'builder.step.expressionHelper':
       'Use a run form field when you can. Custom is for values earlier steps already set.',
@@ -605,6 +636,15 @@ const orchestratorTranslationDe = createTranslationMessages({
     'builder.step.noFunctionsHintBefore': 'Create one in the',
     'builder.step.noFunctionsHintLink': 'Functions tab',
     'builder.step.noFunctionsHintTitle': 'No functions created yet.',
+    'builder.step.selectQuestion': 'Select question',
+    'builder.step.noQuestionsHintTitle': 'No questions created yet.',
+    'builder.step.noQuestionsHintBefore': 'Create one in the',
+    'builder.step.noQuestionsHintLink': 'Questions tab',
+    'builder.step.noQuestionsHintAfter': 'to use it in a step.',
+    'builder.step.questionRequired': 'Select a question.',
+    'builder.step.questionNotFound':
+      'This question is not in the Questions tab. Pick one from the list.',
+    'builder.step.literalValueRequired': 'Value required.',
     'builder.step.otherwiseConnectedTo': 'Otherwise connected to',
     'builder.step.otherwiseHelper':
       'Used when no condition matches. A line is drawn to this step.',
@@ -630,6 +670,7 @@ const orchestratorTranslationDe = createTranslationMessages({
       'Sleep is not implemented by the current runtime. Confirm support before publishing a workflow that uses it.',
     'builder.step.tabs.actions': 'Actions ({{count}})',
     'builder.step.tabs.branches': 'Branches ({{count}})',
+    'builder.step.tabs.branchesEmpty': 'Branches',
     'builder.step.tabs.callback': 'Callback',
     'builder.step.tabs.conditions': 'Conditions ({{count}})',
     'builder.step.tabs.data': 'Data',

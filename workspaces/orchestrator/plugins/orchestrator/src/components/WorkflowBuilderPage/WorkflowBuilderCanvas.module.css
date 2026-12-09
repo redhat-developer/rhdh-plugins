@@ -48,6 +48,17 @@
 }
 
 :global([data-theme-mode='dark']) .canvas {
+  /*
+   * --bui-bg-neutral-1 is a translucent 10% white tint under the RHDH theme.
+   * Bake that tint over the canvas surface so surfaces painted over the dot
+   * grid (node fills, edge labels) are opaque instead of letting the canvas
+   * and connector lines show through.
+   */
+  --builder-canvas-tint: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 10%,
+    var(--builder-surface, #292929)
+  );
   background: var(
     --builder-surface,
     var(--bui-redhat-theme-bg-primary, #292929)
@@ -80,19 +91,25 @@
     #b6a6e9
   );
   --step-selected-ring: #0066cc;
+  --step-node-fill: var(
+    --bui-bg-surface-0,
+    var(--pf-t--global--background--color--primary--default, #fff)
+  );
   width: 176px;
   min-height: 72px;
-  padding: var(--bui-space-2) 10px;
+  padding: var(--bui-space-1_5, 6px) var(--bui-space-3, 12px);
   /* Keep border width stable so selection doesn't resize the node (RF measure thrash). */
   border: 2px solid var(--step-type-color);
-  border-radius: 6px;
-  background: var(--bui-white);
+  border-radius: var(--bui-radius-3, 8px);
+  background: var(--step-node-fill);
   box-sizing: border-box;
   color: var(--bui-fg-primary);
   box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
   transition:
     border-color 120ms ease,
     box-shadow 120ms ease;
+  position: relative;
+  overflow: visible;
 }
 
 /*
@@ -107,12 +124,76 @@
 
 :global([data-theme-mode='dark']) .stepNode {
   --step-selected-ring: #60a5fa;
-  background: var(--bui-bg-neutral-1);
+  /* Opaque canvas tint — see --builder-canvas-tint on .canvas. */
+  --step-node-fill: var(--builder-canvas-tint, #3e3e3e);
   box-shadow: none;
 }
 
 :global([data-theme-mode='dark']) .stepNodeSelected {
   box-shadow: 0 0 0 2px var(--step-selected-ring);
+}
+
+/* Shaped nodes: SVG chrome + content overlay (all types except Operation). */
+.stepNodeShaped {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  /* Height comes from inline style (viewBox aspect) so SVG meet keeps proportions. */
+  min-height: 0;
+}
+
+/*
+ * Dark `.stepNodeSelected` uses an attribute selector (higher specificity than
+ * two classes). Without this, shaped nodes get BOTH the CSS box-shadow ring and
+ * the SVG selection stroke — the thick double border seen in rhdh-local dark.
+ */
+:global([data-theme-mode='dark']) .stepNodeShaped,
+:global([data-theme-mode='dark']) .stepNodeShaped.stepNodeSelected {
+  box-shadow: none;
+}
+
+/* Shaped selection ring is drawn in SVG (CSS filter is unreliable on SVG). */
+.stepNodeShaped.stepNodeSelected {
+  box-shadow: none;
+}
+
+.stepShapeSvg {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.stepShapeSelectionRing {
+  pointer-events: none;
+}
+
+.stepNodeContent {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  height: 100%;
+  min-height: inherit;
+  padding: var(--bui-space-1_5, 6px) var(--bui-space-3, 12px);
+  overflow: visible;
+}
+
+.stepNodeShaped .badgeRow {
+  justify-content: center;
+}
+
+.stepNodeShaped .stepLabel,
+.stepNodeShaped .stepType {
+  max-width: 100%;
 }
 
 /* React Flow selection ring is redundant; we style the card itself. */
@@ -147,9 +228,25 @@
   line-height: 1;
 }
 
+/*
+ * Prefer PF danger text (prototype). Theme-aware fallback via
+ * --builder-step-stroke-danger (light #b1380b / dark #f89b78) — not
+ * --bui-fg-danger, which stays harsh (#ec3b18) on local Backstage.
+ */
 .needsSetupBadge {
-  color: var(--bui-fg-danger);
-  background: color-mix(in srgb, var(--bui-fg-danger) 12%, transparent);
+  color: var(
+    --pf-t--global--text--color--status--danger--default,
+    var(--builder-step-stroke-danger, #b1380b)
+  );
+  background: color-mix(
+    in srgb,
+    var(
+        --pf-t--global--text--color--status--danger--default,
+        var(--builder-step-stroke-danger, #b1380b)
+      )
+      12%,
+    transparent
+  );
 }
 
 .startBadge {
@@ -182,4 +279,45 @@
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--step-type-color);
+}
+
+/* Prototype parity: 8×8 gray dots; expand hit target beyond the visual size. */
+.stepHandle {
+  width: 8px !important;
+  height: 8px !important;
+  background: var(--bui-border-2, #c7c7c7) !important;
+  border: 1px solid var(--bui-border-3, #292929) !important;
+}
+
+.stepHandle::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.edgeLabelWrap {
+  position: absolute;
+  pointer-events: all;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.edgeLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--bui-fg-secondary, #6a6e73);
+  background: var(
+    --bui-bg-surface-0,
+    var(--pf-t--global--background--color--primary--default, #fff)
+  );
+  padding: 0 4px;
+  border-radius: 2px;
+}
+
+:global([data-theme-mode='dark']) .edgeLabel {
+  color: var(--bui-fg-secondary, #a8a8a8);
+  /* Opaque so the connector line doesn't show through the label. */
+  background: var(--builder-canvas-tint, #3e3e3e);
 }
