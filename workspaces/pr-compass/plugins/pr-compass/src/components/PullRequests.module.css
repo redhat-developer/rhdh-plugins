@@ -69,9 +69,26 @@
 }
 
 .notice,
+.resultMessage,
 .tablePanel {
   border: 1px solid var(--bui-border-1);
   border-radius: var(--bui-radius-3);
+}
+
+.resultMessage {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--bui-space-2);
+  min-block-size: 16rem;
+  padding: var(--bui-space-4);
+  text-align: center;
+}
+
+.resultMessage > svg {
+  width: 2rem;
+  height: 2rem;
+  color: var(--bui-fg-secondary);
 }
 
 .tablePanel {

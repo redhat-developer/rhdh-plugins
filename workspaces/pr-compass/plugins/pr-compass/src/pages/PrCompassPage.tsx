@@ -25,6 +25,7 @@ import {
   Notice,
   RequestError,
 } from '../components/PullRequests';
+import { RepositorySources } from '../components/pullRequestDisplay';
 import styles from '../components/PullRequests.module.css';
 
 type SourceState =
@@ -64,7 +65,11 @@ export function PrCompassPage() {
       />
     );
   } else if (sources.data.length) {
-    content = <PullRequests sources={sources.data} />;
+    content = (
+      <RepositorySources.Provider value={sources.data}>
+        <PullRequests sources={sources.data} />
+      </RepositorySources.Provider>
+    );
   } else {
     content = (
       <Notice>

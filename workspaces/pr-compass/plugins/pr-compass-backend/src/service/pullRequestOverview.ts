@@ -46,16 +46,18 @@ export function filterPullRequests(
 ) {
   const query = filters.q?.trim().toLowerCase() || '';
   const number = /^#?(\d+)$/.exec(query)?.[1];
-  return items.filter(pr => {
-    return (
+  const pullRequestNumber = number === undefined ? undefined : Number(number);
+  const numberOnly = number !== undefined && query.startsWith('#');
+  return items.filter(
+    pr =>
       (!filters.repo || repositoryId(pr) === filters.repo) &&
       (!filters.author || contributorId(pr) === filters.author) &&
       (!query ||
-        pr.title.toLowerCase().includes(query) ||
-        pr.repo.toLowerCase().includes(query) ||
-        (number !== undefined && pr.number === Number(number)))
-    );
-  });
+        pr.number === pullRequestNumber ||
+        (!numberOnly &&
+          (pr.title.toLowerCase().includes(query) ||
+            pr.repo.toLowerCase().includes(query)))),
+  );
 }
 
 function byName<T extends { name: string; id: string }>(a: T, b: T) {

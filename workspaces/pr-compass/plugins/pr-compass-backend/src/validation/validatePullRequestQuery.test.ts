@@ -58,6 +58,12 @@ describe('validatePullRequestQuery', () => {
     });
   });
 
+  it('treats blank text filters as omitted', () => {
+    expect(
+      validatePullRequestQuery({ q: '  ', repo: '', author: ' ' }).filters,
+    ).toEqual(validatePullRequestQuery({}).filters);
+  });
+
   describe('paging', () => {
     it.each([
       ['zero', '0'],

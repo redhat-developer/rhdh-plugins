@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Button,
   Card,
@@ -31,6 +31,7 @@ import type {
   PullRequestContributorActivity,
   PullRequestRepository,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
+import { RiGitRepositoryLine, RiUserLine } from '@remixicon/react';
 import { relativeTime, RepositoryLink } from './pullRequestDisplay';
 import { SidePanel } from './SidePanel';
 import styles from './PullRequests.module.css';
@@ -103,10 +104,9 @@ function FacetTable<T extends { id: string }>({
     mode: 'complete',
     data: items,
     paginationOptions: {
-      type: items.length > SUMMARY_PAGE_SIZE ? 'page' : 'none',
+      type: 'page',
       pageSize: SUMMARY_PAGE_SIZE,
-      pageSizeOptions: [SUMMARY_PAGE_SIZE],
-      showPageSizeOptions: false,
+      pageSizeOptions: [SUMMARY_PAGE_SIZE, 10, 20],
     },
   });
   return (
@@ -123,6 +123,8 @@ function FacetTable<T extends { id: string }>({
 function SummaryFacet<T extends { id: string }>({
   label,
   description,
+  icon,
+  summary,
   className,
   items,
   value,
@@ -131,6 +133,8 @@ function SummaryFacet<T extends { id: string }>({
 }: {
   label: string;
   description: string;
+  icon: ReactNode;
+  summary: string;
   className?: string;
   items: T[];
   value?: string;
@@ -153,7 +157,12 @@ function SummaryFacet<T extends { id: string }>({
         onPress={() => setOpen(true)}
       />
       <SidePanel
-        title={label}
+        title={
+          <>
+            {icon}
+            {label}
+          </>
+        }
         footer={
           value && (
             <Button
@@ -166,6 +175,9 @@ function SummaryFacet<T extends { id: string }>({
           )
         }
       >
+        <Text as="p" color="secondary" className={panelStyles.facetSummary}>
+          {summary}
+        </Text>
         <FacetTable items={items} columns={columns} choose={choose} />
       </SidePanel>
     </DialogTrigger>
@@ -181,23 +193,23 @@ const repositoryColumns: ColumnConfig<PullRequestRepository>[] = [
     cell: item => (
       <Cell>
         <div className={panelStyles.filterItem}>
-          <Text as="span" weight="bold">
-            {item.name}
-          </Text>
-          <Text as="span" variant="body-small" color="secondary">
-            {item.host}
-          </Text>
+          <Text as="span">{item.name}</Text>
+          {item.host !== 'github.com' && (
+            <Text as="span" variant="body-small" color="secondary">
+              {item.host}
+            </Text>
+          )}
         </div>
       </Cell>
     ),
   },
   {
-    id: 'links',
-    label: 'Links',
+    id: 'actions',
+    label: 'Actions',
     width: '36%',
     cell: item => (
       <Cell>
-        <RepositoryLink host={item.host} name={item.name} label="GitHub" />
+        <RepositoryLink host={item.host} name={item.name} iconOnly />
       </Cell>
     ),
   },
@@ -212,11 +224,10 @@ const contributorColumns: ColumnConfig<PullRequestContributorActivity>[] = [
     cell: item => (
       <Cell>
         <div className={panelStyles.filterItem}>
-          <Text as="span" weight="bold">
-            {item.name}
-          </Text>
+          <Text as="span">{item.name}</Text>
           <Text as="span" variant="body-small" color="secondary">
-            {item.host} · Updated {relativeTime(item.latestUpdatedAt)}
+            {item.host !== 'github.com' && `${item.host} · `}
+            Latest update {relativeTime(item.latestUpdatedAt)}
           </Text>
           <div className={panelStyles.controls}>
             {item.repositories.map(repository => (
@@ -247,11 +258,18 @@ const contributorColumns: ColumnConfig<PullRequestContributorActivity>[] = [
 ];
 
 export function RepositoryFacet(props: FacetProps<PullRequestRepository>) {
+  const count = props.items.length;
   return (
     <SummaryFacet
       {...props}
       label="Repositories"
       description="In current results"
+      icon={
+        <RiGitRepositoryLine className={panelStyles.facetIcon} aria-hidden />
+      }
+      summary={`${count} ${
+        count === 1 ? 'repository is' : 'repositories are'
+      } represented in the current PR view.`}
       columns={repositoryColumns}
     />
   );
@@ -265,6 +283,10 @@ export function ContributorFacet(
       {...props}
       label="Contributors"
       description="Unique authors in current results"
+      icon={<RiUserLine className={panelStyles.facetIcon} aria-hidden />}
+      summary={`${props.items.length} ${
+        props.items.length === 1 ? 'contributor has' : 'contributors have'
+      } authored the current PRs.`}
       className={styles.contributors}
       columns={contributorColumns}
     />

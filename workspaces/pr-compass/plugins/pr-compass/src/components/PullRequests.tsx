@@ -24,6 +24,7 @@ import {
   Tabs,
   Text,
 } from '@backstage/ui';
+import { RiAwardLine, RiLockLine } from '@remixicon/react';
 import type {
   PullRequestOverview,
   Source,
@@ -51,6 +52,10 @@ export function PullRequests({ sources }: { sources: Source[] }) {
     changePage,
   } = usePullRequests(sources);
 
+  if (status === 'error' && !data) {
+    return <RequestError error={error} retry={reload} />;
+  }
+
   const connected = data?.sources.filter(source => !source.error).length ?? 0;
   const available = connected > 0;
   const partial =
@@ -74,14 +79,26 @@ export function PullRequests({ sources }: { sources: Source[] }) {
         </Button>
       </Notice>
     );
+  } else if (status === 'ready' && !data.items.length) {
+    const filtered = query.q || query.repo || query.author || query.badge;
+    let description;
+    if (partial) {
+      description = 'No matching pull requests from the available sources.';
+    } else if (filtered) {
+      description = 'Try a different search or adjust the active filters.';
+    }
+    content = (
+      <ResultMessage
+        icon={<RiAwardLine aria-hidden />}
+        title={
+          filtered || partial
+            ? 'No pull requests found'
+            : 'No pull requests need your attention'
+        }
+        description={description}
+      />
+    );
   } else {
-    let emptyMessage = 'No pull requests need your attention.';
-    if (partial)
-      emptyMessage = 'No matching pull requests from the available sources.';
-    else if (query.q || query.repo || query.author)
-      emptyMessage = 'No pull requests match these filters.';
-    else if (query.badge) emptyMessage = 'No pull requests match this status.';
-
     content = (
       <PullRequestTable
         result={data}
@@ -90,11 +107,6 @@ export function PullRequests({ sources }: { sources: Source[] }) {
         activitySort={activitySort}
         onPageChange={changePage}
         onPageSizeChange={pageSize => update({ pageSize })}
-        emptyState={
-          <Notice>
-            <Text>{emptyMessage}</Text>
-          </Notice>
-        }
       />
     );
   }
@@ -177,6 +189,32 @@ export function LoadingPullRequests() {
   );
 }
 
+function ResultMessage({
+  icon,
+  title,
+  description,
+  role,
+}: {
+  icon: ReactNode;
+  title: string;
+  description?: string;
+  role?: 'alert';
+}) {
+  return (
+    <div role={role} className={styles.resultMessage}>
+      {icon}
+      <Text as="h2" variant="title-small">
+        {title}
+      </Text>
+      {description && (
+        <Text as="p" color="secondary">
+          {description}
+        </Text>
+      )}
+    </div>
+  );
+}
+
 export function RequestError({
   error,
   retry,
@@ -187,15 +225,23 @@ export function RequestError({
   const status =
     error instanceof PrCompassRequestError ? error.status : undefined;
   let message = 'PR Compass couldn’t load pull requests.';
-  if (status === 403)
-    message = 'You don’t have permission to view pull requests.';
+  if (status === 403) {
+    return (
+      <ResultMessage
+        role="alert"
+        icon={<RiLockLine aria-hidden />}
+        title="Permission missing"
+        description="You don’t have permission to view pull requests. Contact your administrator to request access."
+      />
+    );
+  }
   if (status === 401)
     message = 'Sign in to Developer Hub to view pull requests.';
 
   return (
     <div role="alert" className={styles.notice}>
       <Text>{message}</Text>
-      {status !== 401 && status !== 403 && (
+      {status !== 401 && (
         <Button variant="secondary" onPress={retry}>
           Retry
         </Button>

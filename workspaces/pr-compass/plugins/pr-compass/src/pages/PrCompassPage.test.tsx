@@ -289,6 +289,19 @@ describe('PR Compass page', () => {
     expect(screen.getByText('Change 1')).toBeVisible();
   });
 
+  it('shows the permission state when source discovery returns a 403', async () => {
+    const { getSources, list, mount } = setup();
+    getSources.mockRejectedValue(new PrCompassRequestError(403));
+    mount();
+    expect(
+      await screen.findByRole('heading', { name: 'Permission missing' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Retry' }),
+    ).not.toBeInTheDocument();
+    expect(list).not.toHaveBeenCalled();
+  });
+
   it.each([401, 403])(
     'clears previously visible rows and facets on HTTP %i',
     async status => {
@@ -406,6 +419,24 @@ describe('PR Compass page', () => {
     expect(await screen.findByText('Change 1')).toBeVisible();
   });
 
+  it('keeps the search and tabs available when there are no matches', async () => {
+    const { list, mount } = setup();
+    list.mockResolvedValue(pageOf([]));
+    mount('/pr-compass?q=unmatched');
+    expect(
+      await screen.findByRole('heading', { name: 'No pull requests found' }),
+    ).toBeVisible();
+    expect(
+      screen.getByText('Try a different search or adjust the active filters.'),
+    ).toBeVisible();
+    expect(screen.getByRole('searchbox')).toHaveValue('unmatched');
+    expect(screen.getByRole('tab', { name: 'Merge-ready (0)' })).toBeVisible();
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Next table page' }),
+    ).not.toBeInTheDocument();
+  });
+
   it.each(['failed', 'truncated'])(
     'qualifies empty results when a source is %s',
     async kind => {
@@ -465,6 +496,41 @@ describe('PR Compass page', () => {
     expect(router.state.historyAction).toBe('REPLACE');
   });
 
+  it('links to repositories under the integration base URL without selecting the row', async () => {
+    const { getSources, list, user, mount } = setup();
+    const baseUrl = 'https://github.com/git';
+    getSources.mockResolvedValue([{ ...github, baseUrl }, enterprise]);
+    mount();
+    const link = await screen.findAllByRole('link', { name: 'acme/demo' });
+    expect(link[0]).toHaveAttribute('href', `${baseUrl}/acme/demo`);
+
+    await user.click(screen.getByRole('button', { name: 'Repositories' }));
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Repositories' }),
+    );
+    expect(
+      dialog.getByText('1 repository is represented in the current PR view.'),
+    ).toBeVisible();
+    expect(
+      dialog.getByRole('button', { name: /Select table page size/ }),
+    ).toHaveTextContent('Show 5 results');
+    expect(
+      dialog.getByRole('button', { name: 'Next table page' }),
+    ).toBeDisabled();
+
+    const action = dialog.getByRole('link', { name: /Open acme\/demo/ });
+    expect(action).toHaveAttribute('href', `${baseUrl}/acme/demo`);
+    await user.click(action);
+    expect(screen.getByRole('dialog', { name: 'Repositories' })).toBeVisible();
+    expect(list).toHaveBeenCalledTimes(1);
+    await user.click(dialog.getByText('acme/demo'));
+    expect(list).toHaveBeenLastCalledWith(
+      [{ ...github, baseUrl }, enterprise],
+      { page: 1, repo: repository.id },
+      expect.any(AbortSignal),
+    );
+  });
+
   it('filters the current status from the contributor dialog without fetching on open', async () => {
     const { list, user, mount } = setup();
     const router = mount();
@@ -475,6 +541,10 @@ describe('PR Compass page', () => {
     await user.keyboard('{Enter}');
     const dialog = await screen.findByRole('dialog', { name: 'Contributors' });
     expect(list).toHaveBeenCalledTimes(2);
+    expect(
+      within(dialog).getByText('1 contributor has authored the current PRs.'),
+    ).toBeVisible();
+    expect(within(dialog).getByText(/^Latest update/)).toBeVisible();
     await user.click(within(dialog).getByText('Maya Chen', { exact: true }));
     expect(list).toHaveBeenLastCalledWith(
       sources,

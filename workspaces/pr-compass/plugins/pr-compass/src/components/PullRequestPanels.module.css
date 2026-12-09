@@ -92,6 +92,22 @@
   gap: var(--bui-space-2);
 }
 
+:global(.bui-DialogHeaderTitle):has(> .facetIcon) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bui-space-2);
+}
+
+.facetIcon {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.facetSummary {
+  margin-block: 0 var(--bui-space-4);
+}
+
 .pickerTable
   :global(.bui-TableRow):is(:hover, :focus-within, [data-focus-visible])
   > :is(td, th) {

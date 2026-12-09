@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import type { CSSProperties } from 'react';
 import {
   ApiBlueprint,
   PageBlueprint,
@@ -76,8 +77,21 @@ export const prCompassPlugin = createFrontendPlugin({
               variant="tertiary"
               size="small"
             />
-            <Tooltip>
-              A scan-first view of the pull requests that need your attention.
+            <Tooltip
+              placement="top"
+              style={
+                {
+                  '--bui-bg-app': 'var(--bui-gray-1)',
+                  '--bui-bg-neutral-1': 'var(--bui-gray-1)',
+                  '--bui-border-1': 'var(--bui-gray-1)',
+                  '--bui-fg-primary': 'var(--bui-gray-11)',
+                  maxWidth: '15rem',
+                  textAlign: 'left',
+                } as CSSProperties
+              }
+            >
+              PR Compass shows the pull requests that need your attention across
+              your connected sources, ranked by status and waiting time.
             </Tooltip>
           </TooltipTrigger>
         ),

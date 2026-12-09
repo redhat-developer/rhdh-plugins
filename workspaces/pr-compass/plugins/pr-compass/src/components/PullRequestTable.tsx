@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ButtonLink,
   Cell,
@@ -146,7 +146,6 @@ export function PullRequestTable({
   partial,
   pending,
   activitySort,
-  emptyState,
   onPageChange,
   onPageSizeChange,
 }: {
@@ -154,7 +153,6 @@ export function PullRequestTable({
   partial: boolean;
   pending: boolean;
   activitySort?: 'latest' | 'oldest';
-  emptyState: ReactNode;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
 }) {
@@ -211,7 +209,6 @@ export function PullRequestTable({
         data={rows}
         isPending={pending}
         isStale={pending}
-        emptyState={emptyState}
         pagination={{
           type: 'page',
           pageSize,

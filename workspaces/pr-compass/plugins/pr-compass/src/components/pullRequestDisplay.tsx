@@ -14,15 +14,18 @@
  * limitations under the License.
  */
 
-import { Link, Text } from '@backstage/ui';
+import { createContext, useContext } from 'react';
+import { ButtonLink, Link, Text } from '@backstage/ui';
 import {
   PullRequestBadges,
   type PullRequestBadge,
+  type Source,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import {
   RiCheckboxCircleLine,
   RiErrorWarningLine,
   RiGitPullRequestLine,
+  RiGithubLine,
   RiLoader4Line,
 } from '@remixicon/react';
 import styles from './PullRequests.module.css';
@@ -44,8 +47,8 @@ export const badgeLabels = {
     icon: RiLoader4Line,
   },
   [PullRequestBadges.MergeReady]: {
-    label: 'Auto-mergeable',
-    shortLabel: 'Auto-mergeable',
+    label: 'Merge-ready',
+    shortLabel: 'Merge-ready',
     icon: RiCheckboxCircleLine,
   },
 };
@@ -92,23 +95,40 @@ export function activityAge(timestamp: string) {
   return durations[age.unit].format(age.amount);
 }
 
+export const RepositorySources = createContext<Source[]>([]);
+
 export function RepositoryLink({
   host,
   name,
   label = name,
+  iconOnly = false,
 }: {
   host: string;
   name: string;
   label?: string;
+  iconOnly?: boolean;
 }) {
+  const sources = useContext(RepositorySources);
+  const baseUrl =
+    sources.find(source => source.host === host)?.baseUrl ?? `https://${host}`;
   const path = name.split('/').map(encodeURIComponent).join('/');
-  return (
-    <Link
-      className={styles.repositoryLink}
-      href={`https://${host}/${path}`}
-      target="_blank"
-      rel="noopener noreferrer"
+  const link = {
+    href: `${baseUrl.replace(/\/+$/, '')}/${path}`,
+    target: '_blank',
+    rel: 'noopener noreferrer',
+  };
+  return iconOnly ? (
+    <ButtonLink
+      {...link}
+      className={styles.githubAction}
+      size="small"
+      variant="tertiary"
+      aria-label={`Open ${name} on ${host} (new tab)`}
     >
+      <RiGithubLine aria-hidden />
+    </ButtonLink>
+  ) : (
+    <Link {...link} className={styles.repositoryLink}>
       {label}
     </Link>
   );

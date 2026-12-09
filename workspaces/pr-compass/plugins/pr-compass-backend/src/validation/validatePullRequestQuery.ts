@@ -19,6 +19,12 @@ import { z } from 'zod';
 import { PullRequestBadges } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import { MAX_PAGE_SIZE, DEFAULT_PAGE_SIZE } from './constants';
 
+const optionalText = z
+  .string()
+  .trim()
+  .transform(value => value || undefined)
+  .optional();
+
 const schema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce
@@ -32,9 +38,9 @@ const schema = z.object({
     .default('false')
     .transform(value => value === 'true'),
   badge: z.nativeEnum(PullRequestBadges).optional(),
-  q: z.string().trim().optional(),
-  repo: z.string().trim().min(1).optional(),
-  author: z.string().trim().min(1).optional(),
+  q: optionalText,
+  repo: optionalText,
+  author: optionalText,
   sort: z.enum(['ranked', 'latest', 'oldest']).optional(),
   includeOverview: z
     .enum(['true', 'false'])
