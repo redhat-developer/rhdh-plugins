@@ -85,7 +85,6 @@ import {
   LIGHTSPEED_PATH,
   supportedFileTypes,
   TEMP_CONVERSATION_ID,
-  UNTITLED_NOTEBOOK_NAME,
 } from '../const';
 import {
   useBackstageUserIdentity,
@@ -110,7 +109,6 @@ import {
   useStopConversation,
 } from '../hooks';
 import { useCreateNotebook } from '../hooks/notebooks/useCreateNotebook';
-import { useDeleteNotebook } from '../hooks/notebooks/useDeleteNotebook';
 import { useNotebookDocuments } from '../hooks/notebooks/useNotebookDocuments';
 import { useRenameNotebookWithAlert } from '../hooks/notebooks/useRenameNotebookWithAlert';
 import { useLightspeedDrawerContext } from '../hooks/useLightspeedDrawerContext';
@@ -138,6 +136,10 @@ import FilePreview from './FilePreview';
 import { LightspeedChatBox } from './LightspeedChatBox';
 import { LightspeedChatBoxHeader } from './LightspeedChatBoxHeader';
 import { MessageBarModelSelector } from './MessageBarModelSelector';
+import {
+  AddDocumentModal,
+  type CreateNotebookPayload,
+} from './notebooks/AddDocumentModal';
 import { DeleteNotebookModal } from './notebooks/DeleteNotebookModal';
 import { NotebookHeaderActions } from './notebooks/NotebookHeaderActions';
 import { NotebooksTab } from './notebooks/NotebooksTab';
@@ -917,6 +919,11 @@ export const LightspeedChat = ({
     null,
   );
   const [deleteNotebookId, setDeleteNotebookId] = useState<string | null>(null);
+  /** Staged create-modal files, bound to the session they were created for. */
+  const [pendingNotebookUpload, setPendingNotebookUpload] = useState<{
+    sessionId: string;
+    files: File[];
+  } | null>(null);
   const effectiveNotebookId =
     routeNotebookId ?? (!isFullscreenMode ? activeNotebookId : undefined);
   const { data: activeNotebook, isError: activeNotebookError } =
@@ -924,6 +931,9 @@ export const LightspeedChat = ({
 
   useEffect(() => {
     if (effectiveNotebookId && activeNotebookError) {
+      setPendingNotebookUpload(prev =>
+        prev?.sessionId === effectiveNotebookId ? null : prev,
+      );
       if (isFullscreenMode) {
         navigate(`${LIGHTSPEED_PATH}/notebooks`, { replace: true });
       } else {
@@ -952,11 +962,11 @@ export const LightspeedChat = ({
     useNotebookDocuments(activeNotebook?.session_id);
   const [notebookUploadsInProgress, setNotebookUploadsInProgress] =
     useState(false);
-  const { mutate: deleteNotebook } = useDeleteNotebook();
   const notebookStreamStore = useNotebookStreamStore();
   const [notebookSidebarCollapsed, setNotebookSidebarCollapsed] =
     useState(!isFullscreenMode);
   const [notebookUploadModalOpen, setNotebookUploadModalOpen] = useState(false);
+  const [createNotebookModalOpen, setCreateNotebookModalOpen] = useState(false);
   const [conversationId, setConversationId] = useState<string>('');
   const [requestId, setRequestId] = useState<string>('');
   const [newChatCreated, setNewChatCreated] = useState<boolean>(false);
@@ -1071,30 +1081,6 @@ export const LightspeedChat = ({
     setShellViewTab,
   ]);
 
-  // Auto-delete the currently active notebook when the user leaves it, but only
-  // if it is still an empty untitled "scratch" notebook (no documents, no
-  // uploads, no conversation). Called explicitly from the leave points (close,
-  // tab switch, notebook switch) so display-mode switches never trigger it.
-  const maybeAutoDeleteScratchNotebook = useCallback(() => {
-    const nb = activeNotebook;
-    if (!nb) return;
-    const isUntitled = nb.name === UNTITLED_NOTEBOOK_NAME;
-    const isEmpty = notebookDocuments.length === 0;
-    const noUploads = !notebookUploadsInProgress;
-    const convId = nb.metadata?.conversation_id;
-    const noChat = !convId || convId === TEMP_CONVERSATION_ID;
-    if (isUntitled && isEmpty && noUploads && noChat) {
-      notebookStreamStore.clear(nb.session_id);
-      deleteNotebook(nb.session_id);
-    }
-  }, [
-    activeNotebook,
-    notebookDocuments,
-    notebookUploadsInProgress,
-    notebookStreamStore,
-    deleteNotebook,
-  ]);
-
   const handleNotebookTabSelect = (_event: SyntheticEvent, nextTab: number) => {
     let logicalTab = 0;
     if (hasBothTabs) {
@@ -1103,9 +1089,6 @@ export const LightspeedChat = ({
       logicalTab = 1;
     }
 
-    if (logicalTab === 0) {
-      maybeAutoDeleteScratchNotebook();
-    }
     setActiveTab(logicalTab);
     setShellViewTab(logicalTab);
     if (isFullscreenMode) {
@@ -1162,40 +1145,37 @@ export const LightspeedChat = ({
   );
 
   const handleCreateNotebook = useCallback(() => {
-    maybeAutoDeleteScratchNotebook();
-    createNotebookMutation.mutate(
-      { name: UNTITLED_NOTEBOOK_NAME },
-      {
-        onSuccess: (session: NotebookSession) => {
-          setActiveNotebookId(session.session_id);
-          if (isFullscreenMode) {
-            navigate(`${LIGHTSPEED_PATH}/notebooks/${session.session_id}`);
-          }
-        },
-      },
-    );
-  }, [
-    maybeAutoDeleteScratchNotebook,
-    createNotebookMutation,
-    isFullscreenMode,
-    navigate,
-    setActiveNotebookId,
-  ]);
+    setCreateNotebookModalOpen(true);
+  }, []);
+
+  const handlePendingUploadFilesConsumed = useCallback(() => {
+    setPendingNotebookUpload(null);
+  }, []);
+
+  const handleCreateNotebookSubmit = useCallback(
+    async ({ name, files }: CreateNotebookPayload) => {
+      const session = await createNotebookMutation.mutateAsync({ name });
+      if (files.length > 0) {
+        setPendingNotebookUpload({
+          sessionId: session.session_id,
+          files,
+        });
+      }
+      setActiveNotebookId(session.session_id);
+      if (isFullscreenMode) {
+        navigate(`${LIGHTSPEED_PATH}/notebooks/${session.session_id}`);
+      }
+    },
+    [createNotebookMutation, isFullscreenMode, navigate, setActiveNotebookId],
+  );
 
   const handleCloseNotebook = useCallback(() => {
-    maybeAutoDeleteScratchNotebook();
     setActiveNotebookId(undefined);
     if (isFullscreenMode) {
       navigate(`${LIGHTSPEED_PATH}/notebooks`);
     }
     refetchNotebooks();
-  }, [
-    maybeAutoDeleteScratchNotebook,
-    isFullscreenMode,
-    navigate,
-    refetchNotebooks,
-    setActiveNotebookId,
-  ]);
+  }, [isFullscreenMode, navigate, refetchNotebooks, setActiveNotebookId]);
 
   const handleRemoveNotebookAlert = (key: React.Key) => {
     setNotebookAlerts(prevAlerts =>
@@ -2697,6 +2677,15 @@ export const LightspeedChat = ({
                     isUploadModalOpen={notebookUploadModalOpen}
                     onUploadModalOpenChange={setNotebookUploadModalOpen}
                     onUploadsInProgressChange={setNotebookUploadsInProgress}
+                    pendingUploadFiles={
+                      pendingNotebookUpload?.sessionId ===
+                      activeNotebook.session_id
+                        ? pendingNotebookUpload.files
+                        : undefined
+                    }
+                    onPendingUploadFilesConsumed={
+                      handlePendingUploadFilesConsumed
+                    }
                   />
                 )}
                 {showNotebooksPanel && canShowNotebooks && !activeNotebook && (
@@ -2708,7 +2697,6 @@ export const LightspeedChat = ({
                       openNotebookMenuId={openNotebookMenuId}
                       setOpenNotebookMenuId={setOpenNotebookMenuId}
                       onSelectNotebook={(notebook: NotebookSession) => {
-                        maybeAutoDeleteScratchNotebook();
                         setActiveNotebookId(notebook.session_id);
                         if (isFullscreenMode) {
                           navigate(
@@ -2727,6 +2715,13 @@ export const LightspeedChat = ({
             </>
           )}
         </StyledChatbot>
+        <AddDocumentModal
+          mode="create"
+          isOpen={createNotebookModalOpen}
+          onClose={() => setCreateNotebookModalOpen(false)}
+          onCreate={handleCreateNotebookSubmit}
+          isCompact={!isFullscreenMode}
+        />
         {isDeleteModalOpen && (
           <DeleteModal
             isOpen={isDeleteModalOpen}

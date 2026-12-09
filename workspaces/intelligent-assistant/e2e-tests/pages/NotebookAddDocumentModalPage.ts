@@ -18,6 +18,11 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 import type { LightspeedMessages } from '../utils/translations';
 import { substituteNotebookTemplate } from '../utils/notebookTranslation';
+import {
+  notebookDialogByLabelledBy,
+  notebookDialogFooterButton,
+  notebookDialogTitleHeading,
+} from './notebookScopedDialog';
 
 /**
  * “Add a resource to Notebook” modal: staged files, browse picker, localized Add(n).
@@ -29,26 +34,18 @@ export class NotebookAddDocumentModalPage {
   ) {}
 
   dialog(): Locator {
-    return this.page
-      .locator('[role="dialog"][aria-labelledby="add-document-modal-title"]')
-      .filter({ hasText: this.t['notebook.upload.modal.dragDropTitle'] });
-  }
-
-  /** Footer actions are outside the nested-dialog a11y tree in compact modes. */
-  private dialogActions(): Locator {
-    return this.dialog().locator('[class*="MuiDialogActions-root"]');
-  }
-
-  private dialogFooterButton(label: string): Locator {
-    const escapedLabel = label.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-    return this.dialogActions().locator(`button:text-is("${escapedLabel}")`);
+    return notebookDialogByLabelledBy(
+      this.page,
+      'add-document-modal-title',
+      this.t['notebook.upload.modal.dragDropTitle'],
+    );
   }
 
   modalTitleAccessibilityRegion(): Locator {
-    return this.dialog()
-      .locator('h2')
-      .filter({ hasText: this.t['notebook.upload.modal.title'] })
-      .first();
+    return notebookDialogTitleHeading(
+      this.dialog(),
+      this.t['notebook.upload.modal.title'],
+    );
   }
 
   dragAndDropInstructions(): Locator {
@@ -75,11 +72,11 @@ export class NotebookAddDocumentModalPage {
             { count: stagedCount },
           )
         : this.t['notebook.upload.modal.addButtonEmpty'];
-    return this.dialogFooterButton(label);
+    return notebookDialogFooterButton(this.dialog(), label);
   }
 
   cancelButton(): Locator {
-    return this.dialogFooterButton(this.t['common.cancel']);
+    return notebookDialogFooterButton(this.dialog(), this.t['common.cancel']);
   }
 
   /** Drop-zone copy, “or”, browse button, accepted file types paragraph. */
@@ -143,7 +140,8 @@ export class NotebookAddDocumentModalPage {
 
   async expectModalTitleBarMatchesAriaSnapshot(): Promise<void> {
     await expect(this.modalTitleAccessibilityRegion()).toBeVisible();
-    await expect(this.dialog()).toMatchAriaSnapshot(`
+    const titleBar = this.dialog().locator('[class*="MuiDialogTitle-root"]');
+    await expect(titleBar).toMatchAriaSnapshot(`
       - heading "${this.t['notebook.upload.modal.title']}"
       - button "${this.t['common.close']}"
       `);
