@@ -184,46 +184,46 @@ export function createTokenEncryptor(
   config: Config,
   logger: LoggerService,
 ): TokenEncryptor {
-  const dedicatedSecrets = readKeySecrets(config, DEDICATED_KEYS_PATH);
-  const legacyKeySecrets = readKeySecrets(config, LEGACY_KEYS_PATH);
-  const legacyExternalSecrets = readLegacyExternalAccessSecrets(config);
-  // Dedicated keys win. Otherwise keep backend.auth.keys ahead of
-  // externalAccess so installs that already encrypt with keys do not change
-  // primary key. externalAccess is what current RHDH charts actually set.
-  const secrets = dedicatedSecrets ?? legacyKeySecrets ?? legacyExternalSecrets;
-  let source: string | undefined;
-  if (dedicatedSecrets) {
-    source = DEDICATED_KEYS_PATH;
-  } else if (legacyKeySecrets) {
-    source = LEGACY_KEYS_PATH;
-  } else if (legacyExternalSecrets) {
-    source = `${LEGACY_EXTERNAL_ACCESS_PATH} (type: legacy)`;
+  // First match wins. backend.auth.keys stays ahead of externalAccess so
+  // installs that already encrypt with keys do not change primary key.
+  const selected = [
+    {
+      secrets: readKeySecrets(config, DEDICATED_KEYS_PATH),
+      source: DEDICATED_KEYS_PATH,
+    },
+    {
+      secrets: readKeySecrets(config, LEGACY_KEYS_PATH),
+      source: LEGACY_KEYS_PATH,
+    },
+    {
+      secrets: readLegacyExternalAccessSecrets(config),
+      source: `${LEGACY_EXTERNAL_ACCESS_PATH} (type: legacy)`,
+    },
+  ].find(candidate => candidate.secrets?.length);
+
+  if (selected?.secrets) {
+    logger.info(
+      `Token encryption enabled — MCP user tokens will be encrypted at rest using ${selected.source} (${selected.secrets.length} key(s) configured)`,
+    );
+    return new AesGcmEncryptor(selected.secrets, logger);
   }
 
-  if (secrets && source) {
-    logger.info(
-      `Token encryption enabled — MCP user tokens will be encrypted at rest using ${source} (${secrets.length} key(s) configured)`,
-    );
-    return new AesGcmEncryptor(secrets, logger);
-  }
+  const keySources =
+    `${DEDICATED_KEYS_PATH} (preferred), ${LEGACY_KEYS_PATH}, ` +
+    `or ${LEGACY_EXTERNAL_ACCESS_PATH} with type: legacy`;
 
   if (!isPlaintextTokenStorageAllowed(config)) {
     throw new Error(
       'MCP user token encryption is required: configure ' +
-        `${DEDICATED_KEYS_PATH} (preferred), ${LEGACY_KEYS_PATH}, ` +
-        `or ${LEGACY_EXTERNAL_ACCESS_PATH} with type: legacy, ` +
-        'or set intelligent-assistant.mcp.tokenEncryption.allowPlaintext: true ' +
+        `${keySources}, or set intelligent-assistant.mcp.tokenEncryption.allowPlaintext: true ` +
         'to explicitly permit plaintext storage.',
     );
   }
 
   logger.warn(
     'Token encryption disabled — no encryption keys configured ' +
-      `(tried ${DEDICATED_KEYS_PATH}, then ${LEGACY_KEYS_PATH}, ` +
-      `then ${LEGACY_EXTERNAL_ACCESS_PATH} type: legacy). ` +
-      'MCP user tokens will be stored as plaintext. ' +
-      `Configure ${DEDICATED_KEYS_PATH} (preferred), ${LEGACY_KEYS_PATH}, ` +
-      `or ${LEGACY_EXTERNAL_ACCESS_PATH} type: legacy for production deployments.`,
+      `(tried ${keySources}). ` +
+      'MCP user tokens will be stored as plaintext.',
   );
   return new PlaintextPassthrough();
 }

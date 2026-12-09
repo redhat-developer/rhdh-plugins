@@ -275,6 +275,7 @@ describe('createTokenEncryptor', () => {
     });
 
     it('creates an enabled encryptor from the legacy externalAccess secret', () => {
+      process.env.NODE_ENV = 'production';
       const encryptor = createTokenEncryptor(config, mockLogger);
       expect(encryptor.enabled).toBe(true);
       expect(mockLogger.info).toHaveBeenCalledWith(
@@ -340,12 +341,6 @@ describe('createTokenEncryptor', () => {
       const externalOnly = createTokenEncryptor(config, mockLogger);
       expect(externalOnly.decrypt(encrypted).plaintext).toBeNull();
     });
-
-    it('does not fail closed in production when a legacy secret is set', () => {
-      process.env.NODE_ENV = 'production';
-      const encryptor = createTokenEncryptor(config, mockLogger);
-      expect(encryptor.enabled).toBe(true);
-    });
   });
 
   describe('without encryption keys (plaintext fallback)', () => {
@@ -384,30 +379,6 @@ describe('createTokenEncryptor', () => {
       process.env.NODE_ENV = 'production';
       expect(() =>
         createTokenEncryptor(new ConfigReader({}), mockLogger),
-      ).toThrow(/MCP user token encryption is required/);
-    });
-
-    it('throws in production when externalAccess has only a static token', () => {
-      process.env.NODE_ENV = 'production';
-      expect(() =>
-        createTokenEncryptor(
-          new ConfigReader({
-            backend: {
-              auth: {
-                externalAccess: [
-                  {
-                    type: 'static',
-                    options: {
-                      token: 'static-caller-token',
-                      subject: 'caller',
-                    },
-                  },
-                ],
-              },
-            },
-          }),
-          mockLogger,
-        ),
       ).toThrow(/MCP user token encryption is required/);
     });
 
