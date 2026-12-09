@@ -592,6 +592,18 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
     });
   });
 
+  it('exports top_catalog_entities trend fields as CSV', async () => {
+    const res = await request(server).get(
+      seededEventsUrl('top_catalog_entities', '&limit=1&format=csv'),
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('text/csv');
+    expect(res.text).toBe(
+      'plugin_id,kind,name,namespace,last_used,count,trend,trend_percentage\ncatalog,component,my-service,default,2025-06-05T10:00:00Z,2,"[{""date"":""2025-06-03"",""count"":1},{""date"":""2025-06-05"",""count"":1}]",0',
+    );
+  });
+
   it('returns top_plugins ranked with a per-day trend', async () => {
     const res = await request(server).get(seededEventsUrl('top_plugins'));
 

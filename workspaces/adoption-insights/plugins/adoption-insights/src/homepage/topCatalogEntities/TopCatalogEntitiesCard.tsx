@@ -139,6 +139,7 @@ export function TopCatalogEntitiesCard(props: TopCatalogEntitiesCardProps) {
         'homepage.topCatalogEntities.permissionDenied',
       )}
       visitsLabel={t('homepage.topCatalogEntities.views')}
+      noChangeLabel={t('homepage.noChange')}
       showRank
     />
   );

@@ -383,7 +383,9 @@ Shows org-wide most-viewed catalog entities from Adoption Insights (`type=top_ca
 
 `id` values are catalog entity refs, for example `component:default/artist-lookup`. Kind and namespace are normalized, so `Component:Default/artist-lookup` matches the same entity.
 
-Each visible row shows rank, the catalog title, kind and namespace (`Component · team-a`), the trend, and the view count (`892 views`). The percent comes from `trend_percentage` when that field is present. The row links to `/catalog/{namespace}/{kind}/{name}`. An `items[].href` value replaces that path. An `items[].title` value replaces the catalog title. An entity the current user cannot read is omitted and does not take a display slot. A row with no resolvable path stays plain text.
+Each visible row shows rank, the catalog title, kind and namespace (`Component · team-a`), the trend, and the view count (`892 views`). The percent comes from `trend_percentage` when that field is present. A flat trend reads **No change**. The row links to `/catalog/{namespace}/{kind}/{name}`. An `items[].href` value replaces that path. An `items[].title` value replaces the catalog title.
+
+Entities the current user cannot read are omitted. An inaccessible pin does not take a display slot. The card still requests only `displayCount` ranked rows, so filtering can leave the list shorter than that count. A failed catalog lookup shows the shared error state and keeps the homepage loadable. A row with no resolvable path stays plain text.
 
 ```yaml
 widgetLayout:
@@ -438,4 +440,4 @@ The **Top templates** card lists the software templates your organization runs m
 
 #### Homepage Top catalog entities card
 
-The **Top catalog entities** card lists the catalog entities viewed most often in your organization (rank, catalog title, kind and namespace, trend, and view count). Click a row to open that entity. Entities you cannot read are hidden. Users without `adoption-insights.events.read` do not see the card.
+The **Top catalog entities** card lists the catalog entities viewed most often in your organization (rank, catalog title, kind and namespace, trend, and view count). Click a row to open that entity. Entities you cannot read are hidden. Empty and error states keep the homepage loadable. Users without `adoption-insights.events.read` do not see the card at all.

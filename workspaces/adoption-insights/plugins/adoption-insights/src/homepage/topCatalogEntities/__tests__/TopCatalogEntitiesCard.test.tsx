@@ -40,6 +40,16 @@ const artistEntity = {
   },
 };
 
+const websiteEntity = {
+  apiVersion: 'backstage.io/v1alpha1',
+  kind: 'Component',
+  metadata: {
+    name: 'website',
+    namespace: 'team-a',
+    title: 'Artist website',
+  },
+};
+
 describe('TopCatalogEntitiesCard', () => {
   const getCatalogEntities = jest.fn(async () => ({
     data: [
@@ -72,7 +82,7 @@ describe('TopCatalogEntitiesCard', () => {
   }));
 
   const getEntities = jest.fn(async () => ({
-    items: [artistEntity],
+    items: [artistEntity, websiteEntity],
   }));
 
   const renderCard = (props?: Record<string, unknown>) =>
@@ -148,5 +158,61 @@ describe('TopCatalogEntitiesCard', () => {
       ).toBeInTheDocument();
     });
     expect(screen.queryByText('Artist Lookup')).not.toBeInTheDocument();
+  });
+
+  it('shows accessible pins first in hybrid mode, then ranked entities', async () => {
+    getCatalogEntities.mockResolvedValueOnce({
+      data: [
+        {
+          plugin_id: 'catalog',
+          kind: 'api',
+          name: 'secret',
+          namespace: 'team-c',
+          count: 20,
+        },
+        {
+          plugin_id: 'catalog',
+          kind: 'component',
+          name: 'website',
+          namespace: 'team-a',
+          count: 9,
+          trend_percentage: 0,
+        },
+        {
+          plugin_id: 'catalog',
+          kind: 'component',
+          name: 'artist-lookup',
+          namespace: 'team-a',
+          count: 4,
+          trend_percentage: 15,
+        },
+      ],
+    });
+
+    await renderCard({
+      mode: 'hybrid',
+      displayCount: 2,
+      items: [{ id: 'component:team-a/artist-lookup', title: 'Pinned artist' }],
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Pinned artist')).toBeInTheDocument();
+    });
+
+    expect(getCatalogEntities).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'top_catalog_entities',
+        limit: 2,
+      }),
+    );
+    expect(screen.getByText('Artist website')).toBeInTheDocument();
+    expect(screen.getByText('No change')).toBeInTheDocument();
+    expect(screen.queryByText('secret')).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole('row').map(row => row.getAttribute('data-href')),
+    ).toEqual([
+      '/catalog/team-a/component/artist-lookup',
+      '/catalog/team-a/component/website',
+    ]);
   });
 });
