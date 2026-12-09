@@ -346,18 +346,79 @@ const stepsToNodes = (
   }));
 };
 
+type PushCanvasEdge = (
+  id: string,
+  source: string,
+  target: string,
+  label?: string,
+) => void;
+
+const appendSwitchEdges = (
+  step: WorkflowBuilderStep,
+  pushEdge: PushCanvasEdge,
+  otherwiseLabel: string,
+  whenTrueLabel: string,
+): void => {
+  for (const condition of step.switchConditions ?? []) {
+    if (!condition.transitionStepId) {
+      continue;
+    }
+    // Prototype: empty expression edges read "when true".
+    const label = condition.expression.trim() || whenTrueLabel;
+    pushEdge(
+      `${step.id}-${condition.id}-${condition.transitionStepId}`,
+      step.id,
+      condition.transitionStepId,
+      label,
+    );
+  }
+  if (step.switchDefaultTransitionStepId) {
+    pushEdge(
+      `${step.id}-default-${step.switchDefaultTransitionStepId}`,
+      step.id,
+      step.switchDefaultTransitionStepId,
+      otherwiseLabel,
+    );
+  }
+};
+
+const appendParallelEdges = (
+  step: WorkflowBuilderStep,
+  pushEdge: PushCanvasEdge,
+): void => {
+  for (const branch of step.parallelBranches ?? []) {
+    if (!branch.transitionStepId) {
+      continue;
+    }
+    pushEdge(
+      `${step.id}-${branch.id}-${branch.transitionStepId}`,
+      step.id,
+      branch.transitionStepId,
+      branch.name || undefined,
+    );
+  }
+  if (step.end || !step.transitionStepId) {
+    return;
+  }
+  const already = (step.parallelBranches ?? []).some(
+    branch => branch.transitionStepId === step.transitionStepId,
+  );
+  if (!already) {
+    pushEdge(
+      `${step.id}-${step.transitionStepId}`,
+      step.id,
+      step.transitionStepId,
+    );
+  }
+};
+
 const stepsToEdges = (
   steps: WorkflowBuilderStep[],
   otherwiseLabel: string,
   whenTrueLabel: string,
 ): Edge[] => {
   const edges: Edge[] = [];
-  const pushEdge = (
-    id: string,
-    source: string,
-    target: string,
-    label?: string,
-  ) => {
+  const pushEdge: PushCanvasEdge = (id, source, target, label) => {
     edges.push({
       id,
       source,
@@ -370,50 +431,14 @@ const stepsToEdges = (
 
   for (const step of steps) {
     if (step.type === 'switch') {
-      for (const condition of step.switchConditions ?? []) {
-        if (condition.transitionStepId) {
-          // Prototype: empty expression edges read "when true".
-          const label = condition.expression.trim() || whenTrueLabel;
-          pushEdge(
-            `${step.id}-${condition.id}-${condition.transitionStepId}`,
-            step.id,
-            condition.transitionStepId,
-            label,
-          );
-        }
-      }
-      if (step.switchDefaultTransitionStepId) {
-        pushEdge(
-          `${step.id}-default-${step.switchDefaultTransitionStepId}`,
-          step.id,
-          step.switchDefaultTransitionStepId,
-          otherwiseLabel,
-        );
-      }
-    } else if (step.type === 'parallel') {
-      for (const branch of step.parallelBranches ?? []) {
-        if (branch.transitionStepId) {
-          pushEdge(
-            `${step.id}-${branch.id}-${branch.transitionStepId}`,
-            step.id,
-            branch.transitionStepId,
-            branch.name || undefined,
-          );
-        }
-      }
-      if (!step.end && step.transitionStepId) {
-        const already = (step.parallelBranches ?? []).some(
-          branch => branch.transitionStepId === step.transitionStepId,
-        );
-        if (!already) {
-          pushEdge(
-            `${step.id}-${step.transitionStepId}`,
-            step.id,
-            step.transitionStepId,
-          );
-        }
-      }
-    } else if (!step.end && step.transitionStepId) {
+      appendSwitchEdges(step, pushEdge, otherwiseLabel, whenTrueLabel);
+      continue;
+    }
+    if (step.type === 'parallel') {
+      appendParallelEdges(step, pushEdge);
+      continue;
+    }
+    if (!step.end && step.transitionStepId) {
       pushEdge(
         `${step.id}-${step.transitionStepId}`,
         step.id,

@@ -347,25 +347,26 @@ export type BranchAutoCreateLabels = {
   branchNName: string;
 };
 
+const pushUniqueId = (ids: string[], id: string | undefined): void => {
+  if (id && !ids.includes(id)) {
+    ids.push(id);
+  }
+};
+
 export const collectOutgoingTargets = (step: WorkflowBuilderStep): string[] => {
   const ids: string[] = [];
-  const push = (id: string | undefined) => {
-    if (id && !ids.includes(id)) {
-      ids.push(id);
-    }
-  };
   if (step.type === 'switch') {
     for (const condition of step.switchConditions ?? []) {
-      push(condition.transitionStepId);
+      pushUniqueId(ids, condition.transitionStepId);
     }
-    push(step.switchDefaultTransitionStepId);
+    pushUniqueId(ids, step.switchDefaultTransitionStepId);
   } else if (step.type === 'parallel') {
     for (const branch of step.parallelBranches ?? []) {
-      push(branch.transitionStepId);
+      pushUniqueId(ids, branch.transitionStepId);
     }
-    push(step.transitionStepId);
+    pushUniqueId(ids, step.transitionStepId);
   } else {
-    push(step.transitionStepId);
+    pushUniqueId(ids, step.transitionStepId);
   }
   return ids;
 };
@@ -379,22 +380,17 @@ export const collectSwTransitionTargets = (
   step: WorkflowBuilderStep,
 ): string[] => {
   const ids: string[] = [];
-  const push = (id: string | undefined) => {
-    if (id && !ids.includes(id)) {
-      ids.push(id);
-    }
-  };
   if (step.type === 'switch') {
     for (const condition of step.switchConditions ?? []) {
-      push(condition.transitionStepId);
+      pushUniqueId(ids, condition.transitionStepId);
     }
-    push(step.switchDefaultTransitionStepId);
+    pushUniqueId(ids, step.switchDefaultTransitionStepId);
   } else {
     // parallel: state-level join next only (not branch Connected-to)
-    push(step.transitionStepId);
+    pushUniqueId(ids, step.transitionStepId);
   }
   for (const handler of step.errorHandlers ?? []) {
-    push(handler.transitionStepId);
+    pushUniqueId(ids, handler.transitionStepId);
   }
   return ids;
 };
@@ -815,40 +811,74 @@ export const addOperationOnConnectDrop = (
   return { steps: nextSteps, created, connected: true };
 };
 
+type StepParentLink = {
+  parentId: string;
+  slotIndex: number;
+  slotCount: number;
+};
+
+const findSwitchParentLink = (
+  step: WorkflowBuilderStep,
+  childId: string,
+): StepParentLink | undefined => {
+  const conditions = step.switchConditions ?? [];
+  const hasDefault = Boolean(step.switchDefaultTransitionStepId);
+  const slotCount = conditions.length + (hasDefault ? 1 : 0);
+  const conditionIndex = conditions.findIndex(
+    condition => condition.transitionStepId === childId,
+  );
+  if (conditionIndex >= 0) {
+    return { parentId: step.id, slotIndex: conditionIndex, slotCount };
+  }
+  if (step.switchDefaultTransitionStepId === childId) {
+    return {
+      parentId: step.id,
+      slotIndex: conditions.length,
+      slotCount,
+    };
+  }
+  return undefined;
+};
+
+const findParallelParentLink = (
+  step: WorkflowBuilderStep,
+  childId: string,
+): StepParentLink | undefined => {
+  const branches = step.parallelBranches ?? [];
+  const branchIndex = branches.findIndex(
+    branch => branch.transitionStepId === childId,
+  );
+  if (branchIndex < 0) {
+    return undefined;
+  }
+  return {
+    parentId: step.id,
+    slotIndex: branchIndex,
+    slotCount: branches.length,
+  };
+};
+
 /** Parent that links to `childId` via transition / switch / parallel. */
 export const findStepParentLink = (
   steps: WorkflowBuilderStep[],
   childId: string,
-): { parentId: string; slotIndex: number; slotCount: number } | undefined => {
+): StepParentLink | undefined => {
   for (const step of steps) {
     if (step.type === 'switch') {
-      const conditions = step.switchConditions ?? [];
-      const hasDefault = Boolean(step.switchDefaultTransitionStepId);
-      const slotCount = conditions.length + (hasDefault ? 1 : 0);
-      for (let i = 0; i < conditions.length; i += 1) {
-        if (conditions[i].transitionStepId === childId) {
-          return { parentId: step.id, slotIndex: i, slotCount };
-        }
+      const link = findSwitchParentLink(step, childId);
+      if (link) {
+        return link;
       }
-      if (step.switchDefaultTransitionStepId === childId) {
-        return {
-          parentId: step.id,
-          slotIndex: conditions.length,
-          slotCount,
-        };
+      continue;
+    }
+    if (step.type === 'parallel') {
+      const link = findParallelParentLink(step, childId);
+      if (link) {
+        return link;
       }
-    } else if (step.type === 'parallel') {
-      const branches = step.parallelBranches ?? [];
-      for (let i = 0; i < branches.length; i += 1) {
-        if (branches[i].transitionStepId === childId) {
-          return {
-            parentId: step.id,
-            slotIndex: i,
-            slotCount: branches.length,
-          };
-        }
-      }
-    } else if (step.transitionStepId === childId) {
+      continue;
+    }
+    if (step.transitionStepId === childId) {
       return { parentId: step.id, slotIndex: 0, slotCount: 1 };
     }
   }

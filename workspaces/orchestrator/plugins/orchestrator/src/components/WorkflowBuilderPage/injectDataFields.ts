@@ -24,12 +24,9 @@ export const propertyKeyForQuestion = (title: string, id: string): string => {
   const slug = title
     .trim()
     .toLowerCase()
-    .split('')
-    .map(ch => (/[a-z0-9]/.test(ch) ? ch : '_'))
-    .join('')
-    .replace(/^_+/, '')
-    .replace(/_+$/, '')
-    .replace(/_+/g, '_');
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .join('_');
   return slug || `question_${id.slice(0, 8)}`;
 };
 
@@ -154,4 +151,34 @@ export const applyInjectDataFieldSourceChange = (
         ? field.entityKind || 'Component'
         : field.entityKind,
   };
+};
+
+export type InjectDataFieldSourceChangeOptions = {
+  questionKeys: Set<string>;
+  firstQuestionKey: string;
+};
+
+/**
+ * List-level How-they-answer switch. Resolves the target row from `fields`
+ * (not a possibly-stale React prop) so rapid edits + mode switches keep
+ * `savedLiteralKey` / `literalValue` / `entityKind`.
+ */
+export const changeInjectDataFieldSource = (
+  fields: WorkflowBuilderDataField[],
+  fieldId: string,
+  nextSource: WorkflowBuilderValueSource,
+  options: InjectDataFieldSourceChangeOptions,
+): WorkflowBuilderDataField[] => {
+  const fieldIndex = fields.findIndex(field => field.id === fieldId);
+  if (fieldIndex < 0) {
+    return fields;
+  }
+  return fields.map(field =>
+    field.id === fieldId
+      ? applyInjectDataFieldSourceChange(field, nextSource, {
+          ...options,
+          fieldIndex,
+        })
+      : field,
+  );
 };

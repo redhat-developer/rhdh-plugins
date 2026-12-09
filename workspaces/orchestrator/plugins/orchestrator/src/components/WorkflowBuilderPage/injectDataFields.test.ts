@@ -16,6 +16,7 @@
 
 import {
   applyInjectDataFieldSourceChange,
+  changeInjectDataFieldSource,
   dataFieldsToInjectJson,
   propertyKeyForQuestion,
   questionPropertyKeys,
@@ -198,5 +199,102 @@ describe('applyInjectDataFieldSourceChange', () => {
       },
     );
     expect(next.key).toBe('field3');
+  });
+});
+
+describe('changeInjectDataFieldSource', () => {
+  const options = {
+    questionKeys: new Set(['zone']),
+    firstQuestionKey: 'zone',
+  };
+
+  it('keeps sibling rows and restores literal→text→literal on the list', () => {
+    const fields: WorkflowBuilderDataField[] = [
+      {
+        id: 'd1',
+        key: 'customThing',
+        source: 'literal',
+        literalValue: 'x',
+      },
+      {
+        id: 'd2',
+        key: 'other',
+        source: 'literal',
+        literalValue: 'y',
+      },
+    ];
+
+    const toText = changeInjectDataFieldSource(fields, 'd1', 'text', options);
+    expect(toText[0]).toMatchObject({
+      id: 'd1',
+      key: 'zone',
+      source: 'text',
+      savedLiteralKey: 'customThing',
+      literalValue: 'x',
+    });
+    expect(toText[1]).toEqual(fields[1]);
+
+    const backToLiteral = changeInjectDataFieldSource(
+      toText,
+      'd1',
+      'literal',
+      options,
+    );
+    expect(backToLiteral[0]).toMatchObject({
+      id: 'd1',
+      key: 'customThing',
+      source: 'literal',
+      literalValue: 'x',
+    });
+    expect(backToLiteral[1]).toEqual(fields[1]);
+  });
+
+  it('keeps entityKind across text→literal→entity on the list', () => {
+    const fields: WorkflowBuilderDataField[] = [
+      {
+        id: 'd1',
+        key: 'zone',
+        source: 'text',
+        literalValue: 'kept',
+        entityKind: 'Resource',
+        savedLiteralKey: 'customThing',
+      },
+    ];
+
+    const toLiteral = changeInjectDataFieldSource(
+      fields,
+      'd1',
+      'literal',
+      options,
+    );
+    expect(toLiteral[0]).toMatchObject({
+      key: 'customThing',
+      source: 'literal',
+      literalValue: 'kept',
+      entityKind: 'Resource',
+    });
+
+    const toEntity = changeInjectDataFieldSource(
+      toLiteral,
+      'd1',
+      'entity',
+      options,
+    );
+    expect(toEntity[0]).toMatchObject({
+      key: 'zone',
+      source: 'entity',
+      literalValue: 'kept',
+      entityKind: 'Resource',
+      savedLiteralKey: 'customThing',
+    });
+  });
+
+  it('returns the same list when fieldId is missing', () => {
+    const fields: WorkflowBuilderDataField[] = [
+      { id: 'd1', key: 'zone', source: 'literal', literalValue: 'x' },
+    ];
+    expect(
+      changeInjectDataFieldSource(fields, 'missing', 'text', options),
+    ).toBe(fields);
   });
 });

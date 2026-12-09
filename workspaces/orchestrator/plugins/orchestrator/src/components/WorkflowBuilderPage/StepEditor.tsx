@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import {
   Alert,
@@ -52,7 +52,7 @@ import inlineAlertStyles from './builderInlineAlert.module.css';
 import quietActionStyles from './builderQuietAction.module.css';
 import { derivedCallbackEventName } from './buildWorkflowFiles';
 import {
-  applyInjectDataFieldSourceChange,
+  changeInjectDataFieldSource,
   dataFieldsToInjectJson,
   questionPropertyKeys,
   uniquePropertyKeyForQuestion,
@@ -73,6 +73,7 @@ import { STEP_TYPE_CATALOG } from './stepTypeCatalog';
 import { StepTypeIcon } from './StepTypeIcon';
 import type {
   WorkflowBuilderActionArgument,
+  WorkflowBuilderDataField,
   WorkflowBuilderErrorAction,
   WorkflowBuilderErrorHandler,
   WorkflowBuilderForeachMode,
@@ -86,6 +87,193 @@ import type {
   WorkflowBuilderValueSource,
 } from './types';
 import { CATALOG_ENTITY_KINDS, WORKFLOW_HTTP_ERROR_CODES } from './types';
+
+type SelectOption = { id: string; label: string };
+
+type InjectDataFieldCardProps = {
+  field: WorkflowBuilderDataField;
+  fieldIndex: number;
+  questionKeyOptions: SelectOption[];
+  injectQuestionKeys: Set<string>;
+  hasQuestions: boolean;
+  noQuestionsHint: ReactNode;
+  valueSourceOptions: SelectOption[];
+  literalValueTouched: boolean;
+  onLiteralValueBlur: () => void;
+  onFieldsChange: (nextFields: WorkflowBuilderDataField[]) => void;
+  getCurrentFields: () => WorkflowBuilderDataField[];
+};
+
+const InjectDataFieldCard = ({
+  field,
+  fieldIndex,
+  questionKeyOptions,
+  injectQuestionKeys,
+  hasQuestions,
+  noQuestionsHint,
+  valueSourceOptions,
+  literalValueTouched,
+  onLiteralValueBlur,
+  onFieldsChange,
+  getCurrentFields,
+}: InjectDataFieldCardProps) => {
+  const { t } = useTranslation();
+  const isLiteral = field.source === 'literal';
+  const cardTitle = isLiteral
+    ? t('builder.step.dataFieldFixedValue')
+    : t('builder.step.dataFieldQuestionN').replace(
+        '{{count}}',
+        String(fieldIndex + 1),
+      );
+  const literalValueMissing =
+    isLiteral &&
+    field.key.trim() !== '' &&
+    (field.literalValue ?? '').trim() === '';
+  const showLiteralValueError = literalValueMissing && literalValueTouched;
+  const questionKeyMissing = !isLiteral && field.key.trim() === '';
+  const questionNotFound =
+    !isLiteral &&
+    field.key.trim() !== '' &&
+    !injectQuestionKeys.has(field.key.trim());
+
+  const replaceField = (nextField: WorkflowBuilderDataField) => {
+    const current = getCurrentFields();
+    const hasRow = current.some(f => f.id === field.id);
+    onFieldsChange(
+      hasRow
+        ? current.map(f => (f.id === field.id ? nextField : f))
+        : [...current, nextField],
+    );
+  };
+
+  const patchField = (patch: Partial<WorkflowBuilderDataField>) => {
+    const current =
+      getCurrentFields().find(row => row.id === field.id) ?? field;
+    replaceField({ ...current, ...patch });
+  };
+
+  const keyField = isLiteral ? (
+    <TextField
+      label={t('builder.step.whatThisIs')}
+      description={t('builder.step.whatThisIsHelper')}
+      value={field.key}
+      onChange={value => patchField({ key: value })}
+      size="small"
+      placeholder={t('builder.step.whatThisIsPlaceholder')}
+    />
+  ) : (
+    <div>
+      <Select
+        label={t('builder.step.question')}
+        size="small"
+        selectedKey={field.key}
+        onSelectionChange={key =>
+          patchField({ key: typeof key === 'string' ? key : '' })
+        }
+        options={questionKeyOptions}
+        isDisabled={!hasQuestions}
+        isInvalid={questionKeyMissing || questionNotFound}
+        data-testid="builder-inject-question-select"
+      />
+      {questionKeyMissing || questionNotFound ? (
+        <span className={styles.fieldError} role="alert">
+          {questionNotFound
+            ? t('builder.step.questionNotFound')
+            : t('builder.step.questionRequired')}
+        </span>
+      ) : null}
+      {!hasQuestions ? noQuestionsHint : null}
+    </div>
+  );
+
+  // Keep this Select mounted in a stable place so mode switches do not
+  // remount it and emit spurious onSelectionChange(null) clears.
+  const howTheyAnswer = (
+    <Select
+      label={t('builder.step.howTheyAnswer')}
+      size="small"
+      selectedKey={field.source}
+      onSelectionChange={key => {
+        if (key !== 'literal' && key !== 'text' && key !== 'entity') {
+          return;
+        }
+        const firstQuestionKey =
+          questionKeyOptions.find(opt => opt.id !== '')?.id ?? '';
+        // Same as patchField: read the live row from stepRef via
+        // getCurrentFields — props can lag the last literal edit.
+        onFieldsChange(
+          changeInjectDataFieldSource(getCurrentFields(), field.id, key, {
+            questionKeys: injectQuestionKeys,
+            firstQuestionKey,
+          }),
+        );
+      }}
+      options={valueSourceOptions}
+    />
+  );
+
+  return (
+    <div className={styles.card}>
+      <div className={styles.cardHeader}>
+        <span className={styles.cardTitle}>{cardTitle}</span>
+        <ButtonIcon
+          variant="tertiary"
+          size="small"
+          icon={<RiDeleteBinLine size={16} />}
+          aria-label={t('builder.step.removeDataField').replace(
+            '{{count}}',
+            String(fieldIndex + 1),
+          )}
+          onClick={() =>
+            onFieldsChange(getCurrentFields().filter(f => f.id !== field.id))
+          }
+        />
+      </div>
+      <div className={styles.fieldStack}>
+        {howTheyAnswer}
+        {keyField}
+        {isLiteral ? (
+          <div>
+            <TextField
+              label={t('builder.step.literalValue')}
+              description={t('builder.step.literalValueHelper')}
+              value={field.literalValue ?? ''}
+              onChange={value => patchField({ literalValue: value })}
+              onBlur={onLiteralValueBlur}
+              size="small"
+              placeholder={t('builder.step.literalValuePlaceholder')}
+              isInvalid={showLiteralValueError}
+              data-testid="builder-inject-literal-value"
+            />
+            {showLiteralValueError ? (
+              <span className={styles.fieldError} role="alert">
+                {t('builder.step.literalValueRequired')}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        {field.source === 'entity' ? (
+          <Select
+            label={t('builder.step.catalogKind')}
+            description={t('builder.step.catalogKindHelper')}
+            size="small"
+            selectedKey={field.entityKind || 'Component'}
+            onSelectionChange={key => {
+              if (typeof key !== 'string') {
+                return;
+              }
+              patchField({ entityKind: key });
+            }}
+            options={CATALOG_ENTITY_KINDS.map(kind => ({
+              id: kind,
+              label: kind,
+            }))}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+};
 
 export type StepEditorProps = {
   step: WorkflowBuilderStep;
@@ -1327,225 +1515,33 @@ export const StepEditor = ({
                       {t('builder.step.addField')}
                     </Button>
                   </div>
-                  {dataFields.map((field, fieldIndex) => {
-                    const isLiteral = field.source === 'literal';
-                    const cardTitle = isLiteral
-                      ? t('builder.step.dataFieldFixedValue')
-                      : t('builder.step.dataFieldQuestionN').replace(
-                          '{{count}}',
-                          String(fieldIndex + 1),
-                        );
-                    const literalValueMissing =
-                      isLiteral &&
-                      field.key.trim() !== '' &&
-                      (field.literalValue ?? '').trim() === '';
-                    const showLiteralValueError =
-                      literalValueMissing &&
-                      touchedLiteralValueIds.has(field.id);
-                    const questionKeyMissing =
-                      !isLiteral && field.key.trim() === '';
-                    const questionNotFound =
-                      !isLiteral &&
-                      field.key.trim() !== '' &&
-                      !injectQuestionKeys.has(field.key.trim());
-                    const keyField = isLiteral ? (
-                      <TextField
-                        label={t('builder.step.whatThisIs')}
-                        description={t('builder.step.whatThisIsHelper')}
-                        value={field.key}
-                        onChange={value => {
-                          const nextFields = (
-                            stepRef.current.dataFields ?? []
-                          ).map(f =>
-                            f.id === field.id ? { ...f, key: value } : f,
-                          );
-                          update({
-                            dataFields: nextFields,
-                            injectDataJson: toInjectJson(nextFields),
-                          });
-                        }}
-                        size="small"
-                        placeholder={t('builder.step.whatThisIsPlaceholder')}
-                      />
-                    ) : (
-                      <div>
-                        <Select
-                          label={t('builder.step.question')}
-                          size="small"
-                          selectedKey={field.key}
-                          onSelectionChange={key => {
-                            const nextFields = (
-                              stepRef.current.dataFields ?? []
-                            ).map(f =>
-                              f.id === field.id
-                                ? { ...f, key: key ? String(key) : '' }
-                                : f,
-                            );
-                            update({
-                              dataFields: nextFields,
-                              injectDataJson: toInjectJson(nextFields),
-                            });
-                          }}
-                          options={questionKeyOptions}
-                          isDisabled={!hasQuestions}
-                          isInvalid={questionKeyMissing || questionNotFound}
-                          data-testid="builder-inject-question-select"
-                        />
-                        {questionKeyMissing || questionNotFound ? (
-                          <span className={styles.fieldError} role="alert">
-                            {questionNotFound
-                              ? t('builder.step.questionNotFound')
-                              : t('builder.step.questionRequired')}
-                          </span>
-                        ) : null}
-                        {!hasQuestions ? noQuestionsHint : null}
-                      </div>
-                    );
-                    const howTheyAnswer = (
-                      <Select
-                        label={t('builder.step.howTheyAnswer')}
-                        size="small"
-                        selectedKey={field.source}
-                        onSelectionChange={key => {
-                          const nextSource =
-                            (key as WorkflowBuilderValueSource) || 'literal';
-                          const firstQuestionKey =
-                            questionKeyOptions.find(opt => opt.id !== '')?.id ??
-                            '';
-                          const nextFields = (
-                            stepRef.current.dataFields ?? []
-                          ).map(f =>
-                            f.id === field.id
-                              ? applyInjectDataFieldSourceChange(
-                                  f,
-                                  nextSource,
-                                  {
-                                    questionKeys: injectQuestionKeys,
-                                    firstQuestionKey,
-                                    fieldIndex,
-                                  },
-                                )
-                              : f,
-                          );
-                          update({
-                            dataFields: nextFields,
-                            injectDataJson: toInjectJson(nextFields),
-                          });
-                        }}
-                        options={valueSourceOptions}
-                      />
-                    );
-                    return (
-                      <div key={field.id} className={styles.card}>
-                        <div className={styles.cardHeader}>
-                          <span className={styles.cardTitle}>{cardTitle}</span>
-                          <ButtonIcon
-                            variant="tertiary"
-                            size="small"
-                            icon={<RiDeleteBinLine size={16} />}
-                            aria-label={t(
-                              'builder.step.removeDataField',
-                            ).replace('{{count}}', String(fieldIndex + 1))}
-                            onClick={() => {
-                              const nextFields = (
-                                stepRef.current.dataFields ?? []
-                              ).filter(f => f.id !== field.id);
-                              update({
-                                dataFields: nextFields,
-                                injectDataJson: toInjectJson(nextFields),
-                              });
-                            }}
-                          />
-                        </div>
-                        <div className={styles.fieldStack}>
-                          {isLiteral ? (
-                            <>
-                              {howTheyAnswer}
-                              {keyField}
-                              <div>
-                                <TextField
-                                  label={t('builder.step.literalValue')}
-                                  description={t(
-                                    'builder.step.literalValueHelper',
-                                  )}
-                                  value={field.literalValue ?? ''}
-                                  onChange={value => {
-                                    const nextFields = (
-                                      stepRef.current.dataFields ?? []
-                                    ).map(f =>
-                                      f.id === field.id
-                                        ? { ...f, literalValue: value }
-                                        : f,
-                                    );
-                                    update({
-                                      dataFields: nextFields,
-                                      injectDataJson: toInjectJson(nextFields),
-                                    });
-                                  }}
-                                  onBlur={() =>
-                                    setTouchedLiteralValueIds(prev => {
-                                      const next = new Set(prev);
-                                      next.add(field.id);
-                                      return next;
-                                    })
-                                  }
-                                  size="small"
-                                  placeholder={t(
-                                    'builder.step.literalValuePlaceholder',
-                                  )}
-                                  isInvalid={showLiteralValueError}
-                                  data-testid="builder-inject-literal-value"
-                                />
-                                {showLiteralValueError ? (
-                                  <span
-                                    className={styles.fieldError}
-                                    role="alert"
-                                  >
-                                    {t('builder.step.literalValueRequired')}
-                                  </span>
-                                ) : null}
-                              </div>
-                            </>
-                          ) : (
-                            <>
-                              {keyField}
-                              {howTheyAnswer}
-                              {field.source === 'entity' ? (
-                                <Select
-                                  label={t('builder.step.catalogKind')}
-                                  description={t(
-                                    'builder.step.catalogKindHelper',
-                                  )}
-                                  size="small"
-                                  selectedKey={field.entityKind || 'Component'}
-                                  onSelectionChange={key => {
-                                    if (typeof key !== 'string') {
-                                      return;
-                                    }
-                                    const nextFields = (
-                                      stepRef.current.dataFields ?? []
-                                    ).map(f =>
-                                      f.id === field.id
-                                        ? { ...f, entityKind: key }
-                                        : f,
-                                    );
-                                    update({
-                                      dataFields: nextFields,
-                                      injectDataJson: toInjectJson(nextFields),
-                                    });
-                                  }}
-                                  options={CATALOG_ENTITY_KINDS.map(kind => ({
-                                    id: kind,
-                                    label: kind,
-                                  }))}
-                                />
-                              ) : null}
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {dataFields.map((field, fieldIndex) => (
+                    <InjectDataFieldCard
+                      key={field.id}
+                      field={field}
+                      fieldIndex={fieldIndex}
+                      questionKeyOptions={questionKeyOptions}
+                      injectQuestionKeys={injectQuestionKeys}
+                      hasQuestions={hasQuestions}
+                      noQuestionsHint={noQuestionsHint}
+                      valueSourceOptions={valueSourceOptions}
+                      literalValueTouched={touchedLiteralValueIds.has(field.id)}
+                      onLiteralValueBlur={() =>
+                        setTouchedLiteralValueIds(prev => {
+                          const next = new Set(prev);
+                          next.add(field.id);
+                          return next;
+                        })
+                      }
+                      getCurrentFields={() => stepRef.current.dataFields ?? []}
+                      onFieldsChange={nextFields =>
+                        update({
+                          dataFields: nextFields,
+                          injectDataJson: toInjectJson(nextFields),
+                        })
+                      }
+                    />
+                  ))}
                 </>
               )}
             </Flex>
