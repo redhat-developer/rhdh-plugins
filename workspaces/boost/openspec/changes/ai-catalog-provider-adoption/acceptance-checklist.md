@@ -381,3 +381,18 @@ installed OpenSpec CLI 1.4.1. All 20 OGX implementation task IDs remain
 unchecked. Cross-workspace local links/anchors and append-only journals check
 cleanly. These local checks are separate from the independent audit recorded
 under item 7.4; neither claims runtime qualification or maintainer acceptance.
+
+## Implementation-ownership consolidation — December 9
+
+Issue #5875 makes this list the B execution owner for concrete OGX provider
+behavior, provider tests and deployable Boost host integration. The tasks
+header now maps this change to one coding story (SDK-blocked) with x.y tasks as
+checklist items. Tasks 1.4, 1.7, 1.8, 2.3, 2.6, 3.2 and 3.4 gained
+back-references for transferred version, lifecycle and safety cases (for
+example the `serverVersion` config example, Location deconfiguration, HTTP
+429/5xx handoff and migration-before-scheduling). B records the OGX model smoke
+evidence that gates A's NPX qualification. **All 20 tasks remain unchecked**;
+none was added or renumbered. Item 6.3 and the proposal/design/spec "1:1"
+wording describe their own revision; the scenario wording is left for
+maintainer reconciliation rather than changed here. This ownership edit used
+targeted local checks, not a new audit.

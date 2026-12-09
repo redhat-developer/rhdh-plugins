@@ -94,3 +94,20 @@ of existing tasks here: 1.1 (export), 2.1–2.2 (type/classifier), 2.3
 classification boundaries and blank/original cases. No task was added,
 renumbered or checked; all 36 IDs remain unchecked. The quality-gate results
 above describe their own revision; this handoff is not a new audit.
+
+## Implementation-ownership consolidation — December 9
+
+Issue #5875 makes this list the SDK execution owner for shared
+implementation, public surface, tests and code documentation. Task 5.1 is
+superseded by 4.3 (struck through, not implemented). Existing tasks gained
+back-references for transferred version, lifecycle and safety coverage: 1.1
+now creates both version annotation constants and 1.5 checks their export;
+2.5–2.6 carry the collision and identity limits; 3.5/4.6/8.4 are distinct
+layers of one shared conformance fixture set; 4.1–4.5 carry the source-token
+and legacy-helper cases; 1.3/1.4/5.3/6.1/6.3/7.1/8.5 own the consolidated
+documentation chapters. **35 active tasks remain, all unchecked**; no ID was
+added or renumbered. The tasks header now records one coding story per
+workspace-qualified execution change and the dependency gates (SDK blocks B
+and A; SDK completion does not depend on them). The opening "1:1" wording
+above describes its own revision. This ownership edit used targeted local
+checks, not a new audit.

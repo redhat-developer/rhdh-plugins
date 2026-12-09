@@ -141,3 +141,17 @@ The seven provider supersessions in sections 3–4 are unchanged. The 22/19/15
 counts, audit results and journal lines above describe their own revisions.
 This mechanical handoff used targeted local checks, not a new independent
 audit. Semantic rules, taxonomy and runtime behavior are unchanged.
+
+## Remaining ownership handoff — December 9
+
+Issue #5875 supersedes the remaining eight entries in [tasks.md](tasks.md):
+2.1–2.2 → SDK 1.1 (now explicitly creating both annotation constants) with
+export checks in SDK 1.5; 5.2 → SDK 2.5–2.6; 5.3 → SDK 2.5–2.6 plus A 6.5/6.7/6.8
+and B 1.7 fixtures; 6.1 → SDK 6.1 (finalized by 8.5); 6.2 → SDK 8.5; 6.3 →
+B 1.8, with an evidenced conditional for A docs; 6.4 → A 7.4, referenced from
+SDK 8.5. Each superseded entry records its retained cases. **0 active local
+implementation tasks remain**; that means delegated, not implemented. The
+#5874 and provider supersessions are unchanged, and the 22/19/15/8 counts above
+remain historical. The design, specification and example matrices remain the
+semantic source. This ownership edit used targeted local checks, not a new
+independent audit.

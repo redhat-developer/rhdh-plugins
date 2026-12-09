@@ -193,3 +193,19 @@ locally or through the explicit relocation handoff. Modified journals retain
 their prior bytes and parse as JSONL. These are local checks, not an independent
 audit or runtime qualification. The separate independent audit evidence is
 recorded under AC-24 and in `audit.md`.
+
+## Implementation-ownership consolidation — December 9
+
+Issue #5875 makes this list the A execution owner for concrete model-catalog,
+MCP and Skills behavior, source-service adaptations, provider tests and
+ai-integrations host integration. The tasks header now maps this change to one
+coding story (SDK-blocked) with x.y tasks as checklist items, and records the
+OGX smoke (Boost evidence) → NPX → MCP sequence as qualification milestones.
+Tasks 4.8, 5.8, 6.5, 6.7, 6.8, 7.2, 7.3 and 7.4 gained back-references for
+transferred version, lifecycle and safety cases. A 7.4 now also owns the
+cross-workspace `annotation-specification.md` closeout after the applicable
+SDK and both workspaces' adoption implementations, retaining the
+capability/Boost-owner review boundary. A 6.2 Skills persistence remains
+required. **All 33 tasks remain unchecked**; none was added or renumbered. This
+ownership edit used targeted local checks; `audit.md` is intentionally not
+refreshed and no independent audit result is claimed.

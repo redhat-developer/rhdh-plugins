@@ -71,3 +71,18 @@ historical journal counts already corrected by a later append-only entry; no
 further correction is needed. Active requirements, scenarios, future task counts,
 cross-references and sibling ownership were independently verified. No future
 implementation task is completed by this planning acceptance.
+
+## Implementation-ownership handoff — December 9
+
+Issue #5875 supersedes the 24 active entries in [tasks.md](tasks.md); each
+entry names its SDK, Boost adoption (B) and/or ai-integrations adoption (A)
+destination and the safety cases it must preserve. The eight entries already
+REMOVED FROM SHARED MINIMUM keep their canceled history. **0 active local
+implementation tasks remain**; that means delegated, not implemented. The only
+conditional disposition is source-specific deletion/tombstone translation
+(4.3), which applies only to a profile that supports explicit deletions. No
+safety minimum, retry/coordination boundary or OCI qualification level
+changed. The earlier "1:1" wording in the proposal and design describes their
+own revision; the current model is one coding story per workspace-qualified
+execution change. This ownership edit used targeted local checks, not a new
+independent audit.
