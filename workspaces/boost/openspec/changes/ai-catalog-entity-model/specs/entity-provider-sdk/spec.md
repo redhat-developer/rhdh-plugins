@@ -62,7 +62,9 @@ The SDK MUST be published as an installable npm package with shared validation u
 - **WHEN** a developer imports from `@red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk`
 - **THEN** they can use constants: `AI_ASSET_CATEGORY_ANNOTATION = 'rhdh.io/ai-asset-category'`, `AI_ASSET_VERSION_ANNOTATION = 'rhdh.io/ai-asset-version'`, `AI_ASSET_SOURCE_ANNOTATION = 'rhdh.io/ai-asset-source'`
 
-Diagnostic text includes available entity-reference, kind and `spec.type`
+RHIDP-19956's SDK task 3.4 and mapped minimum safety diagnostics revise the
+original value-echoing examples below. Diagnostic text includes available
+entity-reference, kind and `spec.type`
 context. The prefixes below identify the failed rule; callers must not depend
 on whole-message equality. Rejected category/source payloads are withheld.
 

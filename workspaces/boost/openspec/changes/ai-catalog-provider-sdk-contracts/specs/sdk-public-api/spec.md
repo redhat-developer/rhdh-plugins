@@ -102,6 +102,15 @@ require exhaustive-consumer compile fixtures and an assessment of any resulting
 incompatibility; the string-union representation is not evidence of a minor change.
 These are release/review rules, separate from the executable fixture below.
 
+RHIDP-19956 implements task 3.4's contextual/redacted diagnostics on legacy
+and target validators. This diagnostic-text revision supersedes the older
+entity-model message examples; it preserves accepted/rejected inputs, thrown
+`Error` type and public signatures. The current minor release includes that
+documented diagnostic revision; the major-release rule still applies to
+normalization outputs, validation acceptance and implementer contracts. Exact
+message text is not a structured error API. In-repository callers do not match
+the previous strings; uninspected downstream consumers are not certified.
+
 #### Scenario: Independent helper preserves legacy callers
 
 - **WHEN** a new helper export is added without altering existing signatures or behavior

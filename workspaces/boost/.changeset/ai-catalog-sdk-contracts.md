@@ -21,6 +21,10 @@ Add shared AI catalog provider exports and passive source Location validation:
   `validateAIAssetEntity` error-message text: rejected values are no longer
   echoed and available context is appended. Consumers must not match complete
   error strings. Existing annotation acceptance rules are unchanged.
+  This minor release includes that diagnostic-text revision for SDK task 3.4;
+  successful normalization outputs and validation acceptance retain their
+  separate major-release policy. Unicode bidirectional formatting characters,
+  including overrides/isolates, are escaped in diagnostic values.
 - The `SourceChangeStateStore` contract, a type-only
   `AIAssetIncrementalEntityProvider` alias and an `EntityIteratorResult`
   re-export from the upstream incremental-ingestion module, and an

@@ -25,7 +25,8 @@ The five minimum categories are `agent`, `skill`, `mcp-server`, `ai-model`, and 
 - **WHEN** an otherwise valid AI asset entity has `rhdh.io/ai-asset-category: rule`
 - **THEN** the CatalogProcessor validator accepts that category
 
-Diagnostic messages below specify rule prefixes, followed by available
+RHIDP-19956's SDK task 3.4 and mapped minimum safety diagnostics supersede the
+original value-echoing messages. Diagnostic messages below specify rule prefixes, followed by available
 entity-reference, kind and `spec.type` context. Rejected category/source payloads
 are withheld; whole-message text is not a consumer API.
 

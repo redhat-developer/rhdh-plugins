@@ -15,14 +15,14 @@
  */
 
 /**
- * Escape control characters and Unicode line separators in diagnostic text.
+ * Escape controls, bidi formatting and Unicode line separators in diagnostic text.
  * Validation must use the original value, not this display representation.
  *
  * @internal
  */
 export function escapeDiagnosticValue(value: string): string {
   return String(value).replace(
-    /[\p{Cc}\u2028\u2029]/gu,
+    /[\p{Cc}\p{Bidi_Control}\u2028\u2029]/gu,
     character => `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`,
   );
 }

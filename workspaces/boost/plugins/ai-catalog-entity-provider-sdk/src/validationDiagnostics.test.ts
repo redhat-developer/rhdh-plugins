@@ -135,6 +135,25 @@ describe.each(validators)('$name diagnostic context', ({ validate }) => {
     },
   );
 
+  it('escapes bidirectional formatting characters in identity context', async () => {
+    const characters = '\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069';
+    const entity = asset();
+    entity.metadata.name = `test-${characters}`;
+    entity.spec!.type = `agent-${characters}`;
+    delete entity.metadata.annotations!['rhdh.io/ai-asset-version'];
+
+    for (const character of characters) {
+      await expect(validate(entity)).rejects.toThrow(
+        `\\u${character.charCodeAt(0).toString(16)}`,
+      );
+    }
+    await expect(validate(entity)).rejects.toThrow(
+      expect.objectContaining({
+        message: expect.not.stringMatching(/[\u202a-\u202e\u2066-\u2069]/u),
+      }),
+    );
+  });
+
   it('escapes control characters in the available identity fields', async () => {
     const entity = asset();
     entity.kind = 'AiResource\nFORGED';
