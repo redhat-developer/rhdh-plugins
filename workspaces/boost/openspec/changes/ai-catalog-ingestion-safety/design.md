@@ -175,10 +175,12 @@ qualification remain adoption concerns.
 | Safe supported recovery and normal scheduled re-entry              | Specific recovery/storage choices in adoption profiles                        |
 | Exclusive Backstage scheduling/coordination                        | Platform fixes/configuration qualification for actual supported paths         |
 
-Load/SLA/disconnected qualification remains stretch. Canceled future tasks are
-struck through without checkboxes; remaining x.y IDs stay stable and unchecked
-for later 1:1 coding stories under RHIDP-18842. Planning evidence lives in the
-[acceptance checklist](acceptance-checklist.md), not implementation tasks.
+Load/SLA/disconnected qualification remains stretch. Canceled future tasks and
+superseded source entries retain their IDs without active checkboxes. Execution
+belongs to SDK and the two workspace adoption changes, each with one coding
+story under RHIDP-18842 and unchecked x.y checklist items. Planning evidence
+lives in the [acceptance checklist](acceptance-checklist.md), not implementation
+tasks.
 
 ## Risks and follow-up boundaries
 

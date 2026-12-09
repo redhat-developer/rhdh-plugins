@@ -63,7 +63,8 @@ provider-specific design, tasks and acceptance checks live with those plugins.
   normal Backstage-owned native restart recovery. Exact rollback version and
   packaging remain implementation choices; no new runtime mode is introduced.
 - Record individually verifiable implementation tasks for future code, tests,
-  and code documentation mapped 1:1 to RHIDP-18842 stories.
+  and code documentation as the checklist within one Boost adoption coding
+  story under RHIDP-18842, qualified by this change path and accepted revision.
 - Link the [ai-integrations adoption profiles](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/specs/ai-integrations-provider-adoption/spec.md), whose provider-specific
   material and 33 tasks are owned in that workspace under RHIDP-18850.
 

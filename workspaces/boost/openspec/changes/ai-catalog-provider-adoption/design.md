@@ -17,8 +17,9 @@ restored RHIDP-15258/RHIDP-18759 baseline. Both profiles are grounded in the
 [canonical 2.1 OGX specification](../../specs/ogx-entity-provider/spec.md) and
 the actual provider implementations, their tests, and configuration. The
 [OGX profile specification](specs/ogx-provider-adoption/spec.md) defines the
-behavioral contract; implementation tasks are individually verifiable and
-reserved for later 1:1 RHIDP-18842 story mapping.
+behavioral contract; implementation tasks are individually verifiable checklist
+items within one coding story for this workspace-qualified change under
+RHIDP-18842, tied to its accepted revision.
 
 [RHIDP-18850](https://redhat.atlassian.net/browse/RHIDP-18850) owns the
 [ai-integrations workspace change](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md). Its D12–D17 profiles and tasks
@@ -268,14 +269,16 @@ RHDHPLAN-1507 functionality, associated automated tests, and documentation for
 that code. RHIDP-18843's inventory stage introduced no numbered implementation
 tasks. The shared-contract stories are now merged; RHIDP-18849 adds the OGX
 tasks using their contracts; RHIDP-18850 adds the ai-integrations tasks using
-the same contracts. These tasks have not yet been mapped to coding stories.
+the same contracts. Each workspace-qualified execution change has one coding
+story under RHIDP-18842, with its x.y tasks as the implementation checklist.
 
-Create coding Jira stories only after the corresponding final provider and
-shared-contract specifications are accepted. Each coding story maps to one
-specific change-local `x.y` implementation task and accepted revision, and every
-in-scope task maps to one story. Those implementation tasks remain unchecked
-through planning merges and are completed only after their implementation and
-required verification. No coding stories are created here.
+Coding Jira stories require the corresponding final provider and shared-contract
+specifications to be accepted. Each story records the full execution-change
+path, accepted revision and coverage of its in-scope x.y tasks. Those tasks
+remain unchecked through planning merges and are completed only after their
+implementation and required verification. The [shared story model and dependency
+gates](../ai-catalog-provider-sdk-contracts/tasks.md#coding-story-model-and-dependency-gates)
+apply. No coding stories are created by this planning change.
 
 **Alternative considered:** Generate coding stories from the inventory now.
 That would freeze work before the shared contracts and source limitations have

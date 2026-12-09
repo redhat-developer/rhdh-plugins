@@ -9,9 +9,11 @@ and source adapters.
 This contract defines lifecycle responsibilities and applies the RHIDP-18848
 minimum for complete/failed reads, normal removals, supported recovery, and
 Backstage-owned scheduling/coordination. SDK method/configuration/schema
-contracts come from RHIDP-18847. Future tasks remain provisional for later
-adoption profiles and coding-story mapping; no broader universal replay,
-retention, or retry policy remains to be designed here.
+contracts come from RHIDP-18847. Implementation is delegated to SDK and the two
+workspace adoption changes through the [task handoff](../../tasks.md), which
+has no active local implementation tasks. Delegation is not implementation;
+no broader universal replay, retention, or retry policy remains to be designed
+here.
 
 ## ADDED Requirements
 

@@ -6,10 +6,12 @@ This checklist records planning evidence for the [proposal](proposal.md),
 establish completed documentation/verification work only. Final maintainer
 acceptance and merge remain separate. Runtime qualification is not implied.
 
-The separate [tasks.md](tasks.md) contains only unchecked, provisional future
-code, test, and code-documentation tasks for later 1:1 coding-story mapping
-under [RHIDP-18842](https://redhat.atlassian.net/browse/RHIDP-18842). No
-implementation task is completed by merging this planning change. No
+The separate [tasks.md](tasks.md) is a requirement-to-owner handoff record with
+zero active local implementation tasks. SDK and the two workspace adoption
+changes own the unchecked code, test and code-documentation checklists, with
+one coding story per workspace-qualified execution change under
+[RHIDP-18842](https://redhat.atlassian.net/browse/RHIDP-18842). No implementation
+task is completed by merging this planning change. No
 production code, provider migration, publication, or coding stories are
 included.
 
@@ -302,3 +304,22 @@ preserved in `audit.md`. The remaining suggestion expressly permits the
 existing historical-record convention: checked item 5.2 is superseded by
 the dated reconciliation above. No further profile or task change is needed;
 subsequent edits record evidence only and do not claim runtime qualification.
+
+## Implementation-ownership handoff — December 9
+
+Issue #5875 supersedes all 33 active entries in [tasks.md](tasks.md) with
+SDK, Boost adoption (B) and ai-integrations adoption (A) destinations recorded
+per entry, together with retained cases and evidenced conditional dispositions
+(additional production source-token storage, adapter-owned migrations,
+delta/source-event composition, native event integration and non-native
+pacing). **0 active local implementation tasks remain**; that means delegated,
+not implemented. Confirmed boundaries are unchanged: Backstage owns native
+cursors, marks, migrations and coordination; SDK 4.1–4.2 keep
+`SourceChangeStateStore` as a source-token contract; A 6.2 Skills persistence
+remains required; SDK 4.4–4.5 retain `DeltaSyncManager` behavior; both hosts
+keep separate qualification. Documentation chapters 9.1–9.4 are each assigned
+once (SDK 6.3, 6.1/5.3, 7.1 and 1.4). Checked items above, including the 7.2
+"1:1" wording, describe their own revision; the current model is one coding
+story per workspace-qualified execution change. No lifecycle requirement
+changed. This ownership edit used targeted local checks, not a new independent
+audit.

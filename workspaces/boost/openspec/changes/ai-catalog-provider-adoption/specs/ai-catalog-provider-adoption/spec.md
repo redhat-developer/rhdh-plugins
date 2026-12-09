@@ -241,6 +241,10 @@ The bridge/type verification required for RHIDP-18850 is now recorded in
 The prerequisite below remains part of the handoff contract, not an assertion
 that verification is still unassigned.
 
+Coding-story organization and its prerequisite/qualification gates are recorded
+in the [shared planning model](../../../ai-catalog-provider-sdk-contracts/tasks.md#coding-story-model-and-dependency-gates).
+Planning evidence stays in the [acceptance checklist](../../acceptance-checklist.md).
+
 #### Scenario: Prepare later provider profiles
 
 - **WHEN** the inventory and plan are handed to RHIDP-18849 or RHIDP-18850
@@ -256,18 +260,3 @@ that verification is still unassigned.
 - **AND** RHIDP-18850 owns verification of the model-catalog bridge response and
   field semantics against its consumed model-catalog-types contract before
   provider adaptation is specified
-
-#### Scenario: Keep the coding-story mapping deferred
-
-- **WHEN** RHIDP-18843's delivery scope is reviewed
-- **THEN** it contains no newly created coding stories or runtime package changes
-- **AND** planning checks are in `acceptance-checklist.md`, separate from the
-  implementation-only `tasks.md`
-- **AND** numbered tasks introduced by later provider-profile stories remain
-  unchecked and have no coding-story mapping before final specification acceptance
-- **AND** it records the later requirement for exactly one coding story per
-  in-scope change-local x.y implementation task at an accepted revision, and
-  exactly one story for every such task
-- **AND** missing tasks/artifacts or pending evidence/approvals are not described
-  as completed implementation
-- **AND** planning acceptance or merge does not mark implementation tasks complete
