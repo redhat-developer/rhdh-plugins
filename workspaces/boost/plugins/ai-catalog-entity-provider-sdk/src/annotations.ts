@@ -60,7 +60,7 @@ export const AI_ASSET_VERSION_SCHEME_ANNOTATION =
  * Source-record correlation annotation carried by passive source `Location`
  * entities. Its value is the Location's own canonical entity reference.
  *
- * @internal
+ * @public
  */
 export const AI_SOURCE_REF_ANNOTATION = 'rhdh.io/ai-source-ref';
 

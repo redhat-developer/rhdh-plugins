@@ -302,6 +302,9 @@ metadata:
 spec: {}
 ```
 
+TypeScript providers can import the public `AI_SOURCE_REF_ANNOTATION` constant
+(`rhdh.io/ai-source-ref`) from the SDK to populate this correlation key.
+
 `validateSourceLocation(entity)` validates it separately from AI assets. The
 source ref must equal the canonical reference, `spec` must be an object, and
 the active reader fields `type`, `target` and `targets` are rejected. No AI

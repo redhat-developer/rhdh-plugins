@@ -81,17 +81,17 @@ describe('validateSourceLocation', () => {
     ['surrounding whitespace', ' location:sources/ai-source-oci-quay-prod '],
   ])('rejects a source ref for %s', (_label, sourceRef) => {
     expect(() => validateSourceLocation(sourceLocation({ sourceRef }))).toThrow(
-      /Mismatched rhdh\.io\/ai-source-ref annotation.*location:sources\/ai-source-oci-quay-prod/,
+      /mismatched rhdh\.io\/ai-source-ref annotation.*location:sources\/ai-source-oci-quay-prod/,
     );
   });
 
   it('rejects a missing or blank source ref', () => {
     expect(() =>
       validateSourceLocation(sourceLocation({ sourceRef: null })),
-    ).toThrow(/Invalid or missing rhdh\.io\/ai-source-ref/);
+    ).toThrow(/invalid or missing rhdh\.io\/ai-source-ref/);
     expect(() =>
       validateSourceLocation(sourceLocation({ sourceRef: '  ' })),
-    ).toThrow(/Invalid or missing rhdh\.io\/ai-source-ref/);
+    ).toThrow(/invalid or missing rhdh\.io\/ai-source-ref/);
   });
 
   it.each([null, ' ', 'location:sources/another-source'])(
@@ -100,6 +100,22 @@ describe('validateSourceLocation', () => {
       expect(() =>
         validateSourceLocation(sourceLocation({ sourceRef })),
       ).toThrow(/^Invalid passive source Location .*rhdh\.io\/ai-source-ref/);
+    },
+  );
+
+  it.each(['name\nforged\u001b[31m', 'name\r\u0085\u2028\u2029'])(
+    'escapes identity control characters throughout mismatch diagnostics',
+    name => {
+      const entity = sourceLocation({ sourceRef: 'location:sources/other' });
+      entity.metadata.name = name;
+      expect(() => validateSourceLocation(entity)).toThrow(
+        expect.objectContaining({
+          message: expect.not.stringMatching(
+            // eslint-disable-next-line no-control-regex -- Assert that raw controls cannot reach operator logs.
+            /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/,
+          ),
+        }),
+      );
     },
   );
 
@@ -147,7 +163,7 @@ describe('AIAssetValidator passive source Location routing', () => {
       validator.validateEntityKind(
         sourceLocation({ sourceRef: 'location:sources/other' }),
       ),
-    ).rejects.toThrow(/Mismatched rhdh\.io\/ai-source-ref/);
+    ).rejects.toThrow(/mismatched rhdh\.io\/ai-source-ref/);
     await expect(
       validator.validateEntityKind(
         sourceLocation({

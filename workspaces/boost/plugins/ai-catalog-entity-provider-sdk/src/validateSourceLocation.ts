@@ -17,6 +17,7 @@
 import { stringifyEntityRef, type Entity } from '@backstage/catalog-model';
 import { AI_SOURCE_REF_ANNOTATION } from './annotations';
 import { describeEntity } from './describeEntity';
+import { escapeDiagnosticValue } from './escapeDiagnosticValue';
 
 /** @internal */
 const ACTIVE_READER_FIELDS = ['type', 'target', 'targets'] as const;
@@ -72,14 +73,14 @@ export function validateSourceLocation(entity: Entity): void {
 
   const sourceRef = entity.metadata.annotations?.[AI_SOURCE_REF_ANNOTATION];
   if (typeof sourceRef !== 'string' || sourceRef.trim() === '') {
-    fail(`Invalid or missing ${AI_SOURCE_REF_ANNOTATION} annotation`);
+    fail(`invalid or missing ${AI_SOURCE_REF_ANNOTATION} annotation`);
   }
 
   const canonicalRef = stringifyEntityRef(entity);
   if (sourceRef !== canonicalRef) {
     fail(
-      `Mismatched ${AI_SOURCE_REF_ANNOTATION} annotation: ` +
-        `it must equal the Location's canonical entity reference '${canonicalRef}'`,
+      `mismatched ${AI_SOURCE_REF_ANNOTATION} annotation: ` +
+        `it must equal the Location's canonical entity reference '${escapeDiagnosticValue(canonicalRef)}'`,
     );
   }
 

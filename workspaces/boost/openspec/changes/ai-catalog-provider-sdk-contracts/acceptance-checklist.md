@@ -1,5 +1,13 @@
 # Acceptance Checklist — RHIDP-18847
 
+Implementation-status note (December 9, 2026): this file preserves the planning
+acceptance evidence accepted at `9bdd4ec0ce40b57948195b1278b5c03081bd823c`.
+Its docs-only scope and unchecked-task statements below describe that baseline.
+[RHIDP-19956](https://redhat.atlassian.net/browse/RHIDP-19956) now delivers SDK
+implementation; [tasks.md](tasks.md#tasks-ai-catalog-provider-sdk-contracts)
+tracks the current partial delivery. Checked planning evidence here does not
+certify implemented behavior or runtime qualification.
+
 This is planning evidence for the [proposal](proposal.md), [design](design.md)
 and five SDK capability specs. Final maintainer acceptance, an independent
 OpenSpec audit, runtime qualification and architect approval are separate.

@@ -45,6 +45,7 @@ const V2_0_1_RUNTIME_EXPORTS = [
 const NEW_RUNTIME_EXPORTS = [
   'AI_ASSET_VERSION_ORIGINAL_ANNOTATION',
   'AI_ASSET_VERSION_SCHEME_ANNOTATION',
+  'AI_SOURCE_REF_ANNOTATION',
   'AI_ASSET_SPEC_TYPES',
   'classifyVersionScheme',
   'buildVersionAnnotations',
@@ -69,6 +70,10 @@ describe('SDK public entry point', () => {
     );
   });
 
+  it('exports the passive source Location annotation constant for adopters', () => {
+    expect(sdk.AI_SOURCE_REF_ANNOTATION).toBe('rhdh.io/ai-source-ref');
+  });
+
   it('re-exports the ai-catalog-common taxonomy without duplicating it', () => {
     expect(sdk.AI_ASSET_SPEC_TYPES).toBe(COMMON_AI_ASSET_SPEC_TYPES);
     expect(sdk.AI_ASSET_CATEGORIES).toContain('agent');
@@ -77,7 +82,6 @@ describe('SDK public entry point', () => {
   it('keeps internal schemas and helpers private', () => {
     for (const name of [
       'AIAssetCategorySchema',
-      'AI_SOURCE_REF_ANNOTATION',
       'escapeDiagnosticValue',
       'describeEntity',
       'classifyVersionToken',

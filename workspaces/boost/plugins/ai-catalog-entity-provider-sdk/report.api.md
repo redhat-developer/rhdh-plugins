@@ -33,6 +33,9 @@ export const AI_ASSET_VERSION_SCHEME_ANNOTATION =
   'rhdh.io/ai-asset-version-scheme';
 
 // @public
+export const AI_SOURCE_REF_ANNOTATION = 'rhdh.io/ai-source-ref';
+
+// @public
 export type AIAssetCategory =
   | 'agent'
   | 'skill'

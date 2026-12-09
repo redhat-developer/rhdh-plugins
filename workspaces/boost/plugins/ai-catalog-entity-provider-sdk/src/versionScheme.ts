@@ -100,7 +100,7 @@ export interface AIAssetVersionInput {
   sourceOptions?: VersionSourceOptions;
 }
 
-/** @internal */
+/** Known schemes for validating metadata against this SDK's classification rules. @internal */
 export const KNOWN_VERSION_SCHEMES: readonly AIAssetVersionScheme[] = [
   'semver',
   'semver-like',
@@ -139,12 +139,12 @@ const TWO_CANONICAL_SEGMENTS_RE = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
 /** @internal */
 const FULL_COMMIT_RE = /^[0-9a-f]{40}$/;
 
-/** @internal */
+/** Algorithm-qualified patterns that capture the complete artifact digest. @internal */
 const DIGEST_RES: Record<AIAssetVersionDigestAlgorithm, RegExp> = {
   sha256: /^sha256:([0-9a-fA-F]{64})$/,
 };
 
-/** @internal */
+/** Fixed-width date captures and their explicitly declared calendar-field order. @internal */
 const DATE_RES: Record<
   AIAssetVersionDateFormat,
   { re: RegExp; order: ['y', 'm', 'd'] | ['y', 'd', 'm'] }
