@@ -21,22 +21,26 @@ import { useApi } from '@backstage/core-plugin-api';
 import { adoptionInsightsApiRef } from '../../api';
 import { useTranslation } from '../../hooks/useTranslation';
 import {
+  catalogTitleAndKind,
   PopularContentCardConfig,
   PopularContentItem,
   PopularContentListCard,
+  popularContentCandidateRefs,
+  resolveAccessiblePopularContent,
   resolvePopularContentConfig,
-  resolvePopularContentItems,
   shouldFetchAdoptionInsights,
   useAdoptionInsightsRanking,
+  useCatalogMetadataAccess,
+  withCanonicalPopularContentIds,
 } from '../popularContent';
 import {
   applyTemplateCatalogAccess,
   canonicalTemplateEntityRef,
+  canonicalizeTemplateRefs,
   isTemplateAccessible,
   mapTemplatesToPopularContentItems,
   type TemplateCatalogMetadata,
 } from './mapTemplates';
-import { useTemplateCatalogAccess } from './useTemplateCatalogAccess';
 
 export type TopTemplatesCardProps = {
   mode?: string;
@@ -53,21 +57,14 @@ export function TopTemplatesCard(props: Readonly<TopTemplatesCardProps>) {
 
   const defaultTitle = t('homepage.topTemplates.title');
 
-  const config = useMemo(() => {
-    const resolved = resolvePopularContentConfig(props, {
-      title: defaultTitle,
-    });
-    if (!resolved.items?.length) {
-      return resolved;
-    }
-    return {
-      ...resolved,
-      items: resolved.items.map(item => ({
-        ...item,
-        id: canonicalTemplateEntityRef(item.id) ?? item.id,
-      })),
-    };
-  }, [props, defaultTitle]);
+  const config = useMemo(
+    () =>
+      withCanonicalPopularContentIds(
+        resolvePopularContentConfig(props, { title: defaultTitle }),
+        canonicalTemplateEntityRef,
+      ),
+    [props, defaultTitle],
+  );
 
   const fetchRanking = useCallback(
     async (options: {
@@ -96,15 +93,12 @@ export function TopTemplatesCard(props: Readonly<TopTemplatesCardProps>) {
     fetchRanking,
   });
 
-  const candidateRefs = useMemo(() => {
-    const rankedIds = ranking.items.map(item => item.id);
-    if (config.mode === 'auto') {
-      return rankedIds;
-    }
-    return [...(config.items?.map(item => item.id) ?? []), ...rankedIds];
-  }, [config.mode, config.items, ranking.items]);
-
-  const catalog = useTemplateCatalogAccess(candidateRefs);
+  const catalog = useCatalogMetadataAccess(
+    popularContentCandidateRefs(config, ranking.items),
+    canonicalizeTemplateRefs,
+    catalogTitleAndKind,
+    'Failed to load template catalog metadata',
+  );
 
   const items = useMemo(
     () =>
@@ -150,29 +144,9 @@ export function resolveVisibleTemplates(options: {
   metadataByRef: ReadonlyMap<string, TemplateCatalogMetadata>;
   catalogReady: boolean;
 }): PopularContentItem[] {
-  const { config, ranked, metadataByRef, catalogReady } = options;
-  if (!catalogReady) {
-    return [];
-  }
-
-  const accessibleRanked = ranked.filter(item =>
-    isTemplateAccessible(item.id, metadataByRef),
-  );
-  const nextConfig =
-    config.mode === 'auto' || !config.items
-      ? config
-      : {
-          ...config,
-          items: config.items.filter(item =>
-            isTemplateAccessible(item.id, metadataByRef),
-          ),
-        };
-
-  return applyTemplateCatalogAccess(
-    resolvePopularContentItems({
-      config: nextConfig,
-      ranked: accessibleRanked,
-    }),
-    metadataByRef,
-  );
+  return resolveAccessiblePopularContent({
+    ...options,
+    isAccessible: isTemplateAccessible,
+    applyAccess: applyTemplateCatalogAccess,
+  });
 }
