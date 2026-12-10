@@ -242,6 +242,7 @@ export function OptimizationsPage() {
             })`}
             options={{
               debounceInterval: DEFAULT_DEBOUNCE_INTERVAL,
+              emptyRowsWhenPaging: false,
               padding: DEFAULT_PADDING,
               pageSize: queryState.limit,
               pageSizeOptions: DEFAULT_PAGE_SIZE_OPTIONS,
