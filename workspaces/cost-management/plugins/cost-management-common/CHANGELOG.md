@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/plugin-cost-management-common
 
+## 2.5.1
+
+### Patch Changes
+
+- 3454221: Remove unused blank table rows from Optimizations when a page contains fewer recommendations than the selected page size.
+
 ## 2.5.0
 
 ### Minor Changes
