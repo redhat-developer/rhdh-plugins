@@ -32,8 +32,6 @@ import { OgxModelEntityProvider } from './providers/OgxModelEntityProvider';
 import { OgxAgentEntityProvider } from './providers/OgxAgentEntityProvider';
 import type { OgxEntityProviderConfig } from './types';
 
-export { readOgxEntityProviderConfig };
-
 /**
  * Native incremental-ingestion options for both OGX providers.
  *

@@ -18,7 +18,7 @@ import { ConfigReader } from '@backstage/config';
 import { loadConfigSchema } from '@backstage/config-loader';
 import { resolve } from 'node:path';
 
-import { readOgxEntityProviderConfig } from './module';
+import { readOgxEntityProviderConfig } from './config';
 
 describe('readOgxEntityProviderConfig', () => {
   it('reads TLS settings from ai-catalog.entityProviders.ogx', () => {
