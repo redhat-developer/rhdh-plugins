@@ -37,6 +37,13 @@ export interface CursorState {
  * consuming backend plugins can provide a concrete implementation
  * backed by their own database connection.
  *
+ * Retained legacy contract: the `get`/`set`/`delete(locationKey)`
+ * signatures and opaque cursor semantics are unchanged and no `clear`
+ * method is required. A stored cursor may be a pagination cursor or a
+ * change token; it is not relabeled as a {@link SourceChangeStateStore}
+ * token until its actual meaning is established. Native incremental
+ * providers never store module-owned pagination cursors or marks here.
+ *
  * @public
  */
 export interface CursorStore {
@@ -132,6 +139,21 @@ export interface DeltaSyncManagerOptions {
  * orchestrate synchronization — consuming providers own durable
  * persistence, first/full refresh, source-cursor recovery, and
  * the choice to request deltas.
+ *
+ * Retained legacy helper, not a required path. It has no enumeration,
+ * scheduling, pacing, retry or sweep engine, and it is not a wrapper of
+ * the Backstage incremental ingestion module: native providers
+ * ({@link AIAssetIncrementalEntityProvider}) let that module own
+ * scheduling, page mutations, pagination state and mark/sweep, and must
+ * not run this helper for the same ownership scope. Safety contract:
+ * the mutation is applied before the cursor is saved, so a failed save is
+ * recovered by idempotent reprocessing on a later scheduled invocation;
+ * `removed` removes exactly the listed refs owned by this `locationKey`
+ * (including all owned assets) without a tombstone, history or
+ * acknowledgment store; {@link DeltaSyncManager.clearCursor} only deletes
+ * this manager's stored cursor and starts no fetch, retry, catalog
+ * mutation or sweep. Absence of `DeltaSyncManager` usage is not native
+ * nonconformance.
  *
  * @example
  * ```ts

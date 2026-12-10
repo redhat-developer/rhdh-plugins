@@ -10,9 +10,9 @@ It does not `/lgtm` or merge.
 
 Dependency-update risk rating is owned by the `dependency-risk-rating`
 harness (`rhdh/harness/dependency-risk-rating.yaml`): comment
-`/fs-risk-rating` on a same-repo pull request. The pre-script stages PR
-metadata and base/head manifests (`pr-context.json`, `pr-data.tar`) so the
-sandbox never calls GitHub; the agent runs the
+`/fs-risk-rating` on any open pull request, forks included. The pre-script
+stages PR metadata and base/head manifests (`pr-context.json`,
+`pr-data.tar`) so the sandbox never calls GitHub; the agent runs the
 `redhat-developer/rhdh-skills` `dependency-risk-rating` skill locally and
 the post-script posts the rating as an advisory comment. It does not label,
 review, or merge.

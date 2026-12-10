@@ -321,6 +321,8 @@ type NotebookViewProps = {
   isUploadModalOpen: boolean;
   onUploadModalOpenChange: (open: boolean) => void;
   onUploadsInProgressChange?: (inProgress: boolean) => void;
+  pendingUploadFiles?: File[];
+  onPendingUploadFilesConsumed?: () => void;
 };
 
 export const NotebookView = ({
@@ -341,6 +343,8 @@ export const NotebookView = ({
   isUploadModalOpen,
   onUploadModalOpenChange,
   onUploadsInProgressChange,
+  pendingUploadFiles,
+  onPendingUploadFilesConsumed,
 }: NotebookViewProps) => {
   const theme = useTheme();
   const botAvatar =
@@ -614,6 +618,31 @@ export const NotebookView = ({
       onFailed: handleUploadFailed,
     });
   };
+
+  const pendingUploadFilesRef = useRef<File[] | undefined>(undefined);
+  useEffect(() => {
+    if (!pendingUploadFiles || pendingUploadFiles.length === 0) {
+      pendingUploadFilesRef.current = undefined;
+      return;
+    }
+    if (pendingUploadFilesRef.current === pendingUploadFiles) {
+      return;
+    }
+    pendingUploadFilesRef.current = pendingUploadFiles;
+    runFileUploads(uploadMutation, sessionId, pendingUploadFiles, {
+      onUploading: handleFilesUploading,
+      onStarted: handleUploadStarted,
+      onFailed: handleUploadFailed,
+    });
+    onPendingUploadFilesConsumed?.();
+    // Upload handlers close over setState and are intentionally omitted from deps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    pendingUploadFiles,
+    sessionId,
+    uploadMutation,
+    onPendingUploadFilesConsumed,
+  ]);
 
   const handleFilesAddedToModal = () => {
     setFilesToAddToModal([]);

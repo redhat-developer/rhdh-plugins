@@ -57,6 +57,12 @@ export const intelligentAssistantTranslationRef: TranslationRef<
     readonly 'notebook.view.documents.maxReached': 'Maximum 10 resources are allowed. Delete a resource to upload a new resource.';
     readonly 'notebook.view.documents.uploadsInProgress': 'Please wait for current uploads to complete before adding more resources.';
     readonly 'notebook.upload.failed': '"{{fileName}}" upload failed.';
+    readonly 'notebook.create.modal.title': 'Create a new notebook';
+    readonly 'notebook.create.modal.nameLabel': 'Notebook name';
+    readonly 'notebook.create.modal.createButton': 'Create';
+    readonly 'notebook.create.modal.createButtonWithCount': 'Create ({{count}})';
+    readonly 'notebook.create.modal.clearName': 'Clear notebook name';
+    readonly 'notebook.create.error.generic': 'Failed to create notebook. Please try again.';
     readonly 'notebook.upload.modal.title': 'Add resources';
     readonly 'notebook.upload.modal.dragDropTitle': 'Drag and drop files here, or click to browse';
     readonly 'notebook.upload.modal.browseButton': 'Upload';

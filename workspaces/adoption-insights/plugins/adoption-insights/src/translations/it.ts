@@ -76,7 +76,21 @@ const adoptionInsightsTranslationIt = createTranslationMessages({
     'homepage.topPlugins.title': 'Plugin principali',
     'homepage.topPlugins.trendTooltip':
       'Trend calcolato in base agli ultimi 28 giorni',
+    'homepage.noChange': 'Nessuna variazione',
     'homepage.topPlugins.visits': 'visite',
+    'homepage.topTemplates.empty':
+      'Nessun dato di utilizzo dei modelli disponibile',
+    'homepage.topTemplates.emptyDescription':
+      "Quando i modelli software vengono usati nella tua organizzazione, i più popolari appariranno qui. Si tratta dell'utilizzo a livello di organizzazione, non della tua cronologia personale.",
+    'homepage.topTemplates.error': 'Impossibile caricare i dati dei modelli',
+    'homepage.topTemplates.errorDescription':
+      "Si è verificato un problema durante il caricamento dell'utilizzo dei modelli. Controlla la connessione e riprova.",
+    'homepage.topTemplates.permissionDenied':
+      "Non disponi dell'autorizzazione per visualizzare i dati di Adoption Insights.",
+    'homepage.topTemplates.title': 'Modelli principali',
+    'homepage.topTemplates.trendTooltip':
+      'Trend calcolato in base agli ultimi 28 giorni',
+    'homepage.topTemplates.uses': 'utilizzi',
     'page.title': 'Insights adozione',
     'permission.description':
       'Per visualizzare il plugin "Insights adozione", contatta il tuo amministratore per concedere le autorizzazioni adoption-insights.events.read.',

@@ -2,6 +2,283 @@
 
 **Change:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
 **Schema:** spec-driven | **Status:** draft
+**Last audited:** 2026-12-08T20:22:14Z
+**Audited revision:** `d2ba6c4a7c4f1024c689131cdf817b2c8aa4c46a`
+
+### Apply-ready minimum
+
+| Artifact                      | Present | Non-empty |
+| ----------------------------- | ------- | --------- |
+| proposal.md                   | Yes     | Yes       |
+| design.md                     | Yes     | Yes       |
+| tasks.md                      | Yes     | Yes       |
+| specs/ (at least one spec.md) | Yes     | Yes       |
+
+All required artifacts present. Audit proceeds.
+
+### Summary
+
+| Category                               | CRITICAL | WARNING | SUGGESTION |
+| -------------------------------------- | -------- | ------- | ---------- |
+| A — Entity propagation                 | 0        | 0       | 0          |
+| B — Enum / vocabulary                  | 0        | 0       | 0          |
+| C — Semantic contradiction             | 0        | 0       | 1          |
+| D — Codebase & convention grounding    | 0        | 0       | 0          |
+| E — Namespace & cross-change ownership | 0        | 0       | 0          |
+| F — Template/copy-paste residue        | 0        | 0       | 0          |
+| G — Extended coherence                 | 0        | 0       | 1          |
+| H — Security lint                      | 0        | 0       | 0          |
+
+| Severity   | Count |
+| ---------- | ----- |
+| CRITICAL   | 0     |
+| WARNING    | 0     |
+| SUGGESTION | 2     |
+
+### CRITICAL
+
+- None
+
+### WARNING
+
+- None
+
+### SUGGESTION
+
+#### S1 — [C] pageLimit retirement language lacks a parallel runtime-warning scenario
+
+**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/specs/ai-integrations-provider-adoption/spec.md` (line 187)
+
+> The exact `pageLimit` count guarantee SHALL be retired with migration warning/documentation
+
+The spec says "migration warning/documentation" (permitting documentation alone), while design D14 (line 163) says "with a migration warning" using identical phrasing to the `maxEntries` requirement that has an explicit runtime-warning scenario (spec lines 206–209). The `maxEntries` retirement has a dedicated scenario verifying the runtime warning; `pageLimit` does not.
+
+**Recommendation:** Either add a `pageLimit` retirement scenario that verifies the runtime warning (paralleling the `maxEntries` scenario at line 206), or align the spec/design language to clarify that documentation alone suffices for `pageLimit` while `maxEntries` requires the runtime warning.
+
+**Autofixable:** No (requires a product-policy judgment on whether a runtime warning is needed for `pageLimit`)
+
+---
+
+#### S2 — [G] Task 5.3 covers maxEntries migration warning but not pageLimit's
+
+**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md` (line 43)
+
+> 5.3 Retire native `maxEntries` with a migration warning and remove legacy end-window soft stops
+
+Design D14 requires `pageLimit` retirement "with a migration warning" (line 163), using the same phrasing as the `maxEntries` requirement. Task 5.3 explicitly covers the `maxEntries` runtime migration warning but not `pageLimit`'s. Task 5.9 documents both retirements but is scoped as a documentation task.
+
+**Recommendation:** Expand task 5.3 to include the `pageLimit` migration warning, or add a note to task 5.9 that the runtime warning emission is part of its scope, so the implementation requirement is unambiguously tasked.
+
+**Autofixable:** Yes (if design D14 phrasing is accepted as canonical)
+
+---
+
+### Auditor independence
+
+This audit was performed by an isolated subagent with no access to authoring rationale. The auditor received only the artifact paths, condensed sibling ownership claims, convention document paths, and the A–H checklist.
+
+### Outcome
+
+**Audit clean (no CRITICAL)** — 0 CRITICAL, 0 WARNING, 2 SUGGESTION findings remain.
+
+Fixes to one file can introduce new drift elsewhere — re-run the audit after resolving remaining findings.
+
+### Maintainer-side disposition
+
+Source: [independent Fullsend report](https://github.com/redhat-developer/rhdh-plugins/pull/5869#issuecomment-7528844734). The timestamp, audited revision and finding counts above are the actual published result.
+
+Source workflow: https://github.com/redhat-developer/rhdh-plugins/actions/runs/48149865466. S1/S2 require no change in this scope correction: D14 already requires a pageLimit migration warning, and task 5.9 explicitly documents both retired settings with warnings. The cited wording and task 5.3 predate this PR; a separate per-setting scenario or redistribution among existing MCP tasks is a refinement for later implementation/task reconciliation, not an NPX/OCI regression. No documentation-only alternative to the existing warning requirement is adopted. Profile/task contracts are unchanged after this audited revision.
+
+---
+
+# Earlier independent audit snapshots (historical)
+
+The following reports and their dispositions describe their own revisions, not the current profile.
+
+## Audit Report: ai-catalog-provider-adoption
+
+**Change:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
+**Schema:** spec-driven | **Status:** draft
+**Last audited:** 2026-12-08T19:55:39Z
+**Audited revision:** `c9d5ca2848739d86d1ea49f39ad96ea1fbcc61ec`
+
+### Apply-ready minimum
+
+| Artifact                      | Present | Non-empty |
+| ----------------------------- | ------- | --------- |
+| proposal.md                   | Yes     | Yes       |
+| design.md                     | Yes     | Yes       |
+| tasks.md                      | Yes     | Yes       |
+| specs/ (at least one spec.md) | Yes     | Yes       |
+
+All required artifacts present. Audit proceeds.
+
+### Summary
+
+| Category                               | CRITICAL | WARNING | SUGGESTION |
+| -------------------------------------- | -------- | ------- | ---------- |
+| A — Entity propagation                 | 0        | 0       | 1          |
+| B — Enum / vocabulary                  | 0        | 0       | 0          |
+| C — Semantic contradiction             | 0        | 0       | 0          |
+| D — Codebase & convention grounding    | 0        | 0       | 1          |
+| E — Namespace & cross-change ownership | 0        | 0       | 0          |
+| F — Template/copy-paste residue        | 0        | 0       | 0          |
+| G — Extended coherence                 | 0        | 0       | 0          |
+| H — Security lint                      | 0        | 0       | 0          |
+
+| Severity   | Count |
+| ---------- | ----- |
+| CRITICAL   | 0     |
+| WARNING    | 0     |
+| SUGGESTION | 2     |
+
+### CRITICAL
+
+- None
+
+### WARNING
+
+- None
+
+### SUGGESTION
+
+#### S1 — [A] Tasks 5.5 and 6.4 omit `validateSourceLocation` function name
+
+**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md` (line 45)
+
+> Emit/validate the passive registry Location and matching source annotations
+
+The spec requirement (spec.md line 407) explicitly states "Use `validateSourceLocation`, not the AI asset validator" and task 4.5 already names this function. However, tasks 5.5 and 6.4 describe Location validation without propagating the explicit function name, creating a minor entity-propagation gap across task sections.
+
+**Recommendation:** Propagate the explicit function name `validateSourceLocation` into tasks 5.5 and 6.4, matching the spec requirement and task 4.5 which already names it. For example, change task 5.5 to include "validate it separately with `validateSourceLocation`" and add the same qualifier to task 6.4.
+
+**Autofixable:** Yes (if spec.md naming is accepted as canonical)
+
+---
+
+#### S2 — [D] Audit predates the 2026-12-08 scope correction
+
+**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/acceptance-checklist.md` (line 165)
+
+> AC-24 Fresh Fullsend review and an independent Fullsend OpenSpec audit of this revision. Not yet performed; audit.md still describes revision `00730a7bb5`.
+
+Per the workspace AGENTS.md review guideline (spec review section), when specification files are modified in the PR the audit should not predate those changes. The 2026-12-08 scope correction changed profile and task contracts (D16, Context, scenarios, sections 6/7). AC-24 correctly tracks this pending state, but the stale condition exists until a fresh audit runs against the current revision.
+
+**Recommendation:** This audit run itself addresses AC-24. Update the acceptance checklist to record the current audit's revision, run ID and finding counts once this report is published.
+
+**Autofixable:** No (requires checklist update referencing this run's results)
+
+---
+
+### Auditor independence
+
+This audit was performed by an isolated subagent with no access to authoring rationale. The auditor received only the artifact paths, condensed sibling ownership claims, convention document paths, and the A–H checklist.
+
+### Outcome
+
+**Audit clean (no CRITICAL)** — 0 CRITICAL, 0 WARNING, 2 SUGGESTION findings remain.
+
+Fixes to one file can introduce new drift elsewhere — re-run the audit after resolving remaining findings.
+
+### Maintainer-side disposition
+
+Source: [independent Fullsend report](https://github.com/redhat-developer/rhdh-plugins/pull/5869#issuecomment-7528844734). The timestamp, audited revision and finding counts above are the actual published result.
+
+S1 accepted as a mechanical clarification: tasks 5.5/6.4 now name the validateSourceLocation function already required by the normative spec. S2 accepted: AC-24 now records the actual review/audit revisions; the next independent pass is pending. No implementation task was completed or added.
+
+---
+
+# Earlier independent audit snapshots (historical)
+
+The following reports and their dispositions describe their own revisions, not the current profile.
+
+## Audit Report: ai-catalog-provider-adoption
+
+**Change:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
+**Schema:** spec-driven | **Status:** draft
+**Last audited:** 2026-12-08T19:35:40Z
+**Audited revision:** `8482b8775d4be474f9cfaca40b9733f8359b3f3d`
+
+### Apply-ready minimum
+
+| Artifact                      | Present | Non-empty |
+| ----------------------------- | ------- | --------- |
+| proposal.md                   | Yes     | Yes       |
+| design.md                     | Yes     | Yes       |
+| tasks.md                      | Yes     | Yes       |
+| specs/ (at least one spec.md) | Yes     | Yes       |
+
+All required artifacts present. Audit proceeds.
+
+### Summary
+
+| Category                               | CRITICAL | WARNING | SUGGESTION |
+| -------------------------------------- | -------- | ------- | ---------- |
+| A — Entity propagation                 | 0        | 0       | 0          |
+| B — Enum / vocabulary                  | 0        | 0       | 0          |
+| C — Semantic contradiction             | 0        | 0       | 0          |
+| D — Codebase & convention grounding    | 0        | 0       | 0          |
+| E — Namespace & cross-change ownership | 0        | 0       | 1          |
+| F — Template/copy-paste residue        | 0        | 0       | 0          |
+| G — Extended coherence                 | 0        | 0       | 0          |
+| H — Security lint                      | 0        | 0       | 0          |
+
+| Severity   | Count |
+| ---------- | ----- |
+| CRITICAL   | 0     |
+| WARNING    | 0     |
+| SUGGESTION | 1     |
+
+### CRITICAL
+
+- None
+
+### WARNING
+
+- None
+
+### SUGGESTION
+
+#### S1 — [E] MCP adoption sections do not explicitly name the sibling capability owner
+
+**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md` (line 129)
+
+> ### D14: MCP-registry native multi-page registration
+
+The skills sections (tasks.md section 6, design D16) explicitly name `oci-npx-skills-registry-demo` as the originating capability owner for `skills-catalog-provider`, with reconciliation deferred to task 7.4. The MCP sections (D14/D15) do not comparably name the sibling `mcp-registry-provider` change as the existing capability owner for decisions D1–D8 of that change. Task 7.4 references the canonical destination `mcp-registry-provider/spec.md` but does not name the sibling change that currently owns the scheduled provider's design decisions. The reconciliation is implied but not explicitly stated.
+
+**Recommendation:** Add a brief reconciliation note to D14 (or the MCP adoption context) explicitly naming the sibling `mcp-registry-provider` change as the existing capability owner, comparable to the skills section's statement about `oci-npx-skills-registry-demo`. This would make the bilateral coordination obligation visible in both directions.
+
+**Autofixable:** No (requires cross-change coordination outside this artifact set)
+
+---
+
+### Auditor independence
+
+This audit was performed by an isolated subagent with no access to authoring rationale. The auditor received only the artifact paths, condensed sibling ownership claims, convention document paths, and the A–H checklist.
+
+### Outcome
+
+**Audit clean (no CRITICAL)** — 0 CRITICAL, 0 WARNING, 1 SUGGESTION finding remains.
+
+Fixes to one file can introduce new drift elsewhere — re-run the audit after resolving remaining findings.
+
+### Maintainer-side disposition
+
+Source: [independent Fullsend report](https://github.com/redhat-developer/rhdh-plugins/pull/5869#issuecomment-7528844734). The timestamp, audited revision and finding counts above are the actual published result.
+
+S1 accepted: D14 now explicitly names active `mcp-registry-provider` as the existing capability owner and ties the future native adaptation to task 7.4 owner acceptance. No capability ownership or implementation scope changed. The profile changed after this snapshot; a fresh independent audit is pending.
+
+---
+
+# Earlier independent audit snapshots (historical)
+
+The following reports and their dispositions describe their own revisions, not the current profile.
+
+## Audit Report: ai-catalog-provider-adoption
+
+**Change:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
+**Schema:** spec-driven | **Status:** draft
 **Last audited:** 2026-12-07T20:16:50Z
 **Audited revision:** `00730a7bb591f1f95ab6f092dd4ecc3731142d94`
 

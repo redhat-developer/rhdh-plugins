@@ -89,6 +89,15 @@ const _default: OverridableFrontendPlugin<
       inputs: {};
       params: HomePageWidgetBlueprintParams;
     }>;
+    'home-page-widget:adoption-insights/top-templates-card': OverridableExtensionDefinition<{
+      kind: 'home-page-widget';
+      name: 'top-templates-card';
+      config: {};
+      configInput: {};
+      output: ExtensionDataRef<HomePageWidgetData, 'home.widget.data', {}>;
+      inputs: {};
+      params: HomePageWidgetBlueprintParams;
+    }>;
     'page:adoption-insights': OverridableExtensionDefinition<{
       kind: 'page';
       name: undefined;

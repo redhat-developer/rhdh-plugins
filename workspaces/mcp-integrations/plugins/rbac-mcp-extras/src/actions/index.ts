@@ -13,21 +13,33 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { createCreateConditionalPolicyAction } from './createCreateConditionalPolicyAction';
+import { createCreatePermissionsAction } from './createCreatePermissionsAction';
 import { createCreateRoleAction } from './createCreateRoleAction';
+import { createDeleteConditionalPolicyAction } from './createDeleteConditionalPolicyAction';
+import { createDeletePermissionsAction } from './createDeletePermissionsAction';
 import { createDeleteRoleAction } from './createDeleteRoleAction';
 import { createGetRoleAction } from './createGetRoleAction';
 import { createListConditionRulesAction } from './createListConditionRulesAction';
 import { createListPermissionsAction } from './createListPermissionsAction';
 import { createListRolesAction } from './createListRolesAction';
+import { createUpdateConditionalPolicyAction } from './createUpdateConditionalPolicyAction';
+import { createUpdatePermissionsAction } from './createUpdatePermissionsAction';
 import { createUpdateRoleAction } from './createUpdateRoleAction';
 import { RbacActionOptions } from './rbacRequest';
 
+export { createCreateConditionalPolicyAction } from './createCreateConditionalPolicyAction';
+export { createCreatePermissionsAction } from './createCreatePermissionsAction';
 export { createCreateRoleAction } from './createCreateRoleAction';
+export { createDeleteConditionalPolicyAction } from './createDeleteConditionalPolicyAction';
+export { createDeletePermissionsAction } from './createDeletePermissionsAction';
 export { createDeleteRoleAction } from './createDeleteRoleAction';
 export { createGetRoleAction } from './createGetRoleAction';
 export { createListConditionRulesAction } from './createListConditionRulesAction';
 export { createListPermissionsAction } from './createListPermissionsAction';
 export { createListRolesAction } from './createListRolesAction';
+export { createUpdateConditionalPolicyAction } from './createUpdateConditionalPolicyAction';
+export { createUpdatePermissionsAction } from './createUpdatePermissionsAction';
 export { createUpdateRoleAction } from './createUpdateRoleAction';
 
 export const createRbacActions = (options: RbacActionOptions) => {
@@ -38,4 +50,10 @@ export const createRbacActions = (options: RbacActionOptions) => {
   createCreateRoleAction(options);
   createUpdateRoleAction(options);
   createDeleteRoleAction(options);
+  createCreatePermissionsAction(options);
+  createUpdatePermissionsAction(options);
+  createDeletePermissionsAction(options);
+  createCreateConditionalPolicyAction(options);
+  createUpdateConditionalPolicyAction(options);
+  createDeleteConditionalPolicyAction(options);
 };

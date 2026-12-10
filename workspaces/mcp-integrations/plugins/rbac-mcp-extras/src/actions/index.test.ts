@@ -25,7 +25,17 @@ const READ_ACTIONS = [
   'list-roles',
 ];
 
-const WRITE_ACTIONS = ['create-role', 'delete-role', 'update-role'];
+const WRITE_ACTIONS = [
+  'create-conditional-policy',
+  'create-permissions',
+  'create-role',
+  'delete-conditional-policy',
+  'delete-permissions',
+  'delete-role',
+  'update-conditional-policy',
+  'update-permissions',
+  'update-role',
+];
 
 const ALL_ACTIONS = [...READ_ACTIONS, ...WRITE_ACTIONS].sort((a, b) =>
   a.localeCompare(b),
@@ -67,13 +77,53 @@ describe('createRbacActions', () => {
         .map(a => [a.name, a.attributes]),
     );
 
-    // Repeating a role write fails or has a different effect, e.g. a
-    // repeated create conflicts, so none of them is idempotent.
+    // Repeating a role, permission-rule or conditional-policy write fails or
+    // can have a different effect, e.g. a repeated create conflicts or adds
+    // another policy, and a repeated update can overwrite an intervening
+    // change, so none of them is marked idempotent.
     expect(attributes).toEqual({
       'create-role': { readOnly: false, destructive: false, idempotent: false },
       'update-role': { readOnly: false, destructive: true, idempotent: false },
       'delete-role': { readOnly: false, destructive: true, idempotent: false },
+      'create-permissions': {
+        readOnly: false,
+        destructive: false,
+        idempotent: false,
+      },
+      'update-permissions': {
+        readOnly: false,
+        destructive: true,
+        idempotent: false,
+      },
+      'delete-permissions': {
+        readOnly: false,
+        destructive: true,
+        idempotent: false,
+      },
+      'create-conditional-policy': {
+        readOnly: false,
+        destructive: false,
+        idempotent: false,
+      },
+      'update-conditional-policy': {
+        readOnly: false,
+        destructive: true,
+        idempotent: false,
+      },
+      'delete-conditional-policy': {
+        readOnly: false,
+        destructive: true,
+        idempotent: false,
+      },
     });
+  });
+
+  it('describes the immediate effect of every write action', async () => {
+    const { actions } = await setup().list();
+
+    for (const action of actions.filter(a => WRITE_ACTIONS.includes(a.name))) {
+      expect(action.description).toContain('takes effect immediately');
+    }
   });
 
   it('publishes typed input and output schemas and examples', async () => {

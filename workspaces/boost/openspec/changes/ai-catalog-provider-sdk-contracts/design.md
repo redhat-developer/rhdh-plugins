@@ -1,5 +1,12 @@
 # Design: AI Catalog Provider SDK Contracts
 
+Implementation-status note (December 9, 2026): this design preserves the
+planning baseline accepted at `9bdd4ec0ce40b57948195b1278b5c03081bd823c`;
+its docs-only scope below describes RHIDP-18847. SDK implementation is now
+tracked by [RHIDP-19956](https://redhat.atlassian.net/browse/RHIDP-19956) and
+[tasks.md](tasks.md#tasks-ai-catalog-provider-sdk-contracts), which records
+delivered and outstanding work. No accepted behavior is redefined here.
+
 ## Canonical Touchpoints
 
 Change type: **docs-only** planning. No PRD, ADR or implemented
@@ -27,12 +34,16 @@ taxonomy package is `ai-catalog-common`.
 Inherited workspace guidance cleanup is tracked in
 [#5806](https://github.com/redhat-developer/rhdh-plugins/issues/5806).
 
-Backstage baselines are Boost **1.57.4** and ai-integrations **1.54.6**, verified
-against their [Boost](../../../backstage.json) and
+Backstage baselines are Boost **1.57.4** and ai-integrations **1.57.4**
+(ai-integrations reverified 2026-12-08 after its upgrade), against their
+[Boost](../../../backstage.json) and
 [ai-integrations](../../../../ai-integrations/backstage.json) manifests.
 The [accepted lifecycle design](../ai-catalog-incremental-ingestion/design.md)
 records the evaluated native module v0.9.1 API and per-workspace installation,
-dependency and host/runtime qualification gates. No module is installed here.
+dependency and host/runtime qualification gates. No module was installed by
+that planning work; the SDK now has the declaration dependency and shared test
+host documented in its README. Production-host qualification remains adoption
+work.
 
 ## Goals / Non-Goals
 
