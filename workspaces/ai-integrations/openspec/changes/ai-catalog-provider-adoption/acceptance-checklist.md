@@ -213,8 +213,12 @@ refreshed and no independent audit result is claimed.
 ## December 10 native-only scope correction (RHIDP-19957 / RHIDP-19958)
 
 The earlier 33-task counts and audit snapshots are historical. The current
-checklist has 32 active tasks; 7.5 is retired rather than completed. No classic
+checklist has 32 active tasks; 7.5 is retired rather than completed. The profile
+now has **9 requirements / 35 scenarios** after retiring one classic-fallback
+scenario; the earlier 36-scenario counts record their historical snapshots. No classic
 fallback implementation or packaging is required. Updated native cutover and
 restart scenarios retain completeness, committed/pending/source-view state,
 mark-before-delivery recovery and the NPX/OCI shipping distinction. No runtime
-ai-integrations implementation or new independent audit result is claimed.
+ai-integrations implementation is claimed by this scope correction. The
+subsequent [December 10 Fullsend audit](audit.md) records the independent
+artifact-coherence result and does not qualify runtime behavior.
