@@ -22,7 +22,7 @@ import type {
   WorkflowBuilderStepType,
   WorkflowBuilderSwitchCondition,
 } from './types';
-import { DEFAULT_EVENT_SOURCE } from './types';
+import { DEFAULT_EVENT_NAME, DEFAULT_EVENT_SOURCE } from './types';
 
 /** Shared id generator for builder steps, actions, conditions, etc. */
 export const newId = (prefix: string): string =>
@@ -73,13 +73,13 @@ const typeDefaults = (
       };
     case 'event':
       return {
-        eventRefName: '',
+        eventRefName: DEFAULT_EVENT_NAME,
         eventSource: DEFAULT_EVENT_SOURCE,
         eventType: '',
       };
     case 'parallel':
-      // Prototype: Parallel starts with zero branches; first "Add branch"
-      // seeds two canvas children.
+      // Branches + canvas children are seeded in addParallelBranchInWorkflow /
+      // changeStepTypeInWorkflow (two Branch stubs like the prototype).
       return {
         parallelBranches: [],
         parallelCompletionType: 'allOf',
@@ -567,15 +567,32 @@ export const changeStepTypeInWorkflow = (
   }
 
   if (type === 'parallel') {
-    // Match prototype Add-step: empty branches until the user clicks Add branch.
+    const created: WorkflowBuilderStep[] = [];
+    let branch1Id = priorTargets[0];
+    let branch2Id = priorTargets[1];
+    if (!branch1Id) {
+      const child = createEndOperation(labels.branch1StepName);
+      created.push(child);
+      branch1Id = child.id;
+    }
+    if (!branch2Id) {
+      const child = createEndOperation(labels.branch2StepName);
+      created.push(child);
+      branch2Id = child.id;
+    }
+    const branch1 = createDefaultBranch(labels.branch1Name);
+    branch1.transitionStepId = branch1Id;
+    const branch2 = createDefaultBranch(labels.branch2Name);
+    branch2.transitionStepId = branch2Id;
     nextSteps[index] = withConfiguredFlag({
       ...base,
       end: false,
       transitionStepId: undefined,
-      parallelBranches: [],
+      parallelBranches: [branch1, branch2],
       parallelCompletionType: 'allOf',
       parallelMinBranches: 1,
     });
+    nextSteps = [...nextSteps, ...created];
     return dropUnreferencedFormerTargets(nextSteps, priorTargets);
   }
 
@@ -587,8 +604,8 @@ const branchLabel = (template: string, count: number): string =>
   template.replace('{{count}}', String(count));
 
 /**
- * Prototype Parallel "Add branch":
- * - First click with zero branches → two branches + two End Operation canvas children.
+ * Parallel "Add branch" (and canvas Add-step seed):
+ * - Zero branches → two branches + two End Operation canvas children.
  * - Later clicks → one more branch + one End Operation child.
  */
 export const addParallelBranchInWorkflow = (

@@ -132,16 +132,17 @@ describe('getStepSetupMessageKeys + isStepConfigured (all types)', () => {
     expect(isStepConfigured(wired)).toBe(true);
   });
 
-  it('event: needs event name until set', () => {
-    const empty = createStep('event', 'Wait');
-    expect(getStepSetupMessageKeys(empty, 0)).toContain(
+  it('event: defaults event name so new steps are configured', () => {
+    const created = createStep('event', 'Wait');
+    expect(created.eventRefName).toBe('approval-completed');
+    expect(getStepSetupMessageKeys(created, 0)).toEqual([]);
+    expect(isStepConfigured(created)).toBe(true);
+
+    const cleared = { ...created, eventRefName: '' };
+    expect(getStepSetupMessageKeys(cleared, 0)).toContain(
       'builder.step.needsEventNameBanner',
     );
-    expect(isStepConfigured(empty)).toBe(false);
-
-    const filled = { ...empty, eventRefName: 'approval-completed' };
-    expect(getStepSetupMessageKeys(filled, 0)).toEqual([]);
-    expect(isStepConfigured(filled)).toBe(true);
+    expect(isStepConfigured(cleared)).toBe(false);
   });
 
   it('inject: needs a data field until set', () => {
@@ -309,7 +310,7 @@ describe('changeStepTypeInWorkflow', () => {
     expect(switchStep.switchDefaultTransitionStepId).toBe(otherwise?.id);
   });
 
-  it('starts Parallel with zero branches when changing type', () => {
+  it('starts Parallel with two branch children when changing type', () => {
     const start = {
       ...createStep('operation', 'Start'),
       id: 's1',
@@ -323,13 +324,26 @@ describe('changeStepTypeInWorkflow', () => {
       branchLabels,
     );
 
-    expect(next).toHaveLength(1);
+    expect(next).toHaveLength(3);
     const parallel = next.find(step => step.id === 's1')!;
     expect(parallel.type).toBe('parallel');
-    expect(parallel.parallelBranches).toEqual([]);
+    expect(parallel.parallelBranches).toHaveLength(2);
+    expect(parallel.parallelBranches?.[0].name).toBe('branch1');
+    expect(parallel.parallelBranches?.[1].name).toBe('branch2');
+    const branch1 = next.find(
+      step => step.id === parallel.parallelBranches?.[0].transitionStepId,
+    );
+    const branch2 = next.find(
+      step => step.id === parallel.parallelBranches?.[1].transitionStepId,
+    );
+    expect(branch1?.name).toBe('Branch 1');
+    expect(branch1?.end).toBe(true);
+    expect(branch2?.name).toBe('Branch 2');
+    expect(branch2?.end).toBe(true);
   });
 
-  it('createStep Parallel also starts with zero branches', () => {
+  it('createStep Parallel still starts with zero branches until seeded', () => {
+    // Canvas Add-step calls addParallelBranchInWorkflow after createStep.
     const step = createStep('parallel', 'Fan');
     expect(step.parallelBranches).toEqual([]);
   });

@@ -658,6 +658,18 @@ export const StepEditor = ({
   const eventNameMissing = (step.eventRefName ?? '').trim() === '';
   const showEventNameError =
     step.type === 'event' && eventNameTouched && eventNameMissing;
+  const isEventNameShared = useMemo(() => {
+    const name = (step.eventRefName ?? '').trim();
+    if (!name || step.type !== 'event') {
+      return false;
+    }
+    return steps.some(
+      candidate =>
+        candidate.id !== step.id &&
+        candidate.type === 'event' &&
+        (candidate.eventRefName ?? '').trim() === name,
+    );
+  }, [step.eventRefName, step.id, step.type, steps]);
 
   const noQuestionsHint = (
     <div
@@ -1514,6 +1526,17 @@ export const StepEditor = ({
                   <span className={styles.fieldError} role="alert">
                     {t('builder.step.eventNameRequired')}
                   </span>
+                ) : null}
+                {isEventNameShared ? (
+                  <Text
+                    as="span"
+                    variant="body-small"
+                    color="secondary"
+                    role="status"
+                    data-testid="builder-event-name-shared"
+                  >
+                    {t('builder.step.eventNameShared')}
+                  </Text>
                 ) : null}
               </div>
               <TextField

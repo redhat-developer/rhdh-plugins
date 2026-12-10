@@ -548,9 +548,12 @@ export const orchestratorMessages = {
       addField: 'Add field',
       waitForEvent: 'WAIT FOR AN EVENT',
       eventName: 'Event name',
-      eventNameHelper: 'The workflow waits here until this event arrives',
+      eventNameHelper:
+        'The CloudEvent this step waits for. Steps that share a name wait for the same event.',
       eventNamePlaceholder: 'e.g. approval-completed',
       eventNameRequired: 'Event name is required.',
+      eventNameShared:
+        'Shared with other event steps — they wait for the same event.',
       eventSource: 'Event source',
       eventSourceHelper:
         'CloudEvent source for this consumed event. Defaults to / when empty.',

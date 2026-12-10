@@ -554,9 +554,11 @@ const orchestratorTranslationDe = createTranslationMessages({
       'Optional. Run a function when the event arrives.',
     'builder.step.eventName': 'Event name',
     'builder.step.eventNameHelper':
-      'The workflow waits here until this event arrives',
+      'The CloudEvent this step waits for. Steps that share a name wait for the same event.',
     'builder.step.eventNamePlaceholder': 'e.g. approval-completed',
     'builder.step.eventNameRequired': 'Event name is required.',
+    'builder.step.eventNameShared':
+      'Shared with other event steps — they wait for the same event.',
     'builder.step.eventSource': 'Event source',
     'builder.step.eventSourceHelper':
       'CloudEvent source for this consumed event. Defaults to / when empty.',

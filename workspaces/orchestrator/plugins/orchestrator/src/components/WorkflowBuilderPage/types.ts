@@ -23,6 +23,9 @@ export const DEFAULT_WORKFLOW_SPEC_VERSION = '0.8';
  */
 export const DEFAULT_EVENT_SOURCE = '/';
 
+/** Default Event step name so new Event steps are not in an error/Needs-setup state. */
+export const DEFAULT_EVENT_NAME = 'approval-completed';
+
 /**
  * Canvas step types (CNCF Serverless Workflow 0.8).
  * Order matches Add-step / Details radio list (alphabetical by label).

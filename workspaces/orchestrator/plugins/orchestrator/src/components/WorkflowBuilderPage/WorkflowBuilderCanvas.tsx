@@ -56,10 +56,12 @@ import { useTranslation } from '../../hooks/useTranslation';
 import quietActionStyles from './builderQuietAction.module.css';
 import {
   addOperationOnConnectDrop,
+  addParallelBranchInWorkflow,
   applyCanvasConnectResult,
   createStep,
   findStepParentLink,
   isCanvasConnectAllowed,
+  type BranchAutoCreateLabels,
 } from './steps';
 import { getStepTypeCatalogEntry, STEP_TYPE_CATALOG } from './stepTypeCatalog';
 import { StepTypeIcon } from './StepTypeIcon';
@@ -468,6 +470,19 @@ export const WorkflowBuilderCanvas = ({
   const { t } = useTranslation();
   const otherwiseLabel = t('builder.canvas.otherwise');
   const whenTrueLabel = t('builder.canvas.whenTrue');
+  const branchAutoCreateLabels = useMemo(
+    (): BranchAutoCreateLabels => ({
+      whenTrueStepName: t('builder.canvas.whenTrueStepName'),
+      otherwiseStepName: t('builder.canvas.otherwiseStepName'),
+      branch1StepName: t('builder.canvas.branch1StepName'),
+      branch2StepName: t('builder.canvas.branch2StepName'),
+      branch1Name: t('builder.canvas.branch1Name'),
+      branch2Name: t('builder.canvas.branch2Name'),
+      branchNStepName: t('builder.canvas.branchNStepName'),
+      branchNName: t('builder.canvas.branchNName'),
+    }),
+    [t],
+  );
   const stepsRef = useRef(steps);
   stepsRef.current = steps;
   const rfInstanceRef = useRef<ReactFlowInstance | null>(null);
@@ -489,36 +504,58 @@ export const WorkflowBuilderCanvas = ({
 
   // Rebuild graph + selection, but keep drag positions across edits/selection.
   // New Switch/Parallel branch children are offset from the parent like the prototype.
+  // Two-pass: resolve parent positions first so Add-step Parallel (parent + both
+  // children created together) still fans out — looking only at prior RF nodes
+  // misses the brand-new parent.
   useEffect(() => {
     setNodes(current => {
       const byId = new Map(current.map(node => [node.id, node]));
-      return stepsToNodes(steps, selectedStepId).map(node => {
+      const baseNodes = stepsToNodes(steps, selectedStepId);
+      const positionById = new Map<string, { x: number; y: number }>();
+
+      for (const node of baseNodes) {
         const prev = byId.get(node.id);
         if (prev) {
-          return { ...node, position: prev.position };
+          positionById.set(node.id, prev.position);
+          continue;
         }
         const dropPos = dropPositionByIdRef.current.get(node.id);
         if (dropPos) {
           dropPositionByIdRef.current.delete(node.id);
-          return { ...node, position: dropPos };
+          positionById.set(node.id, dropPos);
+          continue;
+        }
+        // Defer parent-linked nodes to pass 2 (need parent position first).
+        if (!findStepParentLink(steps, node.id)) {
+          positionById.set(node.id, node.position);
+        }
+      }
+
+      for (const node of baseNodes) {
+        if (positionById.has(node.id)) {
+          continue;
         }
         const parentLink = findStepParentLink(steps, node.id);
-        if (parentLink) {
-          const parentNode = byId.get(parentLink.parentId);
-          if (parentNode) {
-            // Center N branch columns around the parent (not only ±1).
-            const slot = parentLink.slotIndex - (parentLink.slotCount - 1) / 2;
-            return {
-              ...node,
-              position: {
-                x: parentNode.position.x + slot * BRANCH_OFFSET_X,
-                y: parentNode.position.y + BRANCH_OFFSET_Y,
-              },
-            };
-          }
+        const parentPos = parentLink
+          ? (positionById.get(parentLink.parentId) ??
+            byId.get(parentLink.parentId)?.position)
+          : undefined;
+        if (parentLink && parentPos) {
+          // Center N branch columns around the parent (not only ±1).
+          const slot = parentLink.slotIndex - (parentLink.slotCount - 1) / 2;
+          positionById.set(node.id, {
+            x: parentPos.x + slot * BRANCH_OFFSET_X,
+            y: parentPos.y + BRANCH_OFFSET_Y,
+          });
+        } else {
+          positionById.set(node.id, node.position);
         }
-        return node;
-      });
+      }
+
+      return baseNodes.map(node => ({
+        ...node,
+        position: positionById.get(node.id) ?? node.position,
+      }));
     });
     setEdges(stepsToEdges(steps, otherwiseLabel, whenTrueLabel));
   }, [
@@ -532,7 +569,7 @@ export const WorkflowBuilderCanvas = ({
 
   // Add step only places a new node — no auto edge. Connect via
   // drag handles or Next Step Link. First step after an empty canvas
-  // becomes Start (prototype parity).
+  // becomes Start (prototype parity). Parallel seeds two branch children.
   const onAddStepOfType = useCallback(
     (type: WorkflowBuilderStepType) => {
       const currentSteps = stepsRef.current;
@@ -552,12 +589,19 @@ export const WorkflowBuilderCanvas = ({
       const created = createStep(type, label);
       const next =
         currentSteps.length === 0 ? { ...created, isStart: true } : created;
-      const nextSteps = [...currentSteps, next];
+      let nextSteps = [...currentSteps, next];
+      if (type === 'parallel') {
+        nextSteps = addParallelBranchInWorkflow(
+          nextSteps,
+          next.id,
+          branchAutoCreateLabels,
+        );
+      }
       stepsRef.current = nextSteps;
       onStepsChange(nextSteps);
       onSelectedStepIdChange(next.id);
     },
-    [onSelectedStepIdChange, onStepsChange, t],
+    [branchAutoCreateLabels, onSelectedStepIdChange, onStepsChange, t],
   );
 
   const onConnect = useCallback(

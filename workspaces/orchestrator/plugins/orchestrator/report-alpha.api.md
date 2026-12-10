@@ -565,6 +565,7 @@ export const orchestratorTranslationRef: TranslationRef<
     readonly 'builder.step.eventNameHelper': string;
     readonly 'builder.step.eventNamePlaceholder': string;
     readonly 'builder.step.eventNameRequired': string;
+    readonly 'builder.step.eventNameShared': string;
     readonly 'builder.step.eventSource': string;
     readonly 'builder.step.eventSourceHelper': string;
     readonly 'builder.step.eventSourcePlaceholder': string;
