@@ -1,5 +1,13 @@
 # @red-hat-developer-hub/backstage-plugin-app-react
 
+## 2.1.0
+
+### Minor Changes
+
+- 1cea50a: Add Overview `alerts` via `EntityAlertBlueprint` (attaches to `entity-content-layout:catalog/rhdh`) and a shared `EntityAlert` UI component that matches catalog system warnings.
+
+  Disabling `entity-content-layout:catalog/rhdh` restores upstream Overview layout selection. Plugin alerts render only when the RHDH layout is active.
+
 ## 2.0.0
 
 ### Minor Changes
