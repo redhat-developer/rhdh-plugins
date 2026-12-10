@@ -8,11 +8,8 @@ import { z } from 'zod';
 
 // @public
 export interface AgentExecutionInput {
-  // (undocumented)
   agent: string;
-  // (undocumented)
   conversation_id?: string;
-  // (undocumented)
   inference_provider: {
     name: string;
     model: string;
@@ -21,17 +18,11 @@ export interface AgentExecutionInput {
       maxTokens?: number;
     };
   };
-  // (undocumented)
   instructions?: string;
-  // (undocumented)
   output_schema?: Record<string, unknown>;
-  // (undocumented)
   prompt: string;
-  // (undocumented)
   spawn?: 'none' | 'local' | 'ephemeral';
-  // (undocumented)
   streaming: true;
-  // (undocumented)
   tools?: string[];
 }
 
@@ -56,16 +47,16 @@ export const runAgentRequestSchema: z.ZodObject<
   'strict',
   z.ZodTypeAny,
   {
+    query: string;
     provider: string;
     model: string;
-    query: string;
     agentRef: string;
     conversation_id?: string | undefined;
   },
   {
+    query: string;
     provider: string;
     model: string;
-    query: string;
     agentRef: string;
     conversation_id?: string | undefined;
   }

@@ -37,17 +37,35 @@ export type AgentExecutionMode = 'in-process' | 'subprocess' | 'sandbox';
  * @public
  */
 export interface AgentExecutionInput {
+  /** Catalog entity name of the agent to run. */
   agent: string;
+  /** The user's message for this turn. */
   prompt: string;
+  /** System instructions from the agent's catalog spec. */
   instructions?: string;
+  /**
+   * How LCORE runs the agent. Mapped from the catalog `executionMode`:
+   * `in-process` to `none`, `subprocess` to `local`, `sandbox` to `ephemeral`.
+   */
   spawn?: 'none' | 'local' | 'ephemeral';
+  /** Inference provider and model selected for this turn. */
   inference_provider: {
+    /** Provider name chosen by the user. */
     name: string;
+    /** Model ID chosen by the user. */
     model: string;
+    /**
+     * Model settings from the agent's catalog spec. Only set when the chosen
+     * provider and model match the agent's default inference provider.
+     */
     modelConfig?: { temperature?: number; maxTokens?: number };
   };
+  /** Tool identifiers the agent may call, from the agent's catalog spec. */
   tools?: string[];
+  /** JSON Schema object for structured output, from the agent's catalog spec. */
   output_schema?: Record<string, unknown>;
+  /** Existing conversation to continue. Omit it to start a new conversation. */
   conversation_id?: string;
+  /** Always `true`. LCORE replies with a `text/event-stream` of run events. */
   streaming: true;
 }
