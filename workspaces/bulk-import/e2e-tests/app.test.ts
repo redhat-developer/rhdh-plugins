@@ -199,6 +199,11 @@ test.describe('Bulk Import', () => {
       .getByRole('checkbox');
     const sidebar = sharedPage.getByTestId('preview-pullrequest-sidebar');
 
+    // PreviewFileSidebar calls GET /import/by-repo when the drawer opens. Without
+    // this mock the real backend returns 403 and the Forbidden alert breaks the
+    // aria snapshots below.
+    await mockBulkImportByRepoResponse(sharedPage, mockImportByRepoData);
+
     await backendServiceCheckbox.check();
     await expect(
       sharedPage.getByText(translations.status.readyToImport).first(),
