@@ -5,8 +5,28 @@ This workspace contains CLI modules and developer CLI tools for
 
 ## Packages
 
+- [`cli-module-rsdoctor`](./packages/cli-module-rsdoctor/README.md) — CLI module
+  that registers `backstage-cli rsdoctor` (`build`, `start`, `analyze`,
+  `check`, `diff`) for [Rsdoctor](https://rsdoctor.rs) bundle analysis and
+  gzip size-budget checks.
 - `@red-hat-developer-hub/translations-cli` — TMS-oriented CLI for translation
   workflows (`packages/translations-cli`)
+
+## Getting Started
+
+```sh
+yarn install
+yarn start
+```
+
+To generate knip reports for this app, run:
+
+```sh
+yarn backstage-repo-tools knip-reports
+```
+
+See the [cli-module-rsdoctor README](./packages/cli-module-rsdoctor/README.md)
+for the full Rsdoctor command reference and budget configuration.
 
 ## English SOT (translation deltas)
 
