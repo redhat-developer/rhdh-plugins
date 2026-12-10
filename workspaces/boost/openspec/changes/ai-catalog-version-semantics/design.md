@@ -263,9 +263,12 @@ defines that integration. It must preserve the separation from source Locations.
 in favor of grouping version details under the existing asset-version key.
 `spec` fields are kind-specific; annotations apply across AI asset kinds.
 
-Future implementation documentation must reconcile the annotation guide with
-the implemented contract after SDK design and provider adoption; see
-[future code documentation tasks](tasks.md#6-code-documentation).
+After applicable SDK and both workspaces' adoption implementations are
+available, ai-integrations adoption task **7.4** owns annotation-guide
+reconciliation;
+see the [adoption closeout](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md#7-shipping-cohort-cutover-integration-and-canonical-update).
+It preserves capability/Boost-owner review. SDK **8.5** owns SDK documentation
+and references this later closeout without waiting for consumers.
 
 ### Decision 3: Normalization is lossy — collision documentation
 

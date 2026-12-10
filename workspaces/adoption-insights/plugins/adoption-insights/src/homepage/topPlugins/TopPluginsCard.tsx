@@ -126,6 +126,7 @@ export function TopPluginsCard(props: TopPluginsCardProps) {
       errorDescription={t('homepage.topPlugins.errorDescription')}
       permissionDeniedMessage={t('homepage.topPlugins.permissionDenied')}
       visitsLabel={t('homepage.topPlugins.visits')}
+      noChangeLabel={t('homepage.noChange')}
       showRank
     />
   );

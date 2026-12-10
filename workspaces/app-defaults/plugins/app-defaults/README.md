@@ -29,6 +29,7 @@ The module provides:
 - Learning Paths page at `/learning-paths` (`learningPathsModule`) with proxy-backed data and static JSON fallback
 - Global header masthead (wrapper module, default toolbar/menu items, and translations) loaded by the default feature loader — see [Global header](#global-header)
 - **RHDH theme** (`rhdhThemeModule`) — PatternFly-inspired light/dark `ThemeBlueprint` extensions, Red Hat fonts, and BUI tokens, loaded by the feature loader. OFS helpers (`getThemes`, `useThemes`, …) remain available from `@red-hat-developer-hub/backstage-plugin-app-defaults/theme-legacy`. Customize via `app.branding.theme` / `app.branding.customCSS` in `app-config.yaml`.
+- Optional org default Appearance theme via `app.defaultThemeMode` (see [Default theme mode](#default-theme-mode))
 
 ## Theme
 
@@ -129,6 +130,25 @@ Precedence:
 3. Pinned (`true`) — the existing Backstage / RHDH product fallback
 
 Existing saved preferences are never overwritten. Changing `defaultPinned` only affects users who have never had a `sidebarPinState` value (including first-time visitors); after the first load the seeded value is stored like any other preference. When the key is unset or invalid, behavior matches today (sidebar pinned). Users can still change the pin state from the UI; that choice is stored in localStorage and takes precedence on later visits.
+
+## Default theme mode
+
+Admins can set the default Appearance theme for users who have not saved their own preference:
+
+```yaml
+app:
+  defaultThemeMode: dark
+```
+
+Valid values are `auto` (OS preference — the product fallback when the key is unset) or any installed theme id (`light`, `dark`, and customized ids such as `light-customized` when those themes are registered).
+
+Precedence:
+
+1. The user's saved preference in localStorage (`theme`)
+2. `app.defaultThemeMode` when set to an installed theme id
+3. Auto (OS preference) — existing Backstage / RHDH product fallback
+
+Existing saved preferences are never overwritten. Invalid or unknown values fall back to auto without crashing. Branding palettes (`app.branding.theme.{light,dark}.palette`) are unchanged. Users can still change the theme in Settings → Appearance.
 
 ## Sidebar items from app-config
 
@@ -379,10 +399,57 @@ When this package’s **default feature loader** is enabled (`appDefaultsFeature
 
 ### Overview layout
 
-- Extension: `entity-content-layout:catalog/rhdh` on `entity-content:catalog/overview`
+- Extension: `entity-content-layout:catalog/rhdh` on stock `entity-content:catalog/overview` (upstream overview content is **not** replaced)
+- That layout declares an **`alerts`** input so plugins can contribute warning-band messages; `EntityAlertBlueprint` attaches here
+- Disabling `entity-content-layout:catalog/rhdh` restores stock upstream Overview layout selection (`DefaultEntityContentLayout`) and drops plugin alerts with the RHDH layout
 - **Info** cards (About, Links) → **left** column — `type: info` is set in `catalog-plugin-override`, not in app config
 - **Content** cards (default / `type: content`) → **right** column
-- Full-width warnings for orphan, relation, and processing errors (same as upstream)
+- Full-width warnings for orphan, relation, and processing errors (same as upstream), then plugin **alerts**
+
+#### Overview alerts (`EntityAlertBlueprint`)
+
+Plugins can surface Critical / Warning / Info validation messages next to `EntityOrphanWarning` via `EntityAlertBlueprint` + shared `EntityAlert` from `@red-hat-developer-hub/backstage-plugin-app-react` (title format `{plugin}: {title}`), matching catalog system warning styling:
+
+```tsx
+import {
+  EntityAlert,
+  EntityAlertBlueprint,
+} from '@red-hat-developer-hub/backstage-plugin-app-react';
+
+export const failingMetricsAlert = EntityAlertBlueprint.make({
+  name: 'failing-metrics',
+  params: {
+    // Optional entity filter (string expression or predicate).
+    filter: 'kind:component',
+    loader: async () => (
+      <EntityAlert
+        plugin="Scorecard"
+        type="critical" // 'critical' | 'warning' | 'info'
+        title="2 metrics failing"
+        description="GitHub open PRs and code coverage are below threshold."
+      />
+    ),
+  },
+});
+```
+
+Filter resolution priority (highest first):
+
+1. `app-config` `config.filter` string (overrides params)
+2. `params.filter` as a function `(entity) => boolean`
+3. `params.filter` as a string expression
+
+Disable or narrow per install:
+
+```yaml
+app:
+  extensions:
+    - entity-alert:scorecard/failing-metrics: false
+    # or:
+    - entity-alert:scorecard/failing-metrics:
+        config:
+          filter: kind:component
+```
 
 Optional override (only if you need to change defaults):
 
@@ -436,7 +503,14 @@ app:
 
 ### Reverting to stock Backstage NFS entity UX
 
-1. **Overview columns only**: disable `entity-content-layout:catalog/rhdh` (exact disable syntax depends on your app’s extension config; omit the layout extension from app-defaults by not loading `catalogPluginOverride`, or override with stock layout).
+1. **Overview columns only**: disable the RHDH Overview layout. Stock upstream Overview layout selection applies again; plugin Overview alerts only render when the RHDH layout is active.
+
+```yaml
+app:
+  extensions:
+    - entity-content-layout:catalog/rhdh: false
+```
+
 2. **Stock relations card**: restore the original factory and disable both `rhdh-*-relations` extensions:
 
 ```yaml

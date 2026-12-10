@@ -21,13 +21,14 @@ import {
   StatusRunning,
 } from '@backstage/core-components';
 
+import { BulkImportTranslate } from '../hooks/useTranslation';
 import { TaskStatus } from '../types';
 
 export const statusMapKeys = Object.values(TaskStatus);
 
 export type StatusMapKey = TaskStatus;
 
-export const createStatusMap = (t: (key: string) => string) =>
+export const createStatusMap = (t: BulkImportTranslate) =>
   ({
     [TaskStatus.Cancelled]: t('tasks.taskCancelled'),
     [TaskStatus.Completed]: t('tasks.taskCompleted'),
@@ -48,7 +49,7 @@ export const statusIconMap: Record<StatusMapKey, JSX.Element> = {
 
 export const getTaskStatusInfo = (
   status: string,
-  t: (key: string) => string,
+  t: BulkImportTranslate,
 ): { taskLabelText: string; taskIcon: React.ReactNode | null } => {
   const map = createStatusMap(t);
   if (statusMapKeys.includes(status as StatusMapKey)) {

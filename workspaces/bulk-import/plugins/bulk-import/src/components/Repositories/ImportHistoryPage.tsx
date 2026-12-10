@@ -51,14 +51,15 @@ export const ImportHistoryPage = () => {
   return (
     <Page themeId="tool">
       <Header
-        title={`${t(
-          (isOrchestratorFlow
-            ? 'workflows.workflowsFor'
-            : 'tasks.tasksFor') as any,
-          {
-            importJobStatusId: importJobStatus?.id ?? '',
-          },
-        )}`}
+        title={
+          isOrchestratorFlow
+            ? t('workflows.workflowsFor', {
+                importJobStatusId: importJobStatus?.id ?? '',
+              })
+            : t('tasks.tasksFor', {
+                importJobStatusId: importJobStatus?.id ?? '',
+              })
+        }
       />
       <Content>
         <ImportHistoryTable

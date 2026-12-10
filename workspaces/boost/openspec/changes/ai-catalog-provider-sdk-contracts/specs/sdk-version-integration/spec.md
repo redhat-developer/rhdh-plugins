@@ -4,6 +4,14 @@ This contract implements the semantics accepted in
 [RHIDP-18845](../../../ai-catalog-version-semantics/specs/ai-catalog-version-semantics/spec.md).
 Classification uses the meaningful source token before lossy normalization.
 
+**Implementation release boundary (December 9, 2026):** the maintainer chose
+to preserve existing v2 normalizer output in RHIDP-19956/PR #5881. The future-major
+`normalizeAIAssetVersion` policy below remains accepted and is tracked by
+[RHIDP-20014](https://redhat.atlassian.net/browse/RHIDP-20014), corresponding to
+unchecked task 2.4. The target annotation builder implements its independent
+accepted rules now; deferring the existing function's migration does not defer
+shared validation or native-conformance work.
+
 ## ADDED Requirements
 
 ### Requirement: Version types and context

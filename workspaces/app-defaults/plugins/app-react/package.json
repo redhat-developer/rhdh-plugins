@@ -54,6 +54,7 @@
     "@backstage/catalog-model": "^1.10.3",
     "@backstage/core-components": "^0.18.16",
     "@backstage/core-plugin-api": "^1.13.0",
+    "@backstage/filter-predicates": "^0.2.1",
     "@backstage/frontend-plugin-api": "^1.0.0",
     "@backstage/plugin-app-react": "^0.3.0",
     "@backstage/plugin-catalog": "^2.1.0",

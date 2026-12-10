@@ -37,7 +37,10 @@ import { SidebarItemBlueprint } from '@red-hat-developer-hub/backstage-plugin-ap
 import { rootRouteRef } from './routes';
 import { AdoptionInsightsApiClient, adoptionInsightsApiRef } from './api';
 import { adoptionInsightsTranslations } from './translations';
-import { topPluginsCardWidget } from './extensions/homePageCards';
+import {
+  topPluginsCardWidget,
+  topTemplatesCardWidget,
+} from './extensions/homePageCards';
 import { adoptionInsightsAccess } from './permissions/adoptionInsightsAccess';
 
 const adoptionInsightsPage = PageBlueprint.make({
@@ -95,6 +98,7 @@ export default createFrontendPlugin({
     adoptionInsightsSidebarItem,
     adoptionInsightsApi,
     topPluginsCardWidget,
+    topTemplatesCardWidget,
   ],
   routes: { root: rootRouteRef },
 });

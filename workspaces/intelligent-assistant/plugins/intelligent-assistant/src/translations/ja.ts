@@ -246,6 +246,13 @@ const intelligentAssistantTranslationJa = createTranslationMessages({
     'notebook.upload.modal.selectedFiles':
       '{{count}} / {{max}} 個のファイルを選択済み',
     'notebook.upload.modal.separator': 'または',
+    'notebook.create.modal.title': '新しいノートブックを作成',
+    'notebook.create.modal.nameLabel': 'ノートブック名',
+    'notebook.create.modal.createButton': '作成',
+    'notebook.create.modal.createButtonWithCount': '作成 ({{count}})',
+    'notebook.create.modal.clearName': 'ノートブック名をクリア',
+    'notebook.create.error.generic':
+      'ノートブックの作成に失敗しました。もう一度お試しください。',
     'notebook.upload.modal.title': 'リソースを追加する',
     'notebook.view.close': 'ノートブックを閉じる',
     'notebook.view.documents.add': '追加',
