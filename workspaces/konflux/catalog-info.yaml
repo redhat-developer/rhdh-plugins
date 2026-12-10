@@ -15,6 +15,6 @@ metadata:
       icon: github
 spec:
   type: backstage-plugin
-  lifecycle: active
+  lifecycle: experimental
   owner: group:default/rhdh-plugin-team
   system: rhdh-plugins

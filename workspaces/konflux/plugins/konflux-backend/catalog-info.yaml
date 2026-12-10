@@ -16,6 +16,6 @@ metadata:
       icon: github
 spec:
   type: backstage-backend-plugin
-  lifecycle: active
+  lifecycle: experimental
   owner: group:default/rhdh-plugin-team
   subcomponentOf: component:default/konflux
