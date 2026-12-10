@@ -20,8 +20,7 @@ import {
   renderInTestApp,
   TestApiProvider,
 } from '@backstage/test-utils';
-import { configApiRef, identityApiRef } from '@backstage/core-plugin-api';
-import { toastApiRef } from '@backstage/frontend-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { QuickstartInit } from './QuickstartInit';
 import { QUICKSTART_DRAWER_ID } from './const';
 
@@ -87,9 +86,9 @@ describe('QuickstartInit', () => {
     renderInTestApp(
       <TestApiProvider
         apis={[
-          [configApiRef, configApi],
-          [identityApiRef, mockIdentityApi],
-          [toastApiRef, mockToastApi],
+          [coreApis.config, configApi],
+          [coreApis.identity, mockIdentityApi],
+          [coreApis.toast, mockToastApi],
         ]}
       >
         <QuickstartInit />

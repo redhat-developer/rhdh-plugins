@@ -13,11 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {
-  Link,
-  sidebarConfig,
-  useSidebarOpenState,
-} from '@backstage/core-components';
+import { sidebarConfig, useSidebarOpenState } from '@backstage/core-components';
+import { Link } from '@backstage/ui';
 import Box from '@mui/material/Box';
 import {
   LogoFull,
@@ -42,12 +39,12 @@ export const SidebarLogo = () => {
       }}
     >
       <Link
-        to="/catalog"
-        underline="none"
+        href="/catalog"
         aria-label="Home"
         style={{
           width: drawerWidth,
           marginLeft: 24,
+          textDecoration: 'none',
         }}
       >
         {isOpen ? <LogoFull /> : <LogoIcon />}
