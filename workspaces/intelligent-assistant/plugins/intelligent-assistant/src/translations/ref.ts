@@ -537,7 +537,11 @@ export const intelligentAssistantMessages = {
   'savedPrompts.sidebar.showLess': 'Show less',
   'savedPrompts.sidebar.openSettings': 'Open saved prompts settings',
   'savedPrompts.sidebar.empty': 'No saved prompts yet',
-};
+} as const;
+
+/** String-literal keys of {@link intelligentAssistantMessages}. */
+export type IntelligentAssistantMessageKey =
+  keyof typeof intelligentAssistantMessages;
 
 /**
  * Translation Reference for Developer Hub Intelligent Assistant

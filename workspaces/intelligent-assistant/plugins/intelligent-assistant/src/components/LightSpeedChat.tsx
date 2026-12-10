@@ -1540,7 +1540,7 @@ export const LightspeedChat = ({
       setNewChatCreated(false);
     }
     setAnnouncement(
-      t('conversation.announcement.userMessage' as any, {
+      t('conversation.announcement.userMessage', {
         prompt: message.toString(),
       }),
     );

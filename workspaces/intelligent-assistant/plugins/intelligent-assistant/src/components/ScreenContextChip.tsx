@@ -94,7 +94,7 @@ const ChipText = styled('span')({
   minWidth: 0,
 });
 
-const LINE2_I18N: Record<ScreenContextTooltipLine2Key, string> = {
+const LINE2_I18N = {
   fullContext: 'contextChip.tooltip.line2.fullContext',
   adminLimited: 'contextChip.tooltip.line2.adminLimited',
   screenshotOnly: 'contextChip.tooltip.line2.screenshotOnly',
@@ -103,7 +103,7 @@ const LINE2_I18N: Record<ScreenContextTooltipLine2Key, string> = {
   textOnlyAdminScreenshotsOff:
     'contextChip.tooltip.line2.textOnlyAdminScreenshotsOff',
   textOnlyCombined: 'contextChip.tooltip.line2.textOnlyCombined',
-};
+} as const satisfies Record<ScreenContextTooltipLine2Key, string>;
 
 export type ScreenContextChipProps = {
   state: ScreenContextChipState;
@@ -151,14 +151,14 @@ export const ScreenContextChip = ({
         routeKind,
         pathname,
       },
-      (key, options) => t(key as any, options as any),
+      (key, options) => t(key, options),
     );
     const line2Key = getScreenContextTooltipLine2Key({
       domEnabled,
       screenshotsEnabled,
       supportsVision,
     });
-    const line2 = t(LINE2_I18N[line2Key] as any, {} as any);
+    const line2 = t(LINE2_I18N[line2Key]);
     return (
       <Fragment>
         {line1}
@@ -226,7 +226,7 @@ export const ScreenContextChip = ({
           onClick={onTogglePaused}
           icon={<RecordingDot aria-hidden />}
           className="lightspeed-context-chip-recording-label"
-          aria-label={t('contextChip.aria.pause' as any, {
+          aria-label={t('contextChip.aria.pause', {
             label: displayLabel,
           })}
         >

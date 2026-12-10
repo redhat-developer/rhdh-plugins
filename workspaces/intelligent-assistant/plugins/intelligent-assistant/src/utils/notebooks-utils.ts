@@ -14,15 +14,12 @@
  * limitations under the License.
  */
 
-import type { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import type { IntelligentAssistantTranslate } from '../hooks/useTranslation';
 
-import { intelligentAssistantTranslationRef } from '../translations/ref';
-
-type TranslateFn = TranslationFunction<
-  typeof intelligentAssistantTranslationRef.T
->;
-
-export const formatUpdatedLabel = (updatedAt: string, t: TranslateFn) => {
+export const formatUpdatedLabel = (
+  updatedAt: string,
+  t: IntelligentAssistantTranslate,
+) => {
   const updatedDate = new Date(updatedAt);
   if (Number.isNaN(updatedDate.getTime())) {
     return updatedAt;
@@ -37,7 +34,7 @@ export const formatUpdatedLabel = (updatedAt: string, t: TranslateFn) => {
     return t('notebooks.updated.yesterday');
   }
   if (diffDays < 7) {
-    return t('notebooks.updated.days', { days: diffDays } as any);
+    return t('notebooks.updated.days', { days: String(diffDays) });
   }
   return `${t('notebooks.updated.on')} ${updatedDate.toLocaleDateString(
     undefined,

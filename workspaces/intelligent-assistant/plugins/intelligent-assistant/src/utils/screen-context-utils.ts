@@ -428,7 +428,10 @@ export function getScreenContextTooltipLine1Key(
 
 export function getScreenContextTooltipLine1Text(
   params: TooltipLine1Params,
-  t: (key: string, options?: Record<string, string>) => string,
+  t: (
+    key: ReturnType<typeof getScreenContextTooltipLine1Key>,
+    options: { label: string },
+  ) => string,
 ): string {
   const label = params.chipLabel;
   const key = getScreenContextTooltipLine1Key(

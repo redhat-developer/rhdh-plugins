@@ -60,7 +60,7 @@ test.describe('Intelligent assistant screen context', () => {
   });
 
   test.beforeEach(async () => {
-    await sharedPage.goto('/catalog');
+    await sharedPage.goto('/');
     await openChatbot(sharedPage, translations);
   });
 
