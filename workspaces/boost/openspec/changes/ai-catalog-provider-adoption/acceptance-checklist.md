@@ -348,6 +348,10 @@ The [ai-integrations change](../../../../ai-integrations/openspec/changes/ai-cat
 history is preserved. Local author verification is re-run in both workspaces;
 no prior audit or acceptance automatically transfers to the new local change.
 
+**December 10 correction:** The handoff counts above describe the relocation
+snapshot. ai-integrations now has 32 active tasks plus retired ID 7.5;
+Boost has 19 active OGX tasks plus retired ID 1.9.
+
 ## RHIDP-18850 post-relocation Boost audit
 
 [Fullsend run 47910219688](https://github.com/redhat-developer/rhdh-plugins/actions/runs/47910219688) audited revision `4b33fa2c67`: 0 CRITICAL, 0 WARNING and 2 SUGGESTION. All eight categories were evaluated with 26 sibling ownership claims across three workspaces; none ran degraded. The [current report](audit.md) records the exact findings and dispositions. Both suggestions concern unchanged OGX material already specified by its normative requirement or D6/task 3.4; no further profile changes are warranted. The original inventory report remains at [audit-rhidp-18843.md](audit-rhidp-18843.md), byte-for-byte preserved.
@@ -404,7 +408,8 @@ checks, not a new audit.
 ## December 10 native-only scope correction (RHIDP-19957)
 
 The dated planning evidence above certifies its recorded snapshots. The current
-execution checklist has 19 active OGX tasks and retired ID 1.9. Normal native
+execution checklist has 19 active OGX tasks and retired ID 1.9.
+OGX profile coverage is now **8 requirements / 24 scenarios**. Normal native
 restart and failed-read safety remain required; classic fallback code, packaging
 and qualification are withdrawn. ai-integrations independently retires ID 7.5
 and retains 32 active tasks plus required source-state/native recovery work.
