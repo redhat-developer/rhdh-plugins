@@ -1,5 +1,18 @@
 # @red-hat-developer-hub/backstage-plugin-intelligent-assistant
 
+## 5.5.0
+
+### Minor Changes
+
+- 219d329: Add a Create Notebook modal that collects a name and optional documents before creating the notebook. Intentionally created notebooks are kept in My Notebooks on close instead of being auto-deleted as empty untitled scratch notebooks.
+- 2f4edf2: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- 5528224: Updated dependency `@testing-library/user-event` to `14.6.13`.
+- Updated dependencies [2f4edf2]
+  - @red-hat-developer-hub/backstage-plugin-intelligent-assistant-common@5.5.0
+
 ## 5.4.0
 
 ### Minor Changes
