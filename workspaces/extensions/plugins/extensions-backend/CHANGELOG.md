@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-extensions-backend
 
+## 1.3.2
+
+### Patch Changes
+
+- @red-hat-developer-hub/backstage-plugin-extensions-common@1.3.2
+
 ## 1.3.1
 
 ### Patch Changes
