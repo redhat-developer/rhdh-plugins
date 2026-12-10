@@ -64,6 +64,21 @@ const adoptionInsightsTranslationFr = createTranslationMessages({
     'header.dateRange.title': 'Période couverte',
     'header.dateRange.today': "Aujourd'hui",
     'header.title': "Perspectives sur l'adoption",
+    'homepage.topCatalogEntities.empty':
+      "Pas encore de données d'utilisation des entités du catalogue",
+    'homepage.topCatalogEntities.emptyDescription':
+      'Une fois les entités du catalogue consultées dans votre organisation, les plus populaires apparaîtront ici.',
+    'homepage.topCatalogEntities.error':
+      'Impossible de charger les données des entités du catalogue',
+    'homepage.topCatalogEntities.errorDescription':
+      "Un problème est survenu lors du chargement de l'utilisation des entités du catalogue. Vérifiez votre connexion et réessayez.",
+    'homepage.topCatalogEntities.permissionDenied':
+      "Vous n'avez pas l'autorisation de consulter les données Adoption Insights.",
+    'homepage.topCatalogEntities.title':
+      'Entités de catalogue les plus consultées',
+    'homepage.topCatalogEntities.trendTooltip':
+      'Tendance calculée sur les 28 derniers jours',
+    'homepage.topCatalogEntities.views': 'vues',
     'homepage.topPlugins.empty':
       "Pas encore de données d'utilisation des plugins",
     'homepage.topPlugins.emptyDescription':

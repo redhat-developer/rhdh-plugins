@@ -119,7 +119,7 @@ Dynamic plugin configurations must use `module: Legacy` for OFS exports. See `ap
 
 ### Homepage widgets (NFS)
 
-`adoptionInsightsPlugin` registers Popular Content homepage widgets (Top Plugins and Top Templates) that attach to RHDH `page:homepage`.
+`adoptionInsightsPlugin` registers Popular Content homepage widgets (Top Plugins, Top Templates, and Top catalog entities) that attach to RHDH `page:homepage`.
 
 **Prerequisite:** install and enable `@red-hat-developer-hub/backstage-plugin-homepage` (and typically `@red-hat-developer-hub/backstage-plugin-homepage-backend`) so `page:homepage` and the Add Widget catalog are available. Usage-ranked modes (`auto` / `hybrid`) also require the Adoption Insights backend.
 
@@ -360,18 +360,58 @@ widgetLayout:
           title: Python service
 ```
 
+#### Top catalog entities
+
+| Field        | Value                                                          |
+| ------------ | -------------------------------------------------------------- |
+| Extension ID | `home-page-widget:adoption-insights/top-catalog-entities-card` |
+| Widget name  | `TopCatalogEntitiesCard`                                       |
+| Title        | **Top catalog entities**                                       |
+
+Shows org-wide most-viewed catalog entities from Adoption Insights (`type=top_catalog_entities`). Ranking uses catalog page navigations over the last 28 days.
+
+**Modes** are the same as Top Plugins: `auto` (default), `hybrid`, and `curated`. Curated mode does not call Adoption Insights. `displayCount` defaults to **3**. `title` overrides the card title.
+
+**Settings / layout props**
+
+| Prop           | Type                            | Default | Description                                                                  |
+| -------------- | ------------------------------- | ------- | ---------------------------------------------------------------------------- |
+| `mode`         | `auto` \| `hybrid` \| `curated` | `auto`  | Content selection mode                                                       |
+| `displayCount` | number                          | `3`     | Number of rows to show                                                       |
+| `title`        | string                          | —       | Optional card title override                                                 |
+| `items`        | `{ id, title?, href?, … }[]`    | —       | Curated list or hybrid pins. `id` is a catalog entity ref. Ignored in `auto` |
+
+`id` values are catalog entity refs, for example `component:default/artist-lookup`. Kind and namespace are normalized, so `Component:Default/artist-lookup` matches the same entity.
+
+Each visible row shows rank, the catalog title, kind and namespace (`Component · team-a`), the trend, and the view count (`892 views`). The percent comes from `trend_percentage` when that field is present. A flat trend reads **No change**. The row links to `/catalog/{namespace}/{kind}/{name}`. An `items[].href` value replaces that path. An `items[].title` value replaces the catalog title.
+
+Entities the current user cannot read are omitted. An inaccessible pin does not take a display slot. The card still requests only `displayCount` ranked rows, so filtering can leave the list shorter than that count. A failed catalog lookup shows the shared error state and keeps the homepage loadable. A row with no resolvable path stays plain text.
+
+```yaml
+widgetLayout:
+  TopCatalogEntitiesCard:
+    props:
+      mode: hybrid
+      displayCount: 3
+      title: Top catalog entities
+      items:
+        - id: component:default/artist-lookup
+          title: Artist Lookup
+```
+
 ##### Modules and extensions (NFS)
 
 | Module                               | Description                                                             |
 | ------------------------------------ | ----------------------------------------------------------------------- |
 | `adoptionInsightsTranslationsModule` | Registers Adoption Insights translations. Add to your app's `features`. |
 
-| Extension ID                                            | Description                                                           |
-| ------------------------------------------------------- | --------------------------------------------------------------------- |
-| `api:adoption-insights`                                 | Adoption Insights API (auto-discovered when the plugin is installed). |
-| `page:adoption-insights`                                | Adoption Insights dashboard page.                                     |
-| `home-page-widget:adoption-insights/top-plugins-card`   | Homepage **Top Plugins** widget (`TopPluginsCard`).                   |
-| `home-page-widget:adoption-insights/top-templates-card` | Homepage **Top Templates** widget (`TopTemplatesCard`).               |
+| Extension ID                                                   | Description                                                           |
+| -------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `api:adoption-insights`                                        | Adoption Insights API (auto-discovered when the plugin is installed). |
+| `page:adoption-insights`                                       | Adoption Insights dashboard page.                                     |
+| `home-page-widget:adoption-insights/top-plugins-card`          | Homepage **Top Plugins** widget (`TopPluginsCard`).                   |
+| `home-page-widget:adoption-insights/top-templates-card`        | Homepage **Top Templates** widget (`TopTemplatesCard`).               |
+| `home-page-widget:adoption-insights/top-catalog-entities-card` | Homepage **Top catalog entities** widget (`TopCatalogEntitiesCard`).  |
 
 ## For Users
 
@@ -397,3 +437,7 @@ On the RHDH homepage, the **Top Plugins** card (BUI `Card` / `List` / `ListRow`)
 #### Homepage Top Templates card
 
 The **Top templates** card lists the software templates your organization runs most often (rank, catalog name, template name, trend, and use count). Click a row to open that template in the scaffolder. Templates you cannot access are hidden. Empty and error states keep the homepage loadable. Users without `adoption-insights.events.read` do not see the card at all.
+
+#### Homepage Top catalog entities card
+
+The **Top catalog entities** card lists the catalog entities viewed most often in your organization (rank, catalog title, kind and namespace, trend, and view count). Click a row to open that entity. Entities you cannot read are hidden. Empty and error states keep the homepage loadable. Users without `adoption-insights.events.read` do not see the card at all.

@@ -23,10 +23,10 @@ export const adoptionInsightsTranslationRef: TranslationRef<
     readonly 'header.dateRange.defaultLabel': string;
     readonly 'header.dateRange.startDate': string;
     readonly 'header.dateRange.endDate': string;
+    readonly 'table.headers.views': string;
     readonly 'table.headers.name': string;
     readonly 'table.headers.kind': string;
     readonly 'table.headers.lastUsed': string;
-    readonly 'table.headers.views': string;
     readonly 'table.headers.executions': string;
     readonly 'table.headers.trend': string;
     readonly 'table.headers.entity': string;
@@ -93,6 +93,14 @@ export const adoptionInsightsTranslationRef: TranslationRef<
     readonly 'permission.title': string;
     readonly 'permission.description': string;
     readonly 'homepage.noChange': string;
+    readonly 'homepage.topCatalogEntities.title': string;
+    readonly 'homepage.topCatalogEntities.views': string;
+    readonly 'homepage.topCatalogEntities.empty': string;
+    readonly 'homepage.topCatalogEntities.emptyDescription': string;
+    readonly 'homepage.topCatalogEntities.error': string;
+    readonly 'homepage.topCatalogEntities.errorDescription': string;
+    readonly 'homepage.topCatalogEntities.permissionDenied': string;
+    readonly 'homepage.topCatalogEntities.trendTooltip': string;
     readonly 'homepage.topPlugins.title': string;
     readonly 'homepage.topPlugins.visits': string;
     readonly 'homepage.topPlugins.empty': string;

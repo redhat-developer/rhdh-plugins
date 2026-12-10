@@ -38,6 +38,7 @@ import { rootRouteRef } from './routes';
 import { AdoptionInsightsApiClient, adoptionInsightsApiRef } from './api';
 import { adoptionInsightsTranslations } from './translations';
 import {
+  topCatalogEntitiesCardWidget,
   topPluginsCardWidget,
   topTemplatesCardWidget,
 } from './extensions/homePageCards';
@@ -99,6 +100,7 @@ export default createFrontendPlugin({
     adoptionInsightsApi,
     topPluginsCardWidget,
     topTemplatesCardWidget,
+    topCatalogEntitiesCardWidget,
   ],
   routes: { root: rootRouteRef },
 });

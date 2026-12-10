@@ -143,6 +143,19 @@ export const adoptionInsightsMessages = {
   },
   homepage: {
     noChange: 'No change',
+    topCatalogEntities: {
+      title: 'Top catalog entities',
+      empty: 'No catalog entity usage data yet',
+      emptyDescription:
+        'Once catalog entities are viewed in your organization, the most popular ones will appear here.',
+      error: "Couldn't load catalog entity data",
+      errorDescription:
+        'Something went wrong while loading catalog entity usage. Check your connection and try again.',
+      permissionDenied:
+        'You do not have permission to view adoption insights data.',
+      trendTooltip: 'Trend calculated based on the last 28 days',
+      views: 'views',
+    },
     topPlugins: {
       title: 'Top Plugins',
       empty: 'No plugin usage data yet',

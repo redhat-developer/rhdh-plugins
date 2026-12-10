@@ -64,6 +64,20 @@ const adoptionInsightsTranslationDe = createTranslationMessages({
     'header.dateRange.title': 'Datumsbereich',
     'header.dateRange.today': 'Heute',
     'header.title': 'Adoption Insights',
+    'homepage.topCatalogEntities.empty':
+      'Noch keine Katalogentitäts-Nutzungsdaten',
+    'homepage.topCatalogEntities.emptyDescription':
+      'Sobald Katalogentitäten in Ihrer Organisation angesehen werden, erscheinen die beliebtesten hier.',
+    'homepage.topCatalogEntities.error':
+      'Katalogentitätsdaten konnten nicht geladen werden',
+    'homepage.topCatalogEntities.errorDescription':
+      'Beim Laden der Katalogentitätsnutzung ist etwas schiefgelaufen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
+    'homepage.topCatalogEntities.permissionDenied':
+      'Sie haben keine Berechtigung, Adoption-Insights-Daten anzuzeigen.',
+    'homepage.topCatalogEntities.title': 'Top-Katalogentitäten',
+    'homepage.topCatalogEntities.trendTooltip':
+      'Trend berechnet auf Basis der letzten 28 Tage',
+    'homepage.topCatalogEntities.views': 'Aufrufe',
     'homepage.topPlugins.empty': 'Noch keine Plugin-Nutzungsdaten',
     'homepage.topPlugins.emptyDescription':
       'Sobald Plugins in Ihrer Organisation verwendet werden, erscheinen die beliebtesten hier.',

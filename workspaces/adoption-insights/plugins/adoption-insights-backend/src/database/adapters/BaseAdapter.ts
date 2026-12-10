@@ -418,31 +418,150 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
     return query.then(data => this.getResponseData(data, 'last_used'));
   }
 
-  async getTopCatalogEntitiesViews(): Promise<Knex.QueryBuilder> {
-    this.ensureFiltersSet();
-    const { start_date, end_date, limit, kind } = this.filters!;
+  private applyCatalogEntityFilters(
+    query: Knex.QueryBuilder,
+    dateRange: [string, string],
+    kind?: string,
+  ): Knex.QueryBuilder {
     const db = this.db;
-    const query = db('events')
-      .select(
-        'plugin_id',
-        db.raw(`LOWER(attributes->>'kind') AS kind`),
-        db.raw(`attributes->>'name' AS name`),
-        db.raw(`attributes->>'namespace' AS namespace`),
-        db.raw(this.getLastUsedDate()),
-        db.raw('CAST(COUNT(*) as INTEGER) AS count'),
-      )
-      .whereBetween('created_at', [start_date, end_date])
+    query
+      .whereBetween('created_at', dateRange)
       .andWhere(db.raw(`attributes->>'kind' IS NOT NULL`))
       .andWhere('action', 'navigate')
-      .andWhere('plugin_id', 'catalog')
-      .groupByRaw('plugin_id, kind, name, namespace')
-      .orderBy('count', 'desc')
-      .limit(Number(limit) || 3);
-
+      .andWhere('plugin_id', 'catalog');
     if (kind) {
       query.andWhere(db.raw(`LOWER(attributes->>'kind') = ?`, [kind]));
     }
-    return query.then(data => this.getResponseData(data, 'last_used'));
+    return query;
+  }
+
+  private buildCatalogEntityViewsQuery(
+    dateRange: [string, string],
+    kind?: string,
+  ): Knex.QueryBuilder {
+    const db = this.db;
+    const query = db('events').select(
+      'plugin_id',
+      db.raw(`LOWER(attributes->>'kind') AS kind`),
+      db.raw(`attributes->>'name' AS name`),
+      db.raw(`attributes->>'namespace' AS namespace`),
+      db.raw(this.getLastUsedDate()),
+      db.raw('CAST(COUNT(*) as INTEGER) AS count'),
+    );
+    return this.applyCatalogEntityFilters(query, dateRange, kind).groupByRaw(
+      'plugin_id, kind, name, namespace',
+    );
+  }
+
+  /**
+   * Catalog-page visit buckets for each entity. The percent compares the
+   * first date bucket with the last, the same way top_plugins does.
+   */
+  private buildCatalogEntityTrendsQuery(
+    dateRange: [string, string],
+    kind?: string,
+  ): Knex.QueryBuilder {
+    const db = this.db;
+    const sameEntity = `
+      td.plugin_id = t.plugin_id
+      AND td.kind = t.kind
+      AND td.name = t.name
+      AND COALESCE(td.namespace, '') = COALESCE(t.namespace, '')
+    `;
+
+    return db
+      .with('trend_data', qb => {
+        qb.select(
+          'plugin_id',
+          db.raw(`LOWER(attributes->>'kind') AS kind`),
+          db.raw(`attributes->>'name' AS name`),
+          db.raw(`attributes->>'namespace' AS namespace`),
+          db.raw(this.getDynamicDateGrouping({ useTimestamp: false })),
+          db.raw('CAST(COUNT(*) as INTEGER) AS count'),
+        ).from('events');
+        this.applyCatalogEntityFilters(qb, dateRange, kind).groupByRaw(
+          'plugin_id, kind, name, namespace, date',
+        );
+      })
+      .with('aggregated_trends', qb =>
+        qb
+          .select(
+            'plugin_id',
+            'kind',
+            'name',
+            'namespace',
+            db.raw(`
+              json(${this.getJsonAggregationQuery('date', 'count')}) AS trend,
+              COALESCE((SELECT count FROM trend_data td WHERE ${sameEntity} ORDER BY date LIMIT 1), 0) AS first_count,
+              COALESCE((SELECT count FROM trend_data td WHERE ${sameEntity} ORDER BY date DESC LIMIT 1), 0) AS last_count
+            `),
+          )
+          .from('trend_data AS t')
+          .groupByRaw('plugin_id, kind, name, namespace'),
+      )
+      .select(
+        'plugin_id',
+        'kind',
+        'name',
+        'namespace',
+        'trend',
+        db.raw(`
+          CASE
+          WHEN first_count = 0 THEN NULL
+          ELSE ROUND(((last_count - first_count) * 100.0) / NULLIF(first_count, 0), 2)
+          END AS trend_percentage
+        `),
+      )
+      .from('aggregated_trends');
+  }
+
+  async getTopCatalogEntitiesViews(): Promise<Knex.QueryBuilder> {
+    this.ensureFiltersSet();
+    const { start_date, end_date, limit, kind } = this.filters!;
+    const dateRange: [string, string] = [start_date, end_date];
+    const db = this.db;
+    const views = this.buildCatalogEntityViewsQuery(dateRange, kind)
+      .orderBy('count', 'desc')
+      .limit(Number(limit) || 3)
+      .as('catalog_views');
+    const trends = this.buildCatalogEntityTrendsQuery(dateRange, kind).as(
+      'catalog_trends',
+    );
+
+    const data = await db
+      .from(views)
+      .leftJoin(trends, function joinCatalogEntity() {
+        this.on('catalog_views.plugin_id', 'catalog_trends.plugin_id')
+          .andOn('catalog_views.kind', 'catalog_trends.kind')
+          .andOn('catalog_views.name', 'catalog_trends.name')
+          .andOn(
+            db.raw(
+              `COALESCE(catalog_views.namespace, '') = COALESCE(catalog_trends.namespace, '')`,
+            ),
+          );
+      })
+      .select(
+        'catalog_views.plugin_id',
+        'catalog_views.kind',
+        'catalog_views.name',
+        'catalog_views.namespace',
+        'catalog_views.last_used',
+        'catalog_views.count',
+        'catalog_trends.trend',
+        'catalog_trends.trend_percentage',
+      )
+      .orderBy('catalog_views.count', 'desc');
+
+    const rows = this.transformJson(data, 'trend');
+    for (const row of rows) {
+      if (Array.isArray(row.trend)) {
+        row.trend.sort((left: { date: string }, right: { date: string }) =>
+          String(left.date).localeCompare(String(right.date)),
+        );
+      }
+      row.count = Number(row.count);
+    }
+    return this.getResponseData(rows, 'last_used');
   }
 
   async getTopPluginViews(): Promise<Knex.QueryBuilder> {

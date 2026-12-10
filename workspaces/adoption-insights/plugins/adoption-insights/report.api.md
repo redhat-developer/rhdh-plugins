@@ -80,6 +80,15 @@ const _default: OverridableFrontendPlugin<
         params: ApiFactory<TApi, TImpl, TDeps>,
       ) => ExtensionBlueprintParams<AnyApiFactory>;
     }>;
+    'home-page-widget:adoption-insights/top-catalog-entities-card': OverridableExtensionDefinition<{
+      kind: 'home-page-widget';
+      name: 'top-catalog-entities-card';
+      config: {};
+      configInput: {};
+      output: ExtensionDataRef<HomePageWidgetData, 'home.widget.data', {}>;
+      inputs: {};
+      params: HomePageWidgetBlueprintParams;
+    }>;
     'home-page-widget:adoption-insights/top-plugins-card': OverridableExtensionDefinition<{
       kind: 'home-page-widget';
       name: 'top-plugins-card';
