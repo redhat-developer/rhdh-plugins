@@ -6,7 +6,8 @@ on 2026-11-12. On 2026-12-08 (issue #5868) the maintainer superseded the skills
 part of that decision: NPX-backed skills join the 2.2 shipping cohort and are
 the representative skills qualification path after OGX smoke and before MCP;
 OCI-backed skills remain a nonshipping demo with working imports. This inventory records
-current code, not a future SDK contract or a claim that the story is done.
+code at the inspection baselines below, not a continuously current implementation
+inventory, a future SDK contract or a claim that the story is done.
 On 2026-11-13, grill-me Q3 accepted the explicit external source-evidence limits
 below for inventory purposes, with verification gates on later adoption profiles.
 
@@ -34,6 +35,16 @@ and `catalog-backend` 4.0.6, the same core versions as Boost. Neither workspace
 yet depends on the incremental-ingestion module, so native host/module
 qualification remains adoption work. This note likewise does not revalidate
 the rest of the inventory.
+
+**OGX adoption update, 2026-12-10 (RHIDP-19957 / PR #5897):** The OGX rows
+below retain the historical inspection evidence. They are superseded by
+native incremental model and agent providers: Backstage owns marks, scheduling,
+mutations and sweep, and the model provider has no last-good cache. Boost now
+depends on the incremental-ingestion module and installs it in its developer
+host; RHDH dynamic export/host qualification remains open under task 3.4.
+See the [OGX package README](../../../plugins/ogx-entity-provider/README.md)
+for current behavior and migration guidance. The other provider rows remain
+at their recorded baselines.
 
 ## Evidence boundaries
 

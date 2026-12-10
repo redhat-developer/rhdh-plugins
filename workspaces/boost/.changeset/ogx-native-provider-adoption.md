@@ -12,7 +12,8 @@ Without it, the backend fails at startup. The module owns scheduling, migrations
 backoff, marks, mutations and sweep. Provider names, entity names, the
 `default` namespace and `locationKey`s are unchanged. Existing
 `modelRefreshIntervalSeconds`/`agentRefreshIntervalSeconds` keys become the
-native rest lengths.
+native rest lengths. Scheduler task IDs change from `<providerName>:refresh`
+to `<providerName>`; stop old-release writers before activating the new tasks.
 
 Entity metadata changes:
 
@@ -23,7 +24,9 @@ Entity metadata changes:
 - `rhdh.io/ai-asset-version-scheme` and the conditional
   `rhdh.io/ai-asset-version-original` are added. The new
   `ai-catalog.entityProviders.ogx.serverVersion` key supplies the raw
-  model-server version; no synthetic fallback is used.
+  model-server version. When absent, the provider passes `undefined` to the
+  shared annotation builder, which emits version `0.0.0-unknown`, scheme
+  `unknown`, and no original-version annotation.
 
 Safety changes: a failed or malformed `/v1/models` read no longer completes a
 scan or replaces stored entities. Malformed model entries are skipped

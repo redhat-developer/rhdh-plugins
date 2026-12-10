@@ -275,6 +275,12 @@ export function toValidatedPage(
 /**
  * Build the complete model page: the passive source Location and the
  * aggregate model-server entity.
+ *
+ * If metadata validation rejects the aggregate, the completed page contains
+ * only the valid Location. Normal native sweep may then remove the previous
+ * aggregate; record rejection does not retain a last-good copy. Collection
+ * read failures instead throw before this page is built and do not complete
+ * the scan.
  */
 export function buildModelPage(
   config: OgxEntityProviderConfig,

@@ -23,6 +23,7 @@ import type { OgxEntityProviderConfig, OgxModelEntry } from '../types';
  * Error for a failed `/v1/models` collection read: network failure, non-2xx
  * response or a body that is not a model list. The message names only the
  * endpoint and status, never credentials or the response payload.
+ * @internal
  */
 export class OgxModelReadError extends Error {
   constructor(message: string) {
@@ -38,6 +39,7 @@ export class OgxModelReadError extends Error {
  * empty) or throws {@link OgxModelReadError}. It never turns a failed read
  * into an empty list and performs no retry; callers return control to the
  * Backstage scheduler instead.
+ * @internal
  */
 export class OgxModelSource {
   private readonly config: OgxEntityProviderConfig;
