@@ -86,6 +86,9 @@ ai-catalog:
   entityProviders:
     ogx:
       baseUrl: ${BOOST_OGX_URL:-http://localhost:8321}
+      # Raw OGX model-server version used for the model entity's version
+      # annotations; when unset the entity reports 0.0.0-unknown (scheme unknown).
+      # serverVersion: 0.2.1
       defaultAgent: router
       maxAgentTurns: 10
       agents:

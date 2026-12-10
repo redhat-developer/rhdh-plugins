@@ -1,31 +1,120 @@
 # ogx-entity-provider Specification
 
-> **Status: Implemented** — Current RHDH 2.1 release source of truth.
+> **Status: Implemented** — OGX entity provider source of truth. RHIDP-19957
+> adopted native incremental ingestion, the target metadata/version/Location
+> contract, failed-read safety and the ordinary rollback artifact from the
+> [provider-adoption change](../../changes/ai-catalog-provider-adoption/specs/ogx-provider-adoption/spec.md),
+> pending owner review before sync/archive of that change.
 >
 > **Scope:** The independently deployable OGX model and agent entity
-> providers, including their configuration, annotations, version handling,
-> TLS connection settings, and synchronization behavior.
+> providers, including their registration, configuration, annotations,
+> version handling, source Locations, TLS connection settings, safety and
+> cutover behavior.
 
 ## Purpose
 
-This specification describes the shipped OGX entity provider: module
-registration, configuration resolution, model and agent entity mapping,
-annotation and version normalization, TLS connection configuration, and
-scheduled full synchronization.
+This specification describes the OGX entity provider: native incremental
+registration, the ordinary rollback artifact, configuration resolution,
+model and agent entity mapping, annotation/version/source metadata, passive
+source Locations, TLS connection configuration, and failed-read safety.
 
 ## Requirements
 
-### Requirement: OGX Catalog module registration
+### Requirement: OGX native incremental registration
 
-The system SHALL register the OGX model and agent entity providers through a
-Catalog backend module.
+The package's default export SHALL register the OGX model and agent providers
+only through `incrementalIngestionProvidersExtensionPoint.addProvider()` of
+the upstream incremental-ingestion module, which the host installs once. The
+providers SHALL keep the names `ogx-model-entity-provider` and
+`ogx-agent-entity-provider`. The module SHALL NOT register an ordinary
+entity provider, scheduler task or retry loop. The existing refresh keys
+SHALL map to the native rest lengths: `modelRefreshIntervalSeconds` (default 60) and `agentRefreshIntervalSeconds` (default 300), with a 5-second burst
+interval and burst lengths of 2 minutes (model) and 4 minutes (agent).
 
-#### Scenario: Register both OGX providers
+The incremental module owns scheduling (task IDs equal to provider names),
+its packaged migrations, backoff, marks, mutations and the completed-scan
+sweep.
 
-- **GIVEN** the Catalog backend loads the `ogx-entity-provider` module
+#### Scenario: Register both OGX providers natively
+
+- **GIVEN** the backend installs the incremental-ingestion module and the `ogx-entity-provider` module
 - **WHEN** the module initializes
-- **THEN** it registers one model entity provider and one agent entity provider
-- **AND** both providers are available through the Catalog processing extension point
+- **THEN** it adds one model provider and one agent provider through the incremental extension point
+- **AND** their names are `ogx-model-entity-provider` and `ogx-agent-entity-provider`
+- **AND** no ordinary entity provider or scheduler task is registered by the OGX module
+
+#### Scenario: Map refresh intervals to native rest lengths
+
+- **GIVEN** model and agent refresh intervals are configured under `ai-catalog.entityProviders.ogx`
+- **WHEN** the module registers the providers
+- **THEN** the model rest length equals the configured model interval
+- **AND** the agent rest length equals the configured agent interval
+
+#### Scenario: Require the incremental-ingestion module
+
+- **GIVEN** the backend does not install the incremental-ingestion module
+- **WHEN** the backend starts with the `ogx-entity-provider` module
+- **THEN** startup fails because the incremental extension point is unavailable
+
+### Requirement: OGX single-page enumeration
+
+Each native provider SHALL build its complete page in `around()`, and `next()`
+SHALL return that page with `done: true` and no cursor. The model provider
+SHALL issue one nonpaged GET to `<baseUrl>/v1/models` per burst. The agent
+provider SHALL read the startup `agents` configuration and SHALL NOT call any
+agent REST API.
+
+The model adapter supports deployments whose endpoint returns one complete
+list; paginated or truncated deployments are not supported.
+
+#### Scenario: Complete a single model page
+
+- **WHEN** the model provider's `around()` and `next()` execute
+- **THEN** exactly one GET to `<baseUrl>/v1/models` is issued
+- **AND** `next()` returns `done: true` with no cursor
+
+#### Scenario: Complete a single agent page
+
+- **WHEN** the agent provider's `around()` and `next()` execute
+- **THEN** `next()` returns the configured agents and the agent source Location with `done: true`
+
+### Requirement: OGX ordinary rollback artifact
+
+The package SHALL provide the separately deployable entry point
+`@red-hat-developer-hub/backstage-plugin-ogx-entity-provider/ordinary` as the
+qualified ordinary rollback artifact, with no runtime legacy/native switch.
+It SHALL register ordinary providers with the original provider names,
+entity names and `locationKey`s, scheduled as `<provider>:refresh` tasks at
+the configured intervals with 3- and 5-minute timeouts. It SHALL emit the
+same adopted pages as the native providers. It SHALL use the native module's
+ID, so a backend that installs both fails at startup.
+
+A failed or malformed model read in the ordinary artifact SHALL submit no
+mutation, including after a restart without cached data.
+
+Rollback requires stopping every native replica first. Native ingestion
+records remain platform-owned. Switching back to native ingestion after the
+ordinary providers have run requires a separately qualified platform reset
+and a fresh baseline. Normal native restarts use Backstage's checkpoint
+recovery without provider reset or state transfer.
+
+#### Scenario: Ordinary rollback retains adopted metadata and Locations
+
+- **GIVEN** the ordinary entry point is installed with the same OGX configuration
+- **WHEN** the ordinary model and agent providers reconcile successfully
+- **THEN** each submits a full mutation equal to the native provider's page
+- **AND** asset source annotations equal the passive Location references, not `ogx`
+
+#### Scenario: Ordinary rollback preserves assets on failed reads
+
+- **GIVEN** the ordinary model provider previously reconciled successfully
+- **WHEN** a later read, or the first read after a restart, fails
+- **THEN** it submits no catalog mutation
+
+#### Scenario: Ordinary and native modules are mutually exclusive
+
+- **WHEN** a backend installs both the default export and the `./ordinary` entry point
+- **THEN** backend startup fails
 
 ### Requirement: OGX configuration resolution
 
@@ -73,7 +162,7 @@ loaded independently of `boost-backend`.
   `ai-catalog.entityProviders.ogx`
 - **AND** `apiKey` is marked with `@visibility secret`
 - **AND** `caData` is marked with `@visibility backend`
-- **AND** `baseUrl` and `skipTLSVerify` are marked `@configScope yaml-only`
+- **AND** `baseUrl`, `serverVersion` and `skipTLSVerify` are marked `@configScope yaml-only`
 - **AND** model and agent refresh intervals are declared on the
   `ai-catalog.entityProviders.ogx` configuration path
 - **AND** configured static agents support `id`, `name`, `version`,
@@ -139,61 +228,138 @@ dispatcher SHALL be created once and reused across refresh cycles.
 
 ### Requirement: Model-server entity emission
 
-The model provider SHALL request the OGX `/v1/models` endpoint and emit one
-`AiModelServerAPI` entity with type `ai-model-server`, server type `openai-v1`,
-and the models returned by OGX.
+The model provider SHALL emit one `AiModelServerAPI` entity named
+`ogx-model-server` in the `default` namespace, with type `ai-model-server`,
+server type `openai-v1`, and the model IDs returned by OGX. It SHALL accept a
+`data` array or a direct array response. A valid empty list SHALL still emit
+the entity with an empty `spec.models.available`.
 
 #### Scenario: Emit the OGX model server
 
 - **GIVEN** the OGX model endpoint returns a valid model list
-- **WHEN** the model provider refreshes
-- **THEN** it emits one model-server entity
+- **WHEN** the model provider builds its page
+- **THEN** it emits one model-server entity named `ogx-model-server` with `locationKey` `ogx-model-entity-provider`
 - **AND** the entity contains the returned available models
 - **AND** its category is `model-server`
-- **AND** its source is `ogx`
-- **AND** its version is normalized, defaulting to `0.0.0-unknown` when absent
+- **AND** its source is `location:default/ai-source-ogx-models`
+
+#### Scenario: Emit the model server for a valid empty list
+
+- **GIVEN** the OGX model endpoint returns a valid empty model list
+- **WHEN** the model provider builds its page
+- **THEN** it emits the model-server entity with an empty `spec.models.available`
+- **AND** it emits the model source Location
 
 ### Requirement: Agent entity emission
 
 The agent provider SHALL emit configured OGX agents as `AiResource` entities
-with type `agent`.
+with type `agent`, named `ogx-agent-<agent.id>` after sanitization, in the
+`default` namespace. Absent or empty agent configuration SHALL be a valid
+empty enumeration that emits only the agent source Location.
+
+Distinct configured IDs that sanitize to the same entity name SHALL all be
+logged and omitted, without renaming and independent of input order, while
+valid peers are emitted.
 
 #### Scenario: Emit configured agents
 
-- **GIVEN** one or more OGX agents are configured
-- **WHEN** the agent provider refreshes
-- **THEN** it emits one agent entity for each configured agent
+- **GIVEN** one or more OGX agents with distinct sanitized names are configured
+- **WHEN** the agent provider builds its page
+- **THEN** it emits one agent entity for each configured agent with `locationKey` `ogx-agent-entity-provider`
 - **AND** each entity maps the configured lifecycle, owner, instructions, handoffs,
   handoff description, RAG setting, model, and tools
-- **AND** each entity has category `agent` and source `ogx`
-- **AND** each entity has a normalized version, defaulting to `0.0.0-unknown` when
-  unavailable
+- **AND** each entity has category `agent` and source `location:default/ai-source-ogx-agents`
 
-### Requirement: Refresh and model-fetch failure behavior
+#### Scenario: Valid empty agent configuration
 
-The providers SHALL refresh through scheduled full mutations. Intervals from
-`ai-catalog.entityProviders.ogx` override the 60-second model and 300-second
-agent defaults. A failed model fetch SHALL preserve the last successfully
-emitted model entity.
+- **GIVEN** the configuration has no agents or an empty agents array
+- **WHEN** the agent provider builds its page
+- **THEN** the page contains only the agent source Location
 
-#### Scenario: Use the configured refresh intervals
+#### Scenario: Omit colliding agent names
 
-- **GIVEN** model and agent refresh intervals are configured under
-  `ai-catalog.entityProviders.ogx`
-- **WHEN** the OGX module creates the providers
-- **THEN** the model provider uses the configured model interval
-- **AND** the agent provider uses the configured agent interval
+- **GIVEN** two configured agent IDs sanitize to the same entity name
+- **AND** a third agent has a distinct sanitized name
+- **WHEN** the agent provider builds its page
+- **THEN** it logs both colliding IDs and emits neither colliding agent
+- **AND** it emits the third agent and the agent source Location
+- **AND** the result is the same for any input order
 
-#### Scenario: Preserve a cached model entity after a failed refresh
+### Requirement: OGX version metadata
 
-- **GIVEN** the model provider has previously emitted a model entity
-- **AND** a later request to `/v1/models` fails
-- **WHEN** the model provider refreshes
-- **THEN** the previously emitted model entity remains available
+Both providers SHALL build `rhdh.io/ai-asset-version`,
+`rhdh.io/ai-asset-version-scheme` and the conditional
+`rhdh.io/ai-asset-version-original` together with the SDK's
+`buildVersionAnnotations`. The input SHALL be the raw configured
+`ai-catalog.entityProviders.ogx.serverVersion` (model) or `agent.version`
+(agent), or `undefined` when absent or blank. No synthetic fallback token
+SHALL be supplied. OGX declares no date format, so date-shaped values are
+classified `opaque`.
 
-#### Scenario: Handle the first failed model refresh
+#### Scenario: Declared serverVersion
 
-- **GIVEN** the model provider has not emitted a model entity
-- **AND** the first request to `/v1/models` fails
-- **WHEN** the model provider refreshes
-- **THEN** it emits an empty result without requiring a previously cached entity
+- **GIVEN** `serverVersion` is `v0.2.1`
+- **WHEN** the model provider builds its entity
+- **THEN** the version is `0.2.1`, the scheme is `semver` and the original is `v0.2.1`
+
+#### Scenario: Absent serverVersion
+
+- **GIVEN** `serverVersion` is absent
+- **WHEN** the model provider builds its entity
+- **THEN** the version is `0.0.0-unknown`, the scheme is `unknown` and no original is present
+
+### Requirement: OGX passive source Locations
+
+Each provider SHALL emit one passive `kind: Location` in its page:
+`location:default/ai-source-ogx-models` for the model collection and
+`location:default/ai-source-ogx-agents` for the configured agents. Each
+Location SHALL have `spec: {}` and an `rhdh.io/ai-source-ref` annotation
+equal to its own canonical reference and to the source annotation of that
+provider's assets. Location descriptions SHALL NOT contain URLs, credentials
+or serialized configuration.
+
+Before submission, assets SHALL be validated with `validateAIAssetMetadata`
+(warnings sent to the provider logger) and Locations with
+`validateSourceLocation`. A rejected record SHALL be logged and omitted
+while its valid peers are submitted.
+
+#### Scenario: Emit matching passive Locations
+
+- **WHEN** either provider builds its page
+- **THEN** the page includes its Location with `spec: {}`
+- **AND** the Location's `rhdh.io/ai-source-ref` equals the source annotation of the page's assets
+
+#### Scenario: Isolate a rejected record
+
+- **GIVEN** a page contains one asset that fails metadata validation
+- **WHEN** the page is validated
+- **THEN** the rejected asset is logged and omitted
+- **AND** the valid peers and the Location are submitted
+
+### Requirement: Failed-read and malformed-record safety
+
+A failed `/v1/models` read SHALL throw from `around()` before any page is
+produced, so the incremental module records the failure and applies its own
+backoff without a completed page. Failed reads include network errors,
+non-2xx responses such as 429 or 5xx, and bodies that are neither a `data`
+array nor a direct array. The provider SHALL NOT retry. Diagnostics SHALL NOT
+include the API key or the response payload. Individual model entries that
+are not objects with a nonempty string `id` SHALL be logged by index and
+skipped, while valid peers are emitted.
+
+No last-good store, empty-source veto, provider retry, leader election or
+replica transfer is implemented.
+
+#### Scenario: Failed model read completes no page
+
+- **GIVEN** the `/v1/models` request fails with a network error, HTTP 429 or HTTP 5xx, or returns an unexpected body
+- **WHEN** the model provider's `around()` executes
+- **THEN** it throws without invoking the burst callback
+- **AND** exactly one request was issued
+
+#### Scenario: Skip malformed model entries
+
+- **GIVEN** the model list contains malformed entries alongside valid ones
+- **WHEN** the model provider builds its page
+- **THEN** the malformed entries are logged by index and skipped
+- **AND** the valid model IDs are included in `spec.models.available`

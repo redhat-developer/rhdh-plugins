@@ -124,6 +124,33 @@ describe('readOgxEntityProviderConfig', () => {
     });
   });
 
+  it('reads serverVersion as the raw configured value', () => {
+    const config = new ConfigReader({
+      'ai-catalog': {
+        entityProviders: {
+          ogx: { baseUrl: 'https://ogx.example.com', serverVersion: 'v0.2.1' },
+        },
+      },
+    });
+
+    expect(readOgxEntityProviderConfig(config).serverVersion).toBe('v0.2.1');
+  });
+
+  it.each([
+    ['absent', {}],
+    ['blank from env substitution', { serverVersion: '' }],
+  ])('leaves serverVersion undefined when %s', (_name, extra) => {
+    const config = new ConfigReader({
+      'ai-catalog': {
+        entityProviders: {
+          ogx: { baseUrl: 'https://ogx.example.com', ...extra },
+        },
+      },
+    });
+
+    expect(readOgxEntityProviderConfig(config).serverVersion).toBeUndefined();
+  });
+
   it('falls back to localhost when no OGX config is present', () => {
     const result = readOgxEntityProviderConfig(new ConfigReader({}));
 
@@ -220,6 +247,7 @@ describe('standalone OGX configuration schema', () => {
           ogx: {
             baseUrl: 'https://ogx.example.com',
             apiKey: 'example-key',
+            serverVersion: '0.2.1',
             caData: 'example-ca',
             skipTLSVerify: false,
             modelRefreshIntervalSeconds: 120,

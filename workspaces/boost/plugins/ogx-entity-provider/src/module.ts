@@ -18,30 +18,78 @@ import {
   coreServices,
   createBackendModule,
 } from '@backstage/backend-plugin-api';
-import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
-import { safeGetOptionalString } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-connector-utils';
+import {
+  incrementalIngestionProvidersExtensionPoint,
+  type IncrementalEntityProviderOptions,
+} from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
 
+import {
+  DEFAULT_AGENT_REFRESH_SECONDS,
+  DEFAULT_MODEL_REFRESH_SECONDS,
+  readOgxEntityProviderConfig,
+} from './config';
 import { OgxModelEntityProvider } from './providers/OgxModelEntityProvider';
 import { OgxAgentEntityProvider } from './providers/OgxAgentEntityProvider';
-import type { OgxAgentConfig, OgxEntityProviderConfig } from './types';
+import type { OgxEntityProviderConfig } from './types';
+
+export { readOgxEntityProviderConfig };
 
 /**
- * Default upstream refresh interval for model entities (60 seconds).
- */
-const DEFAULT_MODEL_REFRESH_SECONDS = 60;
-
-/**
- * Default upstream refresh interval for agent entities (5 minutes).
- */
-const DEFAULT_AGENT_REFRESH_SECONDS = 300;
-
-/**
- * Catalog backend module that registers OGX entity providers.
+ * Native incremental-ingestion options for both OGX providers.
  *
- * Independently deployable as an RHDH dynamic plugin — emits a model
- * server entity (kind: AiModelServerAPI, spec.type: ai-model-server)
- * and agents (kind: AiResource, spec.type: agent) as Backstage catalog
- * entities without requiring the deferred Boost backend.
+ * The existing refresh keys become the native rest lengths
+ * (`modelRefreshIntervalSeconds`, default 60; `agentRefreshIntervalSeconds`,
+ * default 300). Bursts start every 5 seconds; burst lengths of 2 and 4
+ * minutes plus the module's one-minute scheduler margin match the former
+ * 3/5-minute task timeouts. No custom backoff or removal guard is set, so the
+ * module defaults apply.
+ *
+ * @internal Exported for testing only.
+ */
+export function ogxNativeProviderOptions(config: OgxEntityProviderConfig): {
+  model: IncrementalEntityProviderOptions;
+  agent: IncrementalEntityProviderOptions;
+} {
+  return {
+    model: {
+      burstInterval: { seconds: 5 },
+      burstLength: { minutes: 2 },
+      restLength: {
+        seconds:
+          config.modelRefreshIntervalSeconds ?? DEFAULT_MODEL_REFRESH_SECONDS,
+      },
+    },
+    agent: {
+      burstInterval: { seconds: 5 },
+      burstLength: { minutes: 4 },
+      restLength: {
+        seconds:
+          config.agentRefreshIntervalSeconds ?? DEFAULT_AGENT_REFRESH_SECONDS,
+      },
+    },
+  };
+}
+
+/**
+ * Catalog backend module that registers the OGX model and agent providers
+ * exclusively through Backstage native incremental ingestion.
+ *
+ * Independently deployable as an RHDH dynamic plugin. It emits a model
+ * server entity (kind: AiModelServerAPI, spec.type: ai-model-server), agents
+ * (kind: AiResource, spec.type: agent) and one passive source Location per
+ * provider, under the existing provider names `ogx-model-entity-provider`
+ * and `ogx-agent-entity-provider`.
+ *
+ * Host prerequisite: install the upstream incremental-ingestion module
+ * (`@backstage/plugin-catalog-backend-module-incremental-ingestion`) exactly
+ * once in the same backend. That module owns scheduling (task IDs equal the
+ * provider names), migrations, burst pacing, backoff, marks, mutations and
+ * sweep; this module registers no scheduler task of its own.
+ *
+ * The ordinary rollback artifact is the separate
+ * `@red-hat-developer-hub/backstage-plugin-ogx-entity-provider/ordinary`
+ * entry point. It uses the same module ID, so Backstage refuses to start a
+ * backend that installs both.
  *
  * Configuration (app-config.yaml):
  * ```yaml
@@ -50,10 +98,11 @@ const DEFAULT_AGENT_REFRESH_SECONDS = 300;
  *     ogx:
  *       baseUrl: http://localhost:8321
  *       apiKey: ${OGX_API_KEY}  # optional
+ *       serverVersion: 0.2.1    # optional; raw model-server version
  *       caData: '-----BEGIN CERTIFICATE-----\nTEST\n-----END CERTIFICATE-----' # optional
  *       skipTLSVerify: false # optional
- *       modelRefreshIntervalSeconds: 60
- *       agentRefreshIntervalSeconds: 300
+ *       modelRefreshIntervalSeconds: 60   # native rest length
+ *       agentRefreshIntervalSeconds: 300  # native rest length
  *       agents:
  *         - id: my-agent
  *           name: My Agent
@@ -68,128 +117,38 @@ export const catalogModuleOgxEntityProvider = createBackendModule({
   register(reg) {
     reg.registerInit({
       deps: {
-        catalog: catalogProcessingExtensionPoint,
+        incremental: incrementalIngestionProvidersExtensionPoint,
         config: coreServices.rootConfig,
         logger: coreServices.logger,
-        scheduler: coreServices.scheduler,
       },
-      async init({ catalog, config, logger, scheduler }) {
-        logger.info('Initializing OGX entity providers');
+      async init({ incremental, config, logger }) {
+        logger.info('Initializing native OGX entity providers');
 
         const providerConfig = readOgxEntityProviderConfig(config);
+        const options = ogxNativeProviderOptions(providerConfig);
 
-        const modelRefreshSeconds =
-          providerConfig.modelRefreshIntervalSeconds ??
-          DEFAULT_MODEL_REFRESH_SECONDS;
-        const agentRefreshSeconds =
-          providerConfig.agentRefreshIntervalSeconds ??
-          DEFAULT_AGENT_REFRESH_SECONDS;
-
-        catalog.addEntityProvider(
-          new OgxModelEntityProvider({
+        incremental.addProvider({
+          provider: new OgxModelEntityProvider({
             config: providerConfig,
             logger,
-            taskRunner: scheduler.createScheduledTaskRunner({
-              frequency: { seconds: modelRefreshSeconds },
-              timeout: { minutes: 3 },
-            }),
           }),
-        );
+          options: options.model,
+        });
 
-        catalog.addEntityProvider(
-          new OgxAgentEntityProvider({
+        incremental.addProvider({
+          provider: new OgxAgentEntityProvider({
             config: providerConfig,
             logger,
-            taskRunner: scheduler.createScheduledTaskRunner({
-              frequency: { seconds: agentRefreshSeconds },
-              timeout: { minutes: 5 },
-            }),
           }),
-        );
+          options: options.agent,
+        });
 
         logger.info(
-          `OGX entity providers registered (models: ${modelRefreshSeconds}s, agents: ${agentRefreshSeconds}s)`,
+          `Native OGX entity providers registered (rest: models ${JSON.stringify(
+            options.model.restLength,
+          )}, agents ${JSON.stringify(options.agent.restLength)})`,
         );
       },
     });
   },
 });
-
-/**
- * Read OGX entity provider configuration from app-config.yaml.
- *
- * @internal Exported for testing only.
- */
-export function readOgxEntityProviderConfig(
-  config: typeof coreServices.rootConfig extends { T: infer T } ? T : never,
-): OgxEntityProviderConfig {
-  const epConfig = config.getOptionalConfig('ai-catalog.entityProviders.ogx');
-
-  if (epConfig) {
-    return {
-      baseUrl: epConfig.getString('baseUrl'),
-      apiKey: safeGetOptionalString(epConfig, 'apiKey'),
-      modelRefreshIntervalSeconds: epConfig.getOptionalNumber(
-        'modelRefreshIntervalSeconds',
-      ),
-      agentRefreshIntervalSeconds: epConfig.getOptionalNumber(
-        'agentRefreshIntervalSeconds',
-      ),
-      defaultAgent: safeGetOptionalString(epConfig, 'defaultAgent'),
-      maxAgentTurns: epConfig.getOptionalNumber('maxAgentTurns'),
-      agents: readAgentConfigs(epConfig),
-      caData: safeGetOptionalString(epConfig, 'caData'),
-      skipTLSVerify: epConfig.getOptionalBoolean('skipTLSVerify'),
-    };
-  }
-
-  // Default to localhost
-  return {
-    baseUrl: 'http://localhost:8321',
-  };
-}
-
-/**
- * Read agent configurations from a config block.
- */
-function readAgentConfigs(
-  parentConfig: ReturnType<
-    (typeof coreServices.rootConfig extends { T: infer T }
-      ? T
-      : never)['getOptionalConfig']
-  >,
-): OgxAgentConfig[] | undefined {
-  if (!parentConfig) {
-    return undefined;
-  }
-
-  const agentConfigs = parentConfig.getOptionalConfigArray('agents');
-  if (!agentConfigs) {
-    return undefined;
-  }
-
-  return agentConfigs.map(agentConfig => ({
-    id: agentConfig.getString('id'),
-    name: agentConfig.getString('name'),
-    version: safeGetOptionalString(agentConfig, 'version'),
-    description: safeGetOptionalString(agentConfig, 'description'),
-    instructions: safeGetOptionalString(agentConfig, 'instructions'),
-    model: safeGetOptionalString(agentConfig, 'model'),
-    tools: agentConfig.getOptionalStringArray('tools'),
-    handoffs: agentConfig.getOptionalStringArray('handoffs'),
-    handoffDescription: safeGetOptionalString(
-      agentConfig,
-      'handoffDescription',
-    ),
-    enableRAG: agentConfig.has('enableRAG')
-      ? String(agentConfig.getOptional('enableRAG')) === 'true'
-      : undefined,
-    createdBy: safeGetOptionalString(agentConfig, 'createdBy'),
-    lifecycleStage: safeGetOptionalString(agentConfig, 'lifecycleStage') as
-      | 'draft'
-      | 'pending'
-      | 'published'
-      | 'archived'
-      | undefined,
-  }));
-}

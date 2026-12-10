@@ -38,6 +38,13 @@ export interface Config {
          */
         apiKey?: string;
         /**
+         * Raw version of the OGX model server (for example `0.2.1`). Used
+         * as the source token for the model entity's version annotations.
+         * When absent, the entity uses `0.0.0-unknown` with scheme `unknown`.
+         * @configScope yaml-only
+         */
+        serverVersion?: string;
+        /**
          * PEM-encoded CA certificate or certificate bundle used to verify the OGX endpoint.
          * @visibility backend
          */
@@ -47,11 +54,11 @@ export interface Config {
          * @configScope yaml-only
          */
         skipTLSVerify?: boolean;
-        /** Upstream refresh interval for model entities, in seconds.
+        /** Native rest length between completed model ingestions, in seconds (default 60).
          * @configScope yaml-only
          */
         modelRefreshIntervalSeconds?: number;
-        /** Upstream refresh interval for agent entities, in seconds.
+        /** Native rest length between completed agent ingestions, in seconds (default 300).
          * @configScope yaml-only
          */
         agentRefreshIntervalSeconds?: number;

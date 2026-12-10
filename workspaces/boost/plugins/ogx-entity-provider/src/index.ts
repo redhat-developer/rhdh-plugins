@@ -18,7 +18,11 @@
  * OGX entity provider for the Backstage catalog.
  *
  * Emits AI models and agents as catalog entities, independently
- * deployable as an RHDH dynamic plugin.
+ * deployable as an RHDH dynamic plugin. The default export registers both
+ * providers through Backstage native incremental ingestion and requires the
+ * `@backstage/plugin-catalog-backend-module-incremental-ingestion` module to
+ * be installed once in the host. The `./ordinary` entry point is the
+ * qualified ordinary rollback artifact.
  *
  * @packageDocumentation
  */
