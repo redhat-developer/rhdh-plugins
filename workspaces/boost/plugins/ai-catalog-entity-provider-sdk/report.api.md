@@ -168,10 +168,11 @@ export class InMemoryCursorStore implements CursorStore {
 
 // @public
 export function normalizeAIAssetVersion(
-  sourceVersion: string,
+  sourceVersion: string | undefined,
   options?: {
     entityRef?: string;
     warn?: (message: string) => void;
+    sourceOptions?: VersionSourceOptions;
   },
 ): string;
 

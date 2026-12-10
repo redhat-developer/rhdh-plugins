@@ -14,96 +14,105 @@
  * limitations under the License.
  */
 
-/**
- * Regex for valid semver (major.minor.patch with optional pre-release).
- *
- * @internal
- */
-const SEMVER_RE =
-  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([\w][\w.]*)?)?$/;
+import { escapeDiagnosticValue } from './escapeDiagnosticValue';
+import {
+  classifyVersionToken,
+  parseVersionSourceOptions,
+  UNKNOWN_NORMALIZED_VERSION,
+  type ClassifiedVersion,
+  type VersionSourceOptions,
+} from './versionScheme';
+
+/** @internal */
+function describeFallback(
+  sourceVersion: string | undefined,
+  classified: ClassifiedVersion,
+): string {
+  if (classified.scheme === 'unknown') {
+    return 'Missing or blank version';
+  }
+  const token = `'${escapeDiagnosticValue(String(sourceVersion))}'`;
+  if (classified.scheme === 'semver-like') {
+    return `Semver-like version ${token} has no SemVer conversion`;
+  }
+  return `Unrecognized version format ${token}`;
+}
 
 /**
- * Compact date format: YYYYMMDD (8 digits).
+ * Normalize an AI asset version token to its target semver-compatible
+ * display value.
  *
- * @internal
- */
-const DATE_COMPACT_RE = /^\d{8}$/;
-
-/**
- * Dash-separated date format: YYYY-MM-DD.
+ * Surrounding whitespace is trimmed, the token is classified as by
+ * {@link classifyVersionScheme}, and the normalized value is the
+ * `rhdh.io/ai-asset-version` value produced by
+ * {@link buildVersionAnnotations} for the same input and source context:
  *
- * @internal
- */
-const DATE_DASH_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-/**
- * Short Git commit SHA (7–12 lowercase hex characters).
+ * | Scheme | Normalized value |
+ * | --- | --- |
+ * | `semver` | Token unchanged, including prerelease/build metadata; one leading lowercase `v` removed. |
+ * | `semver-like` | Two canonical numeric segments get `.0` appended (`2.1` → `2.1.0`); otherwise `0.0.0-unknown`. |
+ * | `date` | `0.0.0-YYYYMMDD` of the date interpreted in the declared `dateFormat`. |
+ * | `commit` | `0.0.0-<full 40-character hash>`. |
+ * | `digest` | `0.0.0-digest.<first 12 lowercase hex>`. |
+ * | `opaque` | `0.0.0-unknown`. |
+ * | `unknown` (absent, empty, whitespace-only) | `0.0.0-unknown`. |
  *
- * @internal
- */
-const COMMIT_HASH_RE = /^[0-9a-f]{7,12}$/;
-
-/**
- * Normalize an AI asset version string to semver-compatible format.
+ * Date-shaped tokens are interpreted only with an explicit
+ * `sourceOptions.dateFormat`; without it, or for an invalid calendar date,
+ * they are `opaque`. Short (7–12 character) hex and bare digests are
+ * `opaque`; there is no short-hash rule.
  *
- * Rules (applied in order):
- * 1. **Semver pass-through** — valid semver strings (e.g. `1.2.3`,
- *    `2.0.0-beta.1`) are returned unchanged.
- * 2. **Date-based** — `YYYYMMDD` or `YYYY-MM-DD` is normalized to
- *    `0.0.0-YYYYMMDD` (compact form, dashes removed).
- * 3. **Commit hash** — 7–12 character lowercase hex is normalized to
- *    `0.0.0-<hash>`.
- * 4. **Fallback** — anything else becomes `0.0.0-unknown` and a
- *    warning is logged via the optional `warn` callback.
+ * Whenever a token of scheme `semver-like`, `opaque` or `unknown` falls back
+ * to `0.0.0-unknown`, a warning that includes `entityRef` (when given) is
+ * passed to `warn`. A valid SemVer token such as `0.0.0-unknown` passes through
+ * without a warning.
  *
- * This is the retained legacy v2 normalizer; its output is unchanged.
- * Its rules differ from the target rules used by
- * {@link buildVersionAnnotations} (for example `v1.2.3`, `2.1` and full
- * commits fall back to `0.0.0-unknown` here, and 7–12 character hex is
- * treated as a commit). Switching this function to the target rules is
- * reserved for a future major release with consumer migration.
+ * The result is a lossy display value: it establishes no source identity,
+ * revision uniqueness, integrity or equality, and must not replace provider
+ * identity inputs or full artifact digests. Pass the actual source token or
+ * `undefined` rather than a pre-filled fallback, and use
+ * {@link buildVersionAnnotations} when the scheme and original must also be
+ * published.
  *
- * @param sourceVersion - The raw version string from the source registry.
- * @param options - Optional configuration: `entityRef` for log context,
- *   `warn` callback (defaults to `console.warn`).
- * @returns A semver-compatible version string.
+ * SDK 3.0 replaced the v2 rules of this function with this target table; see
+ * the package README migration guide for changed outputs.
+ *
+ * @param sourceVersion - The actual source version token, or `undefined`
+ *   when the source has none.
+ * @param options - Optional configuration: `entityRef` for warning context,
+ *   `warn` callback (defaults to `console.warn`) and `sourceOptions`, the same
+ *   {@link VersionSourceOptions} passed to {@link buildVersionAnnotations}.
+ * @returns The target normalized version string.
+ * @throws Error if `options.sourceOptions` is not a valid
+ *   {@link VersionSourceOptions}.
  *
  * @public
  */
 export function normalizeAIAssetVersion(
-  sourceVersion: string,
+  sourceVersion: string | undefined,
   options?: {
     entityRef?: string;
     warn?: (message: string) => void;
+    sourceOptions?: VersionSourceOptions;
   },
 ): string {
-  const version = sourceVersion.trim();
-
-  // Rule 1: semver pass-through
-  if (SEMVER_RE.test(version)) {
-    return version;
-  }
-
-  // Rule 2: date-based normalization
-  if (DATE_COMPACT_RE.test(version)) {
-    return `0.0.0-${version}`;
-  }
-  if (DATE_DASH_RE.test(version)) {
-    return `0.0.0-${version.replace(/-/g, '')}`;
-  }
-
-  // Rule 3: commit hash normalization
-  if (COMMIT_HASH_RE.test(version)) {
-    return `0.0.0-${version}`;
-  }
-
-  // Rule 4: fallback
-  const warn = options?.warn ?? console.warn;
-  const entityCtx = options?.entityRef
-    ? ` for entity ${options.entityRef}`
-    : '';
-  warn(
-    `Unrecognized version format '${sourceVersion}'${entityCtx}. Normalized to 0.0.0-unknown`,
+  const classified = classifyVersionToken(
+    sourceVersion,
+    parseVersionSourceOptions(options?.sourceOptions),
   );
-  return '0.0.0-unknown';
+
+  if (
+    classified.normalized === UNKNOWN_NORMALIZED_VERSION &&
+    classified.scheme !== 'semver'
+  ) {
+    const warn = options?.warn ?? console.warn;
+    const entityCtx = options?.entityRef
+      ? ` for entity ${options.entityRef}`
+      : '';
+    warn(
+      `${describeFallback(sourceVersion, classified)}${entityCtx}. Normalized to ${UNKNOWN_NORMALIZED_VERSION}`,
+    );
+  }
+
+  return classified.normalized;
 }

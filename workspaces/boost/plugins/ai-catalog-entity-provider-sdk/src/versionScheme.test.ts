@@ -22,11 +22,11 @@ import {
   type VersionSourceOptions,
 } from './versionScheme';
 import { normalizeAIAssetVersion } from './normalizeAIAssetVersion';
-
-const FULL_COMMIT = 'a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2';
-const DIGEST_HEX =
-  '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
-const DIGEST = `sha256:${DIGEST_HEX}`;
+import {
+  DIGEST,
+  DIGEST_HEX,
+  FULL_COMMIT,
+} from './__fixtures__/normalizerMigrationFixtures';
 
 const VERSION = 'rhdh.io/ai-asset-version';
 const SCHEME = 'rhdh.io/ai-asset-version-scheme';
@@ -292,27 +292,14 @@ describe('buildVersionAnnotations (target normalization table)', () => {
     }
   });
 
-  it('leaves the legacy normalizer behavior unchanged', () => {
+  it('shares its normalized value with normalizeAIAssetVersion', () => {
     const warn = jest.fn();
-    // Legacy-versus-target differences documented in the README.
-    expect(normalizeAIAssetVersion('v1.2.3', { warn })).toBe('0.0.0-unknown');
-    expect(buildVersionAnnotations('v1.2.3')[VERSION]).toBe('1.2.3');
-    expect(normalizeAIAssetVersion('2.1', { warn })).toBe('0.0.0-unknown');
-    expect(buildVersionAnnotations('2.1')[VERSION]).toBe('2.1.0');
-    expect(normalizeAIAssetVersion('deadbeef', { warn })).toBe(
-      '0.0.0-deadbeef',
-    );
-    expect(buildVersionAnnotations('deadbeef')[VERSION]).toBe('0.0.0-unknown');
-    expect(normalizeAIAssetVersion('20260708', { warn })).toBe(
-      '0.0.0-20260708',
-    );
-    expect(buildVersionAnnotations('20260708')[VERSION]).toBe('0.0.0-unknown');
-    expect(normalizeAIAssetVersion(FULL_COMMIT, { warn })).toBe(
-      '0.0.0-unknown',
-    );
-    expect(buildVersionAnnotations(FULL_COMMIT)[VERSION]).toBe(
-      `0.0.0-${FULL_COMMIT}`,
-    );
+    // Former legacy-versus-target differences, now aligned (SDK 3.0).
+    for (const raw of ['v1.2.3', '2.1', 'deadbeef', '20260708', FULL_COMMIT]) {
+      expect(normalizeAIAssetVersion(raw, { warn })).toBe(
+        buildVersionAnnotations(raw)[VERSION],
+      );
+    }
   });
 });
 

@@ -37,9 +37,14 @@ The [metadata provenance contract](../ai-catalog-metadata-provenance/design.md)
 (RHIDP-18844) established `rhdh.io/ai-asset-version` as a required annotation
 with non-empty-string validation, deferring normalization rules to this change.
 
-**Current observed version behavior** (inspected at provider inventory
+**Observed SDK 2.x baseline behavior** (inspected at provider inventory
 revision `719a89f8061b0ee7f232451e47629d5ef60eea6e`, revalidated at
 `8af3d2f4e0dbbf57b8425c688a02551f82289c4a`):
+
+These observations describe the inspected baseline, not the current SDK.
+RHIDP-20014 implements the accepted SDK 3 target normalization table in
+`normalizeAIAssetVersion`; see the [SDK migration guide](../../../plugins/ai-catalog-entity-provider-sdk/README.md#upgrading-from-sdk-2x-version-normalization).
+Concrete provider adoption remains separate work.
 
 | Provider       | Version source                   | Normalizer used           | Fallback                   | Original preserved |
 | -------------- | -------------------------------- | ------------------------- | -------------------------- | ------------------ |
@@ -49,7 +54,7 @@ revision `719a89f8061b0ee7f232451e47629d5ef60eea6e`, revalidated at
 | MCP registry   | `doc.version` from registry JSON | None (native annotation)  | Required field, no default | Raw value kept     |
 | Skills catalog | `record.version` from snapshot   | `resolveVersion`          | `0.0.0+<12 hex of digest>` | No                 |
 
-**Two normalizer implementations exist:**
+**Two normalizer implementations existed at that baseline:**
 
 1. **`normalizeAIAssetVersion`** (`ai-catalog-entity-provider-sdk`):
    SDK regex pass-through (not full SemVer validation), date → `0.0.0-YYYYMMDD`, short commit hash (7–12
