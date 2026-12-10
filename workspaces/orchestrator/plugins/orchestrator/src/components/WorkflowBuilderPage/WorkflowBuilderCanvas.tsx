@@ -461,6 +461,81 @@ export type WorkflowBuilderCanvasProps = {
 /**
  * React Flow canvas with typed Add-step menu (SW 0.8 types).
  */
+type NodePosition = { x: number; y: number };
+
+/** Pass 1: keep existing drag positions, consume drop positions, place roots. */
+const collectBaseNodePositions = (
+  baseNodes: Node<StepNodeData>[],
+  steps: WorkflowBuilderStep[],
+  previousById: Map<string, Node<StepNodeData>>,
+  dropPositions: Map<string, NodePosition>,
+): Map<string, NodePosition> => {
+  const positions = new Map<string, NodePosition>();
+  for (const node of baseNodes) {
+    const previous = previousById.get(node.id);
+    if (previous) {
+      positions.set(node.id, previous.position);
+      continue;
+    }
+    const dropPosition = dropPositions.get(node.id);
+    if (dropPosition) {
+      dropPositions.delete(node.id);
+      positions.set(node.id, dropPosition);
+      continue;
+    }
+    // Parent-linked nodes wait for pass 2 — their parent may be new too.
+    if (!findStepParentLink(steps, node.id)) {
+      positions.set(node.id, node.position);
+    }
+  }
+  return positions;
+};
+
+/** Pass 2: offset branch children from their (now positioned) parent. */
+const applyBranchNodePositions = (
+  baseNodes: Node<StepNodeData>[],
+  steps: WorkflowBuilderStep[],
+  previousById: Map<string, Node<StepNodeData>>,
+  positions: Map<string, NodePosition>,
+): void => {
+  for (const node of baseNodes) {
+    if (positions.has(node.id)) {
+      continue;
+    }
+    const parentLink = findStepParentLink(steps, node.id);
+    const parentPosition = parentLink
+      ? (positions.get(parentLink.parentId) ??
+        previousById.get(parentLink.parentId)?.position)
+      : undefined;
+    if (!parentLink || !parentPosition) {
+      positions.set(node.id, node.position);
+      continue;
+    }
+    const slot = parentLink.slotIndex - (parentLink.slotCount - 1) / 2;
+    positions.set(node.id, {
+      x: parentPosition.x + slot * BRANCH_OFFSET_X,
+      y: parentPosition.y + BRANCH_OFFSET_Y,
+    });
+  }
+};
+
+const resolveNodePositions = (
+  baseNodes: Node<StepNodeData>[],
+  steps: WorkflowBuilderStep[],
+  current: Node<StepNodeData>[],
+  dropPositions: Map<string, NodePosition>,
+): Map<string, NodePosition> => {
+  const previousById = new Map(current.map(node => [node.id, node]));
+  const positions = collectBaseNodePositions(
+    baseNodes,
+    steps,
+    previousById,
+    dropPositions,
+  );
+  applyBranchNodePositions(baseNodes, steps, previousById, positions);
+  return positions;
+};
+
 export const WorkflowBuilderCanvas = ({
   steps,
   onStepsChange,
@@ -509,49 +584,13 @@ export const WorkflowBuilderCanvas = ({
   // misses the brand-new parent.
   useEffect(() => {
     setNodes(current => {
-      const byId = new Map(current.map(node => [node.id, node]));
       const baseNodes = stepsToNodes(steps, selectedStepId);
-      const positionById = new Map<string, { x: number; y: number }>();
-
-      for (const node of baseNodes) {
-        const prev = byId.get(node.id);
-        if (prev) {
-          positionById.set(node.id, prev.position);
-          continue;
-        }
-        const dropPos = dropPositionByIdRef.current.get(node.id);
-        if (dropPos) {
-          dropPositionByIdRef.current.delete(node.id);
-          positionById.set(node.id, dropPos);
-          continue;
-        }
-        // Defer parent-linked nodes to pass 2 (need parent position first).
-        if (!findStepParentLink(steps, node.id)) {
-          positionById.set(node.id, node.position);
-        }
-      }
-
-      for (const node of baseNodes) {
-        if (positionById.has(node.id)) {
-          continue;
-        }
-        const parentLink = findStepParentLink(steps, node.id);
-        const parentPos = parentLink
-          ? (positionById.get(parentLink.parentId) ??
-            byId.get(parentLink.parentId)?.position)
-          : undefined;
-        if (parentLink && parentPos) {
-          // Center N branch columns around the parent (not only ±1).
-          const slot = parentLink.slotIndex - (parentLink.slotCount - 1) / 2;
-          positionById.set(node.id, {
-            x: parentPos.x + slot * BRANCH_OFFSET_X,
-            y: parentPos.y + BRANCH_OFFSET_Y,
-          });
-        } else {
-          positionById.set(node.id, node.position);
-        }
-      }
-
+      const positionById = resolveNodePositions(
+        baseNodes,
+        steps,
+        current,
+        dropPositionByIdRef.current,
+      );
       return baseNodes.map(node => ({
         ...node,
         position: positionById.get(node.id) ?? node.position,
