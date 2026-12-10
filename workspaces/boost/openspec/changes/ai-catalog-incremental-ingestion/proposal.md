@@ -20,8 +20,9 @@ Boost now targets Backstage 1.57.4 after the release-pipeline upgrade, with
 `@backstage/plugin-catalog-node ^3.0.0`; the former Boost version blocker no
 longer applies. Prefer native integration against the evaluated module
 v0.9.1, subject to complete dependency/host/runtime qualification.
-ai-integrations remains on 1.54.6 / catalog-node 2.x and requires a separate
-compatibility/adoption decision.
+ai-integrations has since also moved to Backstage 1.57.4 / catalog-node 3.x
+(verified 2026-12-08); its native-module host/runtime qualification remains a
+separate adoption gate in its own change.
 
 See [Design Decision 2](design.md#decision-2-ingestion-lifecycle-phases) for
 the authoritative five-phase lifecycle structure.
@@ -70,9 +71,10 @@ This change is authored as docs-only planning. The
 [design](design.md) records ingestion lifecycle decisions; the
 [behavioral specification](specs/ai-catalog-incremental-ingestion/spec.md)
 defines acceptance scenarios. The [acceptance checklist](acceptance-checklist.md)
-tracks planning verification; [tasks](tasks.md) is reserved for future code,
-associated tests, and code documentation. File presence does not establish
-implementation readiness.
+tracks planning verification; [tasks](tasks.md) is a requirement-to-owner handoff
+record with no active local implementation tasks. SDK and the two workspace
+adoption changes own the delegated code, test and code-documentation checklists.
+Delegation and file presence do not establish implementation readiness.
 
 ## Capabilities
 
@@ -86,8 +88,19 @@ implementation readiness.
 
 ### Modified Capabilities
 
-None. This change specifies new lifecycle contracts; it does not modify
-implemented behavior or existing specification requirements.
+None under `openspec/specs/`. This change specifies new lifecycle contracts;
+it does not modify implemented behavior or canonical requirements.
+
+## RHIDP-18848 Planning Revision
+
+The later [minimum safety contract](../ai-catalog-ingestion-safety/proposal.md#sibling-planning-contract-revisions)
+revises this change's completed-scan, burst-pacing, restart-recovery, and
+stateless-context requirements and their associated scenarios/future tasks.
+Valid complete empty enumeration may remove assets; failed/incomplete reads
+cannot sweep. Individually rejected records follow normal catalog outcomes.
+Recovery uses supported trustworthy resume or fresh enumeration through
+existing facilities. Backstage owns polling/backoff and all replica
+coordination; no provider retry loop or SDK last-good/replay subsystem is added.
 
 ## Non-Goals
 
@@ -96,8 +109,10 @@ implemented behavior or existing specification requirements.
 - Creating coding Jira stories or invoking the apply workflow.
 - Shared and per-kind provider SDK API surface — deferred to
   [RHIDP-18847](https://redhat.atlassian.net/browse/RHIDP-18847).
-- Recovery and safe-removal behavior — deferred to
-  [RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848).
+- Defining a separate recovery/deletion policy: apply the
+  [RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848) minimum above.
+  Additional existing platform guards and source-specific protocols are
+  adoption choices, not mandatory shared SDK machinery.
 - Concrete provider adoption and upgrade/rollback profiles — deferred to
   [RHIDP-18849](https://redhat.atlassian.net/browse/RHIDP-18849) /
   [RHIDP-18850](https://redhat.atlassian.net/browse/RHIDP-18850).

@@ -1,5 +1,12 @@
 # @red-hat-developer-hub/backstage-plugin-x2a-node
 
+## 1.1.1
+
+### Patch Changes
+
+- Updated dependencies [b84dc8d]
+  - @red-hat-developer-hub/backstage-plugin-x2a-common@2.2.0
+
 ## 1.1.0
 
 ### Minor Changes

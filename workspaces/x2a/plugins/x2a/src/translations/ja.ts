@@ -43,6 +43,8 @@ const x2aPluginTranslationJa = createTranslationMessages({
     'modulePage.artifacts.migrated_sources': '移行済みソース',
     'modulePage.artifacts.editInCodespaces': 'Codespaces で編集',
     'modulePage.artifacts.ansible_project': 'AAP プロジェクト',
+    'modulePage.artifacts.aap_config': 'AAP 設定ドラフト',
+    'modulePage.artifacts.publishAapConfig': '設定を公開',
     'modulePage.artifacts.description':
       'これらのアーティファクトは変換プロセスによって生成されたものであり、レビューに使用できます。',
     'modulePage.phases.title': '移行フェーズ',
@@ -108,6 +110,7 @@ const x2aPluginTranslationJa = createTranslationMessages({
     'table.actions.expandRow': '行を展開する',
     'table.actions.collapseRow': '行を折りたたむ',
     'table.projectsCount': 'プロジェクト ({{count}})',
+    'table.searchPlaceholder': 'プロジェクトを検索',
     'common.newProject': '新しいプロジェクト',
     'emptyPage.noConversionInitiatedYet': '変換はまだ開始されていません',
     'emptyPage.noConversionInitiatedYetDescription':

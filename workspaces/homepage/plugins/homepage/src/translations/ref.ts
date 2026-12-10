@@ -52,7 +52,7 @@ export const homepageMessages = {
     description: 'Quick access to recently viewed entities and pages',
   },
   topVisited: {
-    title: 'Top Visited',
+    title: 'My Most Visited',
     description: 'Your most frequently accessed entities and services',
   },
   templates: {

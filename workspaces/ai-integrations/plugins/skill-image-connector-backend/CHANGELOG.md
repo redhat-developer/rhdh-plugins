@@ -1,5 +1,13 @@
 # @red-hat-developer-hub/backstage-plugin-skill-image-connector-backend
 
+## 0.10.1
+
+### Patch Changes
+
+- 54ebd90: Bump ai-integrations workspace to Backstage v1.57.4
+- Updated dependencies [54ebd90]
+  - @red-hat-developer-hub/backstage-plugin-ai-skills-common@0.5.1
+
 ## 0.10.0
 
 ### Minor Changes

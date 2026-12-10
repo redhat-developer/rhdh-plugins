@@ -133,24 +133,27 @@ export function getPreviewSidebarSnapshots(t: BulkImportMessages) {
   `,
 
     /**
-     * Preview pull request section - shows the PR preview with links
+     * Preview pull request section - shows the PR preview with links.
+     * MarkdownContent now wraps output in an <article> with structured headings.
      */
     previewPullRequest: `
     - heading "${t.previewFile.preview} ${t.previewFile.pullRequest.title.toLowerCase()}" [level=6]
-    - text: Add catalog-info.yaml config file Create a new Pull Request
-    - paragraph:
-      - text: This pull request adds a
-      - strong: Backstage entity metadata file
-      - text: to this repository so that the component can be added to the
-      - link "software catalog , Opens in a new window":
-        - /url: /http:\\/\\/localhost:300\\d\\/catalog/
-      - text: . After this pull request is merged, the component will become available. For more information, read an
-      - link "overview of the Backstage software catalog , Opens in a new window":
-        - /url: https://backstage.io/docs/features/software-catalog/
-      - text: . View the import job in your app
-      - link "here , Opens in a new window":
-        - /url: /http:\\/\\/localhost:300\\d\\/bulk-import\\?repository=https:\\/\\/github\\.com\\/test-org\\/backend-service&defaultBranch=main/
-      - text: .
+    - article:
+      - heading "Add catalog-info.yaml config file" [level=3]
+      - paragraph: Create a new Pull Request
+      - paragraph:
+        - text: This pull request adds a
+        - strong: Backstage entity metadata file
+        - text: to this repository so that the component can be added to the
+        - link "software catalog , Opens in a new window":
+          - /url: /http:\\/\\/localhost:300\\d\\/catalog/
+        - text: . After this pull request is merged, the component will become available. For more information, read an
+        - link "overview of the Backstage software catalog , Opens in a new window":
+          - /url: https://backstage.io/docs/features/software-catalog/
+        - text: . View the import job in your app
+        - link "here , Opens in a new window":
+          - /url: /http:\\/\\/localhost:300\\d\\/bulk-import\\?repository=https:\\/\\/github\\.com\\/test-org\\/backend-service&defaultBranch=main/
+        - text: .
   `,
 
     /**

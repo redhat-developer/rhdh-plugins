@@ -55,7 +55,7 @@ const ImportStatusComponent = ({ data }: { data: AddRepositoryData }) => {
     values.repositories?.[data.id]?.task?.id;
   return getImportStatus(
     status,
-    (key: string) => t(key as any, {}),
+    t,
     true,
     values.repositories?.[data.id]?.catalogInfoYaml?.pullRequest as string,
     taskOrWorkflowId,
@@ -69,7 +69,7 @@ const LastUpdated = ({ data }: { data: AddRepositoryData }) => {
     values.repositories?.[data.id]?.catalogInfoYaml?.lastUpdated ||
       values.repositories?.[data.id]?.lastUpdated ||
       '',
-    (key: string, params?: any) => t(key as any, params),
+    t,
   );
 };
 

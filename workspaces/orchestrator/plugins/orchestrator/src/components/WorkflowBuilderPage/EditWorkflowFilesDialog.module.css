@@ -1,95 +1,360 @@
-/* Layout chrome for the edit-files dialog (not BUI component overrides). */
+:global(.bui-DialogOverlay[data-testid='builder-edit-files-dialog']) {
+  top: 0 !important;
+  height: 100% !important;
+  z-index: 2000 !important;
+  background: #242424cc !important;
+}
+
+.dialog {
+  --dialog-border-radius: 0.5rem;
+  --questions-surface: var(--bui-bg-surface-1, var(--bui-bg-neutral-1));
+  --builder-recessed: var(--bui-bg-neutral-on-surface-0, #f2f2f2);
+  display: flex !important;
+  flex-direction: column !important;
+  height: min(750px, calc(100vh - 64px)) !important;
+  max-height: min(750px, calc(100vh - 64px)) !important;
+  background: var(--questions-surface) !important;
+  border-radius: 0.5rem !important;
+  font-size: var(--bui-font-size-3);
+  overflow: hidden !important;
+}
+
+:global([data-theme-mode='dark']) .dialog {
+  --questions-surface: var(
+    --bui-bg-surface-1,
+    var(--bui-redhat-theme-bg-primary, #292929)
+  );
+  --builder-recessed: var(--bui-bg-neutral-on-surface-0, #151515);
+}
+
+.dialog :global(.bui-DialogContent) {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  background: var(--questions-surface) !important;
+  border-radius: 0.5rem !important;
+}
+
+.dialogHeader {
+  flex-shrink: 0 !important;
+  background: var(--questions-surface) !important;
+  border-bottom: 1px solid var(--bui-border-1) !important;
+  padding-inline: var(--bui-space-4) !important;
+  padding-block: var(--bui-space-3) !important;
+}
+
+.dialogHeader :global(.bui-DialogHeaderTitle) {
+  font-size: var(--bui-font-size-3) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+  line-height: 1.15 !important;
+}
+
+.dialogHeader :global(.bui-Button[slot='close']) {
+  color: var(--bui-fg-primary) !important;
+}
+
+.dialogBody {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  padding: var(--bui-space-4) !important;
+  overflow: hidden !important;
+}
+
+.dialogFooter {
+  flex-shrink: 0 !important;
+  background: var(--questions-surface) !important;
+  border-top: 1px solid var(--bui-border-1) !important;
+  flex-direction: row !important;
+  justify-content: flex-end !important;
+  padding: var(--bui-space-3) var(--bui-space-4) !important;
+}
+
+.footer {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bui-space-2);
+}
+
+.footerActions {
+  display: flex;
+  gap: var(--bui-space-2);
+}
+
+.dialogBtn {
+  border-radius: calc(0.25rem) !important;
+  font-family: var(--bui-font-regular) !important;
+  font-size: var(--bui-font-size-3) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.dialogBtnSecondary {
+  --bg: var(--builder-recessed) !important;
+  --bg-hover: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  ) !important;
+  --bg-active: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 10%,
+    var(--builder-recessed)
+  ) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: var(--builder-recessed) !important;
+  background-image: none !important;
+  border: none !important;
+  border-color: transparent !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.dialogBtnSecondary:hover,
+.dialogBtnSecondary[data-hovered] {
+  --bg: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  ) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  ) !important;
+  border: none !important;
+  outline: none !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.dialogBtnSecondary:disabled,
+.dialogBtnSecondary[aria-disabled='true'],
+.dialogBtnSecondary[data-disabled] {
+  --bg: var(--builder-recessed) !important;
+  --fg: var(--bui-fg-disabled, var(--bui-fg-secondary)) !important;
+  background-color: var(--builder-recessed) !important;
+  color: var(--bui-fg-disabled, var(--bui-fg-secondary)) !important;
+  opacity: 1 !important;
+}
+
+.dialogBtnPrimary {
+  --bg: var(--bui-bg-solid) !important;
+  --bg-hover: var(--bui-bg-solid-hover) !important;
+  --bg-active: var(--bui-bg-solid-pressed) !important;
+  --fg: var(--bui-fg-solid) !important;
+  background-color: var(--bui-bg-solid) !important;
+  background-image: none !important;
+  border: none !important;
+  color: var(--bui-fg-solid) !important;
+}
+
+.dialogBtnPrimary:hover,
+.dialogBtnPrimary[data-hovered] {
+  --bg: var(--bui-bg-solid-hover) !important;
+  background-color: var(--bui-bg-solid-hover) !important;
+  outline: none !important;
+}
+
+.dialogBtnPrimary:disabled,
+.dialogBtnPrimary[aria-disabled='true'],
+.dialogBtnPrimary[data-disabled] {
+  --bg: var(--bui-bg-solid-disabled) !important;
+  --bg-hover: var(--bui-bg-solid-disabled) !important;
+  --fg: var(--bui-fg-solid-disabled) !important;
+  background-color: var(--bui-bg-solid-disabled) !important;
+  background-image: none !important;
+  color: var(--bui-fg-solid-disabled) !important;
+  border: none !important;
+  opacity: 1 !important;
+}
 
 .body {
   display: flex;
   gap: 0;
+  flex: 1 1 auto;
   min-height: 0;
-  height: 100%;
+  overflow: hidden;
+  background: var(--questions-surface);
 }
 
 .fileList {
   width: 220px;
   flex-shrink: 0;
-  border-right: 1px solid var(--bui-border-1, #d2d2d2);
-  padding-right: var(--bui-space-3, 12px);
+  border-right: 1px solid var(--bui-border-1);
+  padding-right: var(--bui-space-3);
   overflow: auto;
 }
 
-/*
- * BUI List collapses gap to 0 when selectionMode is set; restore spacing to
- * match the prototype file picker.
- */
 .fileList [class*='bui-List'],
 .fileList [role='grid'] {
-  gap: var(--bui-space-4, 16px);
+  gap: var(--bui-space-4);
 }
 
 .fileList [class*='ListRow'][data-selection-mode] {
-  padding-block: var(--bui-space-3, 12px);
+  padding-block: var(--bui-space-3);
 }
 
-/* Prototype file picker uses selection highlight only — no checkmark. */
 .fileList [class*='ListRowCheck'] {
   display: none;
 }
 
-/* Expected: 16px name, 12px filename, 4px between (RedHatText via BUI font). */
 .fileList [class*='ListRowLabel'] {
-  gap: var(--bui-space-1, 4px);
-  font-family: var(--bui-font-regular, 'RedHatText', sans-serif);
-  font-size: var(--bui-font-size-4, 1rem); /* 16px */
+  gap: var(--bui-space-1);
+  font-family: var(--bui-font-regular);
+  font-size: var(--bui-font-size-3);
   line-height: 1.25;
 }
 
 .fileList [class*='ListRowDescription'] {
-  font-family: var(--bui-font-regular, 'RedHatText', sans-serif);
-  font-size: var(--bui-font-size-2, 0.75rem); /* 12px */
+  font-family: var(--bui-font-regular);
+  font-size: var(--bui-font-size-1);
   line-height: 1.25;
 }
 
 .previewColumn {
   display: flex;
   flex-direction: column;
-  gap: var(--bui-space-3, 12px);
+  gap: var(--bui-space-3);
   flex: 1;
   min-width: 0;
-  padding-left: var(--bui-space-4, 16px);
-}
-
-.previewBox {
-  position: relative;
-  flex: 1;
   min-height: 0;
-  border: 1px solid var(--bui-border-1, #d2d2d2);
-  border-radius: var(--bui-radius-2, 4px);
-  background: var(--bui-bg-neutral-1, #fff);
+  padding-left: var(--bui-space-4);
   overflow: auto;
 }
 
+.previewBox {
+  display: flex;
+  flex-direction: column;
+  /*
+   * Fills the available panel height by default, but is not allowed to grow
+   * past it, so resizing the editor never changes the dialog size.
+   */
+  flex: 0 1 auto;
+  width: 100%;
+  max-width: 100%;
+  min-width: 16rem;
+  height: 100%;
+  max-height: 100%;
+  min-height: 12rem;
+  resize: both;
+  overflow: hidden;
+  border: 1px solid var(--bui-border-1);
+  border-radius: 0.25rem;
+  background: var(--questions-surface);
+}
+
+.previewToolbar {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  align-items: center;
+  padding: var(--bui-space-2);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--questions-surface);
+}
+
 .previewActions {
-  position: absolute;
-  top: var(--bui-space-2, 8px);
-  right: var(--bui-space-2, 8px);
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--bui-space-1, 4px);
-  z-index: 1;
+  gap: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: var(--bui-radius-2);
+  overflow: hidden;
+  box-shadow: none;
 }
 
 .previewActions > * {
   flex: 0 0 auto;
+  display: inline-flex;
+}
+
+.previewActionIcon {
+  --bg: var(--builder-recessed) !important;
+  --bg-hover: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 10%,
+    var(--builder-recessed)
+  ) !important;
+  --bg-active: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 14%,
+    var(--builder-recessed)
+  ) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: var(--builder-recessed) !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  color: var(--bui-fg-primary) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.previewActions > *:first-child .previewActionIcon,
+.previewActions > *:first-child:global(button) {
+  border-top-left-radius: var(--bui-radius-2) !important;
+  border-bottom-left-radius: var(--bui-radius-2) !important;
+}
+
+.previewActions > *:last-child .previewActionIcon,
+.previewActions > *:last-child:global(button) {
+  border-top-right-radius: var(--bui-radius-2) !important;
+  border-bottom-right-radius: var(--bui-radius-2) !important;
+}
+
+.previewActionIcon:hover,
+.previewActionIcon[data-hovered] {
+  --bg: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 10%,
+    var(--builder-recessed)
+  ) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 10%,
+    var(--builder-recessed)
+  ) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: var(--bui-fg-primary) !important;
 }
 
 .previewContent {
+  display: block;
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
   margin: 0;
-  padding: var(--bui-space-4, 16px);
-  font-family: var(--bui-font-regular-mono, ui-monospace, monospace);
-  font-size: var(--bui-font-size-2, 0.75rem);
+  padding: 0 var(--bui-space-4) var(--bui-space-4);
+  border: none;
+  border-radius: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  font-family: var(--bui-font-monospace);
+  font-size: var(--bui-font-size-3);
   line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: var(--bui-fg-primary, inherit);
+  white-space: pre;
+  overflow: auto;
+  color: var(--bui-fg-primary);
+  tab-size: 2;
+}
+
+.previewBox:focus-within {
+  outline: 1px solid var(--bui-accent-bg, var(--bui-bg-solid));
+  outline-offset: 0;
 }

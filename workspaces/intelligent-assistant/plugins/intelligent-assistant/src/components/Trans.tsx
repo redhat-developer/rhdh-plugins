@@ -27,7 +27,7 @@ interface TransProps {
 
 export const Trans = ({ message, params, components }: TransProps) => {
   const { t } = useTranslation();
-  const translatedText = t(message as any, params || {});
+  const translatedText = t(message as any, (params || {}) as any);
 
   // If no components are provided, just return the text
   if (!components) {

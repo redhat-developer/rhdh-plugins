@@ -1,6 +1,6 @@
 {
   "name": "@red-hat-developer-hub/backstage-plugin-app-defaults",
-  "version": "1.13.1",
+  "version": "2.1.1",
   "license": "Apache-2.0",
   "description": "RHDH app module for the new frontend system",
   "main": "src/index.ts",
@@ -16,6 +16,8 @@
     "./global-header-module": "./src/global-header/globalHeaderModuleExport.ts",
     "./global-header-translations-module": "./src/global-header/globalHeaderTranslationsModuleExport.ts",
     "./global-header-components": "./src/global-header/componentsExport.ts",
+    "./theme-module": "./src/theme/themeModuleExport.ts",
+    "./theme-legacy": "./src/theme/legacyExports.ts",
     "./catalog-plugin-override": "./src/catalogPluginOverrideExport.ts",
     "./catalog-module": "./src/catalogModuleExport.ts",
     "./catalog-graph-plugin-override": "./src/catalogGraphPluginOverrideExport.ts",
@@ -53,6 +55,12 @@
       ],
       "global-header-components": [
         "src/global-header/componentsExport.ts"
+      ],
+      "theme-module": [
+        "src/theme/themeModuleExport.ts"
+      ],
+      "theme-legacy": [
+        "src/theme/legacyExports.ts"
       ],
       "catalog-plugin-override": [
         "src/catalogPluginOverrideExport.ts"
@@ -97,7 +105,16 @@
     ]
   },
   "sideEffects": [
-    "./src/global-header/configureMuiClassName.ts"
+    "./src/global-header/configureMuiClassName.ts",
+    "*.css",
+    "*.css.esm.js",
+    "**/*.css.esm.js",
+    "./src/theme/fonts.ts",
+    "./dist/theme/fonts.esm.js",
+    "./src/theme/index.ts",
+    "./dist/theme/index.esm.js",
+    "./src/theme/legacyExports.ts",
+    "./dist/theme/legacyExports.esm.js"
   ],
   "configSchema": "config.d.ts",
   "scripts": {
@@ -113,6 +130,7 @@
     "@backstage-community/plugin-rbac-common": "^1.19.0",
     "@backstage/catalog-client": "^1.16.4",
     "@backstage/catalog-model": "^1.10.3",
+    "@backstage/core-app-api": "^1.20.8",
     "@backstage/core-components": "^0.18.16",
     "@backstage/core-plugin-api": "^1.13.0",
     "@backstage/errors": "^1.4.0",
@@ -136,6 +154,7 @@
     "@backstage/plugin-techdocs": "^1.20.0",
     "@backstage/plugin-techdocs-common": "^0.1.3",
     "@backstage/plugin-user-settings": "^0.9.9",
+    "@backstage/theme": "^0.7.4",
     "@backstage/ui": "^0.20.0",
     "@mui/icons-material": "^5.17.1",
     "@mui/material": "5.18.0",

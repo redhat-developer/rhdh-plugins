@@ -164,4 +164,31 @@ describe('EntityOverviewLayout', () => {
 
     expect(layoutColumnFor('card-other')).toBe('1 / -1');
   });
+
+  it('renders plugin alerts full width after system warnings', () => {
+    render(
+      <EntityOverviewLayout
+        cards={[card('about', 'info')]}
+        alerts={[
+          {
+            element: <div data-testid="plugin-alert">scorecard warning</div>,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByTestId('plugin-alert')).toHaveTextContent(
+      'scorecard warning',
+    );
+    expect(layoutColumnFor('plugin-alert')).toBe('1 / -1');
+  });
+
+  it('matches today’s Overview when alerts are empty', () => {
+    render(
+      <EntityOverviewLayout cards={[card('about', 'info')]} alerts={[]} />,
+    );
+
+    expect(screen.queryByTestId('plugin-alert')).not.toBeInTheDocument();
+    expect(screen.getByTestId('card-about')).toBeInTheDocument();
+  });
 });

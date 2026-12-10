@@ -18,6 +18,7 @@ import { unstable_ClassNameGenerator as ClassNameGenerator } from '@mui/material
 import {
   createFrontendPlugin,
   PageBlueprint,
+  type OverridableExtensionDefinition,
 } from '@backstage/frontend-plugin-api';
 import { compatWrapper } from '@backstage/core-compat-api';
 import ExtensionsIcon from '@mui/icons-material/ShoppingBasketOutlined';
@@ -64,7 +65,7 @@ export const sidebarItem = SidebarItemBlueprint.make({
     //     compatWrapper(<m.DynamicExtensionsPluginRouter />),
     //   ),
   },
-});
+}) as OverridableExtensionDefinition;
 
 /**
  * @public

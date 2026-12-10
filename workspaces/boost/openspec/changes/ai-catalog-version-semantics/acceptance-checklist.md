@@ -39,7 +39,7 @@ a fresh independent audit before V-4 can be completed.
 
 - [x] XR-1: Proposal capabilities match spec file names
 - [x] XR-2: Design decisions referenced in spec are present in design.md
-- [x] XR-3: tasks.md contains only unchecked provisional future code/conformance-test/code-documentation tasks
+- [x] XR-3: Active tasks.md implementation items are unchecked future code/conformance-test/code-documentation tasks; superseded OGX IDs are retained only as history
 - [x] XR-4: Planning checks are in this file, not tasks.md
 
 ## Validation
@@ -89,3 +89,69 @@ That clean result applies to the recorded snapshot, before the December 1
 grill-me revisions. The maintainer will review/sign/push these revisions and
 request a fresh audit. V-4 remains unchecked until that current-artifact audit
 is reviewed; the earlier clean result is not carried forward as a fresh pass.
+
+## OGX ownership follow-up — December 6
+
+RHIDP-18849 now defines the concrete OGX mappings and tests. Section 3 of
+[tasks.md](tasks.md#3-provider-adoption--ogx-superseded) marks its three former
+OGX items superseded and points to provider-adoption tasks 1.3, 2.2, 1.7 and 2.6.
+The December 1 count above is historical: **19 active tasks remain unchecked**,
+and the three superseded IDs must not create duplicate coding stories. The
+version semantic contract and remaining task scopes are unchanged. This
+ownership correction does not claim a new audit of this entire change.
+
+## RHIDP-18850 ai-integrations ownership handoff
+
+The earlier 22/19 counts are historical checkpoints. Provider-adoption now owns
+all four section 4 placeholders through tasks 4.3–4.4/4.8, 5.4/5.8 and 6.7/6.8;
+the old IDs are struck through and excluded from coding-story generation.
+**15 active future tasks remain unchecked** in this version-semantics change.
+Shared semantic contracts and runtime/canonical files are unchanged. MCP raw
+version handling is specified in adoption D17; its stale open question is closed
+as a planning ownership update. This handoff is not a new independent audit or
+maintainer approval of RHIDP-18850.
+
+### Workspace relocation of the RHIDP-18850 handoff
+
+The section 4 supersession now targets
+[ai-integrations tasks](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md), qualified by the full workspace path.
+Its D17 profile and 33 tasks moved out of Boost; the 15 active shared version
+tasks and semantic contracts are unchanged. Historical handoff/audit counts
+above retain their recorded scope and do not certify the relocated change.
+
+## RHIDP-18850 task-ownership handoff audit
+
+[Fullsend run 47915927926](https://github.com/redhat-developer/rhdh-plugins/actions/runs/47915927926) audited revision `98e2109073`: 0 CRITICAL, 0 WARNING and 2 SUGGESTION. The [audit report](audit.md) preserves the actual findings and dispositions. Both observations predate the task-handoff edits: optional historical normalization traceability and an unchanged scenario's Jira-based precondition. Neither requires changing this PR's workspace-qualified supersession mappings.
+
+All 15 active tasks remain unchecked. The seven superseded provider placeholders remain historical IDs, not duplicate coding-story inputs. No version semantic, source classification or runtime behavior changes were made during this audit cycle.
+
+## SDK-owner consolidation — December 8
+
+Issue #5874 supersedes seven duplicate entries in favor of their existing
+owners in [SDK-contracts tasks](../ai-catalog-provider-sdk-contracts/tasks.md):
+1.1 → 2.1–2.2, 1.2 → 2.3, 1.3 → 1.1, 2.3 → 2.6 (consuming 2.4), 2.4 → 2.6,
+5.1 → 2.3, and 5.4 → 2.3/2.6. The original IDs and text are struck through,
+not checked; nothing was implemented. SDK task 2.3 now names this change's
+[version example matrix](design.md#version-example-matrix) and
+[classification boundary examples](design.md#classification-boundary-examples),
+and 2.6 names the whitespace-cleanup and missing/empty/whitespace-only cases.
+
+**8 active future tasks remain unchecked:** 2.1, 2.2, 5.2, 5.3 and 6.1–6.4.
+The seven provider supersessions in sections 3–4 are unchanged. The 22/19/15
+counts, audit results and journal lines above describe their own revisions.
+This mechanical handoff used targeted local checks, not a new independent
+audit. Semantic rules, taxonomy and runtime behavior are unchanged.
+
+## Remaining ownership handoff — December 9
+
+Issue #5875 supersedes the remaining eight entries in [tasks.md](tasks.md):
+2.1–2.2 → SDK 1.1 (now explicitly creating both annotation constants) with
+export checks in SDK 1.5; 5.2 → SDK 2.5–2.6; 5.3 → SDK 2.5–2.6 plus A 6.5/6.7/6.8
+and B 1.7 fixtures; 6.1 → SDK 6.1 (finalized by 8.5); 6.2 → SDK 8.5; 6.3 →
+B 1.8, with an evidenced conditional for A docs; 6.4 → A 7.4, referenced from
+SDK 8.5. Each superseded entry records its retained cases. **0 active local
+implementation tasks remain**; that means delegated, not implemented. The
+#5874 and provider supersessions are unchanged, and the 22/19/15/8 counts above
+remain historical. The design, specification and example matrices remain the
+semantic source. This ownership edit used targeted local checks, not a new
+independent audit.
