@@ -17,6 +17,6 @@ metadata:
       icon: github
 spec:
   type: backstage-backend-plugin
-  lifecycle: active
+  lifecycle: deprecated
   owner: group:default/rhdh-ai
   subcomponentOf: component:default/ai-integrations
