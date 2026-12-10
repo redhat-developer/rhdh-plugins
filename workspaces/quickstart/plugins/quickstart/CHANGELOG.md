@@ -1,5 +1,13 @@
 # @red-hat-developer-hub/backstage-plugin-quickstart
 
+## 2.4.0
+
+### Minor Changes
+
+- 566a2d2: Migrate QuickStart UI from Material UI to Backstage UI (`@backstage/ui`) and Remix icons. Snackbar prompts now use `toastApi` instead of MUI Snackbar. Drop the `@mui/material` dependency and legacy `ClassNameGenerator` side effect. Visual styling uses BUI/PF tokens; document screenshot diffs in the PR.
+- c582620: Backstage version bump to v1.56.5
+- 1b1a997: Backstage version bump to v1.57.3
+
 ## 2.3.0
 
 ### Minor Changes
