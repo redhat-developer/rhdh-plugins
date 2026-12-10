@@ -46,6 +46,17 @@ settings together to `ai-catalog.entityProviders.ogx`. A configured block requir
 `baseUrl`; an absent block retains the localhost default. The old paths are
 ignored, including when old and new values coexist.
 
+OGX native adoption is a major upgrade. The host must install
+`@backstage/plugin-catalog-backend-module-incremental-ingestion` exactly once
+alongside the OGX module; otherwise startup fails. `serverVersion` supplies the
+optional raw model-server version. Existing refresh interval keys now control
+native rest lengths, so the total cycle also includes ingestion time.
+
+Do not install this major OGX version into an RHDH dynamic-plugin deployment
+until its incremental-module export and host integration are qualified (task
+3.4). The development backend wiring alone is not that qualification. See the
+[OGX installation and migration guide](plugins/ogx-entity-provider/README.md).
+
 ## Compatibility
 
 This workspace is aligned with **Backstage 1.57.4** (see [`backstage.json`](backstage.json)).

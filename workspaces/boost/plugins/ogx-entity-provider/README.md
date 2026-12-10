@@ -51,7 +51,9 @@ The Boost development backend (`packages/backend`) installs both modules.
 In an RHDH dynamic-plugin deployment, the host must also provide the
 incremental module once, for example through a dynamic-plugin export of the
 upstream module. That export and its RHDH host qualification are not
-verified by this package.
+verified by this package. **Do not install this major version into an RHDH
+dynamic-plugin host until that export and host integration have been qualified
+under task 3.4.** Installing the OGX plugin alone is insufficient.
 
 ## Configuration
 
@@ -84,6 +86,10 @@ The module adds a one-minute margin to each burst length for its scheduler
 timeout, which matches the former 3- and 5-minute task timeouts. No custom
 backoff, `rejectEmptySourceCollections` or removal threshold is set, so the
 module's defaults apply.
+
+These refresh settings are rest periods after completed ingestion, not a
+wall-clock polling frequency. Ingestion duration and platform backoff also
+contribute to the effective cadence.
 
 ## Metadata, versions and source Locations
 
@@ -148,54 +154,29 @@ only and omitted, while its valid peers are submitted.
 - No last-good store, empty-source veto, provider retry, leader election or
   replica transfer is implemented.
 
-## Ordinary rollback artifact
+## Cutover and native restart
 
-`@red-hat-developer-hub/backstage-plugin-ogx-entity-provider/ordinary` is the
-qualified, separately deployable ordinary rollback artifact. It is shipped
-from the same package release, and there is no runtime legacy/native switch:
-
-```ts
-backend.add(
-  import('@red-hat-developer-hub/backstage-plugin-ogx-entity-provider/ordinary'),
-);
-```
-
-It registers ordinary `EntityProvider`s with the original provider names,
-entity names and `locationKey`s, scheduled as `<provider>:refresh` at the
-same intervals with 3- and 5-minute timeouts. It emits exactly the same
-adopted page as the native providers: annotations, version metadata and
-passive Locations, with source annotations equal to the Location
-references. A successful read, including a valid empty list, submits a full
-mutation. A failed or malformed model read submits **no** mutation, so stored
-entities remain, including after a restart without cached data. It needs no
-incremental module and never reads or edits the native tables.
-
-The ordinary module uses the same module ID (`catalog`/`ogx-entity-provider`)
-as the native module, so Backstage refuses to start a backend that installs
-both.
-
-## Cutover, restart and rollback
-
-1. Keep the OGX configuration fixed and obtain a successful final ordinary
+1. Keep the OGX configuration fixed and obtain a successful final legacy
    full reconciliation. Check that every expected asset is emitted, and
    resolve agent-name collisions or rejected records first. A failed model
    read aborts the cutover.
-2. Stop every old backend replica and wait for in-flight writes to finish.
-   Never run ordinary and native OGX providers together. Their task IDs
+2. Before upgrading, resolve all agent IDs that sanitize to the same catalog
+   name: the new implementation omits every colliding record rather than choosing
+   a winner. Update policies and saved `provider=ogx` filters to the applicable
+   model/agent Location reference; to select both, use both full values.
+3. Stop every old backend replica and wait for in-flight writes to finish.
+   Never overlap old-release and native OGX writers. Their task IDs
    differ (`<provider>:refresh` versus `<provider>`), so global scheduling
    does not exclude overlap.
-3. Start the host with the incremental module and this package's default
+4. Start the host with the incremental module and this package's default
    export. The first complete scan marks every current asset and both
    Locations under the same provider names. Do not seed native tables.
 
 Normal restarts of native replicas use Backstage's checkpoint recovery and
 scheduling; no provider reset or state transfer is needed.
 
-To roll back, stop every native replica and its writes, then deploy the
-`./ordinary` entry point with the same configuration. Native ingestion
-records and marks remain owned by the platform. Switching back to native
-ingestion after the ordinary providers have run is **not** a supported
-automatic transition. It needs a separately qualified platform reset and a
-fresh baseline, and saved marks must not be resumed blindly. The unmodified
-RHDH 2.1 model provider, which submitted an empty full set after a failed
-first read, is not a supported rollback target.
+Only native incremental providers are shipped. There is no classic-provider
+fallback, alternate entry point or runtime mode switch. A downgrade to a
+pre-adoption binary is not a qualified transition: catalog metadata and native
+state have changed. Reverting package versions must not be presented as automatic
+recovery. Failed reads and normal restarts use Backstage's native recovery path.

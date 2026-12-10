@@ -214,3 +214,27 @@ Source: [Fullsend run 47910219688](https://github.com/redhat-developer/rhdh-plug
 - S2: No change for this PR. D6 explicitly specifies all required burst/rest options and timing; task 3.4 requires host-startup registration with the expected options. Task 1.1 is read with its design/spec, not as a standalone replacement for them. Repeating D6 values in another task is unnecessary.
 
 Neither inherited advisory identifies an ownership-split regression or an unresolved contract. No normative OGX/profile/task changes follow this snapshot. Separate version-semantics handoff audit follows.
+
+## December 10 scoped local reconciliation — PR #5897
+
+The maintainer withdrew the classic-provider fallback added during OpenSpec
+planning. Boost task 1.9 and ai-integrations task 7.5 are retired, with 19 and
+32 active tasks respectively; IDs are not renumbered or marked complete.
+The current artifacts and handoffs retain source completeness, failed-read
+safety, stable catalog identities, required Skills source state and native
+restart/recovery. No classic implementation or alternate deployment mode is
+required. Historical audit counts and journal decisions above describe their
+recorded revisions; they do not certify this revised scope.
+
+Local verification after the correction: Boost OpenSpec validation passes
+21/21; the ai-integrations adoption change passes 1/1 using the same installed
+CLI. All 148 relative links/anchors in changed Markdown resolve, active task
+IDs are unique, and existing journal bytes are preserved. Both workspace type
+checks pass. OGX has 74 passing tests, including real catalog/SQLite native
+cutover and recovery; frontend has 213 passing tests. API reports, package
+lint and the full Boost build pass. The rebuilt OGX package has no ordinary
+entry point or compiled fallback files.
+
+This is targeted local reconciliation, not a new independent Fullsend audit or
+RHDH dynamic-host qualification. Task 3.4's dynamic-export/host gate remains
+open; task 3.2 still identifies its missing replay/ownership-rename fixtures.

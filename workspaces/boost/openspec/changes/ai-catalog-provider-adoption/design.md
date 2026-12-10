@@ -451,84 +451,43 @@ by the RHIDP-18848 safety contract.
 **Rationale:** Passive Locations satisfy the RHIDP-18844 D4 requirement without
 inventing target lists or point-to-point Location relationships.
 
-### D10: OGX cutover, identity preservation, and rollback
+### D10: OGX cutover, identity preservation, and native recovery
 
-**Status: Draft profile consuming merged shared contracts.**
+**December 10 scope correction (RHIDP-19957):** Ship only the native incremental
+providers. The earlier separately deployable classic fallback requirement was
+an OpenSpec backup-plan decision, not a RHDHPLAN-1507 product requirement. It is
+withdrawn, including task 1.9. No alternate package/entry point or runtime mode
+switch is delivered. The append-only journal retains the original decisions.
 
-The native wrapper preserves `getProviderName()`, so use the existing provider
-IDs, entity names/default namespace and per-entity `locationKey` values.
-Catalog provider identity scopes its mutation-owned set; `locationKey` resolves
-entity conflicts and is not a separate sweep partition. Provenance annotations
-do not transfer ownership. No provider rename or implicit transfer is needed.
+Preserve provider IDs, entity names/default namespace and per-entity
+`locationKey` values. Catalog provider identity scopes mutation ownership;
+`locationKey` resolves conflicts, and source annotations do not transfer ownership.
 
-**Platform evidence:** In published native module v0.9.1,
-`dist/module/WrapperProviders.cjs.js` preserves the provider name and schedules
-task ID `getProviderName()`. Legacy OGX schedules `${getProviderName()}:refresh`.
-Global scope does not serialize these different task IDs across old/new replicas.
-The native database tracks only entities it has marked; its first scan cannot
-discover stale legacy-owned roots merely from catalog ownership continuity.
+Published native module v0.9.1 schedules task ID `getProviderName()`. Old OGX
+releases scheduled `${getProviderName()}:refresh`, so distributed scheduling does
+not exclude old/new overlap. Use a deliberate stop/start upgrade:
 
-Use a deliberate stop/start upgrade, not an overlapping rolling conversion:
+1. Fix source/configuration and obtain a successful final reconciliation from
+   the deployed old release. Preflight verifies that target mapping emits every
+   expected legacy asset reference; resolve rejected records/name collisions
+   before cutover. This is an upgrade gate, not a runtime veto for bad records.
+2. Stop all old replicas and await in-flight writes. Do not overlap old-release
+   and native writers. No classic implementation is carried forward for this step.
+3. After task 3.4 qualifies the target host, activate native registration under
+   the existing identities. The complete first enumeration includes current
+   assets and passive Locations. Native marks cannot discover legacy roots that
+   native ingestion has never observed; resolve any stale baseline first. Do not
+   seed or edit private native tables.
 
-**Cutover prerequisite:** First qualify the failed-read-safe ordinary artifact
-from task 1.9 and the packaged host integration from task 3.4 before operational
-cutover or migration qualification (task 3.2). Task 3.1 wires registration after
-1.9; task 3.4 packages that wiring before 3.2. These are future implementation
-prerequisites, not artifacts delivered by this story.
+After adapters, implementation order is 3.1 → 3.4 → 3.2 → 3.3. Normal native
+restarts and failed reads use Backstage's supported checkpoint recovery,
+scheduling and backoff. Providers add no retry/reset/state-transfer machinery.
+Reverting to pre-adoption binaries is not a qualified recovery path; this story
+does not promise downgrades or native → classic → native transitions. A future
+need for classic deployment would require a separate scope decision.
 
-Task 1.9 identifies and qualifies a specific, separately deployable ordinary
-build/version as the rollback target. Choose its exact version and packaging
-during implementation; this adoption adds no runtime legacy/native switch. That
-artifact must retain the adopted metadata and passive Locations for both OGX
-providers, so qualification follows the corresponding metadata-mapping work.
-
-1. Keep the current configuration fixed and obtain a successful final legacy
-   full reconciliation against valid inputs. This establishes the initial
-   catalog set; failed/ambiguous collection reads abort cutover. The model still
-   emits its aggregate for a valid zero-model list.
-   Preflight must establish that target mapping/validation emits every legacy
-   asset reference in that baseline; resolve collisions or rejected target
-   records before proceeding. This is a migration gate, not a general runtime
-   completion veto for rejected records after adoption.
-2. Stop every old backend replica and wait for its tasks/in-flight writes to
-   finish before enabling native registration. Never register old and native
-   providers together or rely on the differing task IDs to exclude each other.
-3. Start the supported host with the native module and exclusive native OGX
-   registration. First enumeration includes every current asset and passive
-   Location, establishing native marks. If source/configuration changed since
-   the final legacy reconciliation or extra legacy roots remain, reconcile
-   through the legacy supported path first; do not seed private native tables.
-
-**Rollback:** Quiesce all native replicas/writes before restoring the same
-provider identities through a qualified ordinary-provider artifact. Rollback
-must first validate inputs and preserve existing assets on a failed collection
-read. The unmodified 2.1 model provider's known startup-failure empty-full-set
-behavior is not a safe rollback target; task 1.9 covers the compatible guard
-needed before that artifact can be selected. Do not claim to repair shipped 2.1
-behavior in this OpenSpec PR. For both providers, the qualified ordinary build
-retains the adopted asset/version/source annotations and passive Locations,
-including source-to-Location equality. Reverting to bare `ogx` source values or
-removing the Locations is not part of supported rollback. Qualification covers
-successful reconciliation as well as failed/malformed reads after restart.
-
-Native ingestion records/marks now exist even though the original OGX providers
-had no cursor store. Preserve platform-owned state while ordinary providers run;
-never copy/edit native tables or transfer replica state. Automatic native
-re-entry after ordinary providers have run is outside this supported transition:
-saved marks must not be blindly resumed. A later re-adoption requires a qualified
-platform reset/restart procedure and a fresh baseline; block that operation until
-qualified rather than promise stateless reversal or invent an SDK reset API.
-This boundary applies to switching implementations after ordinary-provider
-operation. Normal native-provider restarts remain on Backstage's supported
-checkpoint recovery and scheduling path; they do not require this re-adoption
-procedure or provider-owned reset/state-transfer machinery.
-
-**Rationale:** Preserve catalog identity while documenting the real scheduler
-and mark-history boundaries using existing platform and operational facilities.
-
-**Alternative considered:** Use a different provider name and migrate
-ownership. That would require catalog migration coordination and could orphan
-entities during transition.
+**Rationale:** Keep one maintained implementation while preserving safe upgrade,
+identity continuity and platform-owned recovery.
 
 ### D11: OGX safety profile
 

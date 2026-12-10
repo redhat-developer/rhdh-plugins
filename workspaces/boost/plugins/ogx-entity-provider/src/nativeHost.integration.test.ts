@@ -17,6 +17,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import {
   coreServices,
+  createBackendModule,
   createServiceFactory,
   type BackendFeature,
 } from '@backstage/backend-plugin-api';
@@ -28,21 +29,22 @@ import {
 } from '@backstage/backend-test-utils';
 import type { Entity } from '@backstage/catalog-model';
 import catalogPlugin from '@backstage/plugin-catalog-backend';
+import aiModelModule from '@backstage/plugin-catalog-backend-module-ai-model';
 import incrementalModule from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
+import aiModelServerModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-model-server';
+import aiResourceAgentModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-resource-agent';
+import aiResourceExtensionsModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-resource-extensions';
+import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
 import request from 'supertest';
 
 import catalogModuleOgxEntityProvider from './index';
-import catalogModuleOgxEntityProviderOrdinary from './ordinary';
+import legacyBaseline from './__fixtures__/ogx-legacy-baseline.json';
 
 /**
- * Host fixtures for the packaged native OGX integration (task 3.4) and the
- * stop/start cutover, rollback and restart sequence (task 3.2), using the
- * real catalog backend, the real incremental-ingestion module and SQLite.
- *
- * Assertions use the passive source Locations and agent `AiResource`
- * entities, which the catalog accepts without extra kind processors; the
- * model provider's progress is observed through its passive Location and
- * the module's provider status.
+ * Real catalog/SQLite fixtures for native OGX startup, legacy identity cutover,
+ * failed-read recovery and normal native restart (tasks 3.2, 3.4).
+ * Kind modules match the Boost development host. A static old-release snapshot
+ * seeds the cutover baseline; no classic provider implementation is shipped.
  */
 
 type Knex = Awaited<ReturnType<TestDatabases['init']>>;
@@ -53,11 +55,11 @@ global.fetch = mockFetch;
 const MODEL = 'ogx-model-entity-provider';
 const AGENT = 'ogx-agent-entity-provider';
 
-function respondModels() {
+function respondModels(id = 'granite') {
   mockFetch.mockResolvedValue({
     ok: true,
     status: 200,
-    json: async () => ({ data: [{ id: 'granite' }] }),
+    json: async () => ({ data: [{ id }] }),
   } as Response);
 }
 
@@ -97,6 +99,10 @@ async function startHost(
   const backend = await startTestBackend({
     features: [
       catalogPlugin,
+      aiModelModule,
+      aiModelServerModule,
+      aiResourceAgentModule,
+      aiResourceExtensionsModule,
       ...ogxFeatures,
       mockServices.rootConfig.factory({ data: ogxConfig(agents) }),
       mockServices.database.factory({ knex }),
@@ -146,7 +152,51 @@ async function startHost(
 }
 
 const NATIVE = [incrementalModule, catalogModuleOgxEntityProvider];
-const ORDINARY = [catalogModuleOgxEntityProviderOrdinary];
+// Test-only catalog snapshot seeder, without a scheduler or source adapter.
+const LEGACY_BASELINE = [
+  createBackendModule({
+    pluginId: 'catalog',
+    moduleId: 'ogx-legacy-baseline-fixture',
+    register(reg) {
+      reg.registerInit({
+        deps: { catalog: catalogProcessingExtensionPoint },
+        async init({ catalog }) {
+          for (const provider of [MODEL, AGENT]) {
+            catalog.addEntityProvider({
+              getProviderName: () => provider,
+              async connect(connection) {
+                await connection.applyMutation({
+                  type: 'full',
+                  entities: legacyBaseline
+                    .filter(record => record.provider === provider)
+                    .map(record => ({
+                      entity: record.entity as Entity,
+                      locationKey: provider,
+                    })),
+                });
+              },
+            });
+          }
+        },
+      });
+    },
+  }),
+];
+
+async function advancePastNativeWait(
+  host: Awaited<ReturnType<typeof startHost>>,
+  provider: string,
+) {
+  const { status } = await host.status(provider);
+  const clock = jest
+    .spyOn(Date, 'now')
+    .mockReturnValue(Date.parse(status.next_action_at) + 1);
+  try {
+    await host.scheduler.triggerTask(provider);
+  } finally {
+    clock.mockRestore();
+  }
+}
 const AGENTS = [
   { id: 'router', name: 'Router' },
   { id: 'helper', name: 'Helper' },
@@ -180,8 +230,13 @@ describe('packaged native OGX host integration (tasks 3.2, 3.4)', () => {
           'location:ai-source-ogx-models',
           'airesource:ogx-agent-router',
           'airesource:ogx-agent-helper',
+          'aimodelserverapi:ogx-model-server',
         ].every(name => names.includes(name)),
       );
+      expect(
+        (await host.entities()).find(e => e.kind === 'AiModelServerAPI')?.spec
+          ?.models,
+      ).toEqual({ discoverable: true, available: ['granite'] });
       expect((await host.status(MODEL)).status.current_action).toBe('resting');
     } finally {
       await host.stop();
@@ -200,79 +255,112 @@ describe('packaged native OGX host integration (tasks 3.2, 3.4)', () => {
       // No Location-only completed page for the failed read.
       expect(await host.names()).not.toContain('location:ai-source-ogx-models');
       expect(mockFetch).toHaveBeenCalledTimes(1);
+      respondModels('recovered-model');
+      await advancePastNativeWait(host, MODEL);
+      await host.scheduler.triggerTask(MODEL);
+      await host.waitFor(names =>
+        names.includes('aimodelserverapi:ogx-model-server'),
+      );
+      expect(
+        (await host.entities()).find(e => e.kind === 'AiModelServerAPI')?.spec
+          ?.models,
+      ).toEqual({ discoverable: true, available: ['recovered-model'] });
+      expect((await host.status(MODEL)).status.current_action).toBe('resting');
     } finally {
       await host.stop();
     }
   });
 
-  it('cuts over by stop/start with preserved identities, restarts natively and rolls back without sweeping on failed reads', async () => {
+  it('preserves model and agent identities during stop/start cutover and native restart recovery', async () => {
     const knex = await databases.init('SQLITE_3');
-    const expected = [
+    const legacyNames = [
       'airesource:ogx-agent-helper',
       'airesource:ogx-agent-router',
+      'aimodelserverapi:ogx-model-server',
+    ];
+    const expected = [
+      ...legacyNames,
       'location:ai-source-ogx-agents',
       'location:ai-source-ogx-models',
     ];
     const hasAll = (names: string[]) =>
       expected.every(name => names.includes(name));
 
-    // 1. Successful final ordinary baseline under the original names.
-    respondModels();
-    const ordinary = await startHost(knex, ORDINARY, AGENTS);
-    await ordinary.scheduler.triggerTask(`${AGENT}:refresh`);
-    await ordinary.scheduler.triggerTask(`${MODEL}:refresh`);
-    await ordinary.waitFor(hasAll);
-    const baseline = await ordinary.entities();
-    // 2. Quiesce every ordinary writer before native startup.
-    await ordinary.stop();
+    const baselineHost = await startHost(knex, LEGACY_BASELINE, AGENTS);
+    let baseline: Entity[];
+    try {
+      await baselineHost.waitFor(names =>
+        legacyNames.every(name => names.includes(name)),
+      );
+      baseline = await baselineHost.entities();
+    } finally {
+      await baselineHost.stop();
+    }
 
-    // 3. Exclusive native registration: the first complete scan marks the
-    //    same assets and Locations without changing their identities.
+    respondModels();
     const native = await startHost(knex, NATIVE, AGENTS);
     try {
       await native.scheduler.triggerTask(AGENT);
       await native.scheduler.triggerTask(MODEL);
       await native.waitFor(hasAll);
       const after = await native.entities();
-      for (const entity of baseline.filter(e => e.kind === 'AiResource')) {
-        const match = after.find(e => e.metadata.name === entity.metadata.name);
+      for (const entity of baseline) {
+        const match = after.find(
+          e =>
+            e.kind === entity.kind && e.metadata.name === entity.metadata.name,
+        );
         expect(match?.metadata.namespace).toBe('default');
         expect(match?.metadata.uid).toBe(entity.metadata.uid);
+        expect(match?.metadata.annotations?.['rhdh.io/ai-asset-source']).toBe(
+          entity.kind === 'AiModelServerAPI'
+            ? 'location:default/ai-source-ogx-models'
+            : 'location:default/ai-source-ogx-agents',
+        );
       }
     } finally {
       await native.stop();
     }
 
-    // 4. Ordinary native restart: Backstage recovery, no false empty
-    //    completion after a failed model read.
     failModels();
     const restarted = await startHost(knex, NATIVE, AGENTS);
     try {
+      await advancePastNativeWait(restarted, MODEL);
       await restarted.scheduler.triggerTask(MODEL);
-      await restarted.scheduler.triggerTask(MODEL);
-      await restarted.scheduler.triggerTask(MODEL);
+      expect((await restarted.status(MODEL)).status.current_action).toBe(
+        'backing off',
+      );
       expect(hasAll(await restarted.names())).toBe(true);
+      expect(
+        (await restarted.entities()).find(e => e.kind === 'AiModelServerAPI')
+          ?.spec?.models,
+      ).toEqual({ discoverable: true, available: ['granite'] });
+
+      respondModels('after-restart');
+      await advancePastNativeWait(restarted, MODEL);
+      await restarted.scheduler.triggerTask(MODEL);
+      // Wait for the changed entity payload, not merely its pre-existing name.
+      for (let attempt = 0; attempt < 150; attempt++) {
+        const model = (await restarted.entities()).find(
+          e => e.kind === 'AiModelServerAPI',
+        );
+        if (JSON.stringify(model?.spec?.models).includes('after-restart'))
+          break;
+        await delay(20);
+      }
+      const after = await restarted.entities();
+      const model = after.find(e => e.kind === 'AiModelServerAPI');
+      expect(model?.spec?.models).toEqual({
+        discoverable: true,
+        available: ['after-restart'],
+      });
+      expect(model?.metadata.uid).toBe(
+        baseline.find(e => e.kind === 'AiModelServerAPI')?.metadata.uid,
+      );
+      expect((await restarted.status(MODEL)).status.current_action).toBe(
+        'resting',
+      );
     } finally {
       await restarted.stop();
-    }
-
-    // 5. Quiesced rollback to the qualified ordinary artifact: a failed read
-    //    submits no replacement; adopted metadata and Locations remain.
-    const rollback = await startHost(knex, ORDINARY, AGENTS);
-    try {
-      await rollback.scheduler.triggerTask(`${MODEL}:refresh`);
-      await rollback.scheduler.triggerTask(`${AGENT}:refresh`);
-      await rollback.waitFor(hasAll);
-      const agent = (await rollback.entities()).find(
-        e => e.metadata.name === 'ogx-agent-router',
-      );
-      expect(agent?.metadata.annotations?.['rhdh.io/ai-asset-source']).toBe(
-        'location:default/ai-source-ogx-agents',
-      );
-      // Native records stay platform-owned and untouched by the provider.
-      expect(await knex.schema.hasTable('ingestions')).toBe(true);
-    } finally {
-      await rollback.stop();
     }
   });
 

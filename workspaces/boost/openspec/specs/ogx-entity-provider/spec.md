@@ -2,7 +2,7 @@
 
 > **Status: Implemented** — OGX entity provider source of truth. RHIDP-19957
 > adopted native incremental ingestion, the target metadata/version/Location
-> contract, failed-read safety and the ordinary rollback artifact from the
+> contract and failed-read safety from the
 > [provider-adoption change](../../changes/ai-catalog-provider-adoption/specs/ogx-provider-adoption/spec.md),
 > pending owner review before sync/archive of that change.
 >
@@ -14,7 +14,7 @@
 ## Purpose
 
 This specification describes the OGX entity provider: native incremental
-registration, the ordinary rollback artifact, configuration resolution,
+registration, configuration resolution,
 model and agent entity mapping, annotation/version/source metadata, passive
 source Locations, TLS connection configuration, and failed-read safety.
 
@@ -78,43 +78,21 @@ list; paginated or truncated deployments are not supported.
 - **WHEN** the agent provider's `around()` and `next()` execute
 - **THEN** `next()` returns the configured agents and the agent source Location with `done: true`
 
-### Requirement: OGX ordinary rollback artifact
+### Requirement: OGX native-only deployment and recovery
 
-The package SHALL provide the separately deployable entry point
-`@red-hat-developer-hub/backstage-plugin-ogx-entity-provider/ordinary` as the
-qualified ordinary rollback artifact, with no runtime legacy/native switch.
-It SHALL register ordinary providers with the original provider names,
-entity names and `locationKey`s, scheduled as `<provider>:refresh` tasks at
-the configured intervals with 3- and 5-minute timeouts. It SHALL emit the
-same adopted pages as the native providers. It SHALL use the native module's
-ID, so a backend that installs both fails at startup.
+The package SHALL expose only the native OGX module, with no classic-provider
+fallback or classic/native runtime switch. Old-release writers SHALL stop
+before activation. Normal restarts SHALL use Backstage's native checkpoint
+recovery and scheduling. A failed read SHALL NOT trigger a switch to a classic
+provider or an authoritative empty replacement. A downgrade to pre-adoption
+binaries is not a qualified recovery path.
 
-A failed or malformed model read in the ordinary artifact SHALL submit no
-mutation, including after a restart without cached data.
+#### Scenario: Native recovery after restart
 
-Rollback requires stopping every native replica first. Native ingestion
-records remain platform-owned. Switching back to native ingestion after the
-ordinary providers have run requires a separately qualified platform reset
-and a fresh baseline. Normal native restarts use Backstage's checkpoint
-recovery without provider reset or state transfer.
-
-#### Scenario: Ordinary rollback retains adopted metadata and Locations
-
-- **GIVEN** the ordinary entry point is installed with the same OGX configuration
-- **WHEN** the ordinary model and agent providers reconcile successfully
-- **THEN** each submits a full mutation equal to the native provider's page
-- **AND** asset source annotations equal the passive Location references, not `ogx`
-
-#### Scenario: Ordinary rollback preserves assets on failed reads
-
-- **GIVEN** the ordinary model provider previously reconciled successfully
-- **WHEN** a later read, or the first read after a restart, fails
-- **THEN** it submits no catalog mutation
-
-#### Scenario: Ordinary and native modules are mutually exclusive
-
-- **WHEN** a backend installs both the default export and the `./ordinary` entry point
-- **THEN** backend startup fails
+- **GIVEN** a native provider has published the model server and its source Location
+- **WHEN** its first read after restart fails and a later scheduled read succeeds
+- **THEN** the failed read does not remove the last published assets
+- **AND** the successful read updates the same model entity identity
 
 ### Requirement: OGX configuration resolution
 

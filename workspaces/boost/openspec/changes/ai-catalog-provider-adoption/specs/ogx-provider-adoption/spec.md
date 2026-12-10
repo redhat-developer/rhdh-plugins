@@ -309,66 +309,46 @@ winner. Normal completed-scan omission outcomes apply without last-good storage.
 - **THEN** it logs the colliding source IDs and emits neither colliding entry
 - **AND** it emits the third agent and source Location without changing their names
 
-### Requirement: Initialization, cutover, and rollback
+### Requirement: Initialization, cutover, and native recovery
 
-Cutover SHALL use the stop/start sequence in design D10: fixed configuration,
-successful final legacy full reconciliation, quiescence of every old replica
-and write, then exclusive native registration with the same provider identities.
-Legacy `${getProviderName()}:refresh` and native `getProviderName()` task IDs
-differ; global scheduling alone SHALL NOT be claimed to exclude their overlap.
-Native marks do not discover untracked legacy roots, so initial native operation
-requires that reconciled legacy baseline and complete first enumeration,
-including source Locations. No private mark-table seeding is introduced.
-The ordinary-provider rollback artifact from task 1.9 SHALL be qualified before
-cutover starts; unimplemented rollback safety is not a valid deployment fallback.
-Qualification SHALL identify a specific separately deployable build/version.
-Its version and packaging are implementation choices. This adoption SHALL NOT
-introduce a runtime legacy/native mode switch.
-Migration preflight must establish that target mapping/validation covers all
-legacy asset references in that baseline; otherwise resolve the source/config
-before cutover. This does not impose a runtime completion veto for individually
-rejected records after adoption.
+The package SHALL ship only the native incremental OGX implementation. It SHALL
+NOT provide a separately maintained classic-provider fallback, alternate classic
+entry point or classic/native runtime toggle. Task 1.9 is retired.
 
-Initialization SHALL wait for Backstage-scheduled enumeration. Rollback SHALL
-quiesce native execution before restoring a qualified ordinary-provider artifact
-with the original identities and safe failed-read handling. Unmodified 2.1's
-known startup-failure empty replacement is not a supported safe rollback target.
-The qualified ordinary artifact SHALL retain the adopted annotations, version
-metadata and passive source Locations for both OGX providers. Source annotations
-SHALL continue to equal the corresponding Location self-reference. Rollback
-SHALL NOT revert source annotations to bare `ogx` or remove the source Locations.
-Native records/marks remain platform-owned; do not claim they do not exist after
-adoption. Automatic native re-entry after ordinary-provider operation is outside
-this supported transition. It requires later qualification of a platform
-reset/restart path and fresh baseline; saved marks must not be blindly resumed.
-Normal native-provider restarts without intervening ordinary-provider operation
-SHALL use Backstage's supported recovery and scheduling path. They are not a
-native re-adoption and require no provider-owned reset or state transfer.
+Cutover SHALL use design D10's fixed source/configuration, successful final
+old-release reconciliation, quiescence of all old replicas/in-flight writes,
+and exclusive native registration with existing provider identities. Old
+`${getProviderName()}:refresh` and native `getProviderName()` task IDs differ;
+global scheduling alone SHALL NOT be claimed to prevent their overlap.
+The qualified native host from task 3.4 SHALL be available before cutover.
+Preflight SHALL establish that target mapping covers the expected legacy asset
+references, resolving rejected records/collisions first. The first complete
+native enumeration SHALL include all current assets and passive Locations;
+unmarked legacy roots cannot be discovered from provider-name continuity alone.
+No private mark-table seeding or provider-owned reset API is introduced.
+
+Initialization SHALL wait for Backstage-scheduled enumeration. Normal native
+restarts and failures SHALL use Backstage's supported recovery and scheduling.
+The provider SHALL NOT add its own retry loop or replica state transfer. The
+adoption SHALL NOT claim that downgrading to an old binary is a qualified
+recovery procedure. The static legacy baseline used by cutover tests is not a
+shipped classic provider implementation.
 
 #### Scenario: Cutover without concurrent owners
 
-- **GIVEN** legacy full reconciliation succeeded against unchanged configuration
-- **WHEN** all old replicas and in-flight writes have stopped before native startup
+- **GIVEN** old-release reconciliation succeeded against unchanged configuration
+- **WHEN** all old replicas and in-flight writes stop before native startup
 - **THEN** only native OGX registration is active under the existing provider names
-- **AND** its first complete page marks the current assets and source Locations
-- **AND** no old refresh task can submit a competing mutation
+- **AND** its first complete page marks current assets and source Locations
+- **AND** existing model and agent entity UIDs are preserved
 
-#### Scenario: Qualified rollback preserves assets on failed reads
+#### Scenario: Native restart preserves failed-read safety and recovers
 
-- **GIVEN** native replicas/writes are stopped and a qualified ordinary artifact uses the original provider identities
-- **WHEN** the restored provider's collection read fails
-- **THEN** it reports failure without submitting an empty authoritative replacement
-- **AND** previously stored AI asset references remain
-- **AND** native checkpoint/mark tables are not edited or copied by the provider
-
-#### Scenario: Ordinary rollback retains adopted metadata and source Locations
-
-- **GIVEN** the native providers emitted assets and passive source Locations
-- **AND** native execution is quiescent and the qualified ordinary build uses the same source configuration
-- **WHEN** the ordinary model and agent providers reconcile successfully
-- **THEN** their asset references and adopted asset/version/source annotations are preserved
-- **AND** both passive source Locations remain with the matching self-reference annotations
-- **AND** asset source annotations are not replaced with bare `ogx` values
+- **GIVEN** the native provider previously published its model entity and source Location
+- **WHEN** it restarts and the next model read fails
+- **THEN** the failed scan does not authorize removal of those entities
+- **AND** a later successful Backstage-scheduled read updates the model list under the same identity
+- **AND** no classic provider is activated to perform recovery
 
 ### Requirement: Failed-read and valid-empty safety
 

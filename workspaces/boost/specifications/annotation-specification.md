@@ -115,34 +115,36 @@ metadata:
 **Purpose:** Records the provenance of the AI asset — which connector and
 registry instance ingested it into the catalog.
 
-**Format:** A provider-defined provenance identifier. A provider may use
-`connector-name/registry-instance-id` when it needs to distinguish registry
-instances; `registry-instance-id` is then the app-config provider instance key.
-The current OGX provider emits the value
-`ogx` because its release configuration has no registry-instance component.
-Known `connector-name` values include:
+**OGX adoption contract (RHIDP-19957):** The source value is the canonical full
+entity reference of the passive source Location:
 
-| Token          | Connector                           |
-| -------------- | ----------------------------------- |
-| `ogx`          | OGX connector (formerly LlamaStack) |
-| `mcp-registry` | MCP Registry connector              |
-| `rhoai`        | Red Hat OpenShift AI connector      |
+| Assets           | `rhdh.io/ai-asset-source`               |
+| ---------------- | --------------------------------------- |
+| OGX model server | `location:default/ai-source-ogx-models` |
+| OGX agents       | `location:default/ai-source-ogx-agents` |
 
-Additional connector names may be added when new connectors ship. The
-CatalogProcessor/SDK today only requires a non-empty string.
+The corresponding Location has `spec: {}` and a `rhdh.io/ai-source-ref`
+annotation equal to its own reference and the asset source value. It is a
+provenance record, not an instruction to read another catalog file. The target
+SDK validates asset metadata and passive source Locations separately.
 
-> **Policy note:** Conditional policy matching must use the annotation value
-> actually emitted by the provider. For providers that emit a connector and
-> registry instance, the full value (e.g., `rhoai/default`) is distinct from
-> the bare connector name. The current OGX provider emits `ogx`, so policies
-> for OGX entities must match `ogx` unless the provider contract changes.
+Earlier OGX releases emitted the bare `ogx` label. Legacy providers may still
+emit other nonempty provenance strings; target adoption requires a canonical
+Location reference. This OGX correction does not claim that all providers have
+migrated. The companion document's full cross-workspace reconciliation remains
+owned by RHIDP-19958 task 7.4.
 
-The current OGX provider uses the following value:
+> **Policy and filter migration:** Conditions and saved provider filters that
+> match `ogx` must be updated to the applicable full reference above. To include
+> both OGX sources, match both values. The UI uses the complete annotation value
+> as its provider label and filter key; it does not treat the old label as an alias.
+
+Example for an OGX model-server entity:
 
 ```yaml
 metadata:
   annotations:
-    rhdh.io/ai-asset-source: ogx
+    rhdh.io/ai-asset-source: location:default/ai-source-ogx-models
 ```
 
 ---

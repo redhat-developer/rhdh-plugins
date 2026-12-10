@@ -257,6 +257,28 @@ describe('OgxModelEntityProvider (native)', () => {
     );
   });
 
+  it.each([null, 42, {}])(
+    'keeps model IDs when optional owned_by is %p',
+    async ownedBy => {
+      respond({
+        data: [
+          { id: 'unknown-owner', owned_by: ownedBy },
+          { id: 'known-owner', owned_by: 'ibm' },
+        ],
+      });
+      const provider = new OgxModelEntityProvider({
+        config: defaultConfig,
+        logger: mockServices.logger.mock(),
+      });
+      const entity = modelEntity(await ingest(provider));
+      expect(entity.spec?.models).toEqual({
+        discoverable: true,
+        available: ['unknown-owner', 'known-owner'],
+      });
+      expect(entity.spec?.owner).toBe('user:default/ibm');
+    },
+  );
+
   it('skips malformed model entries by index and emits valid peers', async () => {
     respond({
       data: [
@@ -426,7 +448,8 @@ describe('OgxModelEntityProvider (native)', () => {
       await expect(provider.around(jest.fn())).rejects.toThrow('500');
     });
 
-    it('logs an error when caData is not valid PEM', async () => {
+    it('logs invalid PEM only once across scheduled reads', async () => {
+      respond({ data: [] });
       respond({ data: [] });
       const { logger, child } = childLogger();
       const provider = new OgxModelEntityProvider({
@@ -434,6 +457,8 @@ describe('OgxModelEntityProvider (native)', () => {
         logger,
       });
       await ingest(provider);
+      await ingest(provider);
+      expect(child.error).toHaveBeenCalledTimes(1);
       expect(child.error).toHaveBeenCalledWith(
         expect.stringContaining('-----BEGIN CERTIFICATE-----'),
       );

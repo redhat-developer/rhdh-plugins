@@ -24,20 +24,11 @@ import {
   type IncrementalEntityProvider,
   type IncrementalEntityProviderOptions,
 } from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
-import {
-  type EntityProvider,
-  catalogProcessingExtensionPoint,
-} from '@backstage/plugin-catalog-node';
 import type { JsonObject } from '@backstage/types';
 
 import { catalogModuleOgxEntityProvider } from './module';
-import catalogModuleOgxEntityProviderOrdinary from './ordinary';
 import { OgxAgentEntityProvider } from './providers/OgxAgentEntityProvider';
 import { OgxModelEntityProvider } from './providers/OgxModelEntityProvider';
-import {
-  OgxAgentOrdinaryEntityProvider,
-  OgxModelOrdinaryEntityProvider,
-} from './ordinary/OgxOrdinaryEntityProviders';
 
 const BASE_APP_CONFIG: JsonObject = {
   app: { baseUrl: 'http://localhost:3000' },
@@ -190,67 +181,5 @@ describe('catalogModuleOgxEntityProvider native registration (tasks 1.1, 2.1, 3.
         ],
       }),
     ).rejects.toThrow(/catalog\.incrementalIngestionProvider\.providers/);
-  });
-});
-
-describe('catalogModuleOgxEntityProviderOrdinary rollback module (task 1.9)', () => {
-  jest.setTimeout(60_000);
-
-  it('registers ordinary providers with the original names and refresh schedules', async () => {
-    const providers: EntityProvider[] = [];
-    const { schedules, scheduler } = recordingScheduler();
-
-    await startTestBackend({
-      extensionPoints: [
-        [
-          catalogProcessingExtensionPoint,
-          {
-            addProcessor: jest.fn(),
-            addEntityProvider: (...args: EntityProvider[]) => {
-              providers.push(...args);
-            },
-          },
-        ],
-      ],
-      features: [
-        catalogModuleOgxEntityProviderOrdinary,
-        mockServices.rootLogger.factory(),
-        mockServices.rootConfig.factory({ data: aiCatalogOgxConfig() }),
-        scheduler.factory,
-      ],
-    });
-
-    expect(providers).toHaveLength(2);
-    expect(providers[0]).toBeInstanceOf(OgxModelOrdinaryEntityProvider);
-    expect(providers[1]).toBeInstanceOf(OgxAgentOrdinaryEntityProvider);
-    expect(providers.map(p => p.getProviderName())).toEqual([
-      'ogx-model-entity-provider',
-      'ogx-agent-entity-provider',
-    ]);
-    expect(schedules).toEqual([
-      { frequency: { seconds: 120 }, timeout: { minutes: 3 } },
-      { frequency: { seconds: 600 }, timeout: { minutes: 5 } },
-    ]);
-  });
-
-  it('cannot be installed alongside the native module', async () => {
-    const { scheduler } = recordingScheduler();
-    await expect(
-      startTestBackend({
-        extensionPoints: [
-          [incrementalIngestionProvidersExtensionPoint, { addProvider() {} }],
-          [
-            catalogProcessingExtensionPoint,
-            { addProcessor: jest.fn(), addEntityProvider: jest.fn() },
-          ],
-        ],
-        features: [
-          catalogModuleOgxEntityProvider,
-          catalogModuleOgxEntityProviderOrdinary,
-          mockServices.rootConfig.factory({ data: aiCatalogOgxConfig() }),
-          scheduler.factory,
-        ],
-      }),
-    ).rejects.toThrow(/ogx-entity-provider/);
   });
 });

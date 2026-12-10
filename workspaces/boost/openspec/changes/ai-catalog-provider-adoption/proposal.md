@@ -51,25 +51,20 @@ provider-specific design, tasks and acceptance checks live with those plugins.
 - Define the OGX agent provider adoption profile (RHIDP-18849): startup config
   to `AiResource` entities via native registration, with the same annotation
   and Location compliance, valid-empty handling, and name-collision isolation.
-- Specify initialization, cutover with provider-name continuity, no concurrent
-  owners, identity preservation, and rollback for both OGX providers.
-- Deliberately include future ordinary-provider rollback safety (task 1.9) and
-  deployable native host wiring/packaging (task 3.4) as adoption prerequisites.
-  These implement the story's rollback and configuration/dynamic-plugin wiring
-  acceptance criteria; they are not production changes in this planning PR.
-- Qualify a specific ordinary rollback build before native adoption, retaining
-  adopted annotations and passive source Locations for both providers. Keep
-  stop/start cutover and separately qualified native re-adoption distinct from
-  normal Backstage-owned native restart recovery. Exact rollback version and
-  packaging remain implementation choices; no new runtime mode is introduced.
+- Specify initialization, provider-name continuity, identity preservation,
+  quiescent stop/start cutover and Backstage-owned native restart recovery.
+- Package and qualify native host wiring under task 3.4 before cutover tests.
+  Per the December 10 maintainer scope correction, ship only native incremental
+  providers. Retire the separately maintained classic rollback artifact (1.9);
+  no alternate entry point or classic/native mode is part of RHDHPLAN-1507.
 - Record individually verifiable implementation tasks for future code, tests,
   and code documentation as the checklist within one Boost adoption coding
   story under RHIDP-18842, qualified by this change path and accepted revision.
 - Link the [ai-integrations adoption profiles](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/specs/ai-integrations-provider-adoption/spec.md), whose provider-specific
-  material and 33 tasks are owned in that workspace under RHIDP-18850.
+  material and 32 active tasks are owned in that workspace under RHIDP-18850.
 
-This change owns the RHIDP-18843 inventory, RHIDP-18849 OGX profiles and 20 OGX
-tasks. [Design](design.md), [planning spec](specs/ai-catalog-provider-adoption/spec.md),
+This change owns the RHIDP-18843 inventory, RHIDP-18849 OGX profiles and 19 active OGX
+tasks (retired ID 1.9 is retained for traceability). [Design](design.md), [planning spec](specs/ai-catalog-provider-adoption/spec.md),
 [OGX spec](specs/ogx-provider-adoption/spec.md), [tasks](tasks.md) and
 [acceptance checks](acceptance-checklist.md) retain those responsibilities.
 RHIDP-18850 consumes the shared inputs from its own workspace change. No coding

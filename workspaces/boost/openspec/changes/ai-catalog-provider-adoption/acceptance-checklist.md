@@ -283,8 +283,8 @@ pending. Original RHIDP-18843 evidence above is retained as historical evidence.
 - [x] 6.6 Verify failed collection reads never signal completion, while rejected
       records and valid empty inputs follow the RHIDP-18848 minimum.
 - [x] 6.7 Verify D10 covers provider-name continuity, the scheduler-ID difference,
-      final legacy baseline, quiescent stop/start cutover, qualified safe rollback
-      and retained native state without claiming automatic stateless re-entry.
+      final old-release baseline, quiescent stop/start cutover and Backstage-owned
+      native recovery; no separately maintained classic fallback is required.
 - [x] 6.8 Verify the unread serverVersion config/schema gap maps to task 1.2.
 - [x] 6.9 Verify all 20 OGX implementation tasks have stable x.y IDs, remain
       unchecked, and describe code, associated tests or code documentation.
@@ -302,11 +302,10 @@ pending. Original RHIDP-18843 evidence above is retained as historical evidence.
       checks against the revised artifacts and record actual evidence.
 - [x] 6.15 Reconcile the fresh Fullsend review of the grill-me updates until no actionable findings remain.
 - [x] 6.16 Complete the independent Fullsend audit after the maintainer's grill-me review.
-- [x] 6.17 Confirm the grill-me decisions: qualify a specific ordinary rollback
-      build before adoption, retain adopted metadata/Locations for both providers,
-      and distinguish normal native restarts from separately qualified native
-      re-adoption after ordinary operation. Exact artifact packaging/version
-      remains implementation work; no runtime mode switch is introduced.
+- [x] 6.17 Superseded by the December 10 maintainer correction: remove the
+      classic fallback requirement/task 1.9 and retain native-only cutover,
+      identity preservation and Backstage-owned restart/recovery. The original
+      grill-me decisions remain in the journal as historical context.
 
 Current local verification (2026-12-06): formatting and OpenSpec **21/21** pass;
 **92** local links/fragments resolve. The OGX profile has **8 requirements / 25
@@ -401,3 +400,13 @@ proposal, design and spec ownership prose now use one coding story per
 workspace-qualified execution change. Planning governance is recorded as prose
 outside runtime scenario steps. Ownership verification used targeted local
 checks, not a new audit.
+
+## December 10 native-only scope correction (RHIDP-19957)
+
+The dated planning evidence above certifies its recorded snapshots. The current
+execution checklist has 19 active OGX tasks and retired ID 1.9. Normal native
+restart and failed-read safety remain required; classic fallback code, packaging
+and qualification are withdrawn. ai-integrations independently retires ID 7.5
+and retains 32 active tasks plus required source-state/native recovery work.
+Current implementation evidence belongs in tasks.md and PR #5897; these edits
+do not establish release/dynamic-host qualification or final owner acceptance.

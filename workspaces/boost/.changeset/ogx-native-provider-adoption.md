@@ -30,7 +30,13 @@ scan or replaces stored entities. Malformed model entries are skipped
 individually. Agents whose IDs sanitize to the same entity name are logged and
 omitted.
 
-The new `./ordinary` entry point is the qualified ordinary rollback artifact.
-It uses the same identities and adopted metadata, and submits no replacement on
-failed reads. Install it instead of, never alongside, the default export. See
-the package README for the stop/start cutover and rollback procedure.
+Only native incremental providers are shipped; no classic-provider fallback or
+runtime mode switch is provided. Stop all old-release writers before activation.
+A downgrade to pre-adoption binaries is not a qualified recovery path.
+
+Before upgrading, resolve agent IDs that sanitize to the same catalog name.
+Update annotation-based policies and saved `provider=ogx` filters to the model
+and/or agent Location references above. Native refresh keys are rest lengths;
+the total cadence also includes ingestion and platform backoff. See the package
+README for host prerequisites and the stop/start cutover procedure. RHDH dynamic
+installation remains gated on the incremental-module export/host qualification.

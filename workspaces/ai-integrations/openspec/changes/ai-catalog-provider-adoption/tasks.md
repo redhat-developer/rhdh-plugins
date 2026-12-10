@@ -1,8 +1,10 @@
 # Tasks: ai-integrations Provider Adoption
 
+**December 10 scope correction:** 32 active tasks; ID 7.5 is retired, not completed. No classic-provider fallback is required. Historical 33-task planning counts below describe earlier snapshots.
+
 <!-- After each completed implementation task, commit its verified changes. -->
 
-**Status: 33 future implementation tasks; planning only.** Tasks 4.1–7.5
+**Status: 32 active future implementation tasks; planning only.** Tasks 4.1–7.4
 retain their pre-relocation IDs. This workspace-local change now owns them;
 Boost owns OGX tasks 1–3 in its separate change. There are no missing local
 implementation groups. Task IDs name work, not execution order.
@@ -28,7 +30,7 @@ task lists, this is one of the three executable RHDHPLAN-1507 task lists.
 Superseded Boost metadata, version (V), lifecycle (L) and safety (F) entries
 name destination tasks here; a clause below that cites one (for example
 "carries V 6.4") is a back-reference to that primary ownership-map row. No A
-task was added, renumbered or checked; all 33 remain unchecked.
+task was added or renumbered. All 32 active tasks remain unchecked; retired 7.5 is not a completion.
 
 ## Canonical Touchpoints
 
@@ -96,26 +98,25 @@ or promote its canonical specification.
 - [ ] 6.7 Replace legacy `resolveVersion` display fallback for NPX with `buildVersionAnnotations(record.version or undefined, sourceOptions)` and matching metadata validation; permit explicit OCI compatibility defaults or the same base builder path rather than every advanced source capability; preserve entity identity and full artifact digest/URI references and add before/after compatibility fixtures. Fixtures keep the declared version, verified artifact digest, digest-derived fallback and observation revision distinct, with no invented original or normalized-record fingerprint (carries V 5.3)
 - [ ] 6.8 Make NPX the substantive native qualification path: multi-page continuation across a burst boundary, supported restart, metadata/Locations, peer failure, partial/ready-empty safety and deletion via native sweep, keeping source discovery pagination distinct from provider-native pagination. Add a basic OCI catalog-import regression proving OCI skills import through the shared lifecycle with no unsupported stub or false completion. Defer the extensive OCI content-release/ACK qualification matrix unless a part is necessary for basic imports. NPX fixtures also cover database-backed restart of committed/pending/source-view state (carries L 1.3/1.4/2.4), local artifact-digest comparison with unchanged-ready marking (carries L 3.3), HTTP 429/5xx without false empty results (carries F 3.3), Location removal after deconfiguration (carries F 4.2) and safe diagnostics (carries F 2.4)
 - [ ] 6.9 Document shipping NPX guarantees, shared native ingestion (complete-snapshot enumeration over native pages, whole-provider completion), OCI demo behavior and the explicit deferred OCI guarantees listed in D16, plus metadata migration and the existing NPX/OCI source protocols
-- [ ] 6.10 Coordinate NPX shipping deployment/recovery qualification with section 7 (native host services/options, compatible ordinary recovery artifact for committed/pending skills state, stop/start and rollback) and keep the OCI fixtures needed to demonstrate functional demo imports; no OCI product rollout, publication or canonical promotion
+- [ ] 6.10 Coordinate NPX shipping deployment/recovery qualification with section 7 (native host services/options, committed/pending skills state recovery and stop/start native deployment) and keep the OCI fixtures needed to demonstrate functional demo imports; no OCI product rollout, publication or canonical promotion
 
 ## 7. Shipping-cohort cutover, integration, and canonical update
 
 This section applies to **model-catalog, MCP and NPX-backed skills**. OCI-backed
 skills remain the nonshipping demo exception: OCI sources import through the
 shared SkillsCatalogProvider registration but are not part of shipping
-cutover/rollback qualification, and their fixtures stay under task 6.10. No
+cutover/native recovery qualification, and their fixtures stay under task 6.10. No
 separate shipping approval is required for NPX; ordinary implementation
 acceptance and qualification apply, including AC-12/AC-25 specification acceptance.
 
-Implementation order per shipping provider is metadata/adapter work → **7.5 → 7.1 →
-7.3 → 7.2 → 7.4**. Complete the OGX smoke, then NPX skills qualification,
+Implementation order per shipping provider is metadata/adapter work → **7.1 → 7.3 → 7.2 → 7.4**. Complete the OGX smoke, then NPX skills qualification,
 before MCP qualification. The OGX smoke is Boost B evidence (B 1.1/1.7 with
 host wiring 3.1/3.4); OGX smoke → NPX → MCP are qualification milestones, not a
 requirement that the whole B story finish before A work starts. IDs remain
 stable as traceable checklist items in the single A coding story.
 
-- [ ] 7.1 After 7.5, wire exclusive native registration per provider (model-catalog, MCP and SkillsCatalogProvider) with existing provider names/locationKeys and remove legacy scheduler registration; preserve config and quiesce all old replicas/in-flight mutations before activation
-- [ ] 7.2 After 7.1/7.3, test per-provider cutover/rollback and final ordinary baseline, producer/consumer completeness compatibility, metadata/Locations, MCP fresh traversal/config mismatch and cold ordinary rollback beyond the legacy cap, NPX skills pending-state recovery, and mark-before-delivery recovery; distinguish restart from separately qualified re-adoption. Include database-backed restart/reconciliation of the adopted Skills store (carries L 1.4/2.4/3.4/5.4), idempotent replay of owned upserts/removals without exactly-once or source-ordering claims (carries F 5.5) and a provider rename that does not transfer catalog ownership (carries F 6.3)
+- [ ] 7.1 Wire exclusive native registration per provider (model-catalog, MCP and SkillsCatalogProvider) with existing provider names/locationKeys and remove legacy scheduler registration; preserve config and quiesce all old replicas/in-flight mutations before activation
+- [ ] 7.2 After 7.1/7.3, test per-provider cutover/native recovery and final old-release baseline, producer/consumer completeness compatibility, metadata/Locations, MCP fresh traversal/config mismatch beyond the legacy cap, NPX skills pending-state recovery, and mark-before-delivery recovery; do not claim a classic fallback or automatic downgrade. Include database-backed restart/reconciliation of the adopted Skills store (carries L 1.4/2.4/3.4/5.4), idempotent replay of owned upserts/removals without exactly-once or source-ordering claims (carries F 5.5) and a provider rename that does not transfer catalog ownership (carries F 6.3)
 - [ ] 7.3 Package native host integrations for independent dynamic plugins with dependencies/services/migrations, native options and schedule mappings, ai-integrations native-module host qualification on its Backstage 1.57.4 baseline (resolved dependencies, not version strings alone), and host-startup fixtures including passive Locations. Fixtures verify packaged migrations complete before the first scheduled invocation and effective global scheduling under stable provider identity with no duplicate loop (carries L 7.2/7.3/8.3 and F 6.1)
 - [ ] 7.4 Update package migration/code documentation and consolidate runtime-delivered model-catalog/MCP behavior into ai-integrations canonical destinations `workspaces/ai-integrations/openspec/specs/ai-model-server-entity-provider/spec.md` (already canonical) and `workspaces/ai-integrations/openspec/specs/mcp-registry-provider/spec.md` (proposed destination for the active change) after code delivery and ai-integrations maintainer confirmation; include shipped NPX skills behavior in this existing reconciliation task, coordinating with the `skills-catalog-provider` capability owner in active `oci-npx-skills-registry-demo` (destination not yet canonical); treat archived `ai-model-server-api-kind` as historical lineage, reconciling against its current canonical specs rather than reopening it. Obtain explicit acceptance from capability owners before future canonical writes/sync/archive; no canonical promotion occurs in this planning correction and no parallel permanent adoption capability is introduced. After the applicable SDK implementation and both workspaces' adoption implementations are available, also perform the cross-workspace companion closeout of `workspaces/boost/specifications/annotation-specification.md`: reconcile it with the final accepted metadata/version contract and migration guidance, distinguishing proposed from implemented/released behavior, under the existing capability/Boost-owner review boundary (carries V 6.4; referenced from SDK 8.5, which does not wait for it). This closeout transfers no semantic ownership
-- [ ] 7.5 Before native adoption, implement/qualify ordinary rollback artifacts retaining adopted metadata/Locations, bridge completeness safety and compatible NPX skills store state; MCP full replacement must enumerate the complete scope or withhold incomplete publication even after cold restart beyond the old cap; document artifacts/recovery limits without a runtime toggle
+- ~~7.5 Implement/qualify ordinary rollback artifacts.~~ **RETIRED — December 10 maintainer scope correction.** Ship only native incremental providers. Preserve source completeness, NPX committed/pending/view persistence and native restart/recovery under 4.8/5.8/6.2/6.8/6.10/7.2/7.3; no parallel classic implementation or runtime toggle.

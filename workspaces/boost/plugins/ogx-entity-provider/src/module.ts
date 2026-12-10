@@ -84,11 +84,6 @@ export function ogxNativeProviderOptions(config: OgxEntityProviderConfig): {
  * provider names), migrations, burst pacing, backoff, marks, mutations and
  * sweep; this module registers no scheduler task of its own.
  *
- * The ordinary rollback artifact is the separate
- * `@red-hat-developer-hub/backstage-plugin-ogx-entity-provider/ordinary`
- * entry point. It uses the same module ID, so Backstage refuses to start a
- * backend that installs both.
- *
  * Configuration (app-config.yaml):
  * ```yaml
  * ai-catalog:

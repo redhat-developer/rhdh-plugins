@@ -383,3 +383,13 @@ Source: [Fullsend run 47906503262](https://github.com/redhat-developer/rhdh-plug
 - S3: No further change. Section 6 explicitly identifies the originating skills owner and defers canonical reconciliation until pilot acceptance plus a separate shipping commitment. The nonshipping profile does not claim canonical delivery; bilateral implementation coordination remains future work.
 
 The ai-integrations audit cycle has no remaining findings judged actionable for this planning PR. The three suggestions remain visible as independent observations, not relabeled as zero findings. Separate audits of changed Boost areas follow.
+
+## December 10 local scope reconciliation — PR #5897
+
+The maintainer withdrew the parallel classic-provider fallback. Boost task 1.9
+and ai-integrations task 7.5 are retired without completion marks or renumbering.
+Current handoffs preserve required Skills source state and native recovery.
+Both workspace type checks pass; Boost OpenSpec passes 21/21 and the
+ai-integrations adoption change passes 1/1. Changed Markdown links and active
+task IDs were checked. Earlier independent audit snapshots do not certify this
+scope revision; no new independent audit or runtime qualification is claimed.

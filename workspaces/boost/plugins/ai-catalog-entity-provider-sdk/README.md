@@ -586,27 +586,26 @@ lets the module sweep unmarked entities → rest until the next scheduled scan.
 
 ### Current versus target readiness
 
-The December 9, 2026 readiness assessment compares the current
-[OGX model provider](../ogx-entity-provider/src/providers/OgxModelEntityProvider.ts),
+RHIDP-19957 implements the
+[OGX adoption profile](../../openspec/changes/ai-catalog-provider-adoption/specs/ogx-provider-adoption/spec.md)
+in the [model provider](../ogx-entity-provider/src/providers/OgxModelEntityProvider.ts),
 [agent provider](../ogx-entity-provider/src/providers/OgxAgentEntityProvider.ts)
-and [catalog module](../ogx-entity-provider/src/module.ts) with the accepted
-[OGX adoption profile](../../openspec/changes/ai-catalog-provider-adoption/specs/ogx-provider-adoption/spec.md).
-It distinguishes SDK contract evidence from production-adopter qualification.
+and [catalog module](../ogx-entity-provider/src/module.ts).
 
-| Current OGX evidence                                                                                                     | Accepted target and SDK evidence                                                                                                                                                                                                   | Remaining adoption work                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Both providers emit category/version/source; source is the legacy `ogx` label.                                           | The explicit target validator requires canonical source refs and the builder's version metadata; `validateAIAssetMetadata.test.ts` verifies both accepted target values and rejection of legacy-only metadata on this opt-in path. | RHIDP-19957 migrates provider emission; legacy asset checks still admit current entities.                     |
-| No passive source Locations or version scheme/original annotations are emitted.                                          | `catalogValidation.integration.test.ts` exercises passive Locations and target/legacy assets against the catalog host; version helper tests verify actual absence, originals and declared source context.                          | RHIDP-19957 emits the model/agent source Locations and correlated asset metadata.                             |
-| The providers implement ordinary `EntityProvider`, submit direct full mutations and use ordinary scheduler registration. | `nativeIngestionConformance.test.ts` verifies SDK test providers registered with the real incremental module; the module owns pages, pacing and complete-provider reconciliation.                                                  | RHIDP-19957 packages and qualifies the OGX native adapters and their deployment/cutover.                      |
-| Provider names and entity mapping are established by the current source.                                                 | The accepted profile preserves those names and identity inputs; SDK helpers do not rename entities or derive identity from normalized versions.                                                                                    | Provider-specific identity, migration and rollback fixtures stay with RHIDP-19957.                            |
-| No `DeltaSyncManager` is used by the current OGX providers.                                                              | The accepted native contract is the upstream incremental-provider interface, not mandatory use of that legacy helper; compile/import fixtures verify this boundary.                                                                | Lack of the legacy helper alone is not a native-conformance defect. Native registration still needs adoption. |
+- Assets emit canonical source Location references and the SDK builder's version
+  annotations. Each provider also emits its passive source Location.
+- Both providers implement `AIAssetIncrementalEntityProvider` and register with
+  the native extension point. Backstage owns scheduling, pages, marks and sweep;
+  `DeltaSyncManager` is not used by these adapters.
+- Existing provider names, entity names, namespaces and conflict keys are
+  preserved. Provider-specific tests qualify failed reads, valid-empty input,
+  record isolation and native restart behavior.
 
-The SDK fixtures qualify shared behavior with test providers. They do not claim
-that the unchanged OGX binary implements its target profile or that either
-workspace's deployable host is qualified. Boost host qualification remains
-adoption task 3.4, and ai-integrations host qualification remains its task 7.3.
-Temporary readiness gaps stay out of canonical behavior specifications; this
-assessment changes neither existing provider emission nor provider identity.
+Shared SDK fixtures and the Boost development host do not qualify an RHDH
+dynamic-plugin deployment. Boost task 3.4 still requires the resolved export and
+RHDH host integration to be verified; do not deploy the OGX major version into a
+host without its incremental-ingestion prerequisite. ai-integrations adoption
+and its independent host qualification remain RHIDP-19958 tasks (including 7.3).
 
 ## Compatibility and release migration
 

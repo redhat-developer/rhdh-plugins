@@ -34,9 +34,9 @@ remains historical in the Boost journal/checklist.
 - [x] AC-5 Verify metadata/version/source annotation compliance for all three
       providers, including source annotation migration, version input sources,
       and passive Location emission (D17).
-- [x] AC-6 Verify cutover/rollback for all three providers, including identity
+- [x] AC-6 Verify native cutover/recovery for all three providers, including identity
       preservation, durable-state continuity for skills, fresh MCP traversal,
-      and retained metadata/Locations on rollback.
+      and retained metadata/Locations across native restart.
 - [x] AC-7 Verify failed-read versus valid-empty safety for all three providers
       against the RHIDP-18848 minimum contract.
 - [x] AC-8 Verify all new implementation tasks have unique x.y IDs, remain
@@ -209,3 +209,12 @@ capability/Boost-owner review boundary. A 6.2 Skills persistence remains
 required. **All 33 tasks remain unchecked**; none was added or renumbered. This
 ownership edit used targeted local checks; `audit.md` is intentionally not
 refreshed and no independent audit result is claimed.
+
+## December 10 native-only scope correction (RHIDP-19957 / RHIDP-19958)
+
+The earlier 33-task counts and audit snapshots are historical. The current
+checklist has 32 active tasks; 7.5 is retired rather than completed. No classic
+fallback implementation or packaging is required. Updated native cutover and
+restart scenarios retain completeness, committed/pending/source-view state,
+mark-before-delivery recovery and the NPX/OCI shipping distinction. No runtime
+ai-integrations implementation or new independent audit result is claimed.

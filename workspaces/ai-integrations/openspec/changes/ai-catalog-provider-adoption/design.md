@@ -358,7 +358,7 @@ Tuples are `["model-catalog", configId]`, `["mcp-registry", "mcpRegistry"]` for
 the one supported reserved registry instance, and
 `["skills", configId, sourceType, sourceId]`. Skills uses its configured namespace;
 the other profiles use `default`. This separates configs without embedding
-URLs/credentials and remains stable through rollback.
+URLs/credentials and remains stable across native restarts.
 Location names do not rename existing assets.
 
 **Rationale:** Use the accepted shared builder and preserve raw identity inputs
@@ -381,14 +381,24 @@ instead of maintaining a divergent provider display fallback.
   recovery before adoption; never infer delivery from cursor presence.
 - **Risk:** independently versioned dynamic plugins use an incompatible host →
   verify ai-integrations resolved dependencies, the native module, options,
-  passive Locations and rollback packaging on its 1.57.4 baseline before
+  passive Locations and native deployment packaging on its 1.57.4 baseline before
   activation; matching version strings alone are not qualification.
+
+## Native-only scope correction — December 10
+
+The separately deployable classic fallback was an OpenSpec backup plan, not a
+feature requirement. It is withdrawn with task 7.5; task order is metadata/
+adapters → 7.1 → 7.3 → 7.2 → 7.4. No classic implementation, alternate artifact
+or mode toggle is carried. Preserve the final old-release baseline, quiescent
+cutover, stable identities, producer completeness, required NPX source state,
+MCP complete traversal and supported native restart/recovery. Do not promise
+that pre-adoption binaries can safely resume native state after downgrade.
 
 ## Migration Plan
 
 This PR changes planning ownership and adoption profiles only. No live catalog/store/config
 migration occurs. [Tasks](tasks.md) specify later runtime qualification and
-rollback work; [acceptance checks](acceptance-checklist.md) verify planning.
+native recovery work; [acceptance checks](acceptance-checklist.md) verify planning.
 The previous review history remains append-only in the Boost journal, with
 provenance recorded in this change's own journal. The relocation preserved prior
 profiles; subsequent maintainer grill-me refined completeness, healthy-source

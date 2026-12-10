@@ -124,7 +124,11 @@ export class OgxModelSource {
     const models: OgxModelEntry[] = [];
     entries.forEach((entry, index) => {
       if (isModelEntry(entry)) {
-        models.push(entry);
+        models.push({
+          id: entry.id,
+          owned_by:
+            typeof entry.owned_by === 'string' ? entry.owned_by : undefined,
+        });
       } else {
         this.logger.warn(
           `Skipping malformed OGX model entry at index ${index}: expected an object with a nonempty string id`,
@@ -169,6 +173,7 @@ export class OgxModelSource {
       this.logger.error(
         'caData does not contain valid PEM certificate markers (expected -----BEGIN CERTIFICATE----- / -----END CERTIFICATE-----) — TLS connections to the OGX endpoint may fail',
       );
+      this.cachedTlsDispatcher = null;
       return undefined;
     }
 
@@ -179,16 +184,14 @@ export class OgxModelSource {
   }
 }
 
-function isModelEntry(entry: unknown): entry is OgxModelEntry {
+function isModelEntry(
+  entry: unknown,
+): entry is { id: string; owned_by?: unknown } {
   if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
     return false;
   }
-  const { id, owned_by: ownedBy } = entry as Record<string, unknown>;
-  return (
-    typeof id === 'string' &&
-    id.trim() !== '' &&
-    (ownedBy === undefined || typeof ownedBy === 'string')
-  );
+  const { id } = entry as Record<string, unknown>;
+  return typeof id === 'string' && id.trim() !== '';
 }
 
 const PEM_HEADER = '-----BEGIN CERTIFICATE-----';

@@ -419,8 +419,8 @@ Tuples are `["model-catalog", configId]`, `["mcp-registry", "mcpRegistry"]` for
 the one supported reserved registry instance, and
 `["skills", configId, sourceType, sourceId]`. Skills uses its configured namespace;
 the other profiles use `default`. This separates configs without embedding
-URLs/credentials and remains stable through rollback.
-The implementation SHALL preserve this recipe through rollback; existing asset
+URLs/credentials and remains stable across native restarts.
+The implementation SHALL preserve this recipe across native restarts; existing asset
 identities do not change.
 
 Locations SHALL be included in every completed native scan, including valid
@@ -478,75 +478,54 @@ remain an explicit limitation; this story does not silently rename assets.
 - **WHEN** A emits its target view
 - **THEN** the provider does not declare completion or sweep on A's locationKey alone
 
-### Requirement: Cutover and rollback for ai-integrations providers
+### Requirement: Cutover and native recovery for ai-integrations providers
 
-Shipping model-catalog, MCP and NPX-backed skills providers SHALL qualify
-separately deployable ordinary rollback artifacts before native activation,
-retaining adopted metadata/Locations and safe failed reads, under tasks
-7.1–7.5. Skills rollback artifacts SHALL understand compatible
-committed/pending/view store records. OCI demo sources need only fixtures
-demonstrating functional imports (task 6.10); full OCI rollback/ACK
-qualification is deferred. Qualification is a coding prerequisite, not an
-operation performed by this planning PR. No runtime legacy/native toggle is
-required.
+Shipping model-catalog, MCP and NPX-backed skills providers SHALL adopt native
+ingestion without maintaining classic-provider fallback artifacts or runtime
+mode toggles. Task 7.5 is retired. OCI demo sources SHALL retain functional
+imports under task 6.10; deferred OCI-only QoS remains deferred.
 
-Per provider: fix configuration, complete a successful ordinary reconciliation
-baseline, quiesce all old replicas/in-flight writes, then start native ownership
-with the same provider name and locationKeys. A first native scan only marks
-its own observed set; it does not sweep legacy roots never marked by native
-ingestion. MCP starts a fresh traversal without migrating its in-memory cache;
-skills preserves durable recovery state (and compatible existing OCI ACK state). Legacy task suffixes and native
-provider-name task IDs differ, so scheduling alone does not exclude overlap.
+Per provider: fix configuration, establish a successful final old-release
+reconciliation baseline, stop all old replicas/in-flight writes, then start
+native ownership with the same provider name and locationKeys. The first native
+scan only marks its observed set and cannot discover unmarked legacy roots.
+MCP SHALL start a fresh complete traversal without migrating its old in-memory
+cache or retaining the old whole-scan cap. Skills SHALL preserve the required
+durable committed/pending/source-view records and compatible existing OCI state.
+Different legacy/native task IDs SHALL NOT be treated as a mutual exclusion guard.
 
-The independent dynamic-plugin host integration SHALL qualify dependencies,
-services/migrations, option/schedule mapping, passive Location processing and
-the native module on the ai-integrations Backstage 1.57.4 baseline (both
-workspaces declare 1.57.4). No compatibility with a native module version is
-assumed from matching version strings or because another workspace qualifies
-it; resolved dependencies and host startup SHALL be qualified before activation.
+The independent dynamic-plugin host integration SHALL qualify resolved
+dependencies, services/migrations, options/schedule mapping, passive Locations
+and the native module on the ai-integrations Backstage 1.57.4 baseline before
+activation. Qualification in Boost alone is insufficient.
 
-Rollback SHALL quiesce native execution and restore only qualified ordinary
-artifacts, retaining adopted annotations/Location refs and compatible skills
-state. Native marks remain platform-owned. Normal native restart SHALL use
-supported Backstage recovery. Native → ordinary → native re-adoption needs
-separate supported-platform qualification; no automatic state transfer or
-private reset API is promised. Interrupted page/mark-before-delivery fixtures
-SHALL establish a supported recovery/re-enumeration path that does not silently
-lose changes. An unsupported/uncertain path fails closed with a documented
-operator procedure rather than fabricated completion or a provider retry engine.
-
-MCP ordinary rollback SHALL enumerate the complete owned source scope or withhold
-its full replacement when incomplete. Reinstating the old capped replacement
-must not prune entries ingested beyond that cap by native adoption, including
-after cold restart without the old in-memory outside-window cache.
+Normal native restarts SHALL use supported Backstage recovery without private
+native-table edits, state transfer or provider retry engines. Interrupted
+page/mark-before-delivery fixtures SHALL establish supported recovery or
+re-enumeration that does not silently lose changes. Unsupported recovery SHALL
+remain incomplete with an operator procedure, not fabricated completion.
+The adoption SHALL NOT promise qualified downgrades to pre-adoption binaries.
 
 #### Scenario: Quiescent ownership cutover
 
-- **GIVEN** a qualified rollback artifact and successful final ordinary baseline
+- **GIVEN** a successful final old-release baseline and a qualified native host
 - **WHEN** all old writes stop before native registration starts
 - **THEN** identities/config remain fixed and only one registration owns each scope
 - **AND** skills pending recovery precedes newer observation and MCP starts fresh traversal
 
-#### Scenario: Rollback retains metadata and source protocol
+#### Scenario: Native skills restart retains its source protocol
 
-- **WHEN** quiescent native execution is replaced by a qualified ordinary artifact
-- **THEN** adopted metadata and matching passive Locations remain
-- **AND** compatible NPX skills pending/view state is preserved and recovered before newer work
-- **AND** automatic later native re-adoption is not inferred from ordinary success
+- **GIVEN** NPX skills have durable committed/pending/source-view state
+- **WHEN** the native provider restarts
+- **THEN** compatible pending work is recovered before newer observation
+- **AND** normal native recovery does not activate a classic provider
 
 #### Scenario: Saved mark is not proof of delivered page
 
 - **GIVEN** native state advances before its page mutation is applied
 - **WHEN** the qualification recovery fixture runs
-- **THEN** the supported recovery/re-enumeration path repairs the missed page before readiness is claimed
+- **THEN** supported recovery/re-enumeration repairs the missed page before readiness is claimed
 - **AND** no provider-owned scheduler, private native-table edit or exactly-once claim is introduced
-
-#### Scenario: MCP rollback cannot prune the native tail
-
-- **GIVEN** native ingestion emitted more records than the former `maxEntries` limit and ordinary rollback starts cold
-- **WHEN** the rollback artifact enumerates the source
-- **THEN** it publishes a complete replacement or withholds an incomplete one
-- **AND** no beyond-cap assets are removed merely because the old in-memory cache is absent
 
 ### Requirement: Failed-read and valid-empty safety for ai-integrations
 
