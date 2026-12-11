@@ -38,8 +38,9 @@ its canonical behavior, as recorded in the implementation section below.
 - Long-lived specifications under `openspec/specs/`: the existing
   [OGX specification](../../specs/ogx-entity-provider/spec.md) now describes the
   delivered native behavior and matches the change-local MODIFIED delta.
-  Final owner review and task 3.4's RHDH dynamic-host qualification remain open;
-  historical planning checks do not establish either acceptance.
+  Task 3.4's repository integration is complete in PR #5897; publication and
+  dev-cluster validation use the existing maintenance pipeline outside this
+  coding story. Historical planning checks do not claim deployment success.
 
 ## 1. Confirm the provider inventory against its evidence
 
@@ -432,8 +433,9 @@ records coverage of all eight original profile groups. The runtime delta has
 The old profile path and earlier counts are historical; no separate canonical adoption capability
 will be created. Planning acceptance above does not establish implementation
 completion. The [tasks implementation record](tasks.md#implementation-record-rhidp-19957)
-distinguishes completed local tests/artifact reconciliation from task 3.4's
-RHDH host qualification and final maintainer review. The subsequent
+records completed repository tests/artifact reconciliation. Earlier text held
+these behind task 3.4's deployment qualification; the December 11 boundary
+correction below supersedes that operational gate. The subsequent
 [Fullsend audit run 48705176381](https://github.com/redhat-developer/rhdh-plugins/actions/runs/48705176381)
 assessed revision `039d74d6a6`: zero CRITICAL, zero WARNING and two SUGGESTIONs
 about these canonical touchpoint summaries. The [audit report](audit.md) preserves
@@ -459,8 +461,9 @@ source annotations. The shared SDK processor emits `sourcedFrom` / `sourceOf`
 relations; the OGX module registers it, and the AI Catalog frontend adds a
 source-relations card for both directions. The existing 12 requirements / 35
 scenarios now include these runtime assertions without changing provider
-ownership or the remaining dynamic-host qualification gate. Local test evidence
-for this addition is separate from earlier Fullsend audit results.
+ownership. The deployment-qualification gate retained at that point is
+superseded by the December 11 maintenance-boundary correction below. Local test
+evidence for this addition is separate from earlier Fullsend audit results.
 
 ## December 11 coding-story versus deployment-maintenance boundary
 

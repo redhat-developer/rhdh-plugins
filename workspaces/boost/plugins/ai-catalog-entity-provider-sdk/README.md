@@ -387,7 +387,9 @@ metadata is now rejected, whereas previous SDK versions ignored it. Adding
 `rhdh.io/ai-source-ref` opts the Location into this contract. Existing legacy
 AI asset annotation checks are unchanged. Processor unit tests and
 `catalogValidation.integration.test.ts` cover this route in the SDK test host;
-deployable production-host qualification remains with provider adoption.
+provider adoption supplies its own repository integration fixtures. Published
+plugin/dev-cluster validation follows the existing operational pipeline outside
+the coding story.
 
 ## Native incremental ingestion
 

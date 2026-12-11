@@ -52,9 +52,13 @@ alongside the OGX module; otherwise startup fails. `serverVersion` supplies the
 optional raw model-server version. Existing refresh interval keys now control
 native rest lengths, so the total cycle also includes ingestion time.
 
-Do not install this major OGX version into an RHDH dynamic-plugin deployment
-until its incremental-module export and host integration are qualified (task
-3.4). The development backend wiring alone is not that qualification. See the
+RHDH deployments must load the compatible upstream incremental-ingestion module
+once alongside OGX. OGX remains an existing dynamic plugin: updated artifact
+publication/export, dev-cluster configuration and installed-plugin smoke tests
+use the established maintenance pipeline outside RHIDP-19957. Task 3.4's
+repository integration and TypeScript fixtures are complete in PR #5897; no
+separate deployment-qualification coding PR is required. Track rollout defects
+as bugs or new Jiras. See the
 [OGX installation and migration guide](plugins/ogx-entity-provider/README.md).
 
 ## Compatibility
