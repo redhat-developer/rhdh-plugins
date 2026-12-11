@@ -1,0 +1,21 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: rhdh-pkg-techdocs-mcp-extras
+  title: '@red-hat-developer-hub/backstage-plugin-techdocs-mcp-extras'
+  description: Registers MCP actions to fetch TechDocs content and analyze documentation coverage.
+  tags:
+    - backend-plugin
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-plugins
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/mcp-integrations/plugins/techdocs-mcp-extras/
+    rhdh.redhat.com/npm-package: '@red-hat-developer-hub/backstage-plugin-techdocs-mcp-extras'
+  links:
+    - url: https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/mcp-integrations/plugins/techdocs-mcp-extras
+      title: Package source
+      icon: github
+spec:
+  type: backstage-backend-plugin
+  lifecycle: active
+  owner: group:default/rhdh-ai
+  subcomponentOf: component:default/mcp-integrations
