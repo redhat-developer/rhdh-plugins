@@ -222,3 +222,8 @@ Refresh/rest seconds must be finite and nonnegative. Zero means no rest
 between completed scans; negative or nonfinite values fail startup. The model
 client trims trailing slashes when joining `/v1/models`, preserving any configured
 base path.
+
+The standalone OGX block requires `baseUrl` whenever the block is present,
+including configurations that only override ingestion settings. The
+`http://localhost:8321` default applies only when the entire
+`ai-catalog.entityProviders.ogx` block is absent.

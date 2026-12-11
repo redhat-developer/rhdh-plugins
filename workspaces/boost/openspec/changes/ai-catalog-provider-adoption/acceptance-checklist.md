@@ -109,6 +109,7 @@ ask those questions again.
       inventory, and specification: **OGX model smoke → OCI skills pilot →
       MCP-registry validation later → every remaining provider**. Ensure no current
       artifact identifies MCP as the pilot immediately after OGX.
+      **Superseded 2026-12-08:** section 7 records the corrected OGX → NPX skills → MCP qualification order.
 - [x] 3.3 Confirm that eventual adoption/conformance coverage includes every
       entity provider across both workspaces, including SkillsCatalogProvider and
       explicitly dispositioned additions found during inventory refresh. Check

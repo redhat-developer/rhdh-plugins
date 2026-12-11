@@ -28,10 +28,11 @@ export interface Config {
       /** OGX entity provider connection. */
       ogx?: {
         /**
-         * Base URL of the OGX API endpoint.
+         * Base URL of the OGX API endpoint. Required when this ogx block is present;
+         * localhost:8321 is used only when the entire block is absent.
          * @configScope yaml-only
          */
-        baseUrl?: string;
+        baseUrl: string;
         /**
          * API key for authenticated endpoints.
          * @visibility secret

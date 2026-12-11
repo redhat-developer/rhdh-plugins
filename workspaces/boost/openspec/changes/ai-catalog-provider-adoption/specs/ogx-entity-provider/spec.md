@@ -148,7 +148,12 @@ mark-table seeding, reset API or provider-owned state transfer is introduced.
 
 The system SHALL resolve OGX configuration only from
 `ai-catalog.entityProviders.ogx`, and SHALL use `http://localhost:8321` as the
-base URL when that configuration does not provide an OGX base URL.
+base URL only when that entire configuration block is absent.
+
+When the `ai-catalog.entityProviders.ogx` block is present, `baseUrl` SHALL be
+required by both schema and startup reader. The localhost default applies only
+when that entire block is absent; this clarification preserves existing runtime
+behavior rather than making a configured endpoint silently optional.
 
 #### Scenario: Read the AI Catalog entity-provider configuration
 
@@ -165,7 +170,7 @@ base URL when that configuration does not provide an OGX base URL.
 
 #### Scenario: Use the local default endpoint
 
-- **GIVEN** `ai-catalog.entityProviders.ogx` does not provide a base URL
+- **GIVEN** the entire `ai-catalog.entityProviders.ogx` block is absent
 - **WHEN** the OGX module reads configuration
 - **THEN** it uses `http://localhost:8321`
 
