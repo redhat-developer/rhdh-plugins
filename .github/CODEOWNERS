@@ -46,3 +46,6 @@
 /.github/workflows/fullsend.yaml                    @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-fullsend
 /.github/workflows/fullsend-poll-jira.yml           @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-fullsend
 /.github/workflows/prioritize.yml                   @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-fullsend
+
+# UI related configuration
+/scripts/ci/material-ui-v4-policy.json              @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-ui
