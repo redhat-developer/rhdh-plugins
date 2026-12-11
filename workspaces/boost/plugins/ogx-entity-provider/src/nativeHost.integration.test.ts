@@ -30,15 +30,26 @@ import {
 import type { Entity } from '@backstage/catalog-model';
 import catalogPlugin from '@backstage/plugin-catalog-backend';
 import aiModelModule from '@backstage/plugin-catalog-backend-module-ai-model';
-import incrementalModule from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
+import incrementalModule, {
+  incrementalIngestionProvidersExtensionPoint,
+} from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
 import aiModelServerModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-model-server';
 import aiResourceAgentModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-resource-agent';
 import aiResourceExtensionsModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-resource-extensions';
-import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
+import {
+  catalogProcessingExtensionPoint,
+  type EntityProviderConnection,
+} from '@backstage/plugin-catalog-node';
 import request from 'supertest';
 
 import catalogModuleOgxEntityProvider from './index';
 import legacyBaseline from './__fixtures__/ogx-legacy-baseline.json';
+import { ogxNativeProviderOptions } from './module';
+import { readOgxEntityProviderConfig } from './config';
+import {
+  OgxModelEntityProvider,
+  type OgxModelBurstContext,
+} from './providers/OgxModelEntityProvider';
 
 /**
  * Real catalog/SQLite fixtures for native OGX startup, legacy identity cutover,
@@ -94,6 +105,7 @@ async function startHost(
   knex: Knex,
   ogxFeatures: BackendFeature[],
   agents: Array<{ id: string; name: string }>,
+  options: { orphanProviderStrategy?: 'keep' } = {},
 ) {
   const scheduler = mockServices.scheduler();
   const backend = await startTestBackend({
@@ -104,7 +116,15 @@ async function startHost(
       aiResourceAgentModule,
       aiResourceExtensionsModule,
       ...ogxFeatures,
-      mockServices.rootConfig.factory({ data: ogxConfig(agents) }),
+      mockServices.rootConfig.factory({
+        data: {
+          ...ogxConfig(agents),
+          catalog: {
+            ...ogxConfig(agents).catalog,
+            ...options,
+          },
+        },
+      }),
       mockServices.database.factory({ knex }),
       createServiceFactory({
         service: coreServices.scheduler,
@@ -123,25 +143,32 @@ async function startHost(
     return (await get('/api/catalog/entities').expect(200)).body;
   }
 
+  async function waitForEntities(predicate: (current: Entity[]) => boolean) {
+    let current: Entity[] = [];
+    for (let attempt = 0; attempt < 150; attempt++) {
+      current = await entities();
+      if (predicate(current)) return current;
+      await delay(20);
+    }
+    throw new Error(`Catalog did not converge: ${JSON.stringify(current)}`);
+  }
+
   return {
     scheduler,
     stop: () => backend.stop(),
     entities,
+    waitForEntities,
     async names() {
       return (await entities())
         .map(e => `${e.kind.toLocaleLowerCase('en-US')}:${e.metadata.name}`)
         .sort();
     },
     async waitFor(predicate: (names: string[]) => boolean) {
-      let current: string[] = [];
-      for (let attempt = 0; attempt < 150; attempt++) {
-        current = (await entities())
+      const names = (current: Entity[]) =>
+        current
           .map(e => `${e.kind.toLocaleLowerCase('en-US')}:${e.metadata.name}`)
           .sort();
-        if (predicate(current)) return current;
-        await delay(20);
-      }
-      throw new Error(`Catalog did not converge: ${JSON.stringify(current)}`);
+      return names(await waitForEntities(current => predicate(names(current))));
     },
     async status(provider: string) {
       return (
@@ -152,6 +179,75 @@ async function startHost(
 }
 
 const NATIVE = [incrementalModule, catalogModuleOgxEntityProvider];
+
+// A catalog-connection probe, not a source adapter or deployment alternative.
+// It holds the same provider-owned buckets while the test replays deltas.
+function mutationProbe() {
+  const connections: Record<string, EntityProviderConnection> = {};
+  const feature = createBackendModule({
+    pluginId: 'catalog',
+    moduleId: 'ogx-mutation-replay-fixture',
+    register(reg) {
+      reg.registerInit({
+        deps: { catalog: catalogProcessingExtensionPoint },
+        async init({ catalog }) {
+          for (const provider of [MODEL, AGENT]) {
+            catalog.addEntityProvider({
+              getProviderName: () => provider,
+              async connect(connection) {
+                connections[provider] = connection;
+              },
+            });
+          }
+        },
+      });
+    },
+  });
+  return { feature, connections };
+}
+
+const RENAMED_MODEL = 'renamed-ogx-model-entity-provider';
+
+// Deliberately unsupported ownership change, confined to this fixture.
+// Exercise the real adapter/page and native engine with a different ownership
+// identity; retain old roots to expose conflicts rather than startup pruning.
+class RenamedModelFixture extends OgxModelEntityProvider {
+  getProviderName() {
+    return RENAMED_MODEL;
+  }
+
+  async next(context: OgxModelBurstContext) {
+    const page = await super.next(context);
+    return {
+      ...page,
+      entities: (page.entities ?? []).map(entry => ({
+        ...entry,
+        locationKey: RENAMED_MODEL,
+      })),
+    };
+  }
+}
+
+const RENAMED_NATIVE = createBackendModule({
+  pluginId: 'catalog',
+  moduleId: 'ogx-renamed-ownership-fixture',
+  register(reg) {
+    reg.registerInit({
+      deps: {
+        incremental: incrementalIngestionProvidersExtensionPoint,
+        config: coreServices.rootConfig,
+        logger: coreServices.logger,
+      },
+      async init({ incremental, config, logger }) {
+        const providerConfig = readOgxEntityProviderConfig(config);
+        incremental.addProvider({
+          provider: new RenamedModelFixture({ config: providerConfig, logger }),
+          options: ogxNativeProviderOptions(providerConfig).model,
+        });
+      },
+    });
+  },
+});
 // Test-only catalog snapshot seeder, without a scheduler or source adapter.
 const LEGACY_BASELINE = [
   createBackendModule({
@@ -388,6 +484,174 @@ describe('packaged native OGX host integration (tasks 3.2, 3.4)', () => {
       expect(names).toContain('location:ai-source-ogx-agents');
     } finally {
       await second.stop();
+    }
+  });
+
+  it('removes both providers assets and passive Locations when the OGX module is deconfigured', async () => {
+    const knex = await databases.init('SQLITE_3');
+    respondModels();
+    const first = await startHost(knex, NATIVE, AGENTS);
+    try {
+      await first.scheduler.triggerTask(MODEL);
+      await first.scheduler.triggerTask(AGENT);
+      expect(await first.waitFor(names => names.length === 5)).toEqual([
+        'aimodelserverapi:ogx-model-server',
+        'airesource:ogx-agent-helper',
+        'airesource:ogx-agent-router',
+        'location:ai-source-ogx-agents',
+        'location:ai-source-ogx-models',
+      ]);
+    } finally {
+      await first.stop();
+    }
+
+    // Default orphanProviderStrategy deletes roots whose provider no longer
+    // registers. Leaving the native module installed is not another OGX scan.
+    const second = await startHost(knex, [incrementalModule], AGENTS);
+    try {
+      expect(await second.waitFor(names => names.length === 0)).toEqual([]);
+      const taskIds = (await second.scheduler.getScheduledTasks()).map(
+        t => t.id,
+      );
+      expect(taskIds).not.toContain(MODEL);
+      expect(taskIds).not.toContain(AGENT);
+    } finally {
+      await second.stop();
+    }
+  });
+
+  it('replays native OGX upserts and owned removals without duplicating or pruning surviving entities', async () => {
+    const knex = await databases.init('SQLITE_3');
+    respondModels();
+    const first = await startHost(knex, NATIVE, AGENTS);
+    let baseline: Entity[];
+    try {
+      await first.scheduler.triggerTask(MODEL);
+      await first.scheduler.triggerTask(AGENT);
+      await first.waitFor(names => names.length === 5);
+      baseline = await first.entities();
+    } finally {
+      await first.stop();
+    }
+
+    const probe = mutationProbe();
+    const replay = await startHost(knex, [probe.feature], AGENTS);
+    try {
+      // Obtain an actual native adapter page, with a changed source payload.
+      respondModels('replayed-model');
+      const provider = new OgxModelEntityProvider({
+        config: ogxConfig(AGENTS)['ai-catalog'].entityProviders.ogx,
+        logger: mockServices.logger.mock(),
+      });
+      await provider.around(async context => {
+        const page = await provider.next(context);
+        for (let attempt = 0; attempt < 2; attempt++) {
+          await probe.connections[MODEL].applyMutation({
+            type: 'delta',
+            added: page.entities ?? [],
+            removed: [],
+          });
+          // Processing is asynchronous; observe the changed payload before
+          // replaying, rather than accepting the already-present entity name.
+          await replay.waitForEntities(current => {
+            const models = current.find(e => e.kind === 'AiModelServerAPI')
+              ?.spec?.models as { available?: string[] } | undefined;
+            return models?.available?.[0] === 'replayed-model';
+          });
+        }
+      });
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await probe.connections[AGENT].applyMutation({
+          type: 'delta',
+          added: [],
+          removed: [
+            {
+              entityRef: 'airesource:default/ogx-agent-helper',
+              locationKey: AGENT,
+            },
+          ],
+        });
+        await replay.waitFor(
+          names => !names.includes('airesource:ogx-agent-helper'),
+        );
+      }
+      await replay.waitFor(names => names.length === 4);
+      const after = await replay.entities();
+      expect(after.map(e => e.metadata.name).sort()).toEqual([
+        'ai-source-ogx-agents',
+        'ai-source-ogx-models',
+        'ogx-agent-router',
+        'ogx-model-server',
+      ]);
+      const model = after.find(e => e.kind === 'AiModelServerAPI');
+      expect(model?.spec?.models).toEqual({
+        discoverable: true,
+        available: ['replayed-model'],
+      });
+      for (const entity of after) {
+        expect(entity.metadata.uid).toBe(
+          baseline.find(
+            e =>
+              e.kind === entity.kind &&
+              e.metadata.name === entity.metadata.name,
+          )?.metadata.uid,
+        );
+      }
+    } finally {
+      await replay.stop();
+    }
+  });
+
+  it('does not transfer retained OGX ownership to a renamed native provider', async () => {
+    const knex = await databases.init('SQLITE_3');
+    respondModels();
+    const first = await startHost(knex, NATIVE, AGENTS);
+    let baseline: Entity[];
+    try {
+      await first.scheduler.triggerTask(MODEL);
+      await first.scheduler.triggerTask(AGENT);
+      await first.waitFor(names => names.length === 5);
+      baseline = await first.entities();
+    } finally {
+      await first.stop();
+    }
+
+    respondModels('renamed-provider-attempt');
+    const renamed = await startHost(
+      knex,
+      [incrementalModule, RENAMED_NATIVE],
+      AGENTS,
+      { orphanProviderStrategy: 'keep' },
+    );
+    try {
+      await renamed.scheduler.triggerTask(RENAMED_MODEL);
+      expect((await renamed.status(RENAMED_MODEL)).status.current_action).toBe(
+        'resting',
+      );
+      const after = await renamed.entities();
+      expect(after).toHaveLength(5);
+      expect(
+        after.find(e => e.kind === 'AiModelServerAPI')?.spec?.models,
+      ).toEqual({
+        discoverable: true,
+        available: ['granite'],
+      });
+      for (const entity of baseline) {
+        expect(
+          after.find(
+            e =>
+              e.kind === entity.kind &&
+              e.metadata.name === entity.metadata.name,
+          )?.metadata.uid,
+        ).toBe(entity.metadata.uid);
+      }
+      // Check mutation ownership, separately from informational provenance.
+      const owners = await knex('refresh_state_references')
+        .where('target_entity_ref', 'aimodelserverapi:default/ogx-model-server')
+        .select('source_key');
+      expect(owners).toEqual([{ source_key: MODEL }]);
+    } finally {
+      await renamed.stop();
     }
   });
 });

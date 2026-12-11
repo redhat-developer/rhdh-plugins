@@ -149,8 +149,12 @@ only and omitted, while its valid peers are submitted.
   renamed or chosen by input order. Give each agent an ID with a distinct
   sanitized name. If an agent was previously emitted under a colliding name,
   a completed scan removes it by normal sweep.
-- **Deconfiguration.** A source that is no longer configured is removed by
-  the normal completed-scan sweep, like any other owned entity.
+- **Deconfiguration.** Empty agent configuration removes the agents through
+  normal scan sweep and retains their Location. Unloading the OGX module removes
+  both providers' assets and Locations through Backstage's default orphan-provider
+  cleanup at startup; `catalog.orphanProviderStrategy: keep` retains them instead.
+  Removing only the OGX configuration section does not disable the module:
+  the model endpoint and refresh defaults still apply.
 - No last-good store, empty-source veto, provider retry, leader election or
   replica transfer is implemented.
 

@@ -415,3 +415,19 @@ and qualification are withdrawn. ai-integrations independently retires ID 7.5
 and retains 32 active tasks plus required source-state/native recovery work.
 Current implementation evidence belongs in tasks.md and PR #5897; these edits
 do not establish release/dynamic-host qualification or final owner acceptance.
+
+## RHIDP-19957 implementation reconciliation
+
+The historical profile count was 8 requirements / 24 scenarios before runtime
+consolidation. Task 3.3 now places the runtime delta under
+[specs/ogx-entity-provider/spec.md](specs/ogx-entity-provider/spec.md), matching
+the existing canonical capability and requirement names. [Design D18](design.md#d18-rhidp-19957-canonical-reconciliation)
+records coverage of all eight original profile groups. The runtime delta has
+**12 requirements / 33 scenarios**, matching the canonical requirement bodies.
+The old profile path and earlier counts are historical; no separate canonical adoption capability
+will be created. Planning acceptance above does not establish implementation
+completion. The [tasks implementation record](tasks.md#implementation-record-rhidp-19957)
+distinguishes completed local tests/artifact reconciliation from task 3.4's
+RHDH host qualification and final maintainer review. The subsequent PR #5897
+Fullsend audit will assess these reconciled artifacts; prior snapshots do not
+certify this new revision.

@@ -14,9 +14,9 @@ profiles consume the merged contracts from RHIDP-18844 (metadata/provenance),
 RHIDP-18845 (version semantics), RHIDP-18846 (incremental ingestion),
 RHIDP-18847 (SDK contracts), and RHIDP-18848 (ingestion safety), and the
 restored RHIDP-15258/RHIDP-18759 baseline. Both profiles are grounded in the
-[canonical 2.1 OGX specification](../../specs/ogx-entity-provider/spec.md) and
+[canonical OGX specification](../../specs/ogx-entity-provider/spec.md) and
 the actual provider implementations, their tests, and configuration. The
-[OGX profile specification](specs/ogx-provider-adoption/spec.md) defines the
+[OGX profile specification](specs/ogx-entity-provider/spec.md) defines the
 behavioral contract; implementation tasks are individually verifiable checklist
 items within one coding story for this workspace-qualified change under
 RHIDP-18842, tied to its accepted revision.
@@ -286,9 +286,10 @@ been resolved.
 
 ### D6: OGX model native registration — the smoke adoption path
 
-**Status: Draft profile consuming merged shared contracts.**
+**Status: Runtime contract implemented under RHIDP-19957; RHDH dynamic-host
+qualification (3.4) and final owner acceptance remain open.**
 
-The [OGX behavioral spec](specs/ogx-provider-adoption/spec.md) is the normative
+The [OGX behavioral spec](specs/ogx-entity-provider/spec.md) is the normative
 acceptance contract. D6–D11 explain its mapping choices, platform evidence and
 operational procedure; they do not define a second independent contract. Keep
 these explanations consistent when that specification changes.
@@ -358,7 +359,8 @@ That would delay validation of the base wiring with unnecessary complexity.
 
 ### D7: OGX agent config-backed enumeration
 
-**Status: Draft profile consuming merged shared contracts.**
+**Status: Runtime contract implemented under RHIDP-19957; RHDH dynamic-host
+qualification (3.4) and final owner acceptance remain open.**
 
 The OGX agent provider adopts the same native incremental registration.
 `around()` reads the startup configuration's `agents` array and constructs one
@@ -387,7 +389,8 @@ be a new capability, not adoption of the existing provider.
 
 ### D8: OGX metadata, version, and source compliance
 
-**Status: Draft profile consuming merged shared contracts.**
+**Status: Runtime contract implemented under RHIDP-19957; RHDH dynamic-host
+qualification (3.4) and final owner acceptance remain open.**
 
 Consumes
 [RHIDP-18844](https://redhat.atlassian.net/browse/RHIDP-18844) and
@@ -424,7 +427,8 @@ without redesigning them.
 
 ### D9: OGX source Location emission
 
-**Status: Draft profile consuming merged shared contracts.**
+**Status: Runtime contract implemented under RHIDP-19957; RHDH dynamic-host
+qualification (3.4) and final owner acceptance remain open.**
 
 Consumes [RHIDP-18844](https://redhat.atlassian.net/browse/RHIDP-18844) D3/D4.
 
@@ -491,7 +495,8 @@ identity continuity and platform-owned recovery.
 
 ### D11: OGX safety profile
 
-**Status: Draft profile consuming merged shared contracts.**
+**Status: Runtime contract implemented under RHIDP-19957; RHDH dynamic-host
+qualification (3.4) and final owner acceptance remain open.**
 
 Consumes [RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848).
 
@@ -571,3 +576,41 @@ Their maintainer acceptance and runtime qualification remain pending; relocating
 them does not reopen RHIDP-18846 or amend the shared cohort decision.
 OGX D6–D11 and tasks 1–3 remain local. The shared inventory retains its recorded
 evidence limitations, not a claim of deployed source guarantees.
+
+## D18: RHIDP-19957 canonical reconciliation
+
+Task 3.3 consolidates the eight original profile requirement groups into the
+existing `ogx-entity-provider` capability. The delta at
+[specs/ogx-entity-provider/spec.md](specs/ogx-entity-provider/spec.md) now uses
+MODIFIED requirements with the same names and complete bodies as the
+[canonical OGX spec](../../specs/ogx-entity-provider/spec.md). A later sync is
+idempotent; it must not create a permanent `ogx-provider-adoption` capability.
+The original profile and planning evidence remain available in git history and
+append-only journals. This is reconciliation, not release archival.
+
+| Original profile requirement                        | Canonical requirement(s)                                                                     |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Native incremental registration for OGX providers   | OGX native incremental registration                                                          |
+| OGX model single-page enumeration                   | OGX single-page enumeration; Model-server entity emission                                    |
+| OGX agent config-backed enumeration                 | OGX single-page enumeration; Agent entity emission                                           |
+| Metadata, version, and source annotation compliance | OGX configuration schema; OGX version metadata; OGX passive source Locations                 |
+| Source Location emission for OGX                    | OGX passive source Locations                                                                 |
+| Identity and ownership preservation                 | OGX identity and mutation ownership; Model-server entity emission; Agent entity emission     |
+| Initialization, cutover, and native recovery        | OGX native-only deployment and recovery; OGX native incremental registration                 |
+| Failed-read and valid-empty safety                  | Failed-read and malformed-record safety; Model-server entity emission; Agent entity emission |
+
+The existing configuration and TLS requirements remain in the same capability.
+Malformed-PEM documentation is corrected to the implemented behavior: one
+error, cached no-custom-dispatcher result, runtime-default TLS. This changes no
+TLS code. The new SQLite cases verify whole-module deconfiguration under
+Backstage's default orphan-provider cleanup, accepted OGX delta replay at the
+catalog connection, and renamed ownership conflicts with old roots retained
+under `catalog.orphanProviderStrategy: keep`. They do not implement a replay
+engine, automatic ownership migration, alternate deployment path or custom
+orphan cleanup.
+
+Runtime requirements are kept distinct from qualification/approval: task 3.2's
+remaining cases are covered locally, but its overall gate still depends on
+3.4; task 3.3's artifact reconciliation is complete pending maintainer review.
+A separate PR under RHIDP-19957 will qualify RHDH dynamic export/host integration
+for 3.4. No deployment acceptance or final owner sign-off is inferred here.

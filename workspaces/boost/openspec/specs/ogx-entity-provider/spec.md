@@ -3,8 +3,11 @@
 > **Status: Implemented** — OGX entity provider source of truth. RHIDP-19957
 > adopted native incremental ingestion, the target metadata/version/Location
 > contract and failed-read safety from the
-> [provider-adoption change](../../changes/ai-catalog-provider-adoption/specs/ogx-provider-adoption/spec.md),
-> pending owner review before sync/archive of that change.
+> [provider-adoption change](../../changes/ai-catalog-provider-adoption/specs/ogx-entity-provider/spec.md),
+> with its runtime delta reconciled under the existing `ogx-entity-provider`
+> capability. Final owner acceptance and task 3.4's RHDH dynamic-host
+> qualification remain pending; development-host tests do not establish that
+> deployment qualification.
 >
 > **Scope:** The independently deployable OGX model and agent entity
 > providers, including their registration, configuration, annotations,
@@ -86,6 +89,25 @@ before activation. Normal restarts SHALL use Backstage's native checkpoint
 recovery and scheduling. A failed read SHALL NOT trigger a switch to a classic
 provider or an authoritative empty replacement. A downgrade to pre-adoption
 binaries is not a qualified recovery path.
+
+Cutover SHALL use fixed source/configuration, a successful final old-release
+reconciliation, and quiescence of all old replicas and in-flight writes.
+Preflight SHALL resolve rejected records and name collisions and establish
+that the native mapping covers the expected legacy references. The first
+complete scan SHALL mark all current assets and passive source Locations;
+provider-name continuity alone does not discover unmarked legacy roots.
+Old `<providerName>:refresh` and native `<providerName>` task IDs differ,
+so global scheduling SHALL NOT be claimed to prevent their overlap. The
+qualified RHDH host from task 3.4 is a deployment prerequisite. No private
+mark-table seeding, reset API or provider-owned state transfer is introduced.
+
+#### Scenario: Quiescent cutover preserves existing identities
+
+- **GIVEN** final old-release reconciliation succeeded against fixed configuration
+- **WHEN** all old replicas and in-flight writes stop before native startup
+- **THEN** only native OGX registration is active under the existing provider names
+- **AND** the first complete native pages mark current assets and source Locations
+- **AND** existing model and agent entity UIDs are preserved
 
 #### Scenario: Native recovery after restart
 
@@ -182,12 +204,13 @@ dispatcher SHALL be created once and reused across refresh cycles.
 - **THEN** certificate verification is disabled
 - **AND** the configured `caData` is not applied
 
-#### Scenario: Report malformed CA data without blocking the request
+#### Scenario: Report malformed CA data and use runtime-default TLS
 
 - **GIVEN** `caData` does not contain matching PEM certificate markers
 - **WHEN** the model provider fetches the OGX model endpoint
 - **THEN** it logs an error naming the expected PEM markers
-- **AND** it still applies the configured `caData` and issues the request
+- **AND** it issues the request without a custom dispatcher, using runtime-default TLS
+- **AND** later reads do not repeat the malformed-PEM diagnostic
 
 #### Scenario: Reuse the dispatcher and warn only once
 
@@ -313,6 +336,53 @@ while its valid peers are submitted.
 - **WHEN** the page is validated
 - **THEN** the rejected asset is logged and omitted
 - **AND** the valid peers and the Location are submitted
+
+Whole-provider deconfiguration is distinct from a completed empty page.
+Unloading the OGX module leaves neither provider registered. Backstage's
+default orphan-provider cleanup removes their assets and Locations on catalog
+startup; `catalog.orphanProviderStrategy: keep` instead retains those roots.
+Removing the `agents` array while the module remains installed is valid empty
+agent enumeration and SHALL retain the agent Location. Removing the OGX
+configuration section alone SHALL NOT be described as disabling the module:
+configuration defaults still apply.
+
+#### Scenario: Unload the OGX module with default orphan-provider cleanup
+
+- **GIVEN** both native OGX providers have published their assets and source Locations
+- **AND** `catalog.orphanProviderStrategy` uses its default delete behavior
+- **WHEN** the catalog restarts without the OGX module
+- **THEN** Backstage removes the OGX model-server, agents and both source Locations
+- **AND** neither OGX ingestion task is registered
+
+### Requirement: OGX identity and mutation ownership
+
+Providers SHALL preserve the default namespace, existing entity names,
+provider names and their respective `locationKey` values. Provider connection
+identity scopes the owned set; `locationKey` resolves conflicts, while managed-by
+and AI source annotations describe provenance. A deliberate change to ownership
+identity requires an explicit migration plan, not an assumption that the new
+provider inherits the old ownership or ingestion state.
+
+Catalog upsert/removal semantics SHALL tolerate replay of the same accepted
+owned mutation without duplicate entities or pruning unrelated surviving
+entities. This is not an exactly-once, source-ordering or crash-window guarantee;
+OGX adds no replay engine. Invalid individual records remain subject to normal
+completed-scan omission, without last-good retention.
+
+#### Scenario: Replay owned OGX mutations at the catalog connection
+
+- **GIVEN** the native providers have emitted model, agent and Location entities
+- **WHEN** an accepted model page is upserted twice and an owned agent removal is applied twice
+- **THEN** the model payload is updated without duplicating its entity
+- **AND** the removed agent remains absent
+- **AND** surviving entities retain their UIDs and source Locations
+
+#### Scenario: Renamed ownership identity cannot take over retained roots
+
+- **GIVEN** original OGX roots remain under `catalog.orphanProviderStrategy: keep`
+- **WHEN** a native provider with a different provider name and `locationKey` attempts the same entity references
+- **THEN** the original roots retain their payload, UIDs and provider ownership
+- **AND** the conflicting upserts do not become owned by the renamed provider
 
 ### Requirement: Failed-read and malformed-record safety
 
