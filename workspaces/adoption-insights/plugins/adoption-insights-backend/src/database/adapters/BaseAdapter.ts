@@ -232,25 +232,14 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
         qb
           .select(
             'entityref',
-            db.raw(`
-              json(${this.getJsonAggregationQuery('date', 'count')}) AS trend,
-              COALESCE((SELECT count FROM trend_data td WHERE td.entityref = t.entityref ORDER BY date LIMIT 1), 0) AS first_count,
-              COALESCE((SELECT count FROM trend_data td WHERE td.entityref = t.entityref ORDER BY date DESC LIMIT 1), 0) AS last_count
-            `),
+            db.raw(
+              this.trendBucketAggregationSql('td.entityref = t.entityref'),
+            ),
           )
           .from('trend_data AS t')
           .groupBy('entityref'),
       )
-      .select(
-        'entityref',
-        'trend',
-        db.raw(`
-          CASE
-          WHEN first_count = 0 THEN NULL
-          ELSE ROUND(((last_count - first_count) * 100.0) / NULLIF(first_count, 0), 2)
-          END AS trend_percentage
-        `),
-      )
+      .select('entityref', 'trend', db.raw(this.trendPercentageSql()))
       .from('aggregated_trends');
   }
 
@@ -394,6 +383,38 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
     return query.then(data => this.getResponseWithGrouping(data));
   }
 
+  /** First-bucket → last-bucket percent, shared by entity trend queries. */
+  private trendPercentageSql(): string {
+    return `
+      CASE
+      WHEN first_count = 0 THEN NULL
+      ELSE ROUND(((last_count - first_count) * 100.0) / NULLIF(first_count, 0), 2)
+      END AS trend_percentage
+    `;
+  }
+
+  /** Date-bucket JSON series plus first/last counts for a matching entity. */
+  private trendBucketAggregationSql(sameEntitySql: string): string {
+    return `
+      json(${this.getJsonAggregationQuery('date', 'count')}) AS trend,
+      COALESCE((SELECT count FROM trend_data td WHERE ${sameEntitySql} ORDER BY date LIMIT 1), 0) AS first_count,
+      COALESCE((SELECT count FROM trend_data td WHERE ${sameEntitySql} ORDER BY date DESC LIMIT 1), 0) AS last_count
+    `;
+  }
+
+  private finalizeTrendViewRows(data: any[]): any {
+    const rows = this.transformJson(data, 'trend');
+    for (const row of rows) {
+      if (Array.isArray(row.trend)) {
+        row.trend.sort((left: { date: string }, right: { date: string }) =>
+          String(left.date).localeCompare(String(right.date)),
+        );
+      }
+      row.count = Number(row.count);
+    }
+    return this.getResponseData(rows, 'last_used');
+  }
+
   private applyTechDocsFilters(
     query: Knex.QueryBuilder,
     dateRange: [string, string],
@@ -453,11 +474,7 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
             'kind',
             'name',
             'namespace',
-            db.raw(`
-              json(${this.getJsonAggregationQuery('date', 'count')}) AS trend,
-              COALESCE((SELECT count FROM trend_data td WHERE ${sameEntity} ORDER BY date LIMIT 1), 0) AS first_count,
-              COALESCE((SELECT count FROM trend_data td WHERE ${sameEntity} ORDER BY date DESC LIMIT 1), 0) AS last_count
-            `),
+            db.raw(this.trendBucketAggregationSql(sameEntity)),
           )
           .from('trend_data AS t')
           .groupByRaw('kind, name, namespace'),
@@ -467,12 +484,7 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
         'name',
         'namespace',
         'trend',
-        db.raw(`
-          CASE
-          WHEN first_count = 0 THEN NULL
-          ELSE ROUND(((last_count - first_count) * 100.0) / NULLIF(first_count, 0), 2)
-          END AS trend_percentage
-        `),
+        db.raw(this.trendPercentageSql()),
       )
       .from('aggregated_trends');
   }
@@ -507,16 +519,7 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
       )
       .orderBy('techdocs_views.count', 'desc');
 
-    const rows = this.transformJson(data, 'trend');
-    for (const row of rows) {
-      if (Array.isArray(row.trend)) {
-        row.trend.sort((left: { date: string }, right: { date: string }) =>
-          String(left.date).localeCompare(String(right.date)),
-        );
-      }
-      row.count = Number(row.count);
-    }
-    return this.getResponseData(rows, 'last_used');
+    return this.finalizeTrendViewRows(data);
   }
 
   private applyCatalogEntityFilters(
@@ -591,11 +594,7 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
             'kind',
             'name',
             'namespace',
-            db.raw(`
-              json(${this.getJsonAggregationQuery('date', 'count')}) AS trend,
-              COALESCE((SELECT count FROM trend_data td WHERE ${sameEntity} ORDER BY date LIMIT 1), 0) AS first_count,
-              COALESCE((SELECT count FROM trend_data td WHERE ${sameEntity} ORDER BY date DESC LIMIT 1), 0) AS last_count
-            `),
+            db.raw(this.trendBucketAggregationSql(sameEntity)),
           )
           .from('trend_data AS t')
           .groupByRaw('plugin_id, kind, name, namespace'),
@@ -606,12 +605,7 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
         'name',
         'namespace',
         'trend',
-        db.raw(`
-          CASE
-          WHEN first_count = 0 THEN NULL
-          ELSE ROUND(((last_count - first_count) * 100.0) / NULLIF(first_count, 0), 2)
-          END AS trend_percentage
-        `),
+        db.raw(this.trendPercentageSql()),
       )
       .from('aggregated_trends');
   }
@@ -653,16 +647,7 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
       )
       .orderBy('catalog_views.count', 'desc');
 
-    const rows = this.transformJson(data, 'trend');
-    for (const row of rows) {
-      if (Array.isArray(row.trend)) {
-        row.trend.sort((left: { date: string }, right: { date: string }) =>
-          String(left.date).localeCompare(String(right.date)),
-        );
-      }
-      row.count = Number(row.count);
-    }
-    return this.getResponseData(rows, 'last_used');
+    return this.finalizeTrendViewRows(data);
   }
 
   async getTopPluginViews(): Promise<Knex.QueryBuilder> {
