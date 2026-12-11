@@ -1,5 +1,17 @@
 # @red-hat-developer-hub/backstage-plugin-scorecard-backend-module-dependabot
 
+## 1.4.0
+
+### Minor Changes
+
+- c5f857d: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [c5f857d]
+  - @red-hat-developer-hub/backstage-plugin-scorecard-common@4.8.0
+  - @red-hat-developer-hub/backstage-plugin-scorecard-node@4.8.0
+
 ## 1.3.0
 
 ### Minor Changes
