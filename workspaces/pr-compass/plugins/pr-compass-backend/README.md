@@ -87,6 +87,11 @@ Returns a page of pull requests and the outcome for each source. This endpoint r
 | `page`                     | Page number; defaults to `1`.                                                                                                                                                                                                                                  |
 | `pageSize`                 | Page size; defaults to `20` and cannot exceed `50`.                                                                                                                                                                                                            |
 | `badge`                    | Filter by `NeedsReview`, `InProgress`, or `MergeReady`.                                                                                                                                                                                                        |
+| `q`                        | Search titles and repositories. A bare number also matches the exact PR number. Use `#42` to search by PR number only.                                                                                                                                         |
+| `repo`                     | Filter by the repository ID returned in `overview.filters`.                                                                                                                                                                                                    |
+| `author`                   | Filter by the contributor ID returned in `overview.filters`.                                                                                                                                                                                                   |
+| `sort`                     | `ranked` (default), `latest`, or `oldest`.                                                                                                                                                                                                                     |
+| `includeOverview`          | Set to `true` to return status counts, filter options, and the current summary.                                                                                                                                                                                |
 | `includeOwnedRepositories` | Whether to also fetch pull requests in repositories the user owns, resolved through the software catalog (see [Pull requests from owned repositories](#pull-requests-from-owned-repositories)); `true` or `false`, defaults to `false` (review requests only). |
 
 Provide SCM tokens in the `x-scm-tokens` header as a JSON-encoded map from source ID to token:
@@ -97,12 +102,15 @@ X-SCM-Tokens: {"github:github.com":"ghu_..."}
 
 The header value must not exceed 4,096 bytes.
 
-| Response field     | Meaning                                                               |
-| ------------------ | --------------------------------------------------------------------- |
-| `items`            | Pull requests on the requested page.                                  |
-| `page`, `pageSize` | Page information.                                                     |
-| `total`            | Total number of gathered pull requests after filtering.               |
-| `sources`          | Per-source outcome, including truncation or an error when applicable. |
+| Response field     | Meaning                                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `items`            | Pull requests on the requested page.                                                          |
+| `page`, `pageSize` | Page information.                                                                             |
+| `total`            | Total number of gathered pull requests after filtering.                                       |
+| `sources`          | Per-source outcome, including truncation or an error when applicable.                         |
+| `overview`         | Optional status counts, filter options, and current-view summary when `includeOverview=true`. |
+
+Each list request calls the provider once per connected source for a bounded set of pull requests. The backend divides `prCompass.maxPullRequests` evenly across those sources. The overview reuses the same results. Search, repository, author, and badge filters and sorting are applied to that set before pagination. Overview counts are calculated after search, repository, and author filters but before the badge filter; the summary describes the selected view before pagination.
 
 A source without a token is reported with `SCM_SESSION_REQUIRED`. Providers can report `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `RATE_LIMITED`, or `FETCH_FAILED` using `PullRequestProviderError`. Other failures are reported with `FETCH_FAILED` as well. Tokens for unknown sources are ignored. When no providers are registered, the response contains no source statuses.
 

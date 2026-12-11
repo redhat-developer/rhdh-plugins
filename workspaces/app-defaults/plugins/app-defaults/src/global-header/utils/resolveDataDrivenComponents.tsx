@@ -18,10 +18,7 @@ import { lazy, Suspense, type ComponentType } from 'react';
 
 import type { GlobalHeaderComponentData } from '@red-hat-developer-hub/backstage-plugin-app-react';
 
-import {
-  loadCriticalHeaderBundle,
-  loadHeaderIconButton,
-} from '../components/loaders';
+import { loadHeaderIconButton } from '../components/loaders';
 
 const LazyHeaderIconButton = lazy(() =>
   loadHeaderIconButton().then(HeaderIconButton => ({
@@ -49,65 +46,17 @@ export function resolveDataDrivenComponents(
 function createDataDrivenToolbarComponent(
   params: GlobalHeaderComponentData,
 ): ComponentType<any> {
-  if (params.link) {
-    const ConfigComponent = () => (
-      <Suspense fallback={null}>
-        <LazyHeaderIconButton
-          title={params.title ?? ''}
-          titleKey={params.titleKey}
-          icon={params.icon ?? ''}
-          tooltip={params.tooltip}
-          to={params.link!}
-        />
-      </Suspense>
-    );
-    return ConfigComponent;
-  }
-
-  const OnClickComponent = lazy(async () => {
-    const [
-      { default: IconButton },
-      { default: Tooltip },
-      criticalHeaderBundle,
-      { useTranslation },
-      { translateWithFallback },
-    ] = await Promise.all([
-      import('@mui/material/IconButton'),
-      import('@mui/material/Tooltip'),
-      loadCriticalHeaderBundle(),
-      import('../hooks/useTranslation'),
-      import('./translationUtils'),
-    ]);
-
-    const { HeaderIcon } = criticalHeaderBundle;
-
-    return {
-      default: function DataDrivenOnClickToolbarButton() {
-        const { t } = useTranslation();
-        const displayTitle = translateWithFallback(
-          t,
-          params.titleKey,
-          params.title,
-        );
-        return (
-          <Tooltip title={params.tooltip ?? displayTitle ?? ''}>
-            <IconButton
-              onClick={params.onClick}
-              color="inherit"
-              size="small"
-              aria-label={displayTitle ?? ''}
-            >
-              {params.icon && <HeaderIcon icon={params.icon} size="small" />}
-            </IconButton>
-          </Tooltip>
-        );
-      },
-    };
-  });
-
-  return () => (
+  const ConfigComponent = () => (
     <Suspense fallback={null}>
-      <OnClickComponent />
+      <LazyHeaderIconButton
+        title={params.title ?? ''}
+        titleKey={params.titleKey}
+        icon={params.icon ?? ''}
+        tooltip={params.tooltip}
+        to={params.link}
+        onClick={params.onClick}
+      />
     </Suspense>
   );
+  return ConfigComponent;
 }

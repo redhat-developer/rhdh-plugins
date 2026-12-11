@@ -104,7 +104,9 @@ get_workspaces_by_support() {
     | sed -e 's|^.*/workspaces/||' -e 's|/metadata/.*||' \
     | LC_ALL=C sort -u \
     | while read -r ws; do
-        [[ -n "$ws" && -d "$REPO_ROOT/workspaces/$ws" ]] && echo "$ws"
+        # Require a real workspace root (package.json), not migration README stubs
+        # left behind after a workspace was archived into another plugin.
+        [[ -n "$ws" && -f "$REPO_ROOT/workspaces/$ws/package.json" ]] && echo "$ws"
       done || true
 }
 
@@ -180,7 +182,8 @@ component_management:
   # Regenerate with: scripts/generate-codecov-components.sh --write --overlay <overlay-repo>
   # Drift is detected on PRs and synced weekly by
   # .github/workflows/sync-codecov-components.yml.
-  # Only workspaces that exist in this repository are included.
+  # Only workspaces with a root package.json in this repository are included
+  # (README-only migration stubs are skipped).
   # Note: workspaces with mixed support-level packages appear in multiple components.
   individual_components:
 EOF

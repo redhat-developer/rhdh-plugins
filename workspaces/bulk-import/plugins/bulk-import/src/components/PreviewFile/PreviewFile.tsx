@@ -41,7 +41,7 @@ export const PreviewFile = ({ data }: { data: AddRepositoryData }) => {
   const errorMessage = getCustomisedErrorMessage(
     Object.values(statusErrors).find(s => s?.repository?.name === data.repoName)
       ?.error.message,
-    (key: string) => t(key as any, {}),
+    t,
   );
 
   const openDrawer = (dd: AddRepositoryData) => {

@@ -25,6 +25,22 @@ const READ_ACTIONS = [
   'list-roles',
 ];
 
+const WRITE_ACTIONS = [
+  'create-conditional-policy',
+  'create-permissions',
+  'create-role',
+  'delete-conditional-policy',
+  'delete-permissions',
+  'delete-role',
+  'update-conditional-policy',
+  'update-permissions',
+  'update-role',
+];
+
+const ALL_ACTIONS = [...READ_ACTIONS, ...WRITE_ACTIONS].sort((a, b) =>
+  a.localeCompare(b),
+);
+
 describe('createRbacActions', () => {
   function setup() {
     const actionsRegistry = actionsRegistryServiceMock();
@@ -38,18 +54,75 @@ describe('createRbacActions', () => {
 
     const names = actions.map(a => a.name);
     expect(new Set(names).size).toBe(names.length);
-    expect([...names].sort((a, b) => a.localeCompare(b))).toEqual(READ_ACTIONS);
+    expect([...names].sort((a, b) => a.localeCompare(b))).toEqual(ALL_ACTIONS);
   });
 
   it('marks the read actions as read-only and non-destructive', async () => {
     const { actions } = await setup().list();
 
-    for (const action of actions) {
+    for (const action of actions.filter(a => READ_ACTIONS.includes(a.name))) {
       expect(action.attributes).toEqual({
         readOnly: true,
         destructive: false,
         idempotent: true,
       });
+    }
+  });
+
+  it('marks the write actions as non-read-only and not retry-safe', async () => {
+    const { actions } = await setup().list();
+    const attributes = Object.fromEntries(
+      actions
+        .filter(a => WRITE_ACTIONS.includes(a.name))
+        .map(a => [a.name, a.attributes]),
+    );
+
+    // Repeating a role, permission-rule or conditional-policy write fails or
+    // can have a different effect, e.g. a repeated create conflicts or adds
+    // another policy, and a repeated update can overwrite an intervening
+    // change, so none of them is marked idempotent.
+    expect(attributes).toEqual({
+      'create-role': { readOnly: false, destructive: false, idempotent: false },
+      'update-role': { readOnly: false, destructive: true, idempotent: false },
+      'delete-role': { readOnly: false, destructive: true, idempotent: false },
+      'create-permissions': {
+        readOnly: false,
+        destructive: false,
+        idempotent: false,
+      },
+      'update-permissions': {
+        readOnly: false,
+        destructive: true,
+        idempotent: false,
+      },
+      'delete-permissions': {
+        readOnly: false,
+        destructive: true,
+        idempotent: false,
+      },
+      'create-conditional-policy': {
+        readOnly: false,
+        destructive: false,
+        idempotent: false,
+      },
+      'update-conditional-policy': {
+        readOnly: false,
+        destructive: true,
+        idempotent: false,
+      },
+      'delete-conditional-policy': {
+        readOnly: false,
+        destructive: true,
+        idempotent: false,
+      },
+    });
+  });
+
+  it('describes the immediate effect of every write action', async () => {
+    const { actions } = await setup().list();
+
+    for (const action of actions.filter(a => WRITE_ACTIONS.includes(a.name))) {
+      expect(action.description).toContain('takes effect immediately');
     }
   });
 

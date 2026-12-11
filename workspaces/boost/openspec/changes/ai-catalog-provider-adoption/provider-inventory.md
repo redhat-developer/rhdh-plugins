@@ -2,7 +2,10 @@
 
 **Status: Accepted inventory planning, ported for PR review.** The maintainer accepted the proposed adoption
 cohort and selected OGX model smoke followed by an OCI skills validation pilot
-on 2026-11-12. OCI remains outside the 2.2 shipping cohort. This inventory records
+on 2026-11-12. On 2026-12-08 (issue #5868) the maintainer superseded the skills
+part of that decision: NPX-backed skills join the 2.2 shipping cohort and are
+the representative skills qualification path after OGX smoke and before MCP;
+OCI-backed skills remain a nonshipping demo with working imports. This inventory records
 current code, not a future SDK contract or a claim that the story is done.
 On 2026-11-13, grill-me Q3 accepted the explicit external source-evidence limits
 below for inventory purposes, with verification gates on later adoption profiles.
@@ -23,6 +26,14 @@ Boost declares Backstage **1.57.4**, while ai-integrations remains **1.54.6**.
 See the [incremental-ingestion compatibility matrix](../ai-catalog-incremental-ingestion/design.md#context)
 for current dependency evidence and the separate adoption/qualification gates.
 This note updates version context without revalidating the entire inventory.
+
+**Baseline update, 2026-12-08:** Both workspaces now declare Backstage
+**1.57.4** in `backstage.json`. The ai-integrations lockfile resolves
+`catalog-node` 3.0.0, `backend-plugin-api` 1.12.0, `backend-defaults` 0.19.1
+and `catalog-backend` 4.0.6, the same core versions as Boost. Neither workspace
+yet depends on the incremental-ingestion module, so native host/module
+qualification remains adoption work. This note likewise does not revalidate
+the rest of the inventory.
 
 ## Evidence boundaries
 
@@ -260,11 +271,17 @@ Other source-service constraints worth retaining:
   schema fork. Use `AiModelServerAPI` as the current model-server kind; upstream
   adoption and migration remain explicit later work.
 
-### Current SDK export reference
+### SDK export reference at the inventory baseline
 
 The [SDK entry point](../../../plugins/ai-catalog-entity-provider-sdk/src/index.ts)
-exports the following groups. This is an inventory of the existing surface, not
-selection of the future shared contracts or an adoption requirement.
+exported the following groups when this inventory was accepted. This historical
+table is not an exhaustive current export list or an adoption requirement.
+RHIDP-19956 adds version helpers/context types, target metadata and passive
+Location validation, source/version annotation constants and native/source-state
+contracts. See the [SDK API report](../../../plugins/ai-catalog-entity-provider-sdk/report.api.md)
+for the delivered inventory and the
+[public API contract](../ai-catalog-provider-sdk-contracts/specs/sdk-public-api/spec.md#requirement-public-export-inventory)
+for its requirements; concrete provider adoption remains separate.
 
 | Group                     | Exports / boundary                                                                                                                                                                                                          |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -280,14 +297,15 @@ This table distinguishes current release commitments and pilot/reference use.
 It does not limit the eventual adoption/conformance goal: all catalog entity
 providers in both workspaces must be covered.
 
-| Cohort                        | Components                                                                   | Agreed treatment                                                                                                                                                                                                             |
-| ----------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| RHDH 2.2 adoption cohort      | OGX model, OGX agent, model-catalog, MCP-registry                            | Adopt the accepted shared contracts for these current catalog providers. Final scope and acceptance depend on the accepted metadata/SDK and ingestion contracts and feature-owner coordination.                              |
-| Source-service coordination   | KServe/Kubeflow connector                                                    | Only source-protocol changes required by its catalog consumer; do not convert the service into an EntityProvider.                                                                                                            |
-| Reference-only / experimental | SkillsCatalogProvider, OCI connector, NPX connector, skills helper contracts | OCI skills is the selected nonshipping validation pilot; NPX remains reference-only. Preserve identity/recovery/retention evidence without creating a 2.2 OCI delivery commitment or selecting a supported registry product. |
-| Excluded                      | Archived provider/chat packages and abandoned graph/bundle contracts         | No resurrection through this inventory.                                                                                                                                                                                      |
+| Cohort                      | Components                                                                                       | Agreed treatment                                                                                                                                                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RHDH 2.2 adoption cohort    | OGX model, OGX agent, model-catalog, MCP-registry, SkillsCatalogProvider with NPX-backed sources | Adopt the accepted shared contracts for these current catalog providers. NPX skills are the representative skills qualification path. Final scope and acceptance depend on the accepted contracts and feature-owner coordination. |
+| Source-service coordination | KServe/Kubeflow connector, NPX connector                                                         | Only source-protocol changes required by their catalog consumers; do not convert either service into an EntityProvider.                                                                                                           |
+| Nonshipping demo            | OCI skill-image connector and OCI-backed SkillsCatalogProvider sources                           | OCI skills import through the shared SkillsCatalogProvider native lifecycle; higher-level OCI QoS is explicitly deferred. No 2.2 OCI delivery commitment or supported registry product selection.                                 |
+| Excluded                    | Archived provider/chat packages and abandoned graph/bundle contracts                             | No resurrection through this inventory.                                                                                                                                                                                           |
 
-The maintainer accepted this cohort in grill-me Q1 on 2026-11-12. This is adoption
+The maintainer accepted this cohort in grill-me Q1 on 2026-11-12 and corrected
+its skills rows on 2026-12-08 (issue #5868). This is adoption
 planning scope, not evidence of completed migration, downstream runtime
 qualification, or approval of the still-pending shared contracts.
 
@@ -299,26 +317,30 @@ qualification, or approval of the still-pending shared contracts.
 | OGX agent                     | Configuration-backed multi-entity mapping, identity collisions, deliberate configuration deletion                                         | Remote registry pagination or remote outage behavior                                                                                  |
 | MCP registry                  | Actual cursor paging, multiple version identities, bounded scans, malformed entries and restart/deletion risks                            | Every upstream registry's change-feed/atomicity guarantees, or correctness of final Backstage adapter design before RHIDP-18846/18848 |
 | Model-catalog + KServe source | Catalog/source-service separation, watch-fed bridge, multiple backend identities                                                          | A generic source-page cursor: resourceVersion and bridge keys serve different roles                                                   |
-| Skills references             | Durable delta replay, partial/ready deletion rules and OCI visibility/retention acknowledgments                                           | Inclusion in 2.2 or proof that replacing that machinery is safe                                                                       |
+| Skills references             | Durable delta replay, partial/ready deletion rules, multi-source independence and OCI visibility/retention acknowledgments                | Proof that replacing that machinery is safe without native qualification                                                              |
 
-The maintainer selected **OGX model smoke → OCI skills pilot → MCP-registry
-validation later**, followed by **eventual adoption/conformance coverage of all
-entity providers across Boost and ai-integrations**. Familiarity with the OCI
-implementation and its native discovery paging informed the pilot choice.
-MCP is the later validation exercise, not the pilot immediately after OGX.
+On 2026-11-12 the maintainer selected **OGX model smoke → OCI skills pilot →
+MCP-registry validation later**, informed by familiarity with the OCI
+implementation and its native discovery paging. On 2026-12-08 (issue #5868)
+that was superseded by **OGX model smoke → NPX skills qualification →
+MCP-registry qualification**, followed by **eventual adoption/conformance
+coverage of all entity providers across Boost and ai-integrations**. MCP is the
+later validation exercise, not the path immediately after OGX.
 
 Eventual coverage includes all five currently inventoried provider classes,
 including SkillsCatalogProvider, and must be refreshed for additional providers
 discovered in either workspace. No provider is permanently excluded because it
-was not selected as the pilot. OCI pilot participation does not make its sources
-a 2.2 shipping commitment; NPX remains a reference input for this stage.
+was not selected as the first qualification path. NPX-backed skills are a 2.2
+shipping commitment; OCI-backed skills remain a nonshipping demo whose imports
+continue through the same provider lifecycle.
 
-OCI discovery paging currently occurs inside the connector; the catalog provider
-consumes one bounded snapshot. The pilot must make its shared-ingestion paging
-verification boundary explicit in RHIDP-18846/18850 while preserving durable
-recovery and content-retention safeguards. Selecting this pilot does not qualify
-the current snapshot consumer as already incremental or add OCI to 2.2 delivery.
-See [design D4](design.md#d4-validate-ogx-first-oci-skills-second-and-mcp-later).
+Skills discovery paging (NPX index, Quay) currently occurs inside each
+connector; the catalog provider consumes one bounded snapshot per source. The
+[ai-integrations profile](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md#d16-skillscatalogprovider-native-pages-and-source-specific-safeguards)
+makes the provider-native paging boundary explicit for both source types,
+qualifies it through NPX and records deferred OCI retention/ACK obligations.
+This does not qualify the current snapshot consumer as already incremental or
+add OCI to 2.2 delivery. See [design D4](design.md#d4-validate-ogx-first-npx-skills-second-and-mcp-later).
 
 ## Source-evidence dispositions
 
@@ -359,13 +381,13 @@ RHIDP-18844 through RHIDP-18848 are prerequisites for final profile acceptance,
 not prerequisites for completing this inventory. Source verification gates above
 also apply. This is assignment to existing stories, not creation of coding work.
 
-| Provider                           | Initial scope / validation role                                                                            | Identity and state constraints to carry forward                                                                 | Source-evidence limit                                                                       | Profile owner                                                                     |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| OgxModelEntityProvider             | Initial 2.2 cohort; first smoke path                                                                       | Fixed aggregate identity/ownership; in-memory last-good entity; restart-empty risk                              | OGX models disposition above; smoke does not qualify multi-page recovery                    | RHIDP-18849                                                                       |
-| OgxAgentEntityProvider             | Initial 2.2 cohort; remaining-provider coverage after smoke/pilot/MCP                                      | Sanitized config IDs can collide; startup-config enumeration; deliberate-removal distinction                    | Config-backed source; remote/change-feed support not inferred                               | RHIDP-18849                                                                       |
-| ModelCatalogResourceEntityProvider | Initial 2.2 cohort; remaining-provider coverage, with KServe source-service coordination                   | Cross-instance name collisions; no durable last-good set; bridge/source state and absence semantics             | KServe/bridge disposition above                                                             | RHIDP-18850                                                                       |
-| McpRegistryEntityProvider          | Initial 2.2 cohort; validation after OCI pilot                                                             | Versioned identity; fixed provider ownership; in-memory scan/recovery buffers and entry limits                  | MCP disposition above; target-source guarantees need follow-up                              | RHIDP-18850                                                                       |
-| SkillsCatalogProvider              | Eventual adoption/conformance; selected OCI pilot outside initial 2.2 shipping cohort; NPX reference input | Source/key identity; namespace migration; durable replay/ownership; OCI visibility and retention acknowledgment | OCI/NPX dispositions above; native discovery paging is not catalog/SDK paging qualification | RHIDP-18850, coordinating OCI paging with RHIDP-18846 and safety with RHIDP-18848 |
+| Provider                           | Initial scope / validation role                                                                             | Identity and state constraints to carry forward                                                                 | Source-evidence limit                                                                       | Profile owner                                                                        |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| OgxModelEntityProvider             | Initial 2.2 cohort; first smoke path                                                                        | Fixed aggregate identity/ownership; in-memory last-good entity; restart-empty risk                              | OGX models disposition above; smoke does not qualify multi-page recovery                    | RHIDP-18849                                                                          |
+| OgxAgentEntityProvider             | Initial 2.2 cohort; remaining-provider coverage after smoke/pilot/MCP                                       | Sanitized config IDs can collide; startup-config enumeration; deliberate-removal distinction                    | Config-backed source; remote/change-feed support not inferred                               | RHIDP-18849                                                                          |
+| ModelCatalogResourceEntityProvider | Initial 2.2 cohort; remaining-provider coverage, with KServe source-service coordination                    | Cross-instance name collisions; no durable last-good set; bridge/source state and absence semantics             | KServe/bridge disposition above                                                             | RHIDP-18850                                                                          |
+| McpRegistryEntityProvider          | Initial 2.2 cohort; validation after NPX skills qualification                                               | Versioned identity; fixed provider ownership; in-memory scan/recovery buffers and entry limits                  | MCP disposition above; target-source guarantees need follow-up                              | RHIDP-18850                                                                          |
+| SkillsCatalogProvider              | 2.2 cohort for NPX sources; representative skills path after OGX smoke; OCI sources remain nonshipping demo | Source/key identity; namespace migration; durable replay/ownership; OCI visibility and retention acknowledgment | OCI/NPX dispositions above; native discovery paging is not catalog/SDK paging qualification | RHIDP-18850, coordinating native paging with RHIDP-18846 and safety with RHIDP-18848 |
 
 **Model-catalog bridge follow-up (RHIDP-18850):** verify the bridge response
 shape and field semantics against the consumed `@redhat-ai-dev/model-catalog-types`
@@ -385,15 +407,30 @@ stories.
 
 | Item                                                                     | Closure evidence / owning work                                                                                                                                     |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Adoption cohort and pilot                                                | Q1 cohort and Q2 OGX smoke/OCI pilot accepted; source-evidence limitations remain explicit                                                                         |
+| Adoption cohort and pilot                                                | Q1 cohort and Q2 OGX smoke/OCI pilot accepted; skills superseded 2026-12-08 by NPX shipping qualification with OCI as demo; evidence limitations remain explicit   |
 | Upstream/deployed source guarantees beyond the inspected clients         | Q3 accepted inventory limitations above; RHIDP-18849/RHIDP-18850 must obtain evidence or define accepted safe limitations before profiles rely on those guarantees |
 | Annotation/Location correlation and identity rules                       | RHIDP-18844, then provider profiles; no new annotation or Location contract selected here                                                                          |
 | Version schemes and comparisons                                          | RHIDP-18845; preserve differences between source versions, asset identities, digests, and observation revisions                                                    |
 | Backstage incremental API/runtime compatibility and responsibility split | RHIDP-18846 against the target release; this inventory does not select package versions                                                                            |
 | Shared/per-kind SDK and conformance                                      | RHIDP-18847, consuming metadata and lifecycle decisions                                                                                                            |
 | Failed scans, safe removal, restart/ownership transfer                   | RHIDP-18848; provider observations above are concrete cases to cover                                                                                               |
-| Concrete migration and rollout profiles                                  | RHIDP-18849 for OGX, RHIDP-18850 for ai-integrations; preserve upstream ownership and reference-only scope                                                         |
+| Concrete migration and rollout profiles                                  | RHIDP-18849 for OGX, RHIDP-18850 for ai-integrations; preserve upstream ownership and the OCI demo boundary                                                        |
 
 No coding stories, final implementation task mapping, source modifications,
 runtime qualification, or architect/stakeholder approvals are delivered by this
 initial inventory draft.
+
+## Workspace-local ai-integrations profiles
+
+RHIDP-18850's [design D12–D17](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md) and
+[behavioral profile](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/specs/ai-integrations-provider-adoption/spec.md) now live with the plugins in ai-integrations.
+The evidence/closure tables above retain their inventory-stage observations
+and limits; their future-tense owners resolve through these profiles. Final
+profile acceptance and runtime deployment qualification remain separate.
+
+The subsequent ai-integrations maintainer grill-me requires a KServe inventory
+completeness gate, healthy-source skills updates independent of deferred
+cleanup, source/config-compatible MCP continuation and retirement of native
+whole-scan caps in favor of Backstage burst pacing. These are adoption
+requirements in the linked profiles, not claims about the inspected legacy
+code or changes to OGX/shared contracts.

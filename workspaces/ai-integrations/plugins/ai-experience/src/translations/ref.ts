@@ -77,8 +77,10 @@ export const aiExperienceMessages = {
     exploreAiTemplates: 'Explore AI templates',
     discoverModels:
       'Discover the AI models and services that are available in your organization',
-    viewAllModels: 'View all {{count}} models',
-    viewAllTemplates: 'View all {{count}} templates',
+    viewAllModels: 'View all {{count}} models' as const,
+    viewAllTemplates: 'View all {{count}} templates' as const,
+    viewAllModelsWithoutCount: 'View all models',
+    viewAllTemplatesWithoutCount: 'View all templates',
   },
   accessibility: {
     close: 'close',

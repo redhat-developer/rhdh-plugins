@@ -107,7 +107,7 @@ const DeleteRepositoryDialog = ({
               }}
               color="warning"
             />{' '}
-            {t('repositories.removeRepositoryQuestion' as any, {
+            {t('repositories.removeRepositoryQuestion', {
               repoName: repository.repoName || '',
               repositoryText: gitlabConfigured
                 ? ''
@@ -139,7 +139,7 @@ const DeleteRepositoryDialog = ({
           <Alert severity="error">
             {isUrlMissing && t('repositories.cannotRemoveRepositoryUrl')}
             {mutationDelete.isError &&
-              t('repositories.unableToRemoveRepository' as any, {
+              t('repositories.unableToRemoveRepository', {
                 error: String(mutationDelete.error),
               })}
           </Alert>

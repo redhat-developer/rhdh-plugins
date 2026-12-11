@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-orchestrator-form-widgets
 
+## 2.6.1
+
+### Patch Changes
+
+- dfcdfe0: Declare `@mui/icons-material` as a dependency of orchestrator-form-widgets. FieldHelp.tsx imports `@mui/icons-material/HelpOutline`, but the package only declared it as a peerDependency, so focused installs (RHDH catalog/Konflux export) that prune the sibling `orchestrator` plugin — the only workspace providing the package — fail the module-federation build with `Module not found`. Mirrors the `orchestrator` plugin's dependencies + peerDependencies pattern.
+
 ## 2.6.0
 
 ### Minor Changes

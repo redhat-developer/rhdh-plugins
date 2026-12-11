@@ -225,7 +225,7 @@ export const LightspeedChatBox = forwardRef(
         </div>
         {welcomePrompts.length ? (
           <ChatbotWelcomePrompt
-            title={t('chatbox.welcome.greeting' as any, {
+            title={t('chatbox.welcome.greeting', {
               userName: profileLoading
                 ? t('user.loading')
                 : (userName ?? t('user.guest')),

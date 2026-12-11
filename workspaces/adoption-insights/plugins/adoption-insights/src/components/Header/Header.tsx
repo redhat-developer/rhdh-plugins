@@ -31,6 +31,7 @@ import { subDays } from 'date-fns';
 import { formatDate } from '../../utils/utils';
 import { getDateRange } from '../../utils/utils';
 import { useTranslation } from '../../hooks/useTranslation';
+import { translateDynamic } from '../../utils/translateDynamic';
 import { useLanguage } from '../../hooks/useLanguage';
 
 interface InsightsHeaderProps extends HTMLProps<HTMLDivElement> {
@@ -124,7 +125,7 @@ const InsightsHeader: FC<InsightsHeaderProps> = () => {
 
       const option = DATE_RANGE_OPTIONS.find(opt => opt.value === value);
       return option
-        ? t(option.labelKey as any, {})
+        ? translateDynamic(t, option.labelKey)
         : t('header.dateRange.defaultLabel');
     };
   }, [startDateRange, endDateRange, t, locale]);
@@ -166,7 +167,7 @@ const InsightsHeader: FC<InsightsHeaderProps> = () => {
             value={option.value}
             sx={{ height: '52px' }}
           >
-            {t(option.labelKey as any, {})}
+            {translateDynamic(t, option.labelKey)}
           </MenuItem>
         ))}
         <Divider />

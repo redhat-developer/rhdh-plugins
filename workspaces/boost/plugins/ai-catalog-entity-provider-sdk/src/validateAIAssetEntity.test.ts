@@ -47,9 +47,7 @@ describe('validateAIAssetEntity', () => {
       'rhdh.io/ai-asset-source': 'ogx/default',
     });
     expect(() => validateAIAssetEntity(entity)).toThrow(
-      new Error(
-        'Invalid or missing rhdh.io/ai-asset-category annotation. Allowed values: agent, skill, rule, mcp-server, ai-model, model-server',
-      ),
+      'Invalid or missing rhdh.io/ai-asset-category annotation. Allowed values: agent, skill, rule, mcp-server, ai-model, model-server',
     );
   });
 
@@ -60,7 +58,7 @@ describe('validateAIAssetEntity', () => {
       'rhdh.io/ai-asset-source': 'ogx/default',
     });
     expect(() => validateAIAssetEntity(entity)).toThrow(
-      "Invalid rhdh.io/ai-asset-category value 'invalid-category'. Allowed: agent, skill, rule, mcp-server, ai-model, model-server",
+      'Invalid rhdh.io/ai-asset-category value. Allowed: agent, skill, rule, mcp-server, ai-model, model-server',
     );
   });
 
@@ -78,33 +76,30 @@ describe('validateAIAssetEntity', () => {
     {
       name: 'newline, tab, and terminal escape',
       category: 'agent\nFORGED\t\u001b[31m',
-      escaped: 'agent\\u000aFORGED\\u0009\\u001b[31m',
     },
     {
       name: 'NUL, carriage return, DEL, C1, and Unicode line separators',
       category: '\u0000bad\r\u007f\u0085\u2028\u2029',
-      escaped: '\\u0000bad\\u000d\\u007f\\u0085\\u2028\\u2029',
     },
     {
       name: 'control character inside an otherwise valid category',
       category: 'ag\nent',
-      escaped: 'ag\\u000aent',
     },
-  ])(
-    'escapes $name in a rejected category diagnostic',
-    ({ category, escaped }) => {
-      const entity = makeEntity({
-        'rhdh.io/ai-asset-category': category,
-        'rhdh.io/ai-asset-version': '1.0.0',
-        'rhdh.io/ai-asset-source': 'ogx/default',
-      });
-      expect(() => validateAIAssetEntity(entity)).toThrow(
-        new Error(
-          `Invalid rhdh.io/ai-asset-category value '${escaped}'. Allowed: agent, skill, rule, mcp-server, ai-model, model-server`,
-        ),
-      );
-    },
-  );
+  ])('does not reflect $name from a rejected category', ({ category }) => {
+    const entity = makeEntity({
+      'rhdh.io/ai-asset-category': category,
+      'rhdh.io/ai-asset-version': '1.0.0',
+      'rhdh.io/ai-asset-source': 'ogx/default',
+    });
+    expect(() => validateAIAssetEntity(entity)).toThrow(
+      'Invalid rhdh.io/ai-asset-category value. Allowed: agent, skill, rule, mcp-server, ai-model, model-server',
+    );
+    expect(() => validateAIAssetEntity(entity)).toThrow(
+      expect.objectContaining({
+        message: expect.not.stringContaining(category),
+      }),
+    );
+  });
 
   it('throws when source is missing', () => {
     const entity = makeEntity({
@@ -138,9 +133,7 @@ describe('validateAIAssetEntity', () => {
   it('throws when annotations object is empty', () => {
     const entity = makeEntity({});
     expect(() => validateAIAssetEntity(entity)).toThrow(
-      new Error(
-        'Invalid or missing rhdh.io/ai-asset-category annotation. Allowed values: agent, skill, rule, mcp-server, ai-model, model-server',
-      ),
+      'Invalid or missing rhdh.io/ai-asset-category annotation. Allowed values: agent, skill, rule, mcp-server, ai-model, model-server',
     );
   });
 });

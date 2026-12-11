@@ -58,6 +58,10 @@ describe('OgxAgentEntityProvider', () => {
     taskRunner = new TaskRunnerMock();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('should return the correct provider name', () => {
     const config: OgxEntityProviderConfig = {
       baseUrl: 'http://localhost:8321',
@@ -209,6 +213,43 @@ describe('OgxAgentEntityProvider', () => {
       '0.0.0-unknown',
     );
   });
+
+  // SDK 3 normalizer migration fixtures: [agent version, SDK 2.x, SDK 3.x].
+  it.each([
+    ['1.2.3', '1.2.3', '1.2.3'],
+    ['v1.2.3', '0.0.0-unknown', '1.2.3'],
+    ['2.1', '0.0.0-unknown', '2.1.0'],
+    [
+      'a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2',
+      '0.0.0-unknown',
+      '0.0.0-a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2',
+    ],
+    ['deadbeef', '0.0.0-deadbeef', '0.0.0-unknown'],
+    ['20260708', '0.0.0-20260708', '0.0.0-unknown'],
+  ])(
+    'emits the SDK 3 version for agent version %j (SDK 2.x: %s) without changing identity',
+    async (version, _v2, expected) => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const provider = new OgxAgentEntityProvider({
+        config: {
+          baseUrl: 'http://localhost:8321',
+          agents: [{ id: 'versioned-agent', name: 'Versioned', version }],
+        },
+        logger: mockServices.logger.mock(),
+        taskRunner,
+      });
+
+      await provider.connect(mockConnection);
+      await taskRunner.runAll();
+
+      const entity = (mockConnection.applyMutation as jest.Mock).mock
+        .calls[0][0].entities[0].entity;
+      expect(entity.metadata.annotations[AI_ASSET_VERSION_ANNOTATION]).toBe(
+        expected,
+      );
+      expect(entity.metadata.name).toBe('ogx-agent-versioned-agent');
+    },
+  );
 
   it('should emit empty entities when no agents configured', async () => {
     const config: OgxEntityProviderConfig = {

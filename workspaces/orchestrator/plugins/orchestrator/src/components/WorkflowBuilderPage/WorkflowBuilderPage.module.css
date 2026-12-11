@@ -1,26 +1,28 @@
-/*
- * Builder chrome: white canvas in light (prototype), app surface in dark.
- * Avoid nesting BUI bg="neutral" (steps TextField fills to gray).
- */
-
 .page {
+  --builder-surface: var(--bui-white);
+  --builder-recessed: var(--bui-bg-neutral-on-surface-0, #f2f2f2);
+  --builder-page-height: calc(
+    100vh - var(--rhdh-global-header-height, 64px) - 1.5rem
+  );
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 64px);
-  max-height: calc(100vh - 64px);
+  height: var(--builder-page-height);
+  max-height: var(--builder-page-height);
   min-height: 0;
   overflow: hidden;
-  background: var(--bui-white, #fff);
-  color: var(--bui-fg-primary, inherit);
+  background: var(--builder-surface);
+  color: var(--bui-fg-primary);
 }
 
 :global([data-theme-mode='dark']) .page {
-  background: var(--bui-bg-app, #151515);
+  --builder-surface: var(--bui-redhat-theme-bg-primary, #292929);
+  --builder-recessed: var(--bui-bg-neutral-on-surface-0, #151515);
+  background: var(--builder-surface);
 }
 
 .headerRegion {
   flex-shrink: 0;
-  border-bottom: 1px solid var(--bui-border-1, #d2d2d2);
+  border-bottom: 1px solid var(--bui-border-1);
   background: inherit;
 }
 

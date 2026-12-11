@@ -12,6 +12,7 @@ export type ListPullRequestsResponse = {
   pageSize: number;
   total: number;
   sources: SourceStatus[];
+  overview?: PullRequestOverview;
 };
 
 // @public
@@ -72,6 +73,20 @@ export type PullRequestComment = {
 };
 
 // @public
+export type PullRequestContributor = {
+  id: string;
+  name: string;
+  host: string;
+};
+
+// @public
+export type PullRequestContributorActivity = PullRequestContributor & {
+  pullRequestCount: number;
+  latestUpdatedAt: string;
+  repositories: PullRequestRepository[];
+};
+
+// @public
 export type PullRequestDetails = PullRequest & {
   description: string;
   ciStatus: PullRequestCIStatus;
@@ -80,7 +95,32 @@ export type PullRequestDetails = PullRequest & {
 };
 
 // @public
+export type PullRequestOverview = {
+  counts: Record<'all' | PullRequestBadge, number>;
+  filters: {
+    repositories: PullRequestRepository[];
+    contributors: PullRequestContributor[];
+  };
+  summary: {
+    repositories: PullRequestRepository[];
+    contributors: PullRequestContributorActivity[];
+    latestUpdatedAt?: string;
+    oldestUpdatedAt?: string;
+  };
+};
+
+// @public
 export const pullRequestReadPermission: BasicPermission;
+
+// @public
+export type PullRequestRepository = {
+  id: string;
+  name: string;
+  host: string;
+};
+
+// @public
+export type PullRequestSort = 'ranked' | 'latest' | 'oldest';
 
 // @public
 export type ScmUser = {

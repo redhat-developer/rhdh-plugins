@@ -28,6 +28,7 @@ import {
   type PullRequest,
   type ListPullRequestsResponse,
   type PullRequestDetails,
+  type PullRequestSort,
   type SourceStatus,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import { PullRequestProviderError } from '@red-hat-developer-hub/backstage-plugin-pr-compass-node';
@@ -40,6 +41,7 @@ import {
   validatePullRequestDetails,
 } from '../validation';
 import type { CatalogRepositoryService } from './CatalogRepositoryService';
+import { buildOverview, filterPullRequests } from './pullRequestOverview';
 import type { SourceResolver } from './SourceResolver';
 import type { PullRequestProvidersRegistry } from '../providers/PullRequestProvidersRegistry';
 
@@ -60,6 +62,8 @@ export interface ListPullRequestsOptions {
   /** Whether to also fetch pull requests in repositories the user owns. */
   includeOwnedRepositories: boolean;
   filters: PullRequestFilters;
+  sort?: PullRequestSort;
+  includeOverview?: boolean;
   page: number;
   pageSize: number;
 }
@@ -100,6 +104,8 @@ export class PullRequestService {
       filters,
       page,
       pageSize,
+      sort,
+      includeOverview,
     } = options;
     const gatheredPRs: PullRequest[] = [];
 
@@ -200,10 +206,11 @@ export class PullRequestService {
       );
     }
 
-    const filteredPRs = filters.badge
-      ? uniquePRs.filter(pr => pr.badge === filters.badge)
-      : uniquePRs;
-    const sortedPRs = sortPullRequests(filteredPRs);
+    const matches = filterPullRequests(uniquePRs, filters);
+    const visible = filters.badge
+      ? matches.filter(pr => pr.badge === filters.badge)
+      : matches;
+    const sortedPRs = sortPullRequests(visible, sort);
     const start = (page - 1) * pageSize;
 
     return {
@@ -211,6 +218,9 @@ export class PullRequestService {
       page,
       pageSize,
       total: sortedPRs.length,
+      ...(includeOverview && {
+        overview: buildOverview(uniquePRs, matches, visible),
+      }),
       sources: sourceStatuses.filter(
         (status): status is SourceStatus => status !== undefined,
       ),

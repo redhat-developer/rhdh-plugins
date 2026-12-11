@@ -20,7 +20,7 @@ import {
   renderInTestApp,
   TestApiProvider,
 } from '@backstage/test-utils';
-import { configApiRef } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { QuickstartDrawerContent } from './QuickstartDrawerContent';
 import { QUICKSTART_DRAWER_ID } from './const';
 
@@ -79,7 +79,7 @@ describe('QuickstartDrawerContent', () => {
 
   const renderComponent = (configApi = adminConfigApi) =>
     renderInTestApp(
-      <TestApiProvider apis={[[configApiRef, configApi]]}>
+      <TestApiProvider apis={[[coreApis.config, configApi]]}>
         <QuickstartDrawerContent />
       </TestApiProvider>,
     );

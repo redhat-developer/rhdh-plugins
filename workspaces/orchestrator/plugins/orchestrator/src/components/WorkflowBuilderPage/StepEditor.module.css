@@ -1,0 +1,447 @@
+/* Step editor panel: title → alert → tabs → form. */
+
+.root {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--bui-space-4);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bui-space-3);
+}
+
+.deleteStepButton {
+  border-radius: calc(0.25rem) !important;
+  font-size: var(--bui-font-size-3) !important;
+}
+
+.banner {
+  margin: var(--bui-space-4) 0;
+}
+
+:global(.bui-DialogOverlay[data-testid='builder-delete-step-dialog']) {
+  top: 0 !important;
+  height: 100% !important;
+  z-index: 2000 !important;
+  background: #242424cc !important;
+}
+
+.deleteDialog {
+  --dialog-border-radius: 0.5rem;
+  --questions-surface: var(--bui-bg-surface-1, var(--bui-bg-neutral-1));
+  background: var(--questions-surface) !important;
+  border-radius: 0.5rem !important;
+  font-size: var(--bui-font-size-3);
+}
+
+:global([data-theme-mode='dark']) .deleteDialog {
+  --questions-surface: var(
+    --bui-bg-surface-1,
+    var(--bui-redhat-theme-bg-primary, #292929)
+  );
+}
+
+.deleteDialog :global(.bui-DialogContent) {
+  background: var(--questions-surface) !important;
+  border-radius: 0.5rem !important;
+}
+
+.deleteDialogHeader {
+  background: var(--questions-surface) !important;
+  border-bottom: 1px solid var(--bui-border-1) !important;
+  padding-inline: var(--bui-space-4) !important;
+  padding-block: var(--bui-space-3) !important;
+}
+
+.deleteDialogHeader :global(.bui-DialogHeaderTitle) {
+  font-size: var(--bui-font-size-3) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+}
+
+.deleteDialogBody {
+  padding: var(--bui-space-4) !important;
+  font-size: var(--bui-font-size-3);
+}
+
+.deleteDialogFooter {
+  background: var(--questions-surface) !important;
+  border-top: 1px solid var(--bui-border-1) !important;
+  flex-direction: row !important;
+  justify-content: flex-end !important;
+  padding: var(--bui-space-3) var(--bui-space-4) !important;
+}
+
+.deleteDialogBtn {
+  border-radius: calc(0.25rem) !important;
+  font-family: var(--bui-font-regular) !important;
+  font-size: var(--bui-font-size-3) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.deleteDialogBtnCancel {
+  --bg: transparent !important;
+  --bg-hover: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 8%,
+    transparent
+  ) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: transparent !important;
+  border: none !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.deleteDialogBtnDanger {
+  border: none !important;
+}
+
+/*
+ * Step tabs are taller than the Workflow Identity tabs (36px).
+ * Scope only here so Identity panel styling stays unchanged.
+ */
+.tabs {
+  --builder-tab-selected: var(--bui-bg-solid);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tabs [class*='TabListWrapper'] {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--bui-border-1);
+}
+
+.tabs [role='tablist'] {
+  flex-shrink: 0;
+  padding-inline: var(--bui-space-4);
+  /* Scroll the list, not the wrapper: the wrapper is the positioning context
+     for BUI's active bar, which must stay outside the scrolling box. */
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.tabs [role='tab'] {
+  font-size: 0.75rem;
+  font-weight: var(--bui-font-weight-bold);
+  line-height: 1.2;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.tabs [role='tab'][data-selected='true'] {
+  color: var(--builder-tab-selected);
+}
+
+/*
+ * No active bar: BUI measures it with getBoundingClientRect and never
+ * recomputes on scroll, so it desyncs whenever the strip is scrolled.
+ * The selected tab is still indicated by its colour.
+ */
+.tabs [class*='TabActive'] {
+  display: none;
+}
+
+.tabs [class*='TabHovered'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tabs [role='tabpanel'] {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-inline: 0;
+  padding-top: 0;
+  /* So .empty can flex-fill and center in the panel. */
+  display: flex;
+  flex-direction: column;
+}
+
+/*
+ * Fields: flat neutral fill + visible 1px border, 8px radius
+ * (not the inset-shadow outline used on the Workflow Identity panel).
+ */
+.fields {
+  --bui-bg-neutral-2: var(--bui-bg-neutral-1);
+  --bui-bg-neutral-3: var(--bui-bg-neutral-1);
+  --bui-bg-neutral-4: var(--bui-bg-neutral-1);
+  /* Field stack: 24px between TextField/Select. */
+  gap: var(--bui-space-6);
+}
+
+/* When a tab only shows the empty state, stretch so it can center. */
+.fields:has(> .empty) {
+  flex: 1;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+/* Card field stacks (inject / actions / etc.): same 24px spacing. */
+.fieldStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bui-space-6);
+}
+
+.fields input,
+.fields textarea,
+.fields button[aria-haspopup='listbox'] {
+  color: var(--bui-fg-primary);
+  border: 1px solid var(--bui-border-1);
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.fields input[data-focused],
+.fields textarea[data-focused],
+.fields [data-focused] button[aria-haspopup='listbox'],
+.fields button[aria-haspopup='listbox'][data-focused] {
+  border-color: var(--bui-bg-solid);
+  box-shadow: 0 0 0 1px var(--bui-bg-solid);
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bui-space-2);
+  margin-bottom: var(--bui-space-2);
+}
+
+.sectionTitle {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bui-fg-secondary);
+}
+
+/* Sentence-case section titles (foreach / inject). */
+.foreachSectionTitle,
+.plainSectionTitle {
+  font-size: var(--bui-font-size-2);
+  font-weight: var(--bui-font-weight-bold);
+  color: var(--bui-fg-primary);
+}
+
+.card {
+  border: 1px solid var(--bui-border-1);
+  border-radius: 8px;
+  padding: var(--bui-space-3);
+  margin-bottom: var(--bui-space-3);
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bui-space-6);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bui-space-2);
+  /* Pull back the card gap: 12px under the title, 24px between fields. */
+  margin-bottom: calc(-1 * var(--bui-space-3));
+}
+
+.cardTitle {
+  font-size: var(--bui-font-size-2);
+  font-weight: var(--bui-font-weight-bold);
+}
+
+.empty {
+  text-align: center;
+  /* Fill the tab panel so icon/title/CTA sit in the vertical middle. */
+  flex: 1 0 auto;
+  min-height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--bui-space-6) var(--bui-space-4);
+}
+
+/* Empty-state glyph is 24×24 (not 48px). */
+.emptyIcon {
+  width: 24px !important;
+  height: 24px !important;
+  font-size: 24px !important;
+  margin-bottom: var(--bui-space-3);
+  color: var(--bui-fg-secondary);
+}
+
+.emptyTitle {
+  margin-bottom: var(--bui-space-2);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.emptyBody {
+  max-width: 280px;
+  margin-bottom: var(--bui-space-4);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--bui-fg-secondary);
+}
+
+.emptyButton {
+  --empty-button-bg: var(--builder-recessed);
+  --bg: var(--empty-button-bg) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: var(--empty-button-bg) !important;
+  border: none !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: calc(0.25rem) !important;
+  font-family: var(--bui-font-regular) !important;
+  font-size: var(--bui-font-size-3) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.emptyButton:hover {
+  --empty-button-bg: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  );
+  --bg: var(--empty-button-bg) !important;
+  --bg-hover: var(--empty-button-bg) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: var(--empty-button-bg) !important;
+  border: none !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.checkboxRow {
+  display: flex;
+  align-items: center;
+  gap: var(--bui-space-1);
+}
+
+/* info callout when the workflow Functions list is empty. */
+.noFunctionsHint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--bui-space-2);
+  padding: var(--bui-space-3);
+  margin-top: calc(-1 * var(--bui-space-1));
+  margin-bottom: var(--bui-space-2);
+  border-radius: 8px;
+  background: var(--pf-t--global--color--status--info--subtle, #e7f1fa);
+  color: var(--bui-fg-primary);
+}
+
+:global([data-theme-mode='dark']) .noFunctionsHint {
+  background: var(
+    --pf-t--global--color--status--info--subtle,
+    rgba(146, 197, 249, 0.16)
+  );
+}
+
+.noFunctionsHintText {
+  margin: 0;
+  font-size: var(--bui-font-size-1);
+  line-height: 1.4;
+}
+
+.noFunctionsHintLink {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--bui-bg-solid);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.helpIcon {
+  color: var(--bui-fg-secondary);
+  font-size: 14px;
+}
+
+/* Step-type RadioGroup: outline SWF icons, 14px gap, no card borders. */
+/* Group the label with its options, not with the textarea above it. */
+.typeRadios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bui-space-2);
+}
+
+.typeRadios > :global(.bui-FieldLabelWrapper) label::after {
+  content: ' *';
+}
+
+.typeRadios :global(.bui-RadioGroupContent) {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.typeRadio {
+  align-items: flex-start;
+}
+
+.typeRadio:before {
+  border-color: var(--bui-border-1);
+  background: var(--bui-gray-1);
+}
+
+:global([data-theme-mode='dark']) .typeRadio:before {
+  background: #191919;
+}
+
+.typeRadio[data-selected]:before {
+  border-color: var(--bui-bg-solid);
+}
+
+.typeRadioInner {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.typeRadioCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.typeRadioTitle {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.typeRadioDesc {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--bui-fg-secondary);
+}
+
+.fieldError {
+  display: inline-block;
+  color: var(--bui-fg-danger);
+  font-size: var(--bui-font-size-1);
+  font-weight: var(--bui-font-weight-regular);
+  line-height: 1.15;
+  margin-top: var(--bui-space-2);
+}

@@ -302,7 +302,7 @@ export const useMcpConfigureModal = ({
   const tokenHelperText =
     tokenValidationMessage || t('mcp.settings.enterToken');
 
-  const configureModalTitle = t('mcp.settings.configureServerTitle' as any, {
+  const configureModalTitle = t('mcp.settings.configureServerTitle', {
     serverName: editingServer?.name ?? '',
   });
 
@@ -577,12 +577,12 @@ export const useMcpConfigureModal = ({
     }
     if (modalDisplayStatus === 'ok' && modalTools.length > 0) {
       if (modalTools.length === 1) {
-        return t('mcp.settings.status.oneTool' as any, {
-          count: String(modalTools.length),
+        return t('mcp.settings.status.oneTool', {
+          count: modalTools.length,
         });
       }
-      return t('mcp.settings.status.manyTools' as any, {
-        count: String(modalTools.length),
+      return t('mcp.settings.status.manyTools', {
+        count: modalTools.length,
       });
     }
     if (modalToolsError) {

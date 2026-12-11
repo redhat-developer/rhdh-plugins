@@ -143,7 +143,7 @@ const FileAttachmentContextProvider: FC<{
       })
       .catch((error: DOMException) => {
         setUploadError({
-          message: t('file.upload.error.readFailed' as any, {
+          message: t('file.upload.error.readFailed', {
             errorMessage: error.message,
           }),
         });

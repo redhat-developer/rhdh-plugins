@@ -172,7 +172,7 @@ describe('LightspeedPage', () => {
     const { result } = renderHook(() => useTranslation());
 
     expect(
-      result.current.t('conversation.delete.confirm.title' as any, {
+      result.current.t('conversation.delete.confirm.title', {
         chatName: 'test',
       }),
     ).toBe('Delete "test"?');

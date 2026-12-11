@@ -45,7 +45,9 @@ annotations, defaults, and synchronization need one consistent implementation.
 
 ## Non-goals
 
-- Product support, export-overlay packaging, or private-registry credentials.
+- Product support, export-overlay packaging, or private-registry credentials
+  in this change. NPX shipping support is specified separately by the
+  `ai-catalog-provider-adoption` change (see Impact).
 - Managing registry sources from RHDH or crawling arbitrary Git repositories.
 - A skill marketplace, skill execution, RBAC changes, or UI changes.
 - Implementing an MLflow connector or inventing its native metadata mapping.
@@ -93,13 +95,13 @@ provider capability. The `skills-common` capability supplies the
   acquisition foundation. Its current raw `/images` response is not the shared
   skill contract; the implementation must add normalized records, resolved
   digests, discovery, and scheduled refresh without breaking that endpoint.
-- [Model connector architecture](../transition-oai-connector-to-kserve-plugin/design.md#decision-1-two-plugin-architecture--connector--entity-provider):
+- [Model connector architecture](../archive/2026-12-07-transition-oai-connector-to-kserve-plugin/design.md#decision-1-two-plugin-architecture--connector--entity-provider):
   reuse the connector/router and catalog-provider separation for skills.
-- [AiResource foundation](../ai-resource-catalog-entity-kind/design.md#d5---oci-ingestion-performs-format-validation-only):
+- [AiResource foundation](../archive/2026-12-07-ai-resource-catalog-entity-kind/design.md#d5---oci-ingestion-performs-format-validation-only):
   reuse its schema and source-location convention. Its catalog processor stays
   format-only; acquisition is owned by the separate connector in this change.
 - `airesource-agent-typed-schema` owns agent fields, which are outside this change.
-- [Model-card TechDocs integration](../techdocs-modelcard-finalization/specs/techdocs-integration/spec.md):
+- [Model-card TechDocs integration](../../specs/techdocs-integration/spec.md):
   existing model-card URL-reader and TechDocs pattern to consult for
   compatibility. Skill TechDocs reuses the same HTTP-based connector
   Markdown route, discovery-resolved `backstage.io/techdocs-ref` annotation,
@@ -130,7 +132,12 @@ provider capability. The `skills-common` capability supplies the
   authenticate with service tokens targeted to the receiving connector plugin,
   and produce a minimal MkDocs project for TechDocs rendering.
 - **Deployment**: Sources and catalog consumers are statically configured in
-  `app-config.yaml`; both remain demo-only.
+  `app-config.yaml`; both were delivered as demo-only by this change. As of
+  2026-12-08 (issue #5868) the
+  [provider adoption change](../ai-catalog-provider-adoption/design.md#d16-skillscatalogprovider-native-pages-and-source-specific-safeguards)
+  places NPX-backed skills in the RHDH 2.2 shipping cohort and owns their
+  shipping qualification; OCI remains a nonshipping demo. This change's
+  delivered scope, tasks and history are otherwise unchanged.
   Omitting the OCI discovery tag now selects all active tags; operators wanting
   the former behavior must explicitly set `tag: latest`. The normalized OCI key
   includes the tag, so any experimental repository-only catalog identities must

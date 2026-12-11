@@ -15,6 +15,7 @@
  */
 
 import type { ScmUser, SourceStatus, PullRequestBadge } from '../types';
+import type { PullRequestOverview } from './overview';
 
 /**
  * States of the CI checks of a pull request.
@@ -69,6 +70,7 @@ export type ListPullRequestsResponse = {
   pageSize: number;
   total: number;
   sources: SourceStatus[];
+  overview?: PullRequestOverview;
 };
 
 /**

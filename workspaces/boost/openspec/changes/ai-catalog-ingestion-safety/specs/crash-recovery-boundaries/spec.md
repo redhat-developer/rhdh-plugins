@@ -23,7 +23,7 @@ replay of an undelivered page is not an established guarantee. Adoption records
 the tested recovery/limitations relevant to its selected path; this does not
 create an SDK replay queue, direct edits to native tables, or universal
 checkpoint/replica certification. Existing source-specific protocols, including
-the skills pilot's recovery, remain profile-specific evidence.
+the skills provider's recovery, remain profile-specific evidence.
 
 #### Scenario: Trustworthy platform state is resumed
 

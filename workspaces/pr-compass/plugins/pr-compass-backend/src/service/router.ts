@@ -86,16 +86,11 @@ export async function createRouter(
         throw new NotAllowedError('Unauthorized');
       }
 
-      const { page, pageSize, includeOwnedRepositories, filters } =
-        validatePullRequestQuery(req.query);
-
+      const query = validatePullRequestQuery(req.query);
       const response = await pullRequestService.list({
         scmTokens: getScmTokens(res),
         userCredentials: credentials,
-        includeOwnedRepositories,
-        filters,
-        page,
-        pageSize,
+        ...query,
       });
 
       res.json(response);
