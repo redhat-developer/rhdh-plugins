@@ -20,6 +20,7 @@ import authBackend from '@backstage/plugin-auth-backend';
 import guestAuthProvider from '@backstage/plugin-auth-backend-module-guest-provider';
 import catalogBackend from '@backstage/plugin-catalog-backend';
 import aiModelCatalogModule from '@backstage/plugin-catalog-backend-module-ai-model';
+import incrementalIngestionModule from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
 import catalogLogsModule from '@backstage/plugin-catalog-backend-module-logs';
 import scaffolderEntityModel from '@backstage/plugin-catalog-backend-module-scaffolder-entity-model';
 import permissionBackend from '@backstage/plugin-permission-backend';
@@ -63,7 +64,10 @@ backend.add(searchBackend);
 backend.add(catalogSearchModule);
 backend.add(techdocsSearchModule);
 
-// Boost catalog entity provider
+// Boost catalog entity provider: native incremental registration. The
+// incremental-ingestion module is installed once and owns OGX scheduling,
+// migrations, marks and sweep.
+backend.add(incrementalIngestionModule);
 backend.add(ogxEntityProvider);
 
 // Agentic chat

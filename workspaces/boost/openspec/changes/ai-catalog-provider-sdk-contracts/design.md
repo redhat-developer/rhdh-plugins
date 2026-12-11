@@ -325,3 +325,14 @@ storage, rollout and rollback remain RHIDP-18849/RHIDP-18850. Host runtime
 qualification and architect/maintainer approvals remain pending. Calendar
 validation and the leading-v classification are already settled by RHIDP-18845
 and are not reopened as implementation-time choices.
+
+### December 11 source-navigation addition
+
+Export `AIAssetSourceRelationsProcessor` and re-export common
+`RELATION_SOURCED_FROM` / `RELATION_SOURCE_OF` constants. Register the processor
+once per catalog host; the Boost OGX module supplies that registration. It emits
+both provenance directions from the asset, leaving the legacy validator
+unchanged. Canonical full Location references and recognized AI categories opt
+in; legacy source labels and Locations are no-ops. Relation cleanup follows
+Backstage processing, not a source-side inventory query. This implements the
+maintainer's visible-source correction in metadata-provenance.

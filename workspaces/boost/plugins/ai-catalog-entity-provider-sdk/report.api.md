@@ -5,10 +5,14 @@
 ```ts
 import { AI_ASSET_SPEC_TYPES } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-common';
 import type { CatalogProcessor } from '@backstage/plugin-catalog-node';
+import type { CatalogProcessorEmit } from '@backstage/plugin-catalog-node';
 import { Entity } from '@backstage/catalog-model';
 import type { EntityIteratorResult } from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
 import type { EntityProviderConnection } from '@backstage/plugin-catalog-node';
 import type { IncrementalEntityProvider } from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
+import type { LocationSpec } from '@backstage/plugin-catalog-node';
+import { RELATION_SOURCE_OF } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-common';
+import { RELATION_SOURCED_FROM } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-common';
 
 // @public
 export const AI_ASSET_CATEGORIES: readonly AIAssetCategory[];
@@ -61,6 +65,17 @@ export type AIAssetIncrementalEntityProvider<TCursor, TContext> =
 export interface AIAssetMetadataValidationOptions {
   sourceOptions?: VersionSourceOptions;
   warn: (message: string) => void;
+}
+
+// @public
+export class AIAssetSourceRelationsProcessor implements CatalogProcessor {
+  // (undocumented)
+  getProcessorName(): string;
+  postProcessEntity(
+    entity: Entity,
+    _location: LocationSpec,
+    emit: CatalogProcessorEmit,
+  ): Promise<Entity>;
 }
 
 // @public
@@ -175,6 +190,10 @@ export function normalizeAIAssetVersion(
     sourceOptions?: VersionSourceOptions;
   },
 ): string;
+
+export { RELATION_SOURCE_OF };
+
+export { RELATION_SOURCED_FROM };
 
 // @public
 export interface SourceChangeState {

@@ -82,7 +82,9 @@ describe('getSortValue', () => {
       name: 'skill-name',
       title: 'Skill title',
       description: 'Skill description',
-      annotations: { 'rhdh.io/ai-asset-source': 'ogx' },
+      annotations: {
+        'rhdh.io/ai-asset-source': 'location:default/ai-source-ogx-agents',
+      },
     },
     spec: { type: 'skill', owner: 'team-ai' },
   };
@@ -91,7 +93,7 @@ describe('getSortValue', () => {
     ['title', 'Skill title'],
     ['categoryLabel', 'Skills'],
     ['owner', 'team-ai'],
-    ['provider', 'ogx'],
+    ['provider', 'location:default/ai-source-ogx-agents'],
     ['description', 'Skill description'],
     ['unknown', ''],
   ])('returns the value for the %s column', (columnId, expected) => {

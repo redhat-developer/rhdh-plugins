@@ -36,7 +36,7 @@ and [workspace conventions](../../../../../AGENTS.md).
 The public native type and v0.9.1 implementation boundary are recorded in
 [SDK lifecycle](../../../../../../boost/openspec/changes/ai-catalog-provider-sdk-contracts/specs/sdk-delta-sync-contracts/spec.md)
 and [recovery](../../../../../../boost/openspec/changes/ai-catalog-ingestion-safety/specs/crash-recovery-boundaries/spec.md).
-Target ai-integrations dependency/host qualification remains implementation work.
+Target dependency wiring and automated development-host fixtures remain implementation work; deployed-plugin validation uses the existing maintenance pipeline outside RHIDP-19958.
 
 Scenarios use WHEN/THEN directly where no separate precondition is needed;
 GIVEN is used when state or prior observations matter. Each step is testable.
@@ -76,6 +76,47 @@ does not prove mutation delivery, migration safety or source conformance.
 - **WHEN** `around` invokes `burst` and `next` returns deferred assets and Locations
 - **THEN** Backstage submits the page mutation
 - **AND** the provider does not call `connection.applyMutation` inside `around`
+
+### Requirement: Configurable native ingestion options
+
+Each provider instance SHALL expose backend-only `ingestion` configuration at
+`catalog.providers.modelCatalog.<configId>`,
+`catalog.providers.mcpRegistry.mcpRegistry`, and
+`catalog.providers.skillsCatalogProvider.<configId>`. The block SHALL declare,
+read at startup and forward `burstInterval`, `burstLength`, `restLength`,
+`backoff`, `rejectEmptySourceCollections` and
+`rejectRemovalsAbovePercentage` to the registered native provider. The exact
+defaults, legacy `schedule` migration/precedence and validation are specified
+in [D18](../../design.md#d18-startup-configuration-for-native-ingestion-and-catalog-source-relations).
+Overrides SHALL remain isolated between instances/provider types. Omitted
+optional fields SHALL preserve the resolved upstream defaults.
+
+Future package documentation and `app-config.yaml` examples SHALL expose every
+field with its effective default and preceding ownership comments distinguishing
+Backstage ingestion from provider/source settings and SDK metadata inputs.
+Location-only pages count as nonempty for native entity-set guards; those guards
+SHALL NOT be described as per-source asset-count checks or completeness evidence.
+No extra provider scheduler/retry loop or new global SDK timing block is added.
+
+#### Scenario: Default and legacy options reach native registration
+
+- **WHEN** a configured provider starts without an ingestion override
+- **THEN** native registration receives the D18 adapter timing defaults or its supported legacy frequency mapping
+- **AND** omitted optional backoff and removal fields preserve upstream defaults
+- **AND** legacy schedule use is diagnosed with migration guidance
+
+#### Scenario: Per-instance native overrides are consumed
+
+- **GIVEN** two provider instances with different ingestion overrides
+- **WHEN** the host initializes them
+- **THEN** each native registration receives its own configured values for all exposed fields
+- **AND** provider/source settings retain their separate meaning and are not treated as native pacing or cluster entries
+
+#### Scenario: Invalid or unmigratable configuration fails startup
+
+- **WHEN** an instance has invalid native option values or an unsupported legacy cron/manual frequency without explicit native restLength
+- **THEN** startup rejects it with migration or validation guidance before its provider/task registration
+- **AND** no classic scheduler or silent invented frequency is substituted
 
 ### Requirement: Model-catalog bridge-backed enumeration
 
@@ -407,6 +448,22 @@ full entity ref and its `rhdh.io/ai-source-ref` self-reference. Use
 `validateSourceLocation`, not the AI asset validator, for these entities.
 Descriptions/names SHALL NOT expose credentials or serialized secrets.
 
+The catalog host SHALL register the shared SDK
+`AIAssetSourceRelationsProcessor` exactly once across supported single/multiple
+provider compositions, including hosts with or without OGX. Processing an AI
+asset's canonical source reference SHALL emit `sourcedFrom` to its Location and
+`sourceOf` back to the asset, with both edges emitted from the asset's processing
+result. Backstage SHALL replace stale source edges on reprocessing and remove
+reverse edges on asset deletion, without removing the configured source.
+Annotations, management provenance and mutation ownership remain distinct; these
+relations add no discovery targets or parent/child deletion semantics.
+The target host SHALL expose visible navigation using the shared AI Catalog
+card where installed or its existing Backstage graph with both source relation
+types/pair enabled under D18. Qualification SHALL verify that default graph
+filters do not hide these connections, including the ai-integrations development
+host. Documentation SHALL explain the chosen host prerequisites; no duplicate
+frontend source-card implementation is required.
+
 OCI demo imports use the shared recipe where compatible, with deferred
 metadata/Location conformance explicitly documented under D16/tasks 6.3–6.4.
 Any emitted OCI source Location or adopted SDK metadata SHALL pass its
@@ -419,8 +476,8 @@ Tuples are `["model-catalog", configId]`, `["mcp-registry", "mcpRegistry"]` for
 the one supported reserved registry instance, and
 `["skills", configId, sourceType, sourceId]`. Skills uses its configured namespace;
 the other profiles use `default`. This separates configs without embedding
-URLs/credentials and remains stable through rollback.
-The implementation SHALL preserve this recipe through rollback; existing asset
+URLs/credentials and remains stable across native restarts.
+The implementation SHALL preserve this recipe across native restarts; existing asset
 identities do not change.
 
 Locations SHALL be included in every completed native scan, including valid
@@ -431,6 +488,26 @@ empty ready sources. A Location's provenance does not confer a sweep partition.
 - **WHEN** any profile emits an asset and its source Location
 - **THEN** the asset source equals the Location full ref and its self-reference
 - **AND** separate Location validation accepts `spec: {}` without requiring asset metadata
+
+#### Scenario: Stored assets and sources are connected in both directions
+
+- **WHEN** model-catalog, MCP and NPX skills assets and their source Locations are processed
+- **THEN** each asset has `sourcedFrom` to its annotated source Location
+- **AND** each Location has `sourceOf` to its imported assets
+- **AND** the configured development host exposes visible source connections through the shared card or its configured existing Backstage graph
+
+#### Scenario: Source connections follow updates and removals
+
+- **GIVEN** an imported asset has source relations
+- **WHEN** its source annotation changes and it is reprocessed
+- **THEN** both old relation directions are removed and both new directions are stored
+- **AND** later asset deletion removes its reverse relation while keeping configured Locations
+
+#### Scenario: Shared source processor is registered once
+
+- **WHEN** supported hosts load one or multiple adopting plugins, with or without OGX
+- **THEN** exactly one shared source-relation processor handles the host's assets
+- **AND** legacy connector labels and ordinary entities gain no fabricated source edges
 
 #### Scenario: Skills configurations cannot collide on source Location
 
@@ -478,75 +555,63 @@ remain an explicit limitation; this story does not silently rename assets.
 - **WHEN** A emits its target view
 - **THEN** the provider does not declare completion or sweep on A's locationKey alone
 
-### Requirement: Cutover and rollback for ai-integrations providers
+### Requirement: Cutover and native recovery for ai-integrations providers
 
-Shipping model-catalog, MCP and NPX-backed skills providers SHALL qualify
-separately deployable ordinary rollback artifacts before native activation,
-retaining adopted metadata/Locations and safe failed reads, under tasks
-7.1–7.5. Skills rollback artifacts SHALL understand compatible
-committed/pending/view store records. OCI demo sources need only fixtures
-demonstrating functional imports (task 6.10); full OCI rollback/ACK
-qualification is deferred. Qualification is a coding prerequisite, not an
-operation performed by this planning PR. No runtime legacy/native toggle is
-required.
+Shipping model-catalog, MCP and NPX-backed skills providers SHALL adopt native
+ingestion without maintaining classic-provider fallback artifacts or runtime
+mode toggles. Task 7.5 is retired. OCI demo sources SHALL retain functional
+imports under task 6.10; deferred OCI-only QoS remains deferred.
 
-Per provider: fix configuration, complete a successful ordinary reconciliation
-baseline, quiesce all old replicas/in-flight writes, then start native ownership
-with the same provider name and locationKeys. A first native scan only marks
-its own observed set; it does not sweep legacy roots never marked by native
-ingestion. MCP starts a fresh traversal without migrating its in-memory cache;
-skills preserves durable recovery state (and compatible existing OCI ACK state). Legacy task suffixes and native
-provider-name task IDs differ, so scheduling alone does not exclude overlap.
+Per provider: fix configuration, establish a successful final old-release
+reconciliation baseline, stop all old replicas/in-flight writes, then start
+native ownership with the same provider name and locationKeys. The first native
+scan only marks its observed set and cannot discover unmarked legacy roots.
+MCP SHALL start a fresh complete traversal without migrating its old in-memory
+cache or retaining the old whole-scan cap. Skills SHALL preserve the required
+durable committed/pending/source-view records and compatible existing OCI state.
+Different legacy/native task IDs SHALL NOT be treated as a mutual exclusion guard.
 
-The independent dynamic-plugin host integration SHALL qualify dependencies,
-services/migrations, option/schedule mapping, passive Location processing and
-the native module on the ai-integrations Backstage 1.57.4 baseline (both
-workspaces declare 1.57.4). No compatibility with a native module version is
-assumed from matching version strings or because another workspace qualifies
-it; resolved dependencies and host startup SHALL be qualified before activation.
+The implementation SHALL wire compatible resolved dependencies, upstream
+services/migration assets, options/schedule mapping, passive Locations and the
+native module into the existing packages and development backend on the
+ai-integrations Backstage 1.57.4 baseline. Automated host fixtures SHALL verify
+that wiring, migrations before the first invocation and no duplicate ingestion
+loop. Boost fixtures alone SHALL NOT substitute for these workspace tests.
 
-Rollback SHALL quiesce native execution and restore only qualified ordinary
-artifacts, retaining adopted annotations/Location refs and compatible skills
-state. Native marks remain platform-owned. Normal native restart SHALL use
-supported Backstage recovery. Native → ordinary → native re-adoption needs
-separate supported-platform qualification; no automatic state transfer or
-private reset API is promised. Interrupted page/mark-before-delivery fixtures
-SHALL establish a supported recovery/re-enumeration path that does not silently
-lose changes. An unsupported/uncertain path fails closed with a documented
-operator procedure rather than fabricated completion or a provider retry engine.
+Published-plugin installation and dev-cluster rollout validation use the existing
+release/export and cluster-maintenance process outside RHIDP-19958. They are not
+a separate implementation PR or coding-story completion gate; defects found
+there are tracked as bugs or new Jiras. The deployed host still needs the
+compatible upstream incremental-ingestion module installed once, and the cutover
+and recovery guidance below remains applicable.
 
-MCP ordinary rollback SHALL enumerate the complete owned source scope or withhold
-its full replacement when incomplete. Reinstating the old capped replacement
-must not prune entries ingested beyond that cap by native adoption, including
-after cold restart without the old in-memory outside-window cache.
+Normal native restarts SHALL use supported Backstage recovery without private
+native-table edits, state transfer or provider retry engines. Interrupted
+page/mark-before-delivery fixtures SHALL establish supported recovery or
+re-enumeration that does not silently lose changes. Unsupported recovery SHALL
+remain incomplete with an operator procedure, not fabricated completion.
+The adoption SHALL NOT promise qualified downgrades to pre-adoption binaries.
 
 #### Scenario: Quiescent ownership cutover
 
-- **GIVEN** a qualified rollback artifact and successful final ordinary baseline
+- **GIVEN** a successful final old-release baseline and a host with the compatible native module installed
 - **WHEN** all old writes stop before native registration starts
 - **THEN** identities/config remain fixed and only one registration owns each scope
 - **AND** skills pending recovery precedes newer observation and MCP starts fresh traversal
 
-#### Scenario: Rollback retains metadata and source protocol
+#### Scenario: Native skills restart retains its source protocol
 
-- **WHEN** quiescent native execution is replaced by a qualified ordinary artifact
-- **THEN** adopted metadata and matching passive Locations remain
-- **AND** compatible NPX skills pending/view state is preserved and recovered before newer work
-- **AND** automatic later native re-adoption is not inferred from ordinary success
+- **GIVEN** NPX skills have durable committed/pending/source-view state
+- **WHEN** the native provider restarts
+- **THEN** compatible pending work is recovered before newer observation
+- **AND** normal native recovery does not activate a classic provider
 
 #### Scenario: Saved mark is not proof of delivered page
 
 - **GIVEN** native state advances before its page mutation is applied
 - **WHEN** the qualification recovery fixture runs
-- **THEN** the supported recovery/re-enumeration path repairs the missed page before readiness is claimed
+- **THEN** supported recovery/re-enumeration repairs the missed page before readiness is claimed
 - **AND** no provider-owned scheduler, private native-table edit or exactly-once claim is introduced
-
-#### Scenario: MCP rollback cannot prune the native tail
-
-- **GIVEN** native ingestion emitted more records than the former `maxEntries` limit and ordinary rollback starts cold
-- **WHEN** the rollback artifact enumerates the source
-- **THEN** it publishes a complete replacement or withholds an incomplete one
-- **AND** no beyond-cap assets are removed merely because the old in-memory cache is absent
 
 ### Requirement: Failed-read and valid-empty safety for ai-integrations
 

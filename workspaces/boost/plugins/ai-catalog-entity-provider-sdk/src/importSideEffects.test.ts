@@ -25,6 +25,14 @@ jest.mock(
   { virtual: true },
 );
 jest.mock(
+  '@backstage/plugin-catalog-node',
+  () => {
+    loaded.push('catalog-node');
+    return {};
+  },
+  { virtual: true },
+);
+jest.mock(
   '@backstage/backend-plugin-api',
   () => {
     loaded.push('backend-plugin-api');
@@ -56,6 +64,9 @@ describe('SDK import side effects', () => {
       jest.isolateModules(() => {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         const sdk = require('./index');
+        expect(
+          new sdk.AIAssetSourceRelationsProcessor().getProcessorName(),
+        ).toBe('AIAssetSourceRelationsProcessor');
         expect(sdk.AI_ASSET_VERSION_SCHEME_ANNOTATION).toBe(
           'rhdh.io/ai-asset-version-scheme',
         );

@@ -51,26 +51,24 @@ provider-specific design, tasks and acceptance checks live with those plugins.
 - Define the OGX agent provider adoption profile (RHIDP-18849): startup config
   to `AiResource` entities via native registration, with the same annotation
   and Location compliance, valid-empty handling, and name-collision isolation.
-- Specify initialization, cutover with provider-name continuity, no concurrent
-  owners, identity preservation, and rollback for both OGX providers.
-- Deliberately include future ordinary-provider rollback safety (task 1.9) and
-  deployable native host wiring/packaging (task 3.4) as adoption prerequisites.
-  These implement the story's rollback and configuration/dynamic-plugin wiring
-  acceptance criteria; they are not production changes in this planning PR.
-- Qualify a specific ordinary rollback build before native adoption, retaining
-  adopted annotations and passive source Locations for both providers. Keep
-  stop/start cutover and separately qualified native re-adoption distinct from
-  normal Backstage-owned native restart recovery. Exact rollback version and
-  packaging remain implementation choices; no new runtime mode is introduced.
+- Expose the native ingestion options through startup config/schema wiring and
+  materialize source annotations as shared SDK `sourcedFrom` / `sourceOf` catalog
+  relations, with AI Catalog entity-page navigation (December 11 maintainer addition).
+- Specify initialization, provider-name continuity, identity preservation,
+  quiescent stop/start cutover and Backstage-owned native restart recovery.
+- Wire/test native package and development-host integration under task 3.4 before cutover fixtures; published-plugin rollout validation uses the existing maintenance pipeline outside RHIDP-19957.
+  Per the December 10 maintainer scope correction, ship only native incremental
+  providers. Retire the separately maintained classic rollback artifact (1.9);
+  no alternate entry point or classic/native mode is part of RHDHPLAN-1507.
 - Record individually verifiable implementation tasks for future code, tests,
   and code documentation as the checklist within one Boost adoption coding
   story under RHIDP-18842, qualified by this change path and accepted revision.
 - Link the [ai-integrations adoption profiles](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/specs/ai-integrations-provider-adoption/spec.md), whose provider-specific
-  material and 33 tasks are owned in that workspace under RHIDP-18850.
+  material and 32 active tasks are owned in that workspace under RHIDP-18850.
 
-This change owns the RHIDP-18843 inventory, RHIDP-18849 OGX profiles and 20 OGX
-tasks. [Design](design.md), [planning spec](specs/ai-catalog-provider-adoption/spec.md),
-[OGX spec](specs/ogx-provider-adoption/spec.md), [tasks](tasks.md) and
+This change owns the RHIDP-18843 inventory, RHIDP-18849 OGX profiles and 19 active OGX
+tasks (retired ID 1.9 is retained for traceability). [Design](design.md), [planning spec](specs/ai-catalog-provider-adoption/spec.md),
+[OGX spec](specs/ogx-entity-provider/spec.md), [tasks](tasks.md) and
 [acceptance checks](acceptance-checklist.md) retain those responsibilities.
 RHIDP-18850 consumes the shared inputs from its own workspace change. No coding
 stories are created and planning merge establishes no runtime readiness.
@@ -82,46 +80,54 @@ stories are created and planning merge establishes no runtime readiness.
 - `ai-catalog-provider-adoption`: An evidence-backed provider inventory, explicit
   cohort/pilot decisions, and inputs to later provider adoption specifications.
   The initial stage defines planning acceptance, not new runtime behavior.
-- `ogx-provider-adoption`: Concrete adoption profiles for OGX model and agent
-  providers. Specifies native incremental registration, metadata/version/source
-  compliance, source Location emission, identity preservation, cutover, and
-  safety behavior grounded in the
-  [canonical 2.1 OGX specification](../../specs/ogx-entity-provider/spec.md)
-  and actual provider implementations.
-
-`ogx-provider-adoption` is a change-local adoption/migration profile, not a second
-permanent runtime capability. After runtime delivery, task 3.3 incorporates its
-durable behavior into the existing canonical `ogx-entity-provider` specification
-and reconciles the profile delta before sync/archive. Do not create a parallel
-canonical `ogx-provider-adoption` specification. No canonical sync occurs here.
+  The former change-local `ogx-provider-adoption` profile is consolidated by
+  RHIDP-19957 into the existing `ogx-entity-provider` capability. Task 3.3's
+  [coverage map](design.md#d18-rhidp-19957-canonical-reconciliation) preserves all
+  eight profile requirement groups. The runtime delta uses the canonical path
+  and requirement names, so later sync/archive does not create a second permanent
+  OGX capability. Release archival remains separate; task 3.4 covers delivered development-host integration, not a new deployment qualification project.
 
 The `ai-integrations-provider-adoption` capability is owned by the linked
 ai-integrations change. It is not a Boost capability or duplicate spec here.
 
 ### Modified Capabilities
 
-None under `openspec/specs/` is modified here. The OGX profile plans future
-changes to the implemented OGX provider capability, whose canonical specification
-remains the 2.1 behavior reference until code delivery and the corresponding
-documentation update. This planning PR does not promote future behavior.
+- `ogx-entity-provider`: native model/agent registration, SDK metadata/version
+  annotations, startup-configured ingestion options, passive Locations and
+  bidirectional source relations, failed-read/valid-empty safety, identity and
+  ownership, cutover/recovery and deconfiguration semantics. The canonical spec
+  describes implemented behavior; the aligned MODIFIED delta retains the same
+  requirement names. Task 3.4 covers repository integration; installed-plugin validation belongs to the existing maintenance pipeline.
+
+- `ai-catalog-entity-extensions`: source-relations card on asset and Location
+  entity pages, with routed links in both directions. Its ADDED requirement
+  delta matches the canonical source-navigation addition.
 
 ## Canonical Touchpoints
 
-Change type: **docs-only** planning.
+Change type: the original stories were **docs-only planning**. RHIDP-19957
+implements the Boost OGX adoption, associated tests and documentation.
 
 - Product PRDs under `specifications/prd/`: **None** modified. The current
   [RHDHPLAN-1507](https://redhat.atlassian.net/browse/RHDHPLAN-1507) issue and
   RHIDP-18843/RHIDP-18849/RHIDP-18850 define this story's scope.
 - ADRs under `specifications/adr/`: **None** modified. No shared-SDK or ingestion
   architecture decision is made here; cohort/pilot planning is change-local.
-- Long-lived specifications under `openspec/specs/`: **None** modified in this
-  spec-only change. The
-  [implemented OGX specification](../../specs/ogx-entity-provider/spec.md) remains
-  the Boost release behavior reference. Implementation task 3.3 specifies a
-  future update to that specification after code delivery; it is not performed
-  here.
+- Long-lived specifications under `openspec/specs/`: the existing
+  [OGX specification](../../specs/ogx-entity-provider/spec.md) now describes the
+  delivered native behavior. Its change-local delta is reconciled under the
+  same capability; no parallel OGX capability is introduced. The existing
+  [entity-page extensions specification](../../specs/ai-catalog-entity-extensions/spec.md)
+  also includes the maintainer-requested source navigation, with an aligned
+  ADDED requirement delta.
 
-## Non-goals
+## Historical planning non-goals
+
+The following boundary applied to the completed specification-authoring stories.
+RHIDP-19957 now owns the OGX code/tests/docs described above, including the
+December 11 additive shared source processor/constants and AI Catalog source
+navigation. Earlier SDK delivery retains its own owner; ai-integrations runtime
+implementation remains RHIDP-19958.
 
 No production code, runtime migration, SDK API design, incremental-ingestion
 engine, package publication, or coding Jira stories. No TS/runtime/config/
@@ -132,7 +138,11 @@ specified by the ai-integrations adoption change. No registry
 product selection, Neo4j/SkillBundle contract, or abandoned provider
 restoration is introduced.
 
-## Impact
+## Historical planning impact
+
+The following describes the original planning merge. RHIDP-19957 changes the
+OGX runtime/host dependencies and metadata contract with a major changeset;
+existing entity identities are preserved. Publication/dev-cluster validation is operational maintenance outside this coding story.
 
 Planning references cover Boost OGX providers and ai-integrations model-catalog,
 MCP-registry, and skills-catalog providers, together with their source-service

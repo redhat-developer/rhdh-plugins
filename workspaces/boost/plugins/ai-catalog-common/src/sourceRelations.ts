@@ -14,5 +14,8 @@
  * limitations under the License.
  */
 
-export { OgxModelEntityProvider } from './OgxModelEntityProvider';
-export { OgxAgentEntityProvider } from './OgxAgentEntityProvider';
+/** AI asset to its logical source Location. @public */
+export const RELATION_SOURCED_FROM = 'sourcedFrom';
+
+/** Logical source Location to an AI asset imported from it. @public */
+export const RELATION_SOURCE_OF = 'sourceOf';

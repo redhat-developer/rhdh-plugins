@@ -14,33 +14,7 @@
  * limitations under the License.
  */
 
-/**
- * A model descriptor returned by the OGX /v1/models API.
- *
- * @internal
- */
-export interface OgxModel {
-  /** Model identifier. */
-  identifier: string;
-  /** Human-readable display name. */
-  displayName?: string;
-  /** Provider-specific model ID. */
-  providerId?: string;
-  /** Model type (e.g., 'llm', 'embedding'). */
-  modelType?: string;
-}
-
-/**
- * OpenAI-compatible model list response from /v1/models.
- *
- * @internal
- */
-export interface OgxModelListResponse {
-  /** Response object type. */
-  object?: string;
-  /** Array of model entries. */
-  data: OgxModelEntry[];
-}
+import type { IncrementalEntityProviderOptions } from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
 
 /**
  * A single model entry in the /v1/models response.
@@ -90,6 +64,13 @@ export interface OgxAgentConfig {
   lifecycleStage?: 'draft' | 'pending' | 'published' | 'archived';
 }
 
+/** Native options exposed in YAML; restLength retains the existing refresh keys.
+ * @internal
+ */
+export type OgxIngestionConfig = Partial<
+  Omit<IncrementalEntityProviderOptions, 'restLength'>
+>;
+
 /**
  * Configuration for connecting to an OGX endpoint for entity discovery.
  *
@@ -102,10 +83,14 @@ export interface OgxEntityProviderConfig {
   apiKey?: string;
   /** Optional version string for the model server (semver, date, or commit hash). */
   serverVersion?: string;
-  /** Upstream refresh interval in seconds for model entities (default: 60 = 1m). */
+  /** Native rest length in seconds for models (default 60; finite/nonnegative, 0 means no rest). */
   modelRefreshIntervalSeconds?: number;
-  /** Upstream refresh interval in seconds for agent entities (default: 300 = 5m). */
+  /** Native rest length in seconds for agents (default 300; finite/nonnegative, 0 means no rest). */
   agentRefreshIntervalSeconds?: number;
+  /** Native model ingestion overrides, read once at startup. */
+  modelIngestion?: OgxIngestionConfig;
+  /** Native agent ingestion overrides, read once at startup. */
+  agentIngestion?: OgxIngestionConfig;
   /** ID of the default/entry-point agent. */
   defaultAgent?: string;
   /** Maximum number of agent turns in a conversation. */

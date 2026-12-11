@@ -118,3 +118,22 @@ architect approval is invented to close a pending decision.
 - **GIVEN** the current OGX provider binary and configuration
 - **WHEN** its readiness documentation changes
 - **THEN** its emitted catalog entities and provider identity are unchanged
+
+### Requirement: Source relation conformance
+
+The SDK SHALL export `AIAssetSourceRelationsProcessor` and the shared
+`sourcedFrom` / `sourceOf` constants. Adopting hosts SHALL register it once. It
+SHALL emit both source relations from an AI asset with a canonical source
+Location reference, without tightening legacy validation or changing the entity.
+
+#### Scenario: Stored source relations follow the asset
+
+- **WHEN** catalog processing accepts an annotated AI asset and its source Location
+- **THEN** the asset has `sourcedFrom` to the Location and the Location has `sourceOf` to the asset
+- **AND** a later source change replaces both directions
+- **AND** asset deletion removes its reverse relation while retaining the configured source
+
+#### Scenario: Legacy and source records are not reinterpreted
+
+- **WHEN** the processor receives a legacy source label, an ordinary entity or a Location
+- **THEN** it emits no source relations and returns the entity unchanged

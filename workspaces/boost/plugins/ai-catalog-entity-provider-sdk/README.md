@@ -277,9 +277,13 @@ To migrate:
    values. Entity names, `locationKey` values and other identity inputs are
    not derived from the normalizer and do not change.
 
-The in-repository OGX providers need no code change. Their emitted version
-annotation follows the table above (for example `v0.2.1` becomes `0.2.1`), as
-covered by the OGX provider tests.
+RHIDP-20014's normalizer-only migration required no OGX source edits at that
+point. RHIDP-19957 separately migrates the OGX providers to
+`buildVersionAnnotations`, passing raw optional `serverVersion` / `agent.version`
+inputs and emitting scheme/original annotations. For example, `v0.2.1` emits
+version `0.2.1`; absent input emits `0.0.0-unknown`, scheme `unknown` and no
+original annotation. See the [OGX guide](../ogx-entity-provider/README.md) and its
+provider tests for current behavior.
 
 ### Comparing versions
 
@@ -387,7 +391,9 @@ metadata is now rejected, whereas previous SDK versions ignored it. Adding
 `rhdh.io/ai-source-ref` opts the Location into this contract. Existing legacy
 AI asset annotation checks are unchanged. Processor unit tests and
 `catalogValidation.integration.test.ts` cover this route in the SDK test host;
-deployable production-host qualification remains with provider adoption.
+provider adoption supplies its own repository integration fixtures. Published
+plugin/dev-cluster validation follows the existing operational pipeline outside
+the coding story.
 
 ## Native incremental ingestion
 
@@ -445,9 +451,9 @@ The host must install
 `@backstage/plugin-catalog-backend-module-incremental-ingestion`, which brings
 its own extension point, scheduler task and Knex migrations. Its dependency
 ranges must be compatible with the host's Backstage release. Adding the SDK
-does not install the module in a host. ai-integrations adoption is gated
-separately and must qualify the module, host wiring and runtime in that
-workspace.
+does not install the module in a host. ai-integrations adoption implements/tests
+its own dependency and development-host wiring. Published-plugin rollout uses
+the existing maintenance pipeline outside the coding story.
 
 | Responsibility                                                     | Owner                     |
 | ------------------------------------------------------------------ | ------------------------- |
@@ -586,27 +592,28 @@ lets the module sweep unmarked entities → rest until the next scheduled scan.
 
 ### Current versus target readiness
 
-The December 9, 2026 readiness assessment compares the current
-[OGX model provider](../ogx-entity-provider/src/providers/OgxModelEntityProvider.ts),
+RHIDP-19957 implements the
+[OGX adoption profile](../../openspec/changes/ai-catalog-provider-adoption/specs/ogx-entity-provider/spec.md)
+in the [model provider](../ogx-entity-provider/src/providers/OgxModelEntityProvider.ts),
 [agent provider](../ogx-entity-provider/src/providers/OgxAgentEntityProvider.ts)
-and [catalog module](../ogx-entity-provider/src/module.ts) with the accepted
-[OGX adoption profile](../../openspec/changes/ai-catalog-provider-adoption/specs/ogx-provider-adoption/spec.md).
-It distinguishes SDK contract evidence from production-adopter qualification.
+and [catalog module](../ogx-entity-provider/src/module.ts).
 
-| Current OGX evidence                                                                                                     | Accepted target and SDK evidence                                                                                                                                                                                                   | Remaining adoption work                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Both providers emit category/version/source; source is the legacy `ogx` label.                                           | The explicit target validator requires canonical source refs and the builder's version metadata; `validateAIAssetMetadata.test.ts` verifies both accepted target values and rejection of legacy-only metadata on this opt-in path. | RHIDP-19957 migrates provider emission; legacy asset checks still admit current entities.                     |
-| No passive source Locations or version scheme/original annotations are emitted.                                          | `catalogValidation.integration.test.ts` exercises passive Locations and target/legacy assets against the catalog host; version helper tests verify actual absence, originals and declared source context.                          | RHIDP-19957 emits the model/agent source Locations and correlated asset metadata.                             |
-| The providers implement ordinary `EntityProvider`, submit direct full mutations and use ordinary scheduler registration. | `nativeIngestionConformance.test.ts` verifies SDK test providers registered with the real incremental module; the module owns pages, pacing and complete-provider reconciliation.                                                  | RHIDP-19957 packages and qualifies the OGX native adapters and their deployment/cutover.                      |
-| Provider names and entity mapping are established by the current source.                                                 | The accepted profile preserves those names and identity inputs; SDK helpers do not rename entities or derive identity from normalized versions.                                                                                    | Provider-specific identity, migration and rollback fixtures stay with RHIDP-19957.                            |
-| No `DeltaSyncManager` is used by the current OGX providers.                                                              | The accepted native contract is the upstream incremental-provider interface, not mandatory use of that legacy helper; compile/import fixtures verify this boundary.                                                                | Lack of the legacy helper alone is not a native-conformance defect. Native registration still needs adoption. |
+- Assets emit canonical source Location references and the SDK builder's version
+  annotations. Each provider also emits its passive source Location.
+- Both providers implement `AIAssetIncrementalEntityProvider` and register with
+  the native extension point. Backstage owns scheduling, pages, marks and sweep;
+  `DeltaSyncManager` is not used by these adapters.
+- Existing provider names, entity names, namespaces and conflict keys are
+  preserved. Provider-specific tests qualify failed reads, valid-empty input,
+  record isolation and native restart behavior.
 
-The SDK fixtures qualify shared behavior with test providers. They do not claim
-that the unchanged OGX binary implements its target profile or that either
-workspace's deployable host is qualified. Boost host qualification remains
-adoption task 3.4, and ai-integrations host qualification remains its task 7.3.
-Temporary readiness gaps stay out of canonical behavior specifications; this
-assessment changes neither existing provider emission nor provider identity.
+Shared SDK and development-host fixtures verify repository integration, not an
+installed-plugin deployment. Boost task 3.4's source/development-host work is
+complete; ai-integrations still implements its own dependency/configuration and
+host fixtures under RHIDP-19958 task 7.3. Both reuse the existing export/publication
+and dev-cluster maintenance pipeline for deployment validation outside those
+coding stories, with defects tracked as bugs or new Jiras. Hosts still need the
+compatible incremental-ingestion module installed once.
 
 ## Compatibility and release migration
 
@@ -631,12 +638,13 @@ with before/after data and the frozen SDK 2.x reference in
 [`src/__fixtures__/normalizerMigrationFixtures.ts`](src/__fixtures__/normalizerMigrationFixtures.ts),
 checked by `normalizeAIAssetVersion.test.ts`. The SDK now depends on
 `ai-catalog-common` (taxonomy re-export) and on
-the incremental ingestion module (type declarations only).
+the incremental ingestion module for SDK public type declarations. The OGX
+adopter separately uses that module at runtime.
 
-| Workspace       | Backstage | Native module         | Status                                                                                                                                                                |
-| --------------- | --------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Boost           | 1.57.4    | ^0.9.1 (declarations) | Host/runtime qualification in [Boost adoption task 3.4](../../openspec/changes/ai-catalog-provider-adoption/tasks.md)                                                 |
-| ai-integrations | 1.57.4    | Not yet installed     | Module, host wiring and runtime qualification in [ai-integrations adoption task 7.3](../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md) |
+| Workspace       | Backstage | Native module     | Status                                                                                                                                                                                         |
+| --------------- | --------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Boost           | 1.57.4    | ^0.9.1 (runtime)  | Repository native integration complete ([Boost task 3.4](../../openspec/changes/ai-catalog-provider-adoption/tasks.md)); installed-plugin validation follows the existing maintenance pipeline |
+| ai-integrations | 1.57.4    | Not yet installed | Dependency/startup wiring and automated development-host fixtures in [ai-integrations adoption task 7.3](../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md)      |
 
 Matching Backstage versions and passing SDK test-host fixtures do not qualify
 either workspace's deployable production host. See the lifecycle
@@ -647,3 +655,27 @@ pending unless separate approval evidence is recorded. Companion
 `annotation-specification.md` reconciliation happens later in
 [ai-integrations adoption task 7.4](../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md).
 This SDK documentation does not wait for it.
+
+## Navigable source relations
+
+Register `AIAssetSourceRelationsProcessor` exactly once with the host's catalog
+processing extension point. **When the OGX catalog module is installed, it
+already supplies this registration: do not register another copy at the host
+level or in another provider module.** Hosts without OGX need one shared
+registration; ai-integrations adoption task 7.3 implements/tests that composition.
+It emits `sourcedFrom` from each AI asset to its canonical
+`rhdh.io/ai-asset-source` Location, plus `sourceOf` in reverse. The constants
+`RELATION_SOURCED_FROM` and `RELATION_SOURCE_OF` are shared by the SDK and
+frontend through `ai-catalog-common`. Matching annotations alone do not create
+these edges. Legacy source labels and non-AI records remain unchanged.
+
+Both relations are produced by processing the asset, so Backstage replaces them
+when the source changes and removes them when the asset is deleted. No reverse
+inventory lookup, custom deletion mechanism or additional mutation writer is
+required. The processor performs no synchronous source lookup; the provider
+still emits and validates its matching passive Location. A temporarily absent
+source can therefore remain an unresolved relation target.
+
+The AI Catalog source-relations entity card exposes these edges as catalog
+links in both directions. Custom graph views can opt in to this relation pair.
+No runtime dependency, parent/child ownership or cascading delete is implied.

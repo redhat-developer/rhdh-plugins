@@ -425,3 +425,32 @@ version input, as documented in the inherited
 [annotation specification](../../../../../specifications/annotation-specification.md).
 That is current behavior, not a newly selected future fallback. RHIDP-18845
 owns future normalization, scheme, comparison, and original-value requirements.
+
+### Requirement: Navigable source provenance
+
+Adopting catalog hosts MUST materialize the asset's canonical
+`rhdh.io/ai-asset-source` as `sourcedFrom` to the source Location and `sourceOf`
+back to the asset. The shared SDK processor MUST emit both directions from the
+asset's processing result, ignore legacy connector labels and non-AI records,
+and leave mutation ownership and passive Location semantics unchanged.
+The AI Catalog source-relations entity card MUST link assets to their sources
+and source Locations to their imported assets using catalog entity routes.
+
+#### Scenario: Bidirectional source navigation
+
+- **WHEN** an adopting host processes an AI asset with a canonical source Location reference
+- **THEN** the catalog asset has a `sourcedFrom` relation to that reference
+- **AND** the Location has a `sourceOf` relation to the asset
+- **AND** the AI Catalog entity-page card exposes navigable links in both directions
+
+#### Scenario: Source relations follow asset lifecycle
+
+- **GIVEN** an asset has a processed source relation
+- **WHEN** the asset is reprocessed with a different source
+- **THEN** both old relation directions are removed and both new directions are present
+- **AND** deleting the asset removes its reverse relation without removing the configured source Location
+
+#### Scenario: Legacy source label remains compatible
+
+- **WHEN** a legacy asset carries a connector label instead of a canonical full Location reference
+- **THEN** the source relation processor emits no source relations and leaves the entity unchanged

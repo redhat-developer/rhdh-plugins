@@ -16,11 +16,11 @@ corrections and source-specific safeguards are carried forward.
 - Specify model-catalog list/detail validation, native MCP pages/completion,
   skills native pages over bounded observations, and retained source safeguards.
 - Specify metadata/version/Location correlation, identity, native registration,
-  migration/rollback and host/recovery qualification for these plugins.
+  migration/native recovery and automated development-host integration tests for these plugins.
 - Require a narrow KServe producer/consumer completeness gate, independent
   healthy-source skills updates while release is deferred, MCP cursor/config
   compatibility and native burst pacing without the legacy whole-scan cap.
-- Own the 33 unchecked future tasks 4.1–7.5 and separate planning checks.
+- Own the 32 active future tasks 4.1–7.4 (retired 7.5 retains its ID) and separate planning checks.
   Section 6 adopts the shared SkillsCatalogProvider native lifecycle with NPX
   as the shipping qualification path and OCI as a nonshipping demo with
   working imports; section 7 is model-catalog, MCP and NPX skills
@@ -29,8 +29,19 @@ corrections and source-specific safeguards are carried forward.
   model smoke → NPX skills → MCP-registry; NPX skills join the 2.2 shipping
   cohort; OCI-specific QoS obligations are explicitly deferred in D16 rather
   than required of NPX or the shared SDK.
+- Specify startup-wired, backend-only native ingestion options for every
+  provider instance, with explicit defaults, migration and independent overrides;
+  require actual bidirectional source relations through the shared SDK processor,
+  registered once per host ([D18](design.md#d18-startup-configuration-for-native-ingestion-and-catalog-source-relations),
+  December 11 preparation for RHIDP-19958).
 - Consume the accepted inventory/cohort and shared metadata/version/lifecycle/
   SDK/safety contracts from Boost through links, without duplicating ownership.
+
+The December 10 maintainer correction removes the OpenSpec-added classic
+rollback backup plan. All runtime adoption uses Backstage native incremental
+ingestion. Normal native recovery and required NPX source persistence remain;
+no duplicate classic providers, alternate entry points or runtime toggle are
+required. The original decisions remain historical in the journal.
 
 ## Capabilities
 
@@ -55,6 +66,18 @@ delivery, and shipped NPX skills behavior is reconciled with the
 `oci-npx-skills-registry-demo` capability owner. The existing source changes
 remain implementation evidence.
 
+## Implementation and deployment boundary
+
+RHIDP-19958 owns provider code, dependency/configuration wiring, development-host
+fixtures and code/migration documentation. Task 7.3 reuses the existing dynamic
+plugin packaging and publication pipeline; it does not create a new export or
+rollout workflow. Published-plugin installation, dev-cluster configuration and
+rollout smoke tests are normal maintenance outside this coding story. They do
+not require a separate implementation PR or keep the story open after its code,
+tests and documentation are merged. Deployment findings become bugs or new
+Jiras. This boundary preserves the runtime requirement to load the compatible
+upstream incremental-ingestion module once and the agreed automated tests.
+
 ## Non-goals
 
 No TypeScript implementation, package/configuration changes, runtime migration,
@@ -69,5 +92,5 @@ No audit or final acceptance is claimed here.
 
 This workspace owns [tasks](tasks.md), [acceptance checks](acceptance-checklist.md)
 and its journal. The [Boost inventory and OGX change](../../../../boost/openspec/changes/ai-catalog-provider-adoption/proposal.md) retains the
-shared inventory/cohort, OGX profiles and its 20 tasks; shared contracts remain
+shared inventory/cohort, OGX profiles and its 19 active tasks; shared contracts remain
 there. Relative links and future story mapping identify the owning workspace.

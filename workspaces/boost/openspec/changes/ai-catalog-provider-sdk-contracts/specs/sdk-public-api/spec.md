@@ -45,6 +45,11 @@ AIAssetCategory export. Internal schemas, regex constants and diagnostic
 utilities remain unexported. No completeScan, refresh, PacingPolicy or ScanSignal
 export is required by this contract.
 
+The December 11 additive source-navigation surface also exports
+`AIAssetSourceRelationsProcessor` and re-exports `RELATION_SOURCED_FROM` and
+`RELATION_SOURCE_OF` from `ai-catalog-common`. Importing these values does not
+register the processor; the adopting host registers it once explicitly.
+
 `validateAIAssetMetadata` is a separate opt-in target metadata API. Existing
 `validateAIAssetEntity` and `AIAssetValidator` asset validation defaults remain
 compatible. `AIAssetVersionInput` carries each comparison operand's raw value,
