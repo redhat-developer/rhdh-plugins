@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { trimTrailingSlashes } from '../../trimTrailingSlashes';
+
 import type {
   TpaAdvisory,
   TpaAdvisorySummary,
@@ -98,7 +100,7 @@ export class TpaClient {
   private readonly timeoutMs: number;
 
   constructor(options: TpaClientOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, '');
+    this.baseUrl = trimTrailingSlashes(options.baseUrl);
     this.token = options.token;
     this.timeoutMs = options.timeoutMs ?? 10_000;
   }

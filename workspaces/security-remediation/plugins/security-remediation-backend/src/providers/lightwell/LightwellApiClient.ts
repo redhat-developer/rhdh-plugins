@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { trimTrailingSlashes } from '../../trimTrailingSlashes';
+
 import type { RemediationFacts } from '../remediation';
 
 /** Raised when the configured Lightwell token is missing, expired or invalid. */
@@ -145,7 +147,7 @@ export class LightwellApiClient {
 
   constructor(options: LightwellApiClientOptions) {
     this.enabled = options.enabled;
-    this.baseUrl = options.baseUrl.replace(/\/+$/, '');
+    this.baseUrl = trimTrailingSlashes(options.baseUrl);
     this.token = options.token;
     this.timeoutMs = options.timeoutMs ?? 2_000;
   }

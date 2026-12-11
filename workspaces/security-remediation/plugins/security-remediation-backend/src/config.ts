@@ -22,6 +22,7 @@ import {
 } from '@red-hat-developer-hub/backstage-plugin-security-remediation-common';
 
 import type { CredentialConfig } from './credentials/types';
+import { trimTrailingSlashes } from './trimTrailingSlashes';
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_LIGHTWELL_API_BASE =
@@ -112,11 +113,12 @@ function readTpa(config: Config): TpaSourceConfig {
       'security-remediation.tpa is required: set security-remediation.tpa.baseUrl to the Trustify/TPA instance',
     );
   }
+  const uiBaseUrl = tpa.getOptionalString('uiBaseUrl');
   return {
     id: 'tpa',
     type: 'tpa',
-    baseUrl: tpa.getString('baseUrl').replace(/\/+$/, ''),
-    uiBaseUrl: tpa.getOptionalString('uiBaseUrl')?.replace(/\/+$/, ''),
+    baseUrl: trimTrailingSlashes(tpa.getString('baseUrl')),
+    uiBaseUrl: uiBaseUrl ? trimTrailingSlashes(uiBaseUrl) : undefined,
     timeoutMs: tpa.getOptionalNumber('timeoutMs') ?? DEFAULT_TIMEOUT_MS,
     credentials: readCredentials(tpa),
   };
@@ -133,16 +135,16 @@ function readLightwellIntegration(
     id,
     type: 'lightwell',
     enabled: block.getOptionalBoolean('enabled') ?? credentials.type !== 'none',
-    baseUrl: (
-      block.getOptionalString('baseUrl') ?? DEFAULT_LIGHTWELL_API_BASE
-    ).replace(/\/+$/, ''),
+    baseUrl: trimTrailingSlashes(
+      block.getOptionalString('baseUrl') ?? DEFAULT_LIGHTWELL_API_BASE,
+    ),
     credentials,
     renovate: {
       preset: renovate?.getOptionalString('preset') ?? DEFAULT_RENOVATE_PRESET,
-      registryUrl: (
+      registryUrl: trimTrailingSlashes(
         renovate?.getOptionalString('registryUrl') ??
-        DEFAULT_RENOVATE_REGISTRY_URL
-      ).replace(/\/+$/, ''),
+          DEFAULT_RENOVATE_REGISTRY_URL,
+      ),
     },
   };
 }
@@ -155,6 +157,7 @@ export function readConfig(config: Config): SecurityRemediationRuntimeConfig {
   const devspacesConfig = config.getOptionalConfig(
     'security-remediation.devspaces',
   );
+  const devspacesBaseUrl = devspacesConfig?.getOptionalString('baseUrl');
 
   const integrations: IntegrationConfig[] = [];
   for (const id of integrationsConfig?.keys() ?? []) {
@@ -178,9 +181,9 @@ export function readConfig(config: Config): SecurityRemediationRuntimeConfig {
     tpa: readTpa(config),
     integrations,
     devspaces: {
-      baseUrl:
-        devspacesConfig?.getOptionalString('baseUrl')?.replace(/\/+$/, '') ||
-        undefined,
+      baseUrl: devspacesBaseUrl
+        ? trimTrailingSlashes(devspacesBaseUrl)
+        : undefined,
       editor:
         devspacesConfig?.getOptionalString('editor') ??
         DEFAULT_DEVSPACES_EDITOR,

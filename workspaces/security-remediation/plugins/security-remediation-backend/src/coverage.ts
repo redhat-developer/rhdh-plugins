@@ -592,7 +592,7 @@ export function buildCoverage({
         Object.keys(sbom.labels ?? {}).map(key => key.replace(/^labels\./, '')),
       ),
     ),
-  ].sort();
+  ].sort((a, b) => a.localeCompare(b));
   const labeledSboms = sboms.filter(sbom =>
     Object.keys(sbom.labels ?? {}).some(key =>
       COMPONENT_LABEL_KEYS.has(key.replace(/^labels\./, '')),

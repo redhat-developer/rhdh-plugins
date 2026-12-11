@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { trimTrailingSlashes } from './trimTrailingSlashes';
+
 import type { Entity } from '@backstage/catalog-model';
 
 export const DEVSPACES_REPO_ANNOTATION =
@@ -86,7 +88,7 @@ export interface DevSpacesUrlOptions {
  * created from the same repository URL, creating one only when necessary.
  */
 export function buildDevSpacesUrl(options: DevSpacesUrlOptions): string {
-  const baseUrl = options.baseUrl.replace(/\/+$/, '');
+  const baseUrl = trimTrailingSlashes(options.baseUrl);
   const params = [`che-editor=${encodeURIComponent(options.editor)}`];
   if (options.devfilePath) {
     params.push(`devfilePath=${encodeURIComponent(options.devfilePath)}`);

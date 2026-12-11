@@ -467,10 +467,11 @@ describe('buildCoverage', () => {
       sboms: [sbom('s1')],
     });
 
-    expect(coverage.rows.map(row => row.ecosystem).sort()).toEqual([
-      'go',
-      'npm',
-    ]);
+    expect(
+      coverage.rows
+        .map(row => row.ecosystem)
+        .sort((a, b) => a.localeCompare(b)),
+    ).toEqual(['go', 'npm']);
     expect(coverage.totals.byEcosystem).toEqual({ npm: 1, go: 1 });
     expect(coverage.totals.connected).toBe(1);
   });
