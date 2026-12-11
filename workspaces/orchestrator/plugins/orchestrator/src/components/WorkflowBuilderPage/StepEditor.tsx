@@ -278,26 +278,17 @@ export const StepEditor = ({
   > = {
     operation: {
       id: 'actions',
-      label: t('builder.step.tabs.actions').replace(
-        '{{count}}',
-        String(actions.length),
-      ),
+      label: t('builder.step.tabs.actions', { count: actions.length }),
     },
     switch: {
       id: 'conditions',
-      label: t('builder.step.tabs.conditions').replace(
-        '{{count}}',
-        String(conditions.length),
-      ),
+      label: t('builder.step.tabs.conditions', { count: conditions.length }),
     },
     event: { id: 'event', label: t('builder.step.tabs.event') },
     inject: { id: 'data', label: t('builder.step.tabs.data') },
     parallel: {
       id: 'branches',
-      label: t('builder.step.tabs.branches').replace(
-        '{{count}}',
-        String(branches.length),
-      ),
+      label: t('builder.step.tabs.branches', { count: branches.length }),
     },
     sleep: { id: 'wait', label: t('builder.step.tabs.wait') },
     callback: {
@@ -394,10 +385,7 @@ export const StepEditor = ({
             {middleTab.label}
           </Tab>
           <Tab id="errors" data-testid="builder-step-tab-errors">
-            {t('builder.step.tabs.errors').replace(
-              '{{count}}',
-              String(errorHandlers.length),
-            )}
+            {t('builder.step.tabs.errors', { count: errorHandlers.length })}
           </Tab>
           {showNextTab ? (
             <Tab id="next" data-testid="builder-step-tab-next">
@@ -582,16 +570,15 @@ export const StepEditor = ({
                     {(() => {
                       if (step.type === 'foreach') {
                         if (actions.length > 0) {
-                          return t(
-                            'builder.step.foreachActionsHeadingCount',
-                          ).replace('{{count}}', String(actions.length));
+                          return t('builder.step.foreachActionsHeadingCount', {
+                            count: actions.length,
+                          });
                         }
                         return t('builder.step.foreachActionsHeading');
                       }
-                      return t('builder.step.actionsHeading').replace(
-                        '{{count}}',
-                        String(actions.length),
-                      );
+                      return t('builder.step.actionsHeading', {
+                        count: actions.length,
+                      });
                     })()}
                   </span>
                   <Button
@@ -657,19 +644,15 @@ export const StepEditor = ({
                     <div key={action.id} className={styles.card}>
                       <div className={styles.cardHeader}>
                         <span className={styles.cardTitle}>
-                          {t('builder.step.actionN').replace(
-                            '{{count}}',
-                            String(index + 1),
-                          )}
+                          {t('builder.step.actionN', { count: index + 1 })}
                         </span>
                         <ButtonIcon
                           variant="tertiary"
                           size="small"
                           icon={<RiDeleteBinLine size={16} />}
-                          aria-label={t('builder.step.removeAction').replace(
-                            '{{count}}',
-                            String(index + 1),
-                          )}
+                          aria-label={t('builder.step.removeAction', {
+                            count: index + 1,
+                          })}
                           onClick={() =>
                             update({
                               actions: (stepRef.current.actions ?? []).filter(
@@ -738,10 +721,9 @@ export const StepEditor = ({
                         />
                         <div className={styles.sectionHeader}>
                           <span className={styles.sectionTitle}>
-                            {t('builder.step.argumentsHeading').replace(
-                              '{{count}}',
-                              String(action.arguments?.length ?? 0),
-                            )}
+                            {t('builder.step.argumentsHeading', {
+                              count: action.arguments?.length ?? 0,
+                            })}
                           </span>
                           <Button
                             variant="tertiary"
@@ -782,9 +764,9 @@ export const StepEditor = ({
                                 variant="tertiary"
                                 size="small"
                                 icon={<RiDeleteBinLine size={16} />}
-                                aria-label={t(
-                                  'builder.step.removeArgument',
-                                ).replace('{{count}}', String(argIndex + 1))}
+                                aria-label={t('builder.step.removeArgument', {
+                                  count: argIndex + 1,
+                                })}
                                 onClick={() =>
                                   update({
                                     actions: removeActionArgument(
@@ -931,19 +913,15 @@ export const StepEditor = ({
                 <div key={condition.id} className={styles.card}>
                   <div className={styles.cardHeader}>
                     <span className={styles.cardTitle}>
-                      {t('builder.step.conditionN').replace(
-                        '{{count}}',
-                        String(index + 1),
-                      )}
+                      {t('builder.step.conditionN', { count: index + 1 })}
                     </span>
                     <ButtonIcon
                       variant="tertiary"
                       size="small"
                       icon={<RiDeleteBinLine size={16} />}
-                      aria-label={t('builder.step.removeCondition').replace(
-                        '{{count}}',
-                        String(index + 1),
-                      )}
+                      aria-label={t('builder.step.removeCondition', {
+                        count: index + 1,
+                      })}
                       onClick={() =>
                         update({
                           switchConditions: (
@@ -1122,10 +1100,9 @@ export const StepEditor = ({
                 <>
                   <div className={styles.sectionHeader}>
                     <span className={styles.plainSectionTitle}>
-                      {t('builder.step.dataHeading').replace(
-                        '{{count}}',
-                        String(dataFields.length),
-                      )}
+                      {t('builder.step.dataHeading', {
+                        count: dataFields.length,
+                      })}
                     </span>
                     <Button
                       variant="tertiary"
@@ -1154,10 +1131,9 @@ export const StepEditor = ({
                     const isLiteral = field.source === 'literal';
                     const cardTitle = isLiteral
                       ? t('builder.step.dataFieldFixedValue')
-                      : t('builder.step.dataFieldQuestionN').replace(
-                          '{{count}}',
-                          String(fieldIndex + 1),
-                        );
+                      : t('builder.step.dataFieldQuestionN', {
+                          count: fieldIndex + 1,
+                        });
                     const keyField = (
                       <TextField
                         label={
@@ -1238,9 +1214,9 @@ export const StepEditor = ({
                             variant="tertiary"
                             size="small"
                             icon={<RiDeleteBinLine size={16} />}
-                            aria-label={t(
-                              'builder.step.removeDataField',
-                            ).replace('{{count}}', String(fieldIndex + 1))}
+                            aria-label={t('builder.step.removeDataField', {
+                              count: fieldIndex + 1,
+                            })}
                             onClick={() => {
                               const nextFields = (
                                 stepRef.current.dataFields ?? []
@@ -1395,10 +1371,9 @@ export const StepEditor = ({
             <Flex direction="column" p="4" className={styles.fields}>
               <div className={styles.sectionHeader}>
                 <span className={styles.sectionTitle}>
-                  {t('builder.step.branchesHeading').replace(
-                    '{{count}}',
-                    String(branches.length),
-                  )}
+                  {t('builder.step.branchesHeading', {
+                    count: branches.length,
+                  })}
                 </span>
                 <Button
                   variant="tertiary"
@@ -1425,19 +1400,15 @@ export const StepEditor = ({
                 <div key={branch.id} className={styles.card}>
                   <div className={styles.cardHeader}>
                     <span className={styles.cardTitle}>
-                      {t('builder.step.branchN').replace(
-                        '{{count}}',
-                        String(index + 1),
-                      )}
+                      {t('builder.step.branchN', { count: index + 1 })}
                     </span>
                     <Button
                       variant="tertiary"
                       size="small"
                       iconStart={<RiDeleteBinLine size={16} />}
-                      aria-label={t('builder.step.removeBranch').replace(
-                        '{{count}}',
-                        String(index + 1),
-                      )}
+                      aria-label={t('builder.step.removeBranch', {
+                        count: index + 1,
+                      })}
                       onClick={() =>
                         update({
                           parallelBranches: (
@@ -1582,10 +1553,9 @@ export const StepEditor = ({
               <>
                 <div className={styles.sectionHeader}>
                   <span className={styles.sectionTitle}>
-                    {t('builder.step.errorsHeading').replace(
-                      '{{count}}',
-                      String(errorHandlers.length),
-                    )}
+                    {t('builder.step.errorsHeading', {
+                      count: errorHandlers.length,
+                    })}
                   </span>
                   <Button
                     variant="tertiary"
@@ -1612,18 +1582,15 @@ export const StepEditor = ({
                   <div key={handler.id} className={styles.card}>
                     <div className={styles.cardHeader}>
                       <span className={styles.cardTitle}>
-                        {t('builder.step.handlerN').replace(
-                          '{{count}}',
-                          String(index + 1),
-                        )}
+                        {t('builder.step.handlerN', { count: index + 1 })}
                       </span>
                       <ButtonIcon
                         variant="tertiary"
                         size="small"
                         icon={<RiDeleteBinLine size={16} />}
-                        aria-label={t(
-                          'builder.step.removeErrorHandler',
-                        ).replace('{{count}}', String(index + 1))}
+                        aria-label={t('builder.step.removeErrorHandler', {
+                          count: index + 1,
+                        })}
                         onClick={() =>
                           update({
                             errorHandlers: (
@@ -1754,10 +1721,7 @@ export const StepEditor = ({
           </DialogHeader>
           <DialogBody className={styles.deleteDialogBody}>
             <Text variant="body-medium" color="secondary">
-              {t('builder.step.deleteConfirmBody').replace(
-                '{{name}}',
-                stepDisplayName,
-              )}
+              {t('builder.step.deleteConfirmBody', { name: stepDisplayName })}
             </Text>
           </DialogBody>
           <DialogFooter className={styles.deleteDialogFooter}>

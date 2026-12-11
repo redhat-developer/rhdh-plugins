@@ -17,7 +17,7 @@
 import { forwardRef, ForwardRefRenderFunction } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 
 import { Close } from '@mui/icons-material';
 import Box from '@mui/material/Box';

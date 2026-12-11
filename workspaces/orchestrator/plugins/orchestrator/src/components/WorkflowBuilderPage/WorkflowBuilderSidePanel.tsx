@@ -1507,9 +1507,9 @@ export const WorkflowBuilderSidePanel = ({
                               color="secondary"
                               as="span"
                             >
-                              {t(
-                                'builder.outputSchema.outputCardTitle',
-                              ).replace('{{index}}', String(index + 1))}
+                              {t('builder.outputSchema.outputCardTitle', {
+                                index: String(index + 1),
+                              })}
                             </Text>
                             <Button
                               variant="tertiary"
@@ -1519,7 +1519,8 @@ export const WorkflowBuilderSidePanel = ({
                               data-testid={`builder-remove-output-${field.id}`}
                               aria-label={t(
                                 'builder.outputSchema.removeOutput',
-                              ).replace('{{index}}', String(index + 1))}
+                                { index: String(index + 1) },
+                              )}
                             >
                               {t('builder.outputSchema.remove')}
                             </Button>
@@ -1648,19 +1649,18 @@ export const WorkflowBuilderSidePanel = ({
                       <div key={error.id} className={styles.advancedCard}>
                         <div className={styles.advancedCardHeader}>
                           <Text variant="body-medium" weight="bold">
-                            {t('builder.advanced.errorCardTitle').replace(
-                              '{{index}}',
-                              String(index + 1),
-                            )}
+                            {t('builder.advanced.errorCardTitle', {
+                              index: String(index + 1),
+                            })}
                           </Text>
                           <Button
                             variant="tertiary"
                             size="small"
                             className={quietActionStyles.quietAction}
                             iconStart={<RiDeleteBinLine size={16} />}
-                            aria-label={t(
-                              'builder.advanced.removeError',
-                            ).replace('{{index}}', String(index + 1))}
+                            aria-label={t('builder.advanced.removeError', {
+                              index: String(index + 1),
+                            })}
                             onClick={() =>
                               updateAdvanced({
                                 errors: advancedSettings.errors.filter(
@@ -1791,19 +1791,18 @@ export const WorkflowBuilderSidePanel = ({
                         <div key={constant.id} className={styles.advancedCard}>
                           <div className={styles.advancedCardHeader}>
                             <Text variant="body-medium" weight="bold">
-                              {t('builder.advanced.constantCardTitle').replace(
-                                '{{index}}',
-                                String(index + 1),
-                              )}
+                              {t('builder.advanced.constantCardTitle', {
+                                index: String(index + 1),
+                              })}
                             </Text>
                             <Button
                               variant="tertiary"
                               size="small"
                               className={quietActionStyles.quietAction}
                               iconStart={<RiDeleteBinLine size={16} />}
-                              aria-label={t(
-                                'builder.advanced.removeConstant',
-                              ).replace('{{index}}', String(index + 1))}
+                              aria-label={t('builder.advanced.removeConstant', {
+                                index: String(index + 1),
+                              })}
                               onClick={() => {
                                 setTouchedConstantIds(prev => {
                                   const next = new Set(prev);
@@ -1913,19 +1912,18 @@ export const WorkflowBuilderSidePanel = ({
                         <div key={secret.id} className={styles.advancedCard}>
                           <div className={styles.advancedCardHeader}>
                             <Text variant="body-medium" weight="bold">
-                              {t('builder.advanced.secretCardTitle').replace(
-                                '{{index}}',
-                                String(index + 1),
-                              )}
+                              {t('builder.advanced.secretCardTitle', {
+                                index: String(index + 1),
+                              })}
                             </Text>
                             <Button
                               variant="tertiary"
                               size="small"
                               className={quietActionStyles.quietAction}
                               iconStart={<RiDeleteBinLine size={16} />}
-                              aria-label={t(
-                                'builder.advanced.removeSecret',
-                              ).replace('{{index}}', String(index + 1))}
+                              aria-label={t('builder.advanced.removeSecret', {
+                                index: String(index + 1),
+                              })}
                               onClick={() => {
                                 setTouchedSecretIds(prev => {
                                   const next = new Set(prev);
@@ -2115,10 +2113,9 @@ export const WorkflowBuilderSidePanel = ({
           </DialogHeader>
           <DialogBody>
             <Text variant="body-medium" color="secondary">
-              {t('builder.functions.deleteConfirmBody').replace(
-                '{{name}}',
-                functionPendingDelete.name,
-              )}
+              {t('builder.functions.deleteConfirmBody', {
+                name: functionPendingDelete.name,
+              })}
             </Text>
           </DialogBody>
           <DialogFooter>

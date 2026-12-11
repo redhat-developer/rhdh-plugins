@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 
 import { orchestratorTranslationRef } from '../translations';
 
@@ -40,37 +40,37 @@ export const formatDuration = (
     const roundedYears = Math.round(years);
     return roundedYears === 1
       ? t('duration.aYear')
-      : t('duration.years').replace('{{count}}', String(roundedYears));
+      : t('duration.years', { count: roundedYears });
   }
   if (months >= 1) {
     const roundedMonths = Math.round(months);
     return roundedMonths === 1
       ? t('duration.aMonth')
-      : t('duration.months').replace('{{count}}', String(roundedMonths));
+      : t('duration.months', { count: roundedMonths });
   }
   if (days >= 1) {
     const roundedDays = Math.round(days);
     return roundedDays === 1
       ? t('duration.aDay')
-      : t('duration.days').replace('{{count}}', String(roundedDays));
+      : t('duration.days', { count: roundedDays });
   }
   if (hours >= 1) {
     const roundedHours = Math.round(hours);
     return roundedHours === 1
       ? t('duration.anHour')
-      : t('duration.hours').replace('{{count}}', String(roundedHours));
+      : t('duration.hours', { count: roundedHours });
   }
   if (minutes >= 1) {
     const roundedMinutes = Math.round(minutes);
     return roundedMinutes === 1
       ? t('duration.aMinute')
-      : t('duration.minutes').replace('{{count}}', String(roundedMinutes));
+      : t('duration.minutes', { count: roundedMinutes });
   }
   if (seconds >= 1) {
     const roundedSeconds = Math.round(seconds);
     return roundedSeconds === 1
       ? t('duration.aSecond')
-      : t('duration.seconds').replace('{{count}}', String(roundedSeconds));
+      : t('duration.seconds', { count: roundedSeconds });
   }
   return t('duration.aFewSeconds');
 };
