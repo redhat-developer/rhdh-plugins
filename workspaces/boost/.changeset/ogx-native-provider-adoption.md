@@ -43,3 +43,9 @@ and/or agent Location references above. Native refresh keys are rest lengths;
 the total cadence also includes ingestion and platform backoff. See the package
 README for host prerequisites and the stop/start cutover procedure. RHDH dynamic
 installation remains gated on the incremental-module export/host qualification.
+
+The [maintainer-requested native-only scope correction](https://github.com/redhat-developer/rhdh-plugins/pull/5897#issuecomment-7594747763)
+and follow-up RHDH host qualification are tracked in
+[RHIDP-19957](https://redhat.atlassian.net/browse/RHIDP-19957). The matching
+ai-integrations fallback retirement is recorded in
+[RHIDP-19958](https://redhat.atlassian.net/browse/RHIDP-19958).

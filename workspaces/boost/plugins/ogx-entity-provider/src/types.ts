@@ -15,34 +15,6 @@
  */
 
 /**
- * A model descriptor returned by the OGX /v1/models API.
- *
- * @internal
- */
-export interface OgxModel {
-  /** Model identifier. */
-  identifier: string;
-  /** Human-readable display name. */
-  displayName?: string;
-  /** Provider-specific model ID. */
-  providerId?: string;
-  /** Model type (e.g., 'llm', 'embedding'). */
-  modelType?: string;
-}
-
-/**
- * OpenAI-compatible model list response from /v1/models.
- *
- * @internal
- */
-export interface OgxModelListResponse {
-  /** Response object type. */
-  object?: string;
-  /** Array of model entries. */
-  data: OgxModelEntry[];
-}
-
-/**
  * A single model entry in the /v1/models response.
  *
  * @internal

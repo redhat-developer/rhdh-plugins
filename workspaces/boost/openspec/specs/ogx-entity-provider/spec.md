@@ -1,6 +1,7 @@
 # ogx-entity-provider Specification
 
-> **Status: Implemented** — OGX entity provider source of truth. RHIDP-19957
+> **Status: Runtime implemented; unreleased, deployment qualification pending.**
+> OGX entity provider source of truth. RHIDP-19957
 > adopted native incremental ingestion, the target metadata/version/Location
 > contract and failed-read safety from the
 > [provider-adoption change](../../changes/ai-catalog-provider-adoption/specs/ogx-entity-provider/spec.md),

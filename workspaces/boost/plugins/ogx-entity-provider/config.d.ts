@@ -54,11 +54,17 @@ export interface Config {
          * @configScope yaml-only
          */
         skipTLSVerify?: boolean;
-        /** Native rest length between completed model ingestions, in seconds (default 60).
+        /**
+         * Native rest length after a completed model ingestion, in seconds (default 60).
+         * Previously a scheduler refresh interval; total cadence now also includes
+         * ingestion time and platform backoff.
          * @configScope yaml-only
          */
         modelRefreshIntervalSeconds?: number;
-        /** Native rest length between completed agent ingestions, in seconds (default 300).
+        /**
+         * Native rest length after a completed agent ingestion, in seconds (default 300).
+         * Previously a scheduler refresh interval; total cadence now also includes
+         * ingestion time and platform backoff.
          * @configScope yaml-only
          */
         agentRefreshIntervalSeconds?: number;
