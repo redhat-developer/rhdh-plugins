@@ -54,9 +54,22 @@ const SkillsMenu = styled(Menu)({
     marginBlockStart: 0,
     marginBlockEnd: 0,
   },
+  // Keep the titled group in one scroll area. PatternFly otherwise makes both
+  // MenuContent and MenuList scrollable, which can leave the title out of view.
+  '& .pf-v6-c-menu__group': {
+    flexShrink: 0,
+  },
+  '&.pf-m-scrollable .pf-v6-c-menu__list': {
+    overflow: 'visible',
+  },
   '& .pf-v6-c-menu__group-title': {
     marginBlockStart: 0,
     marginBlockEnd: 0,
+  },
+  // The active suggestion is selected for assistive technology; the existing
+  // focus highlight supplies its visual indication without a checkmark.
+  '& .pf-v6-c-menu__item-select-icon': {
+    display: 'none',
   },
   '& .pf-v6-c-menu__item-description': {
     display: '-webkit-box',
@@ -91,6 +104,7 @@ export const SkillsMessageBar = ({
 }: SkillsMessageBarProps) => {
   const { t } = useTranslation();
   const menuId = `skills-menu-${useId()}`;
+  const titleId = `${menuId}-title`;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const pendingCursor = useRef<number | null>(null);
@@ -164,11 +178,12 @@ export const SkillsMessageBar = ({
 
   useEffect(() => {
     if (isOpen && activeSkill) {
+      // Returning to the first skill should reveal the group title too.
       document
-        .getElementById(itemId(activeSkill))
+        .getElementById(activeIndex === 0 ? titleId : itemId(activeSkill))
         ?.scrollIntoView?.({ block: 'nearest' });
     }
-  }, [isOpen, activeSkill, itemId]);
+  }, [isOpen, activeIndex, activeSkill, itemId, titleId]);
 
   const selectSkill = (skill: Skill) => {
     if (!trigger || status) return;
@@ -233,7 +248,7 @@ export const SkillsMessageBar = ({
       }}
     >
       <MenuContent maxMenuHeight="min(320px, 40vh)">
-        <MenuGroup label={t('skills.title')}>
+        <MenuGroup label={t('skills.title')} titleId={titleId}>
           <MenuList id={menuId} aria-label={t('skills.title')}>
             {status ? (
               <SkillsStatusItem isDisabled>
@@ -252,6 +267,7 @@ export const SkillsMessageBar = ({
                       : undefined
                   }
                   isFocused={index === activeIndex}
+                  isSelected={index === activeIndex}
                 >
                   /{skill.name}
                 </MenuItem>
@@ -297,11 +313,9 @@ export const SkillsMessageBar = ({
         }}
         // Capture only menu keys so MessageBar retains its send, newline and IME handling.
         onKeyDownCapture={handleKeyDown}
-        role="combobox"
         aria-autocomplete="list"
         aria-haspopup="listbox"
         aria-controls={isOpen ? menuId : undefined}
-        aria-expanded={isOpen}
         aria-describedby={isOpen && status ? `${menuId}-status` : undefined}
         aria-activedescendant={
           isOpen && !status && activeSkill ? itemId(activeSkill) : undefined

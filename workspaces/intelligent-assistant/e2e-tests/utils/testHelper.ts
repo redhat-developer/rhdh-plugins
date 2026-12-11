@@ -117,7 +117,7 @@ export const sendMessage = async (
   translations: LightspeedMessages,
   waitForResponse = true,
 ) => {
-  const inputLocator = page.getByRole('combobox', {
+  const inputLocator = page.getByRole('textbox', {
     name: translations['chatbox.message.placeholder'],
   });
   await inputLocator.fill(message);

@@ -61,7 +61,7 @@ function setup(initialValue = '') {
     );
   }
   const result = render(<ControlledInput />);
-  const input = screen.getByRole('combobox') as HTMLTextAreaElement;
+  const input = screen.getByRole('textbox') as HTMLTextAreaElement;
   return {
     ...result,
     input,
@@ -84,12 +84,18 @@ describe('SkillsMessageBar', () => {
   it('lists available skill names and descriptions after a slash', async () => {
     const { input, user } = setup();
     expect(mockUseSkills).toHaveBeenLastCalledWith(false);
+    expect(input.tagName).toBe('TEXTAREA');
+    expect(input).not.toHaveAttribute('role');
+    expect(input).not.toHaveAttribute('aria-expanded');
+    expect(input).not.toHaveAttribute('aria-controls');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 
     await user.type(input, '/');
 
     expect(mockUseSkills).toHaveBeenLastCalledWith(true);
-    expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(input).not.toHaveAttribute('aria-expanded');
+    expect(input).toHaveAttribute('aria-autocomplete', 'list');
+    expect(input).toHaveAttribute('aria-haspopup', 'listbox');
     const list = screen.getByRole('listbox', { name: 'Skills' });
     expect(input).toHaveAttribute('aria-controls', list.id);
     for (const skill of skills) {
@@ -163,21 +169,24 @@ describe('SkillsMessageBar', () => {
       initialSelectionEnd: 7,
     });
     const firstActiveId = input.getAttribute('aria-activedescendant');
-    expect(document.getElementById(firstActiveId!)).toHaveTextContent(
-      '/web_search',
-    );
+    const firstOption = screen.getByRole('option', { selected: true });
+    expect(firstOption).toHaveAttribute('id', firstActiveId);
+    expect(firstOption).toHaveTextContent('/web_search');
+    expect(screen.getAllByRole('option', { selected: false })).toHaveLength(2);
 
     await user.keyboard('{ArrowDown}');
     const secondActiveId = input.getAttribute('aria-activedescendant');
     expect(secondActiveId).not.toBe(firstActiveId);
-    expect(document.getElementById(secondActiveId!)).toHaveTextContent(
-      '/code_interpreter',
-    );
+    const secondOption = screen.getByRole('option', { selected: true });
+    expect(secondOption).toHaveAttribute('id', secondActiveId);
+    expect(secondOption).toHaveTextContent('/code_interpreter');
+    expect(firstOption).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getAllByRole('option', { selected: false })).toHaveLength(2);
     expect(input).toHaveFocus();
 
     await user.keyboard('{Enter}');
     expect(input).toHaveValue('Please /code_interpreter now');
-    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).not.toHaveAttribute('aria-controls');
     expect(input).not.toHaveAttribute('aria-activedescendant');
     expect(onSendMessage).not.toHaveBeenCalled();
   });
@@ -187,6 +196,26 @@ describe('SkillsMessageBar', () => {
     await user.type(input, '/');
     await user.keyboard('{ArrowUp}{Enter}');
     expect(input).toHaveValue('/summarize ');
+  });
+
+  it('scrolls the title into view when keyboard navigation returns to the first skill', async () => {
+    const { input, user, onSendMessage } = setup();
+    await user.type(input, '/');
+    const title = screen.getByRole('heading', { name: 'Skills' });
+    title.scrollIntoView = jest.fn();
+
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(title.scrollIntoView).not.toHaveBeenCalled();
+
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+
+    expect(title.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(
+      document.getElementById(input.getAttribute('aria-activedescendant')!),
+    ).toHaveTextContent('/web_search');
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('/');
+    expect(onSendMessage).not.toHaveBeenCalled();
   });
 
   it('retains earlier skills and context when inserting another skill', async () => {
@@ -262,7 +291,7 @@ describe('SkillsMessageBar', () => {
       const { input, user, onSendMessage } = setup();
       await user.type(input, '/');
       await user.keyboard('{Escape}');
-      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).not.toHaveAttribute('aria-controls');
 
       await waitFor(() => {
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
@@ -327,7 +356,7 @@ describe('SkillsMessageBar', () => {
     input.setSelectionRange(0, 0);
     fireEvent.select(input);
 
-    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).not.toHaveAttribute('aria-controls');
     await waitFor(() => {
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     });
@@ -356,7 +385,7 @@ describe('SkillsMessageBar', () => {
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     });
     expect(input).toHaveValue('Explain how to deploy this service');
-    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).not.toHaveAttribute('aria-controls');
     expect(onSendMessage).not.toHaveBeenCalled();
   });
 
