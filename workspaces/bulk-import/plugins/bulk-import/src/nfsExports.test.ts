@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 import { coreExtensionData } from '@backstage/frontend-plugin-api';
-import { createExtensionTester } from '@backstage/frontend-test-utils';
+import {
+  createExtensionTester,
+  mockApis,
+} from '@backstage/frontend-test-utils';
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -54,6 +57,7 @@ describe('bulk-import NFS wiring', () => {
   it('declares the path, title and a route ref for the page', () => {
     const tester = createExtensionTester(
       bulkImportPlugin.getExtension('page:bulk-import'),
+      { apis: [mockApis.translation()] },
     );
 
     expect(tester.get(coreExtensionData.routePath)).toBe('/bulk-import');
