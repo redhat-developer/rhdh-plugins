@@ -18,6 +18,7 @@ import { mockCredentials, mockServices } from '@backstage/backend-test-utils';
 import { ConfigReader } from '@backstage/config';
 import {
   PullRequestBadges,
+  ScmUserAccountTypes,
   SourceErrorCodes,
   type PullRequest,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
@@ -306,6 +307,96 @@ describe('PullRequestService', () => {
 
     expect(result.items.map(item => item.id)).toEqual(ids);
     expect(result).toMatchObject({ page, pageSize, total: 4 });
+  });
+
+  it('filters and summarizes pull requests across hosts before pagination', async () => {
+    const date = '2026-01-01T00:00:00Z';
+    const review = PullRequestBadges.NeedsReview;
+    const inProgress = PullRequestBadges.InProgress;
+    const githubItems = Array.from({ length: 22 }, (_, i) =>
+      pr({
+        host: 'github.com',
+        repo: 'acme/platform',
+        number: i + 1,
+        title: i === 21 ? 'Refresh contributor guidelines' : 'Review docs',
+        badge: i === 21 ? inProgress : review,
+        updatedAt: date,
+        author: {
+          id: '42',
+          username: 'maya',
+          accountType: ScmUserAccountTypes.User,
+        },
+      }),
+    );
+    github.listPullRequests.mockResolvedValue({
+      items: githubItems,
+      truncated: false,
+    });
+    gitlab.listPullRequests.mockResolvedValue({
+      items: [
+        pr({
+          ...githubItems[21],
+          id: 'gitlab.com/acme/platform#22',
+          url: 'https://gitlab.com/acme/platform/-/merge_requests/22',
+          host: 'gitlab.com',
+          provider: 'gitlab',
+          updatedAt: '2026-02-01T00:00:00Z',
+        }),
+      ],
+      truncated: true,
+    });
+    const request = {
+      ...options,
+      scmTokens: { 'github:github.com': 'token', 'gitlab:gitlab.com': 'token' },
+      pageSize: 1,
+      includeOverview: true,
+    } as const;
+    const result = await service.list({
+      ...request,
+      sort: 'oldest',
+      filters: { q: 'CONTRIBUTOR', badge: inProgress },
+    });
+
+    expect(result.items.map(item => item.id)).toEqual([
+      'github.com/acme/platform#22',
+    ]);
+    expect(result.total).toBe(2);
+    expect(result.overview?.counts).toMatchObject({
+      all: 2,
+      InProgress: 2,
+      NeedsReview: 0,
+    });
+    expect(result.overview?.filters.repositories.map(repo => repo.id)).toEqual([
+      'github.com/acme/platform',
+      'gitlab.com/acme/platform',
+    ]);
+    expect(
+      result.overview?.summary.contributors.map(author => author.id),
+    ).toEqual(['gitlab.com:42', 'github.com:42']);
+    expect(result.overview?.summary.oldestUpdatedAt).toBe(date);
+    expect(result.sources).toContainEqual({
+      sourceId: 'gitlab:gitlab.com',
+      truncated: true,
+    });
+    expect(github.listPullRequests).toHaveBeenCalledTimes(1);
+    expect(github.listPullRequests).toHaveBeenCalledWith({
+      host: 'github.com',
+      token: 'token',
+      limit: 50,
+      ownedRepositories: [],
+    });
+
+    const combined = await service.list({
+      ...request,
+      filters: {
+        q: '#22',
+        repo: 'github.com/acme/platform',
+        author: 'github.com:42',
+      },
+    });
+    expect(combined.total).toBe(1);
+    expect(combined.items[0].id).toBe('github.com/acme/platform#22');
+    expect(combined.overview?.filters.contributors).toHaveLength(2);
   });
 
   it('reports a missing SCM session when no token is supplied', async () => {

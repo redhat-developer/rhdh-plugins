@@ -17,6 +17,7 @@
 import {
   pullRequestBadgePriority,
   type PullRequest,
+  type PullRequestSort,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 
 function comparePullRequests(a: PullRequest, b: PullRequest): number {
@@ -28,8 +29,18 @@ function comparePullRequests(a: PullRequest, b: PullRequest): number {
 }
 
 /**
- * Orders pull requests: badge priority, then most recently updated, then `id`.
+ * Orders pull requests by rank or activity, using `id` to break ties.
  */
-export function sortPullRequests(pullRequests: PullRequest[]): PullRequest[] {
-  return [...pullRequests].sort(comparePullRequests);
+export function sortPullRequests(
+  pullRequests: PullRequest[],
+  sort: PullRequestSort = 'ranked',
+): PullRequest[] {
+  if (sort === 'ranked') return [...pullRequests].sort(comparePullRequests);
+
+  return [...pullRequests].sort((a, b) => {
+    const byActivity = Date.parse(a.updatedAt) - Date.parse(b.updatedAt);
+    return (
+      (sort === 'oldest' ? byActivity : -byActivity) || a.id.localeCompare(b.id)
+    );
+  });
 }

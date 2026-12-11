@@ -4,5 +4,5 @@
 
 | Name | Location          | Severity |
 | :-- | :---------------- | :------- |
-| app | package.json:31:6 | error    |
+| app | package.json:34:6 | error    |
 
