@@ -15,3 +15,4 @@
  */
 
 export * from './RateLimitedError';
+export * from './withCode';

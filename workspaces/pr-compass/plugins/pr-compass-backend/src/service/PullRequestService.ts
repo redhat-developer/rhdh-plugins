@@ -33,7 +33,7 @@ import {
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import { PullRequestProviderError } from '@red-hat-developer-hub/backstage-plugin-pr-compass-node';
 import { RECENT_COMMENTS_LIMIT } from '../constants';
-import { RateLimitedError } from '../errors';
+import { RateLimitedError, withCode } from '../errors';
 import type { PullRequestFilters } from '../types';
 import { sortPullRequests } from '../utils';
 import {
@@ -246,8 +246,11 @@ export class PullRequestService {
 
     const token = scmTokens[source.id];
     if (!token) {
-      throw new AuthenticationError(
-        `An SCM session is required to retrieve pull request '${id}'`,
+      throw withCode(
+        new AuthenticationError(
+          `An SCM session is required to retrieve pull request '${id}'`,
+        ),
+        SourceErrorCodes.SCM_SESSION_REQUIRED,
       );
     }
 
@@ -270,22 +273,37 @@ export class PullRequestService {
       });
       switch (code) {
         case SourceErrorCodes.NOT_FOUND:
-          throw new NotFoundError(`Pull request not found: ${id}`);
+          throw withCode(
+            new NotFoundError(`Pull request not found: ${id}`),
+            code,
+          );
         case SourceErrorCodes.UNAUTHORIZED:
-          throw new AuthenticationError(
-            `The SCM rejected the credentials for source '${source.id}'`,
+          throw withCode(
+            new AuthenticationError(
+              `The SCM rejected the credentials for source '${source.id}'`,
+            ),
+            code,
           );
         case SourceErrorCodes.FORBIDDEN:
-          throw new NotAllowedError(
-            `The SCM denied access to pull request '${id}'`,
+          throw withCode(
+            new NotAllowedError(
+              `The SCM denied access to pull request '${id}'`,
+            ),
+            code,
           );
         case SourceErrorCodes.RATE_LIMITED:
-          throw new RateLimitedError(
-            `Source '${source.id}' is rate limited, try again later`,
+          throw withCode(
+            new RateLimitedError(
+              `Source '${source.id}' is rate limited, try again later`,
+            ),
+            code,
           );
         default:
-          throw new Error(
-            `Failed to retrieve pull request '${id}' from source '${source.id}'`,
+          throw withCode(
+            new Error(
+              `Failed to retrieve pull request '${id}' from source '${source.id}'`,
+            ),
+            code,
           );
       }
     }

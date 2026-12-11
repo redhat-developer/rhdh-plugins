@@ -54,7 +54,7 @@ curl -sS \
   'http://localhost:7007/api/pr-compass/pull-request?id=github.com/acme/platform%23841&provider=github'
 ```
 
-The request fails with `400` when `id` or `provider` is missing or malformed, `404` when no source found or no pull request found, and `401` when no token is supplied for the source.
+The request fails with `400` when `id` or `provider` is missing or malformed, `404` when no source is found for the provider and host, and `401` when no token is supplied for the source. SCM-related failures include the source error code on the serialized error, using the same codes as the per-source statuses of `GET /pull-requests`. In this harness the fixture providers produce only `SCM_SESSION_REQUIRED` (`401`, no token supplied) and `NOT_FOUND` (`404`, unknown pull request); `UNAUTHORIZED`, `FORBIDDEN`, `RATE_LIMITED`, and `FETCH_FAILED` require a real SCM provider, see [When this harness is not enough](#when-this-harness-is-not-enough).
 
 Include pull requests from the repositories the mock user owns. Each owned repository contributes one additional pull request:
 

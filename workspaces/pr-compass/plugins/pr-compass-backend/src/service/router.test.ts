@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-import { mockErrorHandler, mockServices } from '@backstage/backend-test-utils';
+import {
+  mockCredentials,
+  mockErrorHandler,
+  mockServices,
+} from '@backstage/backend-test-utils';
 import { ConfigReader } from '@backstage/config';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import {
@@ -336,6 +340,7 @@ describe('createRouter', () => {
         .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
 
       expect(res.status).toBe(400);
+      expect(res.body.error).not.toHaveProperty('code');
       expect(provider.getPullRequest).not.toHaveBeenCalled();
     });
 
@@ -346,47 +351,73 @@ describe('createRouter', () => {
         .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
 
       expect(res.status).toBe(404);
+      expect(res.body.error).not.toHaveProperty('code');
       expect(provider.getPullRequest).not.toHaveBeenCalled();
     });
 
-    it('returns 404 when the pull request is not found', async () => {
-      provider.getPullRequest.mockRejectedValue(
-        new PullRequestProviderError(
-          SourceErrorCodes.NOT_FOUND,
-          'upstream details: dummy_token',
-        ),
-      );
-
-      const res = await request(app)
-        .get('/pull-request')
-        .query('id=github.com/acme/repo%2342&provider=github')
-        .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
-
-      expect(res.status).toBe(404);
-      expect(JSON.stringify(res.body)).not.toContain('dummy_token');
-    });
-
-    it('returns 401 when no SCM session is supplied', async () => {
+    it('returns 401 with SCM_SESSION_REQUIRED when no SCM session is supplied', async () => {
       const res = await request(app)
         .get('/pull-request')
         .query('id=github.com/acme/repo%2342&provider=github');
 
       expect(res.status).toBe(401);
+      expect(res.body.error.code).toBe(SourceErrorCodes.SCM_SESSION_REQUIRED);
       expect(provider.getPullRequest).not.toHaveBeenCalled();
     });
 
-    it('returns 429 when the source is rate limited', async () => {
-      provider.getPullRequest.mockRejectedValue(
-        new PullRequestProviderError(SourceErrorCodes.RATE_LIMITED),
-      );
+    it.each([
+      [
+        404,
+        SourceErrorCodes.NOT_FOUND,
+        new PullRequestProviderError(
+          SourceErrorCodes.NOT_FOUND,
+          'upstream: dummy_token',
+        ),
+      ],
+      [
+        401,
+        SourceErrorCodes.UNAUTHORIZED,
+        new PullRequestProviderError(
+          SourceErrorCodes.UNAUTHORIZED,
+          'upstream: dummy_token',
+        ),
+      ],
+      [
+        403,
+        SourceErrorCodes.FORBIDDEN,
+        new PullRequestProviderError(
+          SourceErrorCodes.FORBIDDEN,
+          'upstream: dummy_token',
+        ),
+      ],
+      [
+        429,
+        SourceErrorCodes.RATE_LIMITED,
+        new PullRequestProviderError(
+          SourceErrorCodes.RATE_LIMITED,
+          'upstream: dummy_token',
+        ),
+      ],
+      [
+        500,
+        SourceErrorCodes.FETCH_FAILED,
+        new Error('provider is on fire, dummy_token'),
+      ],
+    ])(
+      'returns %s with code %s when the provider rejects the request',
+      async (status, code, rejection) => {
+        provider.getPullRequest.mockRejectedValue(rejection);
 
-      const res = await request(app)
-        .get('/pull-request')
-        .query('id=github.com/acme/repo%2342&provider=github')
-        .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
+        const res = await request(app)
+          .get('/pull-request')
+          .query('id=github.com/acme/repo%2342&provider=github')
+          .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
 
-      expect(res.status).toBe(429);
-    });
+        expect(res.status).toBe(status);
+        expect(res.body.error.code).toBe(code);
+        expect(JSON.stringify(res.body)).not.toContain('dummy_token');
+      },
+    );
 
     it('denies user without the read permission', async () => {
       permissions.authorize.mockResolvedValue([
@@ -399,6 +430,31 @@ describe('createRouter', () => {
         .set(SCM_TOKENS_HEADER, GITHUB_TOKENS);
 
       expect(res.status).toBe(403);
+      expect(res.body.error).not.toHaveProperty('code');
+      expect(provider.getPullRequest).not.toHaveBeenCalled();
+    });
+
+    it('returns 401 when no user credentials are supplied', async () => {
+      const res = await request(app)
+        .get('/pull-request')
+        .query('id=github.com/acme/repo%2342&provider=github')
+        .set(SCM_TOKENS_HEADER, GITHUB_TOKENS)
+        .set('Authorization', mockCredentials.none.header());
+
+      expect(res.status).toBe(401);
+      expect(res.body.error).not.toHaveProperty('code');
+      expect(provider.getPullRequest).not.toHaveBeenCalled();
+    });
+
+    it('returns 403 when the request is not from a user', async () => {
+      const res = await request(app)
+        .get('/pull-request')
+        .query('id=github.com/acme/repo%2342&provider=github')
+        .set(SCM_TOKENS_HEADER, GITHUB_TOKENS)
+        .set('Authorization', mockCredentials.service.header());
+
+      expect(res.status).toBe(403);
+      expect(res.body.error).not.toHaveProperty('code');
       expect(provider.getPullRequest).not.toHaveBeenCalled();
     });
   });

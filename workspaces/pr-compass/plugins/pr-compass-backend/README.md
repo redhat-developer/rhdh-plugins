@@ -140,6 +140,23 @@ The response is the pull request with these additional fields:
 | `comments`          | The most recent comments, at most 50, in chronological order.                                                   |
 | `commentsTruncated` | Whether older comments were omitted because of the limit.                                                       |
 
+Error responses use the standard Backstage error body. Errors returned by the SCM include the source error `code`, with the same codes as the per-source statuses of `GET /pull-requests`. Errors without `code` come from RHDH itself. Provider error details are not included in the response.
+
+| Status | `code`                 | Meaning                                                           |
+| ------ | ---------------------- | ----------------------------------------------------------------- |
+| `400`  | —                      | `id` or `provider` missing or malformed.                          |
+| `400`  | —                      | Missing, malformed, or oversized `x-scm-tokens` header.           |
+| `401`  | —                      | Missing or invalid user credentials.                              |
+| `401`  | `SCM_SESSION_REQUIRED` | No token supplied for the source.                                 |
+| `401`  | `UNAUTHORIZED`         | The SCM rejected the caller's credentials.                        |
+| `403`  | —                      | The `pr-compass.pull-request.read` permission was denied in RHDH. |
+| `403`  | `FORBIDDEN`            | The SCM denied access to the pull request.                        |
+| `404`  | —                      | No source found for the provider and host.                        |
+| `404`  | `NOT_FOUND`            | The pull request was not found on the source.                     |
+| `429`  | `RATE_LIMITED`         | The SCM rate limited the request, retry later.                    |
+| `500`  | —                      | Unexpected internal failure, e.g. an invalid provider response.   |
+| `500`  | `FETCH_FAILED`         | The provider failed while retrieving the pull request.            |
+
 ### `GET /sources`
 
 Lists SCM sources with both an integration and a registered pull request provider. This endpoint requires the `pr-compass.pull-request.read` permission. The frontend can use these sources to determine which credentials to request.

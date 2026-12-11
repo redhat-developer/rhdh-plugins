@@ -903,49 +903,65 @@ describe('PullRequestService', () => {
     });
 
     it('throws NotFoundError for an unknown host', async () => {
-      await expect(
-        service.get({
+      const error = await service
+        .get({
           scmTokens: { 'github:github.com': 'github-token' },
           ...getOptions,
           host: 'unknown.example',
-        }),
-      ).rejects.toThrow(NotFoundError);
+        })
+        .catch((err: unknown) => err as Error);
+
+      expect(error).toBeInstanceOf(NotFoundError);
+      expect(error).not.toHaveProperty('code');
       expect(github.getPullRequest).not.toHaveBeenCalled();
     });
 
     it('throws NotFoundError when no source combines the provider and host', async () => {
-      await expect(
-        service.get({
+      const error = await service
+        .get({
           scmTokens: {
             'github:github.com': 'github-token',
             'gitlab:gitlab.com': 'gitlab-token',
           },
           ...getOptions,
           provider: 'gitlab',
-        }),
-      ).rejects.toThrow(NotFoundError);
+        })
+        .catch((err: unknown) => err as Error);
+
+      expect(error).toBeInstanceOf(NotFoundError);
+      expect(error).not.toHaveProperty('code');
       expect(github.getPullRequest).not.toHaveBeenCalled();
       expect(gitlab.getPullRequest).not.toHaveBeenCalled();
     });
 
-    it('throws when no token is supplied for the host', async () => {
-      await expect(
-        service.get({ scmTokens: {}, ...getOptions }),
-      ).rejects.toThrow(AuthenticationError);
+    it('throws with code SCM_SESSION_REQUIRED when no token is supplied for the host', async () => {
+      const error = await service
+        .get({ scmTokens: {}, ...getOptions })
+        .catch((err: unknown) => err as Error);
+
+      expect(error).toBeInstanceOf(AuthenticationError);
+      expect(error).toMatchObject({
+        code: SourceErrorCodes.SCM_SESSION_REQUIRED,
+      });
       expect(github.getPullRequest).not.toHaveBeenCalled();
     });
 
-    it('ignores tokens for sources on other hosts', async () => {
-      await expect(
-        service.get({
+    it('throws with code SCM_SESSION_REQUIRED when tokens are supplied for other hosts', async () => {
+      const error = await service
+        .get({
           scmTokens: { 'gitlab:gitlab.com': 'gitlab-token' },
           ...getOptions,
-        }),
-      ).rejects.toThrow(AuthenticationError);
+        })
+        .catch((err: unknown) => err as Error);
+
+      expect(error).toBeInstanceOf(AuthenticationError);
+      expect(error).toMatchObject({
+        code: SourceErrorCodes.SCM_SESSION_REQUIRED,
+      });
       expect(github.getPullRequest).not.toHaveBeenCalled();
     });
 
-    it('throws NotFoundError when the provider reports NOT_FOUND', async () => {
+    it('throws NotFoundError with code NOT_FOUND when the provider reports it', async () => {
       github.getPullRequest.mockRejectedValue(
         new PullRequestProviderError(
           SourceErrorCodes.NOT_FOUND,
@@ -953,12 +969,15 @@ describe('PullRequestService', () => {
         ),
       );
 
-      await expect(
-        service.get({
+      const error = await service
+        .get({
           scmTokens: { 'github:github.com': 'github-token' },
           ...getOptions,
-        }),
-      ).rejects.toThrow(NotFoundError);
+        })
+        .catch((err: unknown) => err as Error);
+
+      expect(error).toBeInstanceOf(NotFoundError);
+      expect(error).toMatchObject({ code: SourceErrorCodes.NOT_FOUND });
     });
 
     it('selects among sources sharing a host by the provider', async () => {
@@ -1030,22 +1049,26 @@ describe('PullRequestService', () => {
         Error,
         "Failed to retrieve pull request 'github.com/acme/repo#1'",
       ],
-    ])('maps provider error %s', async (code, errorType, message) => {
-      github.getPullRequest.mockRejectedValue(
-        new PullRequestProviderError(code, 'upstream details: github-token'),
-      );
+    ])(
+      'maps provider error %s with its code',
+      async (code, errorType, message) => {
+        github.getPullRequest.mockRejectedValue(
+          new PullRequestProviderError(code, 'upstream details: github-token'),
+        );
 
-      const call = () =>
-        service.get({
-          scmTokens: { 'github:github.com': 'github-token' },
-          ...getOptions,
-        });
+        const call = () =>
+          service.get({
+            scmTokens: { 'github:github.com': 'github-token' },
+            ...getOptions,
+          });
 
-      await expect(call()).rejects.toThrow(message);
-      await expect(call()).rejects.toThrow(errorType);
-    });
+        await expect(call()).rejects.toThrow(message);
+        await expect(call()).rejects.toThrow(errorType);
+        await expect(call()).rejects.toMatchObject({ code });
+      },
+    );
 
-    it('does not leak the provider error message', async () => {
+    it('carries FETCH_FAILED without leaking the provider error message or cause', async () => {
       github.getPullRequest.mockRejectedValue(
         new PullRequestProviderError(
           SourceErrorCodes.FETCH_FAILED,
@@ -1053,14 +1076,20 @@ describe('PullRequestService', () => {
         ),
       );
 
-      await expect(
-        service.get({
+      const error = (await service
+        .get({
           scmTokens: { 'github:github.com': 'github-token' },
           ...getOptions,
-        }),
-      ).rejects.toThrow(
+        })
+        .catch((err: unknown) => err as Error)) as Error;
+
+      expect(error).toBeInstanceOf(Error);
+      expect(error.message).toBe(
         "Failed to retrieve pull request 'github.com/acme/repo#1' from source 'github:github.com'",
       );
+      expect(error).toMatchObject({ code: SourceErrorCodes.FETCH_FAILED });
+      expect(error.cause).toBeUndefined();
+      expect(JSON.stringify(error)).not.toContain('github-token');
       expect(JSON.stringify(logger.error.mock.calls)).not.toContain(
         'github-token',
       );
@@ -1072,12 +1101,15 @@ describe('PullRequestService', () => {
         number: 2,
       } as unknown as PullRequestDetails);
 
-      await expect(
-        service.get({
+      const error = (await service
+        .get({
           scmTokens: { 'github:github.com': 'github-token' },
           ...getOptions,
-        }),
-      ).rejects.toThrow(
+        })
+        .catch((err: unknown) => err as Error)) as Error;
+
+      expect(error).not.toHaveProperty('code');
+      expect(error.message).toBe(
         "Provider 'github' returned an invalid payload for pull request 'github.com/acme/repo#1'",
       );
       expect(logger.warn).toHaveBeenCalledWith(
@@ -1090,12 +1122,15 @@ describe('PullRequestService', () => {
         prDetails({ repo: 'acme/other' }),
       );
 
-      await expect(
-        service.get({
+      const error = (await service
+        .get({
           scmTokens: { 'github:github.com': 'github-token' },
           ...getOptions,
-        }),
-      ).rejects.toThrow(
+        })
+        .catch((err: unknown) => err as Error)) as Error;
+
+      expect(error).not.toHaveProperty('code');
+      expect(error.message).toBe(
         "Provider 'github' returned an invalid payload for pull request 'github.com/acme/repo#1'",
       );
       expect(logger.warn).toHaveBeenCalledWith(
