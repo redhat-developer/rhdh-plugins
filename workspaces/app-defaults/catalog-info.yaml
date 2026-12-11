@@ -9,5 +9,6 @@ metadata:
     github.com/project-slug: redhat-developer/rhdh-plugins
 spec:
   type: backstage-plugin
-  owner: rhdh-ui-team
+  owner: group:default/rhdh-ui-team
   lifecycle: experimental
+  system: rhdh-plugins
