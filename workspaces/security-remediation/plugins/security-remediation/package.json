@@ -9,6 +9,11 @@
     "main": "dist/index.esm.js",
     "types": "dist/index.d.ts"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/redhat-developer/rhdh-plugins",
+    "directory": "workspaces/security-remediation/plugins/security-remediation"
+  },
   "backstage": {
     "role": "frontend-plugin",
     "pluginId": "security-remediation",

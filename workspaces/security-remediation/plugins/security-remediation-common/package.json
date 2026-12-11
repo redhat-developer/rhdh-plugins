@@ -11,9 +11,19 @@
     "module": "dist/index.esm.js",
     "types": "dist/index.d.ts"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/redhat-developer/rhdh-plugins",
+    "directory": "workspaces/security-remediation/plugins/security-remediation-common"
+  },
   "backstage": {
     "role": "common-library",
-    "pluginId": "security-remediation"
+    "pluginId": "security-remediation",
+    "pluginPackages": [
+      "@red-hat-developer-hub/backstage-plugin-security-remediation",
+      "@red-hat-developer-hub/backstage-plugin-security-remediation-backend",
+      "@red-hat-developer-hub/backstage-plugin-security-remediation-common"
+    ]
   },
   "sideEffects": false,
   "scripts": {

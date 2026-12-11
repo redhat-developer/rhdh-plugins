@@ -282,57 +282,62 @@ export function createMockTpaClient(): TpaClient {
   const advisories = { ...MOCK_ADVISORIES };
 
   const client = {
-    async listSboms(options: { q?: string; limit?: number } = {}) {
+    listSboms(options: { q?: string; limit?: number } = {}) {
       const q = options.q?.toLowerCase();
       const matches = q
         ? sboms.filter(sbom => sbom.name?.toLowerCase().includes(q))
         : sboms;
-      return matches.slice(0, options.limit ?? 20);
+      return Promise.resolve(matches.slice(0, options.limit ?? 20));
     },
-    async listAllSboms() {
-      return [...sboms];
+    listAllSboms() {
+      return Promise.resolve([...sboms]);
     },
-    async listSbomInventory() {
-      return { items: [...sboms], truncated: false };
+    listSbomInventory() {
+      return Promise.resolve({ items: [...sboms], truncated: false });
     },
-    async getSbom(id: string) {
+    getSbom(id: string) {
       const sbom = sboms.find(item => item.id === id);
       if (!sbom) {
-        throw new TpaError('The SBOM was not found', 404);
+        return Promise.reject(new TpaError('The SBOM was not found', 404));
       }
-      return sbom;
+      return Promise.resolve(sbom);
     },
-    async getPackages(sbomId: string) {
-      return packages[sbomId] ?? [];
+    getPackages(sbomId: string) {
+      return Promise.resolve(packages[sbomId] ?? []);
     },
-    async getAdvisories(sbomId: string) {
-      return advisories[sbomId] ?? [];
+    getAdvisories(sbomId: string) {
+      return Promise.resolve(advisories[sbomId] ?? []);
     },
-    async recommend(purls: string[]) {
-      return Object.fromEntries(
-        purls
-          .filter(purl => MOCK_RECOMMENDATIONS[purl])
-          .map(purl => [purl, MOCK_RECOMMENDATIONS[purl]]),
+    recommend(purls: string[]) {
+      return Promise.resolve(
+        Object.fromEntries(
+          purls
+            .filter(purl => MOCK_RECOMMENDATIONS[purl])
+            .map(purl => [purl, MOCK_RECOMMENDATIONS[purl]]),
+        ),
       );
     },
-    async listAdvisories(options: {
+    listAdvisories(options: {
       limit: number;
       sort?: string;
       q?: string;
       total?: boolean;
     }) {
       if (options.limit === 0) {
-        return { total: MOCK_ADVISORY_SUMMARIES.length, items: [] };
+        return Promise.resolve({
+          total: MOCK_ADVISORY_SUMMARIES.length,
+          items: [],
+        });
       }
       if (options.q?.includes('7 days')) {
-        return { total: 1, items: [] };
+        return Promise.resolve({ total: 1, items: [] });
       }
-      return {
+      return Promise.resolve({
         total: MOCK_ADVISORY_SUMMARIES.length,
         items: MOCK_ADVISORY_SUMMARIES.slice(0, options.limit),
-      };
+      });
     },
-    async uploadSbom(document: unknown) {
+    uploadSbom(document: unknown) {
       const id = `urn:uuid:upload-${nextUpload++}`;
       const name =
         (document as { metadata?: { component?: { name?: string } } })?.metadata
@@ -347,7 +352,7 @@ export function createMockTpaClient(): TpaClient {
       });
       packages[id] = [];
       advisories[id] = [];
-      return { id, document_id: id };
+      return Promise.resolve({ id, document_id: id });
     },
   };
 
