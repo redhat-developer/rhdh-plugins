@@ -192,7 +192,7 @@ export const adoptionInsightsMessages = {
         'Something went wrong while loading TechDocs usage. Check your connection and try again.',
       permissionDenied:
         'You do not have permission to view adoption insights data.',
-      viewsTooltip: 'View counts based on the last 28 days',
+      trendTooltip: 'Trend calculated based on the last 28 days',
       views: 'views',
     },
   },

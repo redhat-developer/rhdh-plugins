@@ -111,7 +111,8 @@ const adoptionInsightsTranslationJa = createTranslationMessages({
     'homepage.topTechDocs.permissionDenied':
       'Adoption Insights のデータを表示する権限がありません。',
     'homepage.topTechDocs.title': 'トップ TechDocs',
-    'homepage.topTechDocs.viewsTooltip': '閲覧数は過去 28 日間に基づきます',
+    'homepage.topTechDocs.trendTooltip':
+      'トレンドは過去 28 日間に基づいて計算されます',
     'homepage.topTechDocs.views': '閲覧',
     'page.title': 'Adoption Insights',
     'permission.description':

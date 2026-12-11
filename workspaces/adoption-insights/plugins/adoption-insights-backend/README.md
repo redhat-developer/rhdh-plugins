@@ -123,16 +123,16 @@ The analytics module batches events on the client and sends them as a JSON array
 
 ## Query Parameters
 
-| Parameter    | Type                | Required | Description                                                                                                                                                        |
-| ------------ | ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `type`       | string              | Yes      | Filter events by type (e.g., `total_users`, `active_users`, `top_plugins`, `top_templates`, `time_saved`, `top_techdocs`, `top_searches`, `top_catalog_entities`). |
-| `start_date` | string (YYYY-MM-DD) | Yes      | Fetch events starting from this date.                                                                                                                              |
-| `end_date`   | string (YYYY-MM-DD) | Yes      | Fetch events up to this date.                                                                                                                                      |
-| `limit`      | integer             | No       | Limit the number of rows returned (default: `3`).                                                                                                                  |
-| `sort_by`    | `clicks` or `runs`  | No       | Rank `top_templates` by clicks on the wizard's final Create button (default) or created task runs.                                                                 |
-| `kind`       | string              | No       | Filter the entities by kind.                                                                                                                                       |
-| `grouping`   | string              | No       | Bucket size for `active_users`, `top_plugins`, `top_searches`, `top_catalog_entities`, and the `top_templates` trend: `hourly`, `daily`, `weekly`, or `monthly`.   |
-| `format`     | string              | No       | Response format, either `json` (default) or `csv`.                                                                                                                 |
+| Parameter    | Type                | Required | Description                                                                                                                                                                      |
+| ------------ | ------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`       | string              | Yes      | Filter events by type (e.g., `total_users`, `active_users`, `top_plugins`, `top_templates`, `time_saved`, `top_techdocs`, `top_searches`, `top_catalog_entities`).               |
+| `start_date` | string (YYYY-MM-DD) | Yes      | Fetch events starting from this date.                                                                                                                                            |
+| `end_date`   | string (YYYY-MM-DD) | Yes      | Fetch events up to this date.                                                                                                                                                    |
+| `limit`      | integer             | No       | Limit the number of rows returned (default: `3`).                                                                                                                                |
+| `sort_by`    | `clicks` or `runs`  | No       | Rank `top_templates` by clicks on the wizard's final Create button (default) or created task runs.                                                                               |
+| `kind`       | string              | No       | Filter the entities by kind.                                                                                                                                                     |
+| `grouping`   | string              | No       | Bucket size for `active_users`, `top_plugins`, `top_searches`, `top_catalog_entities`, `top_techdocs`, and the `top_templates` trend: `hourly`, `daily`, `weekly`, or `monthly`. |
+| `format`     | string              | No       | Response format, either `json` (default) or `csv`.                                                                                                                               |
 
 ### Top templates
 
@@ -166,6 +166,32 @@ Set `sort_by=runs` to select the templates with the most Scaffolder tasks create
 `runs` includes task creation events without an estimate. `minutes` sums the estimates stored on those events; a run without an estimate adds zero minutes. Templates with clicks but no task runs return zero for both new fields. Editing the template annotation later does not change minutes already stored for earlier runs.
 
 For example, `GET /api/adoption-insights/events?type=top_templates&start_date=2025-03-01&end_date=2025-03-31&timezone=UTC&sort_by=runs&limit=3` returns the three most-run templates. Both sort modes also support `format=csv`.
+
+### Top TechDocs
+
+`GET /api/adoption-insights/events?type=top_techdocs&start_date=2025-03-01&end_date=2025-03-31&timezone=UTC&limit=3` returns the TechDocs pages with the most views. Each row also includes `trend`, the view counts per date bucket, and `trend_percentage`, the change from the first bucket to the last. The backend may still enrich each row with `site_name` as described above.
+
+```json
+{
+  "data": [
+    {
+      "kind": "component",
+      "name": "nationalparks-py",
+      "namespace": "default",
+      "count": 5,
+      "last_used": "2025-03-20T10:00:00Z",
+      "site_name": "National Parks",
+      "trend": [
+        { "date": "2025-03-01", "count": 2 },
+        { "date": "2025-03-20", "count": 3 }
+      ],
+      "trend_percentage": 50
+    }
+  ]
+}
+```
+
+One date bucket, or equal first and last buckets, returns `trend_percentage: 0`. A docs page with no views is not in the result. `grouping` chooses the bucket size; when it is omitted, the range length chooses it. The response stays `{ data }`. `format=csv` includes the new fields.
 
 ### Top catalog entities
 

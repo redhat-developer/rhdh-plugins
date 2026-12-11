@@ -124,7 +124,7 @@ export const adoptionInsightsTranslationRef: TranslationRef<
     readonly 'homepage.topTechDocs.error': string;
     readonly 'homepage.topTechDocs.errorDescription': string;
     readonly 'homepage.topTechDocs.permissionDenied': string;
-    readonly 'homepage.topTechDocs.viewsTooltip': string;
+    readonly 'homepage.topTechDocs.trendTooltip': string;
   }
 >;
 

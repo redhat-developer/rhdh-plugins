@@ -407,7 +407,7 @@ widgetLayout:
 | Widget name  | `TopTechDocsCard`                                      |
 | Title        | **Top TechDocs**                                       |
 
-Shows org-wide most-viewed TechDocs from Adoption Insights (`type=top_techdocs`) over the last 28 days. Rows use Adoption Insights `site_name` enrichment when present, then the catalog title, then the entity name. The TechDocs index (empty `namespace` / `kind` / `name`) appears as **docs** and links to `/docs`.
+Shows org-wide most-viewed TechDocs from Adoption Insights (`type=top_techdocs`) over the last 28 days. Rows use Adoption Insights `site_name` enrichment when present, then the catalog title, then the entity name. The TechDocs index (empty `namespace` / `kind` / `name`) appears as **docs** and links to `/docs`. The card shows `trend_percentage` from that response when the field is present.
 
 **Modes** are the same as Top Plugins: `auto` (default), `hybrid`, and `curated`. Curated mode does not call Adoption Insights. `displayCount` defaults to **3**. `title` overrides the card title.
 
@@ -422,7 +422,7 @@ Shows org-wide most-viewed TechDocs from Adoption Insights (`type=top_techdocs`)
 
 `id` values are catalog entity refs for documented entities, for example `component:default/nationalparks-py`. Kind and namespace are normalized. To pin the TechDocs index, use `techdocs:root`.
 
-Each visible row shows rank, the TechDocs site name (or catalog title), the entity name, and the view count (`12 views`). The row links to `/docs/{namespace}/{kind}/{name}` (or `/docs` for the index). An `items[].href` value replaces that path. An `items[].title` value replaces the resolved title.
+Each visible row shows rank, the TechDocs site name (or catalog title), the entity name, the trend, and the view count (`12 views`). The percent comes from `trend_percentage` when that field is present. A flat trend reads **No change**. The row links to `/docs/{namespace}/{kind}/{name}` (or `/docs` for the index). An `items[].href` value replaces that path. An `items[].title` value replaces the resolved title.
 
 Entities the current user cannot read in the catalog, and entities that no longer exist, are omitted. An inaccessible pin does not take a display slot. The TechDocs index does not require a catalog hit. The card still requests only `displayCount` ranked rows, so filtering can leave the list shorter than that count. A failed catalog lookup shows the shared error state and keeps the homepage loadable.
 

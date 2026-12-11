@@ -394,28 +394,129 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
     return query.then(data => this.getResponseWithGrouping(data));
   }
 
+  private applyTechDocsFilters(
+    query: Knex.QueryBuilder,
+    dateRange: [string, string],
+  ): Knex.QueryBuilder {
+    return query
+      .whereBetween('created_at', dateRange)
+      .andWhere('action', 'navigate')
+      .andWhere('plugin_id', 'techdocs');
+  }
+
+  private buildTechDocsViewsQuery(
+    dateRange: [string, string],
+  ): Knex.QueryBuilder {
+    const db = this.db;
+    const query = db('events').select(
+      db.raw('CAST(COUNT(*) as INTEGER) AS count'),
+      db.raw(this.getLastUsedDate()),
+      db.raw(`COALESCE(LOWER(attributes->>'kind'), '') AS kind`),
+      db.raw(`COALESCE(attributes->>'name', '') AS name`),
+      db.raw(`COALESCE(attributes->>'namespace', '') AS namespace`),
+    );
+    return this.applyTechDocsFilters(query, dateRange).groupByRaw(
+      'name, kind, namespace',
+    );
+  }
+
+  /**
+   * TechDocs visit buckets for each docs entity. The percent compares the
+   * first date bucket with the last, the same way top_plugins does.
+   */
+  private buildTechDocsTrendsQuery(
+    dateRange: [string, string],
+  ): Knex.QueryBuilder {
+    const db = this.db;
+    const sameEntity = `
+      td.kind = t.kind
+      AND td.name = t.name
+      AND td.namespace = t.namespace
+    `;
+
+    return db
+      .with('trend_data', qb => {
+        qb.select(
+          db.raw(`COALESCE(LOWER(attributes->>'kind'), '') AS kind`),
+          db.raw(`COALESCE(attributes->>'name', '') AS name`),
+          db.raw(`COALESCE(attributes->>'namespace', '') AS namespace`),
+          db.raw(this.getDynamicDateGrouping({ useTimestamp: false })),
+          db.raw('CAST(COUNT(*) as INTEGER) AS count'),
+        ).from('events');
+        this.applyTechDocsFilters(qb, dateRange).groupByRaw(
+          'name, kind, namespace, date',
+        );
+      })
+      .with('aggregated_trends', qb =>
+        qb
+          .select(
+            'kind',
+            'name',
+            'namespace',
+            db.raw(`
+              json(${this.getJsonAggregationQuery('date', 'count')}) AS trend,
+              COALESCE((SELECT count FROM trend_data td WHERE ${sameEntity} ORDER BY date LIMIT 1), 0) AS first_count,
+              COALESCE((SELECT count FROM trend_data td WHERE ${sameEntity} ORDER BY date DESC LIMIT 1), 0) AS last_count
+            `),
+          )
+          .from('trend_data AS t')
+          .groupByRaw('kind, name, namespace'),
+      )
+      .select(
+        'kind',
+        'name',
+        'namespace',
+        'trend',
+        db.raw(`
+          CASE
+          WHEN first_count = 0 THEN NULL
+          ELSE ROUND(((last_count - first_count) * 100.0) / NULLIF(first_count, 0), 2)
+          END AS trend_percentage
+        `),
+      )
+      .from('aggregated_trends');
+  }
+
   async getTopTechDocsViews(): Promise<Knex.QueryBuilder> {
     this.ensureFiltersSet();
     const { start_date, end_date, limit } = this.filters!;
+    const dateRange: [string, string] = [start_date, end_date];
     const db = this.db;
-    const query = db('events')
-      .select(
-        db.raw('CAST(COUNT(*) as INTEGER) AS count'),
-        db.raw(this.getLastUsedDate()),
-        db.raw(`COALESCE(LOWER(attributes->>'kind'), '') AS kind`),
-        db.raw(`COALESCE(attributes->>'name', '') AS name`),
-        db.raw(`COALESCE(attributes->>'namespace', '') AS namespace`),
-      )
-      .where({
-        action: 'navigate',
-        plugin_id: 'techdocs',
-      })
-      .whereBetween('created_at', [start_date, end_date])
-      .groupByRaw(`name, kind, namespace`)
+    const views = this.buildTechDocsViewsQuery(dateRange)
       .orderBy('count', 'desc')
-      .limit(Number(limit) || 3);
+      .limit(Number(limit) || 3)
+      .as('techdocs_views');
+    const trends =
+      this.buildTechDocsTrendsQuery(dateRange).as('techdocs_trends');
 
-    return query.then(data => this.getResponseData(data, 'last_used'));
+    const data = await db
+      .from(views)
+      .leftJoin(trends, function joinTechDocs() {
+        this.on('techdocs_views.kind', 'techdocs_trends.kind')
+          .andOn('techdocs_views.name', 'techdocs_trends.name')
+          .andOn('techdocs_views.namespace', 'techdocs_trends.namespace');
+      })
+      .select(
+        'techdocs_views.kind',
+        'techdocs_views.name',
+        'techdocs_views.namespace',
+        'techdocs_views.last_used',
+        'techdocs_views.count',
+        'techdocs_trends.trend',
+        'techdocs_trends.trend_percentage',
+      )
+      .orderBy('techdocs_views.count', 'desc');
+
+    const rows = this.transformJson(data, 'trend');
+    for (const row of rows) {
+      if (Array.isArray(row.trend)) {
+        row.trend.sort((left: { date: string }, right: { date: string }) =>
+          String(left.date).localeCompare(String(right.date)),
+        );
+      }
+      row.count = Number(row.count);
+    }
+    return this.getResponseData(rows, 'last_used');
   }
 
   private applyCatalogEntityFilters(

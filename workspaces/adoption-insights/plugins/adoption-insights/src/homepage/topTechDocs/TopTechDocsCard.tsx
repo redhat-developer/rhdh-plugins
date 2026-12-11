@@ -120,7 +120,7 @@ export function TopTechDocsCard(props: Readonly<TopTechDocsCardProps>) {
   return (
     <PopularContentListCard
       title={config.title ?? defaultTitle}
-      titleTooltip={t('homepage.topTechDocs.viewsTooltip')}
+      titleTooltip={t('homepage.topTechDocs.trendTooltip')}
       items={items}
       loading={ranking.loading || catalog.loading}
       error={ranking.error ?? catalog.error}
@@ -131,6 +131,7 @@ export function TopTechDocsCard(props: Readonly<TopTechDocsCardProps>) {
       errorDescription={t('homepage.topTechDocs.errorDescription')}
       permissionDeniedMessage={t('homepage.topTechDocs.permissionDenied')}
       visitsLabel={t('homepage.topTechDocs.views')}
+      noChangeLabel={t('homepage.noChange')}
       showRank
     />
   );

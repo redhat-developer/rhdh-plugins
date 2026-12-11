@@ -60,6 +60,7 @@ describe('TopTechDocsCard', () => {
         name: 'nationalparks-py',
         count: 12,
         last_used: '2025-03-17T20:22:09.000Z',
+        trend_percentage: 15,
       },
       {
         site_name: 'secret-docs',
@@ -68,6 +69,7 @@ describe('TopTechDocsCard', () => {
         name: 'secret',
         count: 9,
         last_used: '2025-03-17T20:22:09.000Z',
+        trend_percentage: 5,
       },
       {
         site_name: '',
@@ -76,6 +78,7 @@ describe('TopTechDocsCard', () => {
         name: '',
         count: 2,
         last_used: '2025-03-06T06:25:16.708Z',
+        trend_percentage: 0,
       },
     ],
   }));
@@ -118,6 +121,8 @@ describe('TopTechDocsCard', () => {
     expect(screen.queryByText('secret-docs')).not.toBeInTheDocument();
     expect(screen.getByText('nationalparks-py')).toBeInTheDocument();
     expect(screen.getByText('docs')).toBeInTheDocument();
+    expect(screen.getByText('15%')).toBeInTheDocument();
+    expect(screen.getByText('No change')).toBeInTheDocument();
     expect(screen.getByText('12 views')).toBeInTheDocument();
     expect(
       screen.getByRole('row', { name: 'nationalparks-doc' }),
@@ -175,6 +180,7 @@ describe('TopTechDocsCard', () => {
           name: 'secret',
           count: 20,
           last_used: '2025-03-17T20:22:09.000Z',
+          trend_percentage: 5,
         },
         {
           site_name: 'website-docs',
@@ -183,6 +189,7 @@ describe('TopTechDocsCard', () => {
           name: 'website',
           count: 9,
           last_used: '2025-03-17T20:22:09.000Z',
+          trend_percentage: 0,
         },
         {
           site_name: 'nationalparks-doc',
@@ -191,6 +198,7 @@ describe('TopTechDocsCard', () => {
           name: 'nationalparks-py',
           count: 4,
           last_used: '2025-03-17T20:22:09.000Z',
+          trend_percentage: 15,
         },
       ],
     });

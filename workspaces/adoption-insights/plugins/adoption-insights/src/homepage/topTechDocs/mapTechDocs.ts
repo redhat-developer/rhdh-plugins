@@ -166,12 +166,17 @@ export function mapTechDocsToPopularContentItems(
       continue;
     }
     const count = Number(techdoc.count);
+    const trend = techdoc.trend_percentage;
     items.push({
       id,
       title: resolveMappedTitle(techdoc, id),
       subtitle: resolveMappedSubtitle(id),
       href,
       visitCount: Number.isFinite(count) ? count : undefined,
+      trendPercentage:
+        trend === null || trend === undefined || trend === ''
+          ? undefined
+          : trend,
     });
   }
   return items;

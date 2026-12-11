@@ -60,7 +60,7 @@ describe('techDocsPath', () => {
 });
 
 describe('mapTechDocsToPopularContentItems', () => {
-  it('maps site_name, entity refs, and view counts into the shared list model', () => {
+  it('maps site_name, entity refs, view counts, and trend into the shared list model', () => {
     expect(
       mapTechDocsToPopularContentItems([
         {
@@ -70,6 +70,7 @@ describe('mapTechDocsToPopularContentItems', () => {
           name: 'nationalparks-py',
           count: 12,
           last_used: '2025-03-17T20:22:09.000Z',
+          trend_percentage: 15,
         },
         {
           site_name: '',
@@ -78,6 +79,7 @@ describe('mapTechDocsToPopularContentItems', () => {
           name: '',
           count: 2,
           last_used: '2025-03-06T06:25:16.708Z',
+          trend_percentage: null,
         },
       ]),
     ).toEqual([
@@ -87,6 +89,7 @@ describe('mapTechDocsToPopularContentItems', () => {
         subtitle: 'nationalparks-py',
         href: '/docs/default/component/nationalparks-py',
         visitCount: 12,
+        trendPercentage: 15,
       },
       {
         id: TECHDOCS_ROOT_ID,

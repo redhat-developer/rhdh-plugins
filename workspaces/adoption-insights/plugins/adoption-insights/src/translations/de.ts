@@ -113,8 +113,8 @@ const adoptionInsightsTranslationDe = createTranslationMessages({
     'homepage.topTechDocs.permissionDenied':
       'Sie haben keine Berechtigung, Adoption-Insights-Daten anzuzeigen.',
     'homepage.topTechDocs.title': 'Top-TechDocs',
-    'homepage.topTechDocs.viewsTooltip':
-      'Aufrufzahlen basierend auf den letzten 28 Tagen',
+    'homepage.topTechDocs.trendTooltip':
+      'Trend berechnet auf Basis der letzten 28 Tage',
     'homepage.topTechDocs.views': 'Aufrufe',
     'page.title': 'Adoption Insights',
     'permission.description':
