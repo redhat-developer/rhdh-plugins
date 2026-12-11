@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-homepage-common
 
+## 0.6.1
+
+### Patch Changes
+
+- caa1250: Maintenance release to validate npm trusted publishing on the maintenance path. No functional changes.
+
 ## 0.6.0
 
 ### Minor Changes
