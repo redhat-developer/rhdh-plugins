@@ -182,6 +182,19 @@ export const adoptionInsightsMessages = {
       trendTooltip: 'Trend calculated based on the last 28 days',
       uses: 'uses',
     },
+    topTechDocs: {
+      title: 'Top TechDocs',
+      empty: 'No TechDocs usage data yet',
+      emptyDescription:
+        'Once TechDocs are viewed in your organization, the most popular ones will appear here. This is org-wide usage, not your personal history.',
+      error: "Couldn't load TechDocs data",
+      errorDescription:
+        'Something went wrong while loading TechDocs usage. Check your connection and try again.',
+      permissionDenied:
+        'You do not have permission to view adoption insights data.',
+      trendTooltip: 'Trend calculated based on the last 28 days',
+      views: 'views',
+    },
   },
 };
 

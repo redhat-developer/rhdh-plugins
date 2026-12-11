@@ -117,6 +117,14 @@ export const adoptionInsightsTranslationRef: TranslationRef<
     readonly 'homepage.topTemplates.errorDescription': string;
     readonly 'homepage.topTemplates.permissionDenied': string;
     readonly 'homepage.topTemplates.trendTooltip': string;
+    readonly 'homepage.topTechDocs.title': string;
+    readonly 'homepage.topTechDocs.views': string;
+    readonly 'homepage.topTechDocs.empty': string;
+    readonly 'homepage.topTechDocs.emptyDescription': string;
+    readonly 'homepage.topTechDocs.error': string;
+    readonly 'homepage.topTechDocs.errorDescription': string;
+    readonly 'homepage.topTechDocs.permissionDenied': string;
+    readonly 'homepage.topTechDocs.trendTooltip': string;
   }
 >;
 

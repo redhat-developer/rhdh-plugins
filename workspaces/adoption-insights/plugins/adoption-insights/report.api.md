@@ -108,6 +108,15 @@ const _default: OverridableFrontendPlugin<
       inputs: {};
       params: HomePageWidgetBlueprintParams;
     }>;
+    'home-page-widget:adoption-insights/top-techdocs-card': OverridableExtensionDefinition<{
+      kind: 'home-page-widget';
+      name: 'top-techdocs-card';
+      config: {};
+      configInput: {};
+      output: ExtensionDataRef<HomePageWidgetData, 'home.widget.data', {}>;
+      inputs: {};
+      params: HomePageWidgetBlueprintParams;
+    }>;
     'home-page-widget:adoption-insights/top-templates-card': OverridableExtensionDefinition<{
       kind: 'home-page-widget';
       name: 'top-templates-card';

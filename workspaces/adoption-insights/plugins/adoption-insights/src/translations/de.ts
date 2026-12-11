@@ -104,6 +104,18 @@ const adoptionInsightsTranslationDe = createTranslationMessages({
     'homepage.topTemplates.trendTooltip':
       'Trend berechnet auf Basis der letzten 28 Tage',
     'homepage.topTemplates.uses': 'Verwendungen',
+    'homepage.topTechDocs.empty': 'Noch keine TechDocs-Nutzungsdaten',
+    'homepage.topTechDocs.emptyDescription':
+      'Sobald TechDocs in Ihrer Organisation angesehen werden, erscheinen die beliebtesten hier. Dies ist die organisationsweite Nutzung, nicht Ihr persönlicher Verlauf.',
+    'homepage.topTechDocs.error': 'TechDocs-Daten konnten nicht geladen werden',
+    'homepage.topTechDocs.errorDescription':
+      'Beim Laden der TechDocs-Nutzung ist etwas schiefgelaufen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
+    'homepage.topTechDocs.permissionDenied':
+      'Sie haben keine Berechtigung, Adoption-Insights-Daten anzuzeigen.',
+    'homepage.topTechDocs.title': 'Top-TechDocs',
+    'homepage.topTechDocs.trendTooltip':
+      'Trend berechnet auf Basis der letzten 28 Tage',
+    'homepage.topTechDocs.views': 'Aufrufe',
     'page.title': 'Adoption Insights',
     'permission.description':
       'Um das Plugin „Adoption Insights“ anzuzeigen, wenden Sie sich an den Administrator, um die Berechtigung „adoption-insights.events.read“ zu erhalten.',

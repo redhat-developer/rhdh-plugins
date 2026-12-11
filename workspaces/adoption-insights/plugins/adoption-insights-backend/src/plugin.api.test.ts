@@ -530,9 +530,26 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
           name: 'my-service',
           namespace: 'default',
           site_name: 'my-service',
+          trend: [
+            { date: '2025-06-03', count: 1 },
+            { date: '2025-06-04', count: 1 },
+          ],
+          trend_percentage: 0,
         },
       ],
     });
+  });
+
+  it('exports top_techdocs trend fields as CSV', async () => {
+    const res = await request(server).get(
+      seededEventsUrl('top_techdocs', '&limit=1&format=csv'),
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('text/csv');
+    expect(res.text).toBe(
+      'kind,name,namespace,last_used,count,trend,trend_percentage,site_name\ncomponent,my-service,default,2025-06-04T10:00:00Z,2,"[{""date"":""2025-06-03"",""count"":1},{""date"":""2025-06-04"",""count"":1}]",0,my-service',
+    );
   });
 
   it('returns top_catalog_entities ranked by catalog navigations', async () => {
