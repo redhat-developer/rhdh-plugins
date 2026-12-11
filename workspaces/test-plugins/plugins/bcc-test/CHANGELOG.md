@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-bcc-test
 
+## 0.6.1
+
+### Patch Changes
+
+- 8c1ee05: Moved theme workspace test/fixture plugins into the dedicated test-plugins workspace.
+
 ## 0.6.0
 
 ### Minor Changes

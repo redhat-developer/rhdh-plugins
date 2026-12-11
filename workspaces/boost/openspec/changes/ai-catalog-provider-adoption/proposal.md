@@ -29,9 +29,11 @@ provider-specific design, tasks and acceptance checks live with those plugins.
   inventory limits; later profiles must verify relied-on guarantees or define
   accepted safe limitations before acceptance.
 - Record the maintainer-selected adoption cohort: OGX model/agent, model-catalog,
-  and MCP-registry, with skills outside the initial 2.2 shipping cohort and
-  KServe retained as a supporting source service. The selected validation order is **OGX model smoke → OCI skills pilot →
-  MCP-registry validation later**. OCI remains outside the 2.2 shipping cohort.
+  MCP-registry and NPX-backed skills through SkillsCatalogProvider, with
+  KServe retained as a supporting source service. As corrected on 2026-12-08
+  (issue #5868), the validation order is **OGX model smoke → NPX skills
+  qualification → MCP-registry qualification**. OCI-backed skills remain a
+  nonshipping demo whose basic catalog import continues to work.
   Final designs depend on the shared contracts; this inventory does not deliver
   provider migration.
 - Establish **eventual adoption and conformance coverage for every catalog entity
@@ -61,7 +63,8 @@ provider-specific design, tasks and acceptance checks live with those plugins.
   normal Backstage-owned native restart recovery. Exact rollback version and
   packaging remain implementation choices; no new runtime mode is introduced.
 - Record individually verifiable implementation tasks for future code, tests,
-  and code documentation mapped 1:1 to RHIDP-18842 stories.
+  and code documentation as the checklist within one Boost adoption coding
+  story under RHIDP-18842, qualified by this change path and accepted revision.
 - Link the [ai-integrations adoption profiles](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/specs/ai-integrations-provider-adoption/spec.md), whose provider-specific
   material and 33 tasks are owned in that workspace under RHIDP-18850.
 
@@ -123,8 +126,9 @@ Change type: **docs-only** planning.
 No production code, runtime migration, SDK API design, incremental-ingestion
 engine, package publication, or coding Jira stories. No TS/runtime/config/
 package/changeset changes, canonical specification promotion, generated
-schema/config templates, or Neo4j/bundle/stretch scope. Experimental OCI/NPX
-skills work is an input, not an automatic RHDH 2.2 commitment. No registry
+schema/config templates, or Neo4j/bundle/stretch scope. OCI skills remain a
+nonshipping demo, not an RHDH 2.2 commitment; NPX skills shipping scope is
+specified by the ai-integrations adoption change. No registry
 product selection, Neo4j/SkillBundle contract, or abandoned provider
 restoration is introduced.
 

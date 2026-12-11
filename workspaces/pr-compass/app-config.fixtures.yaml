@@ -1,0 +1,16 @@
+# Opt-in fixture data for the workspace development app and backend.
+integrations:
+  github:
+    - host: github.com
+    - host: github.example.test
+      apiBaseUrl: https://github.example.test/api/v3
+
+prCompass:
+  maxPullRequests: 60
+
+prCompassFixtures:
+  enabled: true
+
+permission:
+  rbac:
+    policies-csv-file: ../../examples/pr-compass-fixture-policy.csv

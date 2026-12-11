@@ -36,7 +36,7 @@ describe('adoption-insights NFS exports', () => {
   });
 
   it('should have the correct plugin id', () => {
-    expect(plugin.id).toBe('adoption-insights');
+    expect(plugin.pluginId).toBe('adoption-insights');
   });
 
   it('should have routes defined', () => {
@@ -67,14 +67,16 @@ describe('adoption-insights NFS exports', () => {
     );
   });
 
-  it('registers the Top Plugins homepage widget with an events.read permission if predicate', () => {
+  it('registers the homepage widgets with an events.read permission if predicate', () => {
     const homePageCardsSource = readFileSync(
       resolve(__dirname, 'extensions/homePageCards.tsx'),
       'utf8',
     );
-    expect(homePageCardsSource).toMatch(
-      /HomePageWidgetBlueprint\.make\(\{[\s\S]*?if:\s*adoptionInsightsAccess/,
-    );
+    expect(
+      homePageCardsSource.match(
+        /HomePageWidgetBlueprint\.make\(\{[\s\S]*?if:\s*adoptionInsightsAccess/g,
+      ),
+    ).toHaveLength(3);
 
     const accessSource = readFileSync(
       resolve(__dirname, 'permissions/adoptionInsightsAccess.ts'),
@@ -109,10 +111,23 @@ describe('adoption-insights NFS wiring', () => {
     expect(plugin.getExtension('api:adoption-insights')).toBeDefined();
   });
 
-  it('registers the Top Plugins homepage widget', () => {
+  it('registers the Top Plugins and Top Templates homepage widgets', () => {
     expect(
       plugin.getExtension(
         'home-page-widget:adoption-insights/top-plugins-card',
+      ),
+    ).toBeDefined();
+    expect(
+      plugin.getExtension(
+        'home-page-widget:adoption-insights/top-templates-card',
+      ),
+    ).toBeDefined();
+  });
+
+  it('registers the Top Catalog Entities homepage widget', () => {
+    expect(
+      plugin.getExtension(
+        'home-page-widget:adoption-insights/top-catalog-entities-card',
       ),
     ).toBeDefined();
   });

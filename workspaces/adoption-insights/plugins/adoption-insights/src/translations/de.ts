@@ -64,6 +64,20 @@ const adoptionInsightsTranslationDe = createTranslationMessages({
     'header.dateRange.title': 'Datumsbereich',
     'header.dateRange.today': 'Heute',
     'header.title': 'Adoption Insights',
+    'homepage.topCatalogEntities.empty':
+      'Noch keine Katalogentitäts-Nutzungsdaten',
+    'homepage.topCatalogEntities.emptyDescription':
+      'Sobald Katalogentitäten in Ihrer Organisation angesehen werden, erscheinen die beliebtesten hier.',
+    'homepage.topCatalogEntities.error':
+      'Katalogentitätsdaten konnten nicht geladen werden',
+    'homepage.topCatalogEntities.errorDescription':
+      'Beim Laden der Katalogentitätsnutzung ist etwas schiefgelaufen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
+    'homepage.topCatalogEntities.permissionDenied':
+      'Sie haben keine Berechtigung, Adoption-Insights-Daten anzuzeigen.',
+    'homepage.topCatalogEntities.title': 'Top-Katalogentitäten',
+    'homepage.topCatalogEntities.trendTooltip':
+      'Trend berechnet auf Basis der letzten 28 Tage',
+    'homepage.topCatalogEntities.views': 'Aufrufe',
     'homepage.topPlugins.empty': 'Noch keine Plugin-Nutzungsdaten',
     'homepage.topPlugins.emptyDescription':
       'Sobald Plugins in Ihrer Organisation verwendet werden, erscheinen die beliebtesten hier.',
@@ -75,7 +89,21 @@ const adoptionInsightsTranslationDe = createTranslationMessages({
     'homepage.topPlugins.title': 'Top-Plugins',
     'homepage.topPlugins.trendTooltip':
       'Trend berechnet auf Basis der letzten 28 Tage',
+    'homepage.noChange': 'Keine Änderung',
     'homepage.topPlugins.visits': 'Besuche',
+    'homepage.topTemplates.empty': 'Noch keine Vorlagen-Nutzungsdaten',
+    'homepage.topTemplates.emptyDescription':
+      'Sobald Softwarevorlagen in Ihrer Organisation verwendet werden, erscheinen die beliebtesten hier. Dies ist die organisationsweite Nutzung, nicht Ihr persönlicher Verlauf.',
+    'homepage.topTemplates.error':
+      'Vorlagen-Daten konnten nicht geladen werden',
+    'homepage.topTemplates.errorDescription':
+      'Beim Laden der Vorlagen-Nutzung ist etwas schiefgelaufen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
+    'homepage.topTemplates.permissionDenied':
+      'Sie haben keine Berechtigung, Adoption-Insights-Daten anzuzeigen.',
+    'homepage.topTemplates.title': 'Top-Vorlagen',
+    'homepage.topTemplates.trendTooltip':
+      'Trend berechnet auf Basis der letzten 28 Tage',
+    'homepage.topTemplates.uses': 'Verwendungen',
     'page.title': 'Adoption Insights',
     'permission.description':
       'Um das Plugin „Adoption Insights“ anzuzeigen, wenden Sie sich an den Administrator, um die Berechtigung „adoption-insights.events.read“ zu erhalten.',

@@ -15,7 +15,8 @@
  */
 
 import { useMemo } from 'react';
-import { configApiRef, useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { Quickstart } from './Quickstart';
 import { useQuickstartDrawerContext } from '../hooks/useQuickstartDrawerContext';
 import { QuickstartItemData } from '../types';
@@ -25,7 +26,7 @@ export const QuickstartDrawerContent = () => {
   const { isDrawerOpen, closeDrawer, userRole, roleLoading } =
     useQuickstartDrawerContext();
 
-  const config = useApi(configApiRef);
+  const config = useApi(coreApis.config);
   const quickstartItems: QuickstartItemData[] = useMemo(() => {
     return config?.has('app.quickstart')
       ? (config.get('app.quickstart') as QuickstartItemData[])

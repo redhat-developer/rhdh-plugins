@@ -81,6 +81,15 @@ export const intelligentAssistantMessages = {
     'Please wait for current uploads to complete before adding more resources.',
   'notebook.upload.failed': '"{{fileName}}" upload failed.',
 
+  // Notebook create modal
+  'notebook.create.modal.title': 'Create a new notebook',
+  'notebook.create.modal.nameLabel': 'Notebook name',
+  'notebook.create.modal.createButton': 'Create',
+  'notebook.create.modal.createButtonWithCount': 'Create ({{count}})',
+  'notebook.create.modal.clearName': 'Clear notebook name',
+  'notebook.create.error.generic':
+    'Failed to create notebook. Please try again.',
+
   // Notebook upload modal
   'notebook.upload.modal.title': 'Add resources',
   'notebook.upload.modal.dragDropTitle':
@@ -528,7 +537,11 @@ export const intelligentAssistantMessages = {
   'savedPrompts.sidebar.showLess': 'Show less',
   'savedPrompts.sidebar.openSettings': 'Open saved prompts settings',
   'savedPrompts.sidebar.empty': 'No saved prompts yet',
-};
+} as const;
+
+/** String-literal keys of {@link intelligentAssistantMessages}. */
+export type IntelligentAssistantMessageKey =
+  keyof typeof intelligentAssistantMessages;
 
 /**
  * Translation Reference for Developer Hub Intelligent Assistant

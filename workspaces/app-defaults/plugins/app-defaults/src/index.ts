@@ -48,6 +48,8 @@ export { appDefaultsTranslationRef } from './translations';
 
 export { autoLogoutElement } from './autoLogout/autoLogoutExtension';
 
+export { appThemeApiExtension } from './theme/appThemeApiExtension';
+
 export {
   appDrawerExtension,
   appDrawerModule,

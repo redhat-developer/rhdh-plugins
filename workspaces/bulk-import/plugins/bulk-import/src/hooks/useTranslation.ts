@@ -22,8 +22,16 @@ import {
 import { bulkImportTranslationRef } from '../translations';
 
 /**
+ * Typed translation function for the bulk-import plugin.
+ * @alpha
+ */
+export type BulkImportTranslate = TranslationFunction<
+  typeof bulkImportTranslationRef.T
+>;
+
+/**
  * @alpha
  */
 export const useTranslation = (): {
-  t: TranslationFunction<typeof bulkImportTranslationRef.T>;
+  t: BulkImportTranslate;
 } => useTranslationRef(bulkImportTranslationRef);

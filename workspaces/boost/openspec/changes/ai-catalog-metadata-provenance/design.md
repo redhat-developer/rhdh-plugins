@@ -157,12 +157,22 @@ asset.annotations["rhdh.io/ai-asset-source"]
 annotation. Source Locations MUST NOT receive the AI asset annotation trio as a
 way to classify them. Location remains a source record, not a new asset category.
 
-The existing AIAssetValidator processor activates on `rhdh.io/ai-asset-*` keys;
+**RHIDP-18844 planning baseline:** the existing AIAssetValidator processor
+activates on `rhdh.io/ai-asset-*` keys;
 the new source-record key does not match that prefix. The standalone
 `validateAIAssetEntity` helper has no such guard. Future SDK/provider integration
 must route Location validation separately instead of passing source records to
 that AI-asset-only helper. This is an RHIDP-18847/adoption-profile responsibility,
 not a TypeScript change in this story.
+
+**Implementation status (December 9, 2026):** RHIDP-19956 now routes Locations
+marked with `rhdh.io/ai-source-ref` to the separate `validateSourceLocation`
+function in the SDK processor. Ordinary Location and legacy AI asset paths
+remain separate. [SDK task 3.3](../ai-catalog-provider-sdk-contracts/tasks.md#3-validation-contracts)
+now includes shared catalog-host integration evidence for passive/ordinary
+Locations and mixed legacy/target assets. Concrete provider migration and
+deployable production-host qualification remain adoption work.
+The historical planning boundary above does not describe current code readiness.
 
 Malformed source references, a referenced non-Location kind, and a mismatching
 Location correlation value are contract validation errors. A temporarily

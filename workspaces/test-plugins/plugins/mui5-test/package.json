@@ -1,6 +1,6 @@
 {
   "name": "@red-hat-developer-hub/backstage-plugin-mui5-test",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "main": "src/index.tsx",
   "types": "src/index.tsx",
   "license": "Apache-2.0",

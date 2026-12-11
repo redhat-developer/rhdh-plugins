@@ -2,10 +2,16 @@ app:
   title: Scaffolded Backstage App
   baseUrl: http://localhost:3000
 
+  # Org default Appearance theme for users with no saved preference (localStorage).
+  # Unset / auto → OS preference. Any installed theme id is valid (light, dark, …).
+  # defaultThemeMode: dark
+
   # Enable all packages by default, this will discover packages from packages/app/package.json
   packages: all
 
   extensions:
+    # To restore stock via upstream automatically; alerts disappear with the layout
+    # - entity-content-layout:catalog/rhdh: false
     # Configure the catalog index page to be the root page, this is normally mounted on /catalog
     - page:catalog:
         config:

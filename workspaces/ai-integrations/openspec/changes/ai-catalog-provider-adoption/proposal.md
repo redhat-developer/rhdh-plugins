@@ -21,8 +21,14 @@ corrections and source-specific safeguards are carried forward.
   healthy-source skills updates while release is deferred, MCP cursor/config
   compatibility and native burst pacing without the legacy whole-scan cap.
 - Own the 33 unchecked future tasks 4.1–7.5 and separate planning checks.
-  Section 6 is a gated nonshipping OCI pilot; section 7 is model-catalog/MCP
+  Section 6 adopts the shared SkillsCatalogProvider native lifecycle with NPX
+  as the shipping qualification path and OCI as a nonshipping demo with
+  working imports; section 7 is model-catalog, MCP and NPX skills
   shipping-cohort work. No coding stories or runtime changes are made here.
+- Apply the 2026-12-08 scope correction (issue #5868): validation order OGX
+  model smoke → NPX skills → MCP-registry; NPX skills join the 2.2 shipping
+  cohort; OCI-specific QoS obligations are explicitly deferred in D16 rather
+  than required of NPX or the shared SDK.
 - Consume the accepted inventory/cohort and shared metadata/version/lifecycle/
   SDK/safety contracts from Boost through links, without duplicating ownership.
 
@@ -45,13 +51,16 @@ No canonical capability under `openspec/specs/` changes in this planning PR.
 Change type: **docs-only** planning. No product PRD, ADR, runtime source or
 canonical spec changes. Task 7.4 identifies future model-catalog/MCP canonical
 destinations, subject to ai-integrations maintainer confirmation after code
-delivery. The existing source changes remain implementation evidence.
+delivery, and shipped NPX skills behavior is reconciled with the
+`oci-npx-skills-registry-demo` capability owner. The existing source changes
+remain implementation evidence.
 
 ## Non-goals
 
 No TypeScript implementation, package/configuration changes, runtime migration,
 publication, coding Jira creation, shared SDK redefinition or canonical promotion.
-Skills/OCI/NPX is not added to RHDH 2.2 shipping scope. No connector backend is
+OCI-backed skills are not added to RHDH 2.2 shipping scope and full OCI
+qualification is not claimed. No connector backend is
 converted to an entity provider. Maintainer grill-me consensus is incorporated;
 Fullsend review follows, then maintainer sanity check before independent audit.
 No audit or final acceptance is claimed here.

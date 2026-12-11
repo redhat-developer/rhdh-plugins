@@ -21,7 +21,9 @@ import type { ExtensionDefinition } from '@backstage/frontend-plugin-api';
 import { HomePageWidgetBlueprint } from '@backstage/plugin-home-react/alpha';
 import type { RendererProps } from '@backstage/plugin-home-react';
 
+import type { TopCatalogEntitiesCardProps } from '../homepage/topCatalogEntities/TopCatalogEntitiesCard';
 import type { TopPluginsCardProps } from '../homepage/topPlugins/TopPluginsCard';
+import type { TopTemplatesCardProps } from '../homepage/topTemplates/TopTemplatesCard';
 import { adoptionInsightsAccess } from '../permissions/adoptionInsightsAccess';
 
 const defaultCardLayout = {
@@ -37,7 +39,7 @@ const defaultCardLayout = {
   },
 } as const;
 
-/** Forwards homepage `widgetLayout` / layout props into the Top Plugins card. */
+/** Forwards homepage `widgetLayout` / layout props into a Popular Content card. */
 function ConfigurablePopularContentRenderer({
   Content,
   ...rest
@@ -58,10 +60,6 @@ function lazyTopPluginsWidget(
   };
 }
 
-/**
- * NFS homepage widget for Top Plugins. Gated by `adoption-insights.events.read`.
- * Admin `widgetLayout` props are documented in the package README.
- */
 /** @internal Forces declaration emit to reference workspace frontend-plugin-api (TS2742). */
 export type __EnsureFrontendPluginApiType = ExtensionDefinition;
 
@@ -81,5 +79,69 @@ export const topPluginsCardWidget = HomePageWidgetBlueprint.make({
     components: lazyTopPluginsWidget(TopPluginsCard => props => (
       <TopPluginsCard {...props} />
     )),
+  },
+});
+
+function lazyTopTemplatesWidget(
+  factory: (
+    TopTemplatesCard: ComponentType<TopTemplatesCardProps>,
+  ) => (props?: TopTemplatesCardProps) => ReactElement,
+) {
+  return async () => {
+    const { TopTemplatesCard } = await import(
+      '../homepage/topTemplates/TopTemplatesCard'
+    );
+    return { Content: factory(TopTemplatesCard) };
+  };
+}
+
+export const topTemplatesCardWidget = HomePageWidgetBlueprint.make({
+  name: 'top-templates-card',
+  attachTo: { id: 'page:homepage', input: 'widgets' },
+  if: adoptionInsightsAccess,
+  params: {
+    name: 'TopTemplatesCard',
+    title: 'Top templates',
+    description:
+      'Org-wide most-used software templates from Adoption Insights. Supports auto, hybrid, and curated modes.',
+    layout: defaultCardLayout,
+    componentProps: {
+      Renderer: ConfigurablePopularContentRenderer,
+    },
+    components: lazyTopTemplatesWidget(TopTemplatesCard => props => (
+      <TopTemplatesCard {...props} />
+    )),
+  },
+});
+
+function lazyTopCatalogEntitiesWidget(
+  factory: (
+    TopCatalogEntitiesCard: ComponentType<TopCatalogEntitiesCardProps>,
+  ) => (props?: TopCatalogEntitiesCardProps) => ReactElement,
+) {
+  return async () => {
+    const { TopCatalogEntitiesCard } = await import(
+      '../homepage/topCatalogEntities/TopCatalogEntitiesCard'
+    );
+    return { Content: factory(TopCatalogEntitiesCard) };
+  };
+}
+
+export const topCatalogEntitiesCardWidget = HomePageWidgetBlueprint.make({
+  name: 'top-catalog-entities-card',
+  attachTo: { id: 'page:homepage', input: 'widgets' },
+  if: adoptionInsightsAccess,
+  params: {
+    name: 'TopCatalogEntitiesCard',
+    title: 'Top catalog entities',
+    description:
+      'Org-wide most-viewed catalog entities from Adoption Insights. Supports auto, hybrid, and curated modes.',
+    layout: defaultCardLayout,
+    componentProps: {
+      Renderer: ConfigurablePopularContentRenderer,
+    },
+    components: lazyTopCatalogEntitiesWidget(
+      TopCatalogEntitiesCard => props => <TopCatalogEntitiesCard {...props} />,
+    ),
   },
 });

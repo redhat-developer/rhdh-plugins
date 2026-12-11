@@ -1,0 +1,2 @@
+p, role:default/pr-compass-fixture-reader, pr-compass.pull-request.read, read, allow
+g, user:development/guest, role:default/pr-compass-fixture-reader

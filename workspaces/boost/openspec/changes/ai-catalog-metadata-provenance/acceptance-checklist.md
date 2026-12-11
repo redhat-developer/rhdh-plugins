@@ -162,3 +162,15 @@ output longer than the helper's 200-character limit; line 3 lacks the required
 `note` for `verifier.result`. The helper's whole-journal `doctor` therefore
 cannot pass. New records must satisfy the current helper contract; no historical
 verifier success is used as evidence of a clean current audit.
+
+## Requirement-to-owner handoff — December 9
+
+Issue #5875 replaces the dated "reserved for future" placeholder in
+[tasks.md](tasks.md) with a requirement-to-owner map. All twelve specification
+requirements have SDK, Boost adoption (B) and/or ai-integrations adoption (A)
+execution owners; this change keeps **0** standalone implementation tasks, which
+means delegated, not implemented. The `annotation-specification.md` closeout is
+assigned to A 7.4, referenced from SDK 8.5. No requirement, scenario,
+annotation/Location contract or NPX/OCI boundary changed. Audit results above
+describe their own revisions; this ownership edit used targeted local checks,
+not a new independent audit.

@@ -34,4 +34,8 @@ backend.add(
   import('@red-hat-developer-hub/backstage-plugin-pr-compass-backend'),
 );
 
+if (process.env.NODE_ENV === 'development') {
+  backend.add(import('./fixtureProvider'));
+}
+
 backend.start();

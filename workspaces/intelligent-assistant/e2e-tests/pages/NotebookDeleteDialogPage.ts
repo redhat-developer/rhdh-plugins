@@ -17,8 +17,18 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 import type { LightspeedMessages } from '../utils/translations';
+import {
+  notebookDialogByLabelledBy,
+  notebookDialogFooterButton,
+} from './notebookScopedDialog';
 
-/** Page object for the delete-notebook confirmation modal on the grid. */
+/**
+ * Page object for the delete-notebook confirmation modal on the grid.
+ *
+ * Prefer DOM locators over getByRole: compact/scoped MUI dialogs
+ * (`disablePortal`) nest under the chatbot dialog and often lack a usable
+ * accessible name for Playwright’s a11y tree.
+ */
 export class NotebookDeleteDialogPage {
   constructor(
     private readonly page: Page,
@@ -26,22 +36,23 @@ export class NotebookDeleteDialogPage {
     private readonly notebookDisplayName: string,
   ) {}
 
-  /** Dialog anchored by accessible name derived from aria-labelledby (matches MUI `DeleteNotebookModal`). */
   dialog(): Locator {
-    return this.page.getByRole('dialog', {
-      name: new RegExp(this.notebookDisplayName),
-    });
+    return notebookDialogByLabelledBy(
+      this.page,
+      'delete-notebook-modal',
+      this.notebookDisplayName,
+    );
   }
 
   deleteNotebookConfirmButton(): Locator {
-    return this.dialog().getByRole('button', {
-      name: this.t['notebooks.delete.action'],
-      exact: true,
-    });
+    return notebookDialogFooterButton(
+      this.dialog(),
+      this.t['notebooks.delete.action'],
+    );
   }
 
   async expectDialogVisible(): Promise<void> {
-    await expect(this.dialog()).toBeVisible();
+    await expect(this.dialog()).toBeVisible({ timeout: 10_000 });
   }
 
   async expectPermanentDeletionWarningText(): Promise<void> {
@@ -51,11 +62,8 @@ export class NotebookDeleteDialogPage {
   }
 
   async confirmDeletion(): Promise<void> {
-    const deleteBtn = this.page.locator(
-      '#delete-notebook-modal-body ~ div button',
-      { hasText: this.t['notebooks.delete.action'] },
-    );
-    await deleteBtn.waitFor({ state: 'visible', timeout: 30_000 });
+    const deleteBtn = this.deleteNotebookConfirmButton();
+    await expect(deleteBtn).toBeVisible({ timeout: 30_000 });
     await deleteBtn.click({ force: true });
   }
 }
