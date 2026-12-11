@@ -6,8 +6,18 @@
 import { CustomErrorBase } from '@backstage/errors';
 import { ExtensionPoint } from '@backstage/backend-plugin-api';
 import type { PullRequest } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
+import type { PullRequestDetails } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import { SourceErrorCode } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 import { SourceErrorCodes } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
+
+// @public
+export interface GetPullRequestOptions {
+  commentsLimit: number;
+  host: string;
+  number: number;
+  repo: string;
+  token: string;
+}
 
 // @public
 export interface ListPullRequestsOptions {
@@ -33,6 +43,7 @@ export const prCompassProvidersExtensionPoint: ExtensionPoint<PrCompassProviders
 
 // @public
 export interface PullRequestProvider {
+  getPullRequest(options: GetPullRequestOptions): Promise<PullRequestDetails>;
   listPullRequests(
     options: ListPullRequestsOptions,
   ): Promise<ListPullRequestsResult>;

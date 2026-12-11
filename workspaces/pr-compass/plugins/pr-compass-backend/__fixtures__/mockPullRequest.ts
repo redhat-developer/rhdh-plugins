@@ -16,8 +16,10 @@
 
 import {
   PullRequestBadges,
+  PullRequestCIStates,
   ScmUserAccountTypes,
   type PullRequest,
+  type PullRequestDetails,
   type ScmUserAccountType,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
 
@@ -56,6 +58,32 @@ export function pr(
       accountType: options?.accountType ?? ScmUserAccountTypes.User,
       avatarUrl: `https://avatars.example/${username}`,
     },
+    ...overrides,
+  };
+}
+
+export function prDetails(
+  overrides: Partial<PullRequestDetails> = {},
+  options?: {
+    username?: string;
+    ageDays?: number;
+    accountType?: ScmUserAccountType;
+  },
+): PullRequestDetails {
+  const base = pr(overrides, options);
+  return {
+    ...base,
+    description: 'PR description',
+    ciStatus: { state: PullRequestCIStates.Success },
+    comments: [
+      {
+        id: `${base.id}/comment/1`,
+        author: base.author,
+        body: 'Comment body',
+        createdAt: base.updatedAt,
+      },
+    ],
+    commentsTruncated: false,
     ...overrides,
   };
 }

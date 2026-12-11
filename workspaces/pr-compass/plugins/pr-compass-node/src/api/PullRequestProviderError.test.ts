@@ -22,6 +22,7 @@ describe('PullRequestProviderError', () => {
     it.each([
       SourceErrorCodes.UNAUTHORIZED,
       SourceErrorCodes.FORBIDDEN,
+      SourceErrorCodes.NOT_FOUND,
       SourceErrorCodes.RATE_LIMITED,
       SourceErrorCodes.FETCH_FAILED,
     ])('recognizes an instance with code %s', code => {

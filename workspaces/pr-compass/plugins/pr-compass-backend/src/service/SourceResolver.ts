@@ -59,17 +59,18 @@ export class SourceResolver {
       }
 
       const source = this.toSource(scmAuthIntegration);
-      if (sources.has(source.id)) {
+      const sourceKey = source.id.toLowerCase();
+      if (sources.has(sourceKey)) {
         throw new ConflictError(`Duplicate SCM source: '${source.id}'`);
       }
-      sources.set(source.id, source);
+      sources.set(sourceKey, source);
     }
 
     return new SourceResolver(sources);
   }
 
   resolve(sourceId: string): Source | undefined {
-    return this.sources.get(sourceId);
+    return this.sources.get(sourceId.toLowerCase());
   }
 
   listSources(): Source[] {

@@ -112,7 +112,50 @@ The header value must not exceed 4,096 bytes.
 
 Each list request calls the provider once per connected source for a bounded set of pull requests. The backend divides `prCompass.maxPullRequests` evenly across those sources. The overview reuses the same results. Search, repository, author, and badge filters and sorting are applied to that set before pagination. Overview counts are calculated after search, repository, and author filters but before the badge filter; the summary describes the selected view before pagination.
 
-A source without a token is reported with `SCM_SESSION_REQUIRED`. Providers can report `UNAUTHORIZED`, `FORBIDDEN`, `RATE_LIMITED`, or `FETCH_FAILED` using `PullRequestProviderError`. Other failures are reported with `FETCH_FAILED` as well. Tokens for unknown sources are ignored. When no providers are registered, the response contains no source statuses.
+A source without a token is reported with `SCM_SESSION_REQUIRED`. Providers can report `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `RATE_LIMITED`, or `FETCH_FAILED` using `PullRequestProviderError`. Other failures are reported with `FETCH_FAILED` as well. Tokens for unknown sources are ignored. When no providers are registered, the response contains no source statuses.
+
+### `GET /pull-request`
+
+Returns a single pull request details, retrieved with the caller's SCM token. This endpoint requires the `pr-compass.pull-request.read` permission.
+
+| Query      | Meaning                                                                                       |
+| ---------- | --------------------------------------------------------------------------------------------- |
+| `id`       | Pull request ID in the form of `host/owner/repo#number`, as returned by `GET /pull-requests`. |
+| `provider` | SCM provider type matching the source, e.g. `github`, as returned by `GET /pull-requests`.    |
+
+Provide SCM tokens in the `x-scm-tokens` header as a JSON-encoded map from source ID to token:
+
+```text
+X-SCM-Tokens: {"github:github.com":"ghu_..."}
+```
+
+The header value must not exceed 4,096 bytes.
+
+The response is the pull request with these additional fields:
+
+| Response field      | Meaning                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `description`       | The pull request description as written by its author.                                                          |
+| `ciStatus`          | The CI status of the pull request, aggregated across its checks: `Success`, `Failure`, `Pending`, or `Unknown`. |
+| `comments`          | The most recent comments, at most 50, in chronological order.                                                   |
+| `commentsTruncated` | Whether older comments were omitted because of the limit.                                                       |
+
+Error responses use the standard Backstage error body. Errors reported by the SCM include the source error `code`, with the same codes as the per-source statuses of `GET /pull-requests`. Provider error details are not included in the response.
+
+| Status | `code`                 | Meaning                                                           |
+| ------ | ---------------------- | ----------------------------------------------------------------- |
+| `400`  | —                      | `id` or `provider` missing or malformed.                          |
+| `400`  | —                      | Missing, malformed, or oversized `x-scm-tokens` header.           |
+| `401`  | —                      | Missing or invalid user credentials.                              |
+| `401`  | `SCM_SESSION_REQUIRED` | No token supplied for the source.                                 |
+| `401`  | `UNAUTHORIZED`         | The SCM rejected the caller's credentials.                        |
+| `403`  | —                      | The `pr-compass.pull-request.read` permission was denied in RHDH. |
+| `403`  | `FORBIDDEN`            | The SCM denied access to the pull request.                        |
+| `404`  | —                      | No source found for the provider and host.                        |
+| `404`  | `NOT_FOUND`            | The pull request was not found on the source.                     |
+| `429`  | `RATE_LIMITED`         | The SCM rate limited the request, retry later.                    |
+| `500`  | —                      | Unexpected internal failure, e.g. an invalid provider response.   |
+| `500`  | `FETCH_FAILED`         | The provider failed while retrieving the pull request.            |
 
 ### `GET /sources`
 

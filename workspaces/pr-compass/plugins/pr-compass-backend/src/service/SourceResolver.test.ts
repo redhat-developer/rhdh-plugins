@@ -67,6 +67,16 @@ describe('SourceResolver', () => {
       });
     });
 
+    it('resolves a mixed-case query against a lowercase host', () => {
+      expect(resolver.resolve('github:GITHUB.COM')).toEqual({
+        id: 'github:github.com',
+        type: 'github',
+        host: 'github.com',
+        title: 'github.com',
+        baseUrl: 'https://github.com',
+      });
+    });
+
     it('returns undefined for an unknown id', () => {
       expect(resolver.resolve('github:evil.example')).toBeUndefined();
       expect(resolver.resolve('')).toBeUndefined();
