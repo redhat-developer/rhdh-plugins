@@ -60,6 +60,7 @@ function mockGithub({
   comments = [],
 } = {}) {
   const posted = [];
+  const updated = [];
   const state = { pagesRead: 0 };
   const rest = {
     pulls: { listFiles() {} },
@@ -74,7 +75,13 @@ function mockGithub({
     },
     issues: {
       listComments() {},
-      createComment: async comment => posted.push(comment),
+      createComment: async comment =>
+        posted.push({
+          ...comment,
+          id: 123,
+          user: { login: 'github-actions[bot]' },
+        }),
+      updateComment: async comment => updated.push(comment),
     },
   };
   async function paginate(method) {
@@ -91,7 +98,7 @@ function mockGithub({
       yield { data: [result] };
     }
   };
-  return { rest, posted, state, paginate };
+  return { rest, posted, updated, state, paginate };
 }
 const registry = times => async url => {
   const name = decodeURIComponent(url.split('/').pop());
@@ -266,7 +273,10 @@ test('comments once when a PR versions a package with no matching publish', asyn
       '@example/frontend': { '1.0.0': '2026-11-26T00:05:00Z' },
     }),
   };
-  assert.deepEqual(await remind(args), ['@example/frontend']);
+  assert.deepEqual(await remind(args), {
+    missing: ['@example/frontend'],
+    unpublished: [],
+  });
   assert.match(github.posted[0].body, /`@rhdh-cope`/);
   assert.match(github.posted[0].body, /`#rhdh-plugins-ecosystem` on Slack/);
   assert.doesNotMatch(github.posted[0].body, /@redhat-developer\/rhdh-cope/);
@@ -275,10 +285,83 @@ test('comments once when a PR versions a package with no matching publish', asyn
     manifests,
     comments: github.posted,
   });
-  assert.deepEqual(await remind({ ...args, github: again }), [
-    '@example/frontend',
-  ]);
+  assert.deepEqual(await remind({ ...args, github: again }), {
+    missing: ['@example/frontend'],
+    unpublished: [],
+  });
   assert.equal(again.posted.length, 0);
+});
+
+test('unpublished packages get bootstrap instructions and an existing warning is updated after bootstrap', async () => {
+  const files = [file, added].map(filename => ({
+    filename,
+    status: filename === added ? 'added' : 'modified',
+  }));
+  const github = mockGithub({ files, manifests });
+  const args = {
+    github,
+    owner: 'redhat-developer',
+    repo: 'rhdh-plugins',
+    pr: pr(),
+    cutoff,
+    request: registry({
+      '@example/frontend': { '1.0.0': '2026-11-24T00:00:00Z' },
+    }),
+  };
+  assert.deepEqual(await remind(args), {
+    missing: ['@example/frontend', '@example/new'],
+    unpublished: ['@example/new'],
+  });
+  assert.match(github.posted[0].body, /First bootstrap publish required/);
+  assert.match(
+    github.posted[0].body,
+    /ping the release maintainers `@rhdh-cope`/,
+  );
+  assert.match(github.posted[0].body, /README\.md#bootstrap-new-npm-packages/);
+  assert.match(github.posted[0].body, /Trusted-publishing validation needed/);
+  const after = mockGithub({ files, manifests, comments: github.posted });
+  assert.deepEqual(
+    await remind({
+      ...args,
+      github: after,
+      request: registry({
+        '@example/frontend': { '1.0.0': '2026-11-24T00:00:00Z' },
+        '@example/new': { '0.1.0-bootstrap.0': '2026-11-29T00:00:00Z' },
+      }),
+    }),
+    { missing: ['@example/frontend', '@example/new'], unpublished: [] },
+  );
+  assert.equal(after.posted.length, 0);
+  assert.equal(after.updated.length, 1);
+  assert.equal(after.updated[0].comment_id, 123);
+  assert.doesNotMatch(
+    after.updated[0].body,
+    /First bootstrap publish required/,
+  );
+});
+
+test('never edits a human comment even if it quotes the marker', async () => {
+  const github = mockGithub({
+    files: [{ filename: added, status: 'added' }],
+    manifests,
+    comments: [
+      {
+        id: 11,
+        user: { login: 'human' },
+        body: '<!-- rhdh-trusted-publishing-validation -->',
+      },
+    ],
+  });
+  await remind({
+    github,
+    owner: 'redhat-developer',
+    repo: 'rhdh-plugins',
+    pr: pr(),
+    cutoff,
+    request: registry({}),
+  });
+  assert.equal(github.updated.length, 0);
+  assert.equal(github.posted.length, 1);
 });
 
 test('skips the Actions API when npm has no post-cutover versions', async () => {
