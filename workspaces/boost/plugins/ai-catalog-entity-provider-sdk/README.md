@@ -587,7 +587,7 @@ lets the module sweep unmarked entities → rest until the next scheduled scan.
 ### Current versus target readiness
 
 RHIDP-19957 implements the
-[OGX adoption profile](../../openspec/changes/ai-catalog-provider-adoption/specs/ogx-provider-adoption/spec.md)
+[OGX adoption profile](../../openspec/changes/ai-catalog-provider-adoption/specs/ogx-entity-provider/spec.md)
 in the [model provider](../ogx-entity-provider/src/providers/OgxModelEntityProvider.ts),
 [agent provider](../ogx-entity-provider/src/providers/OgxAgentEntityProvider.ts)
 and [catalog module](../ogx-entity-provider/src/module.ts).

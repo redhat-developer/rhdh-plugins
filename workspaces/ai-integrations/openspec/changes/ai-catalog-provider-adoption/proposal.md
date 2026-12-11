@@ -32,7 +32,8 @@ corrections and source-specific safeguards are carried forward.
 - Specify startup-wired, backend-only native ingestion options for every
   provider instance, with explicit defaults, migration and independent overrides;
   require actual bidirectional source relations through the shared SDK processor,
-  registered once per host (December 11 preparation for RHIDP-19958).
+  registered once per host ([D18](design.md#d18-startup-configuration-for-native-ingestion-and-catalog-source-relations),
+  December 11 preparation for RHIDP-19958).
 - Consume the accepted inventory/cohort and shared metadata/version/lifecycle/
   SDK/safety contracts from Boost through links, without duplicating ownership.
 

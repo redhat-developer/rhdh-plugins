@@ -2,10 +2,8 @@
 
 **Change:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
 **Schema:** spec-driven | **Status:** draft
-**Current revision status:** December 11 D18/configuration and source-relation changes await a fresh independent audit. Historical result below does not certify those edits.
-
-**Last audited:** 2026-12-10T23:06:46Z
-**Audited revision:** `76ea76ca380a4251fb883292a42c003265ebe399`
+**Last audited:** 2026-12-11T19:42:00Z
+**Audited revision:** `5f1aacbcd94b6b819c39502f8ad4a9d5979cd2c3`
 
 ### Apply-ready minimum
 
@@ -22,8 +20,8 @@ All required artifacts present. Audit proceeds.
 
 | Category                               | CRITICAL | WARNING | SUGGESTION |
 | -------------------------------------- | -------- | ------- | ---------- |
-| A — Entity propagation                 | 0        | 0       | 0          |
-| B — Enum / vocabulary                  | 0        | 0       | 1          |
+| A — Entity propagation                 | 0        | 0       | 1          |
+| B — Enum / vocabulary                  | 0        | 0       | 0          |
 | C — Semantic contradiction             | 0        | 0       | 0          |
 | D — Codebase & convention grounding    | 0        | 0       | 0          |
 | E — Namespace & cross-change ownership | 0        | 0       | 0          |
@@ -47,18 +45,17 @@ All required artifacts present. Audit proceeds.
 
 ### SUGGESTION
 
-#### S1 — [B] Scenario count references say 36 but the spec contains 35
+#### S1 — [A] D18 identifier not propagated to proposal.md
 
-**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/acceptance-checklist.md` (lines 105, 159)
+**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/proposal.md` (line ~14)
 
-> The profile now has nine requirements and 36 scenarios.
-> and 36 scenarios (eight skills scenarios replaced by eight NPX/OCI ones).
+> Relocate the source-grounded adoption profiles and design D12–D17 into this change
 
-The December 10 native-only scope correction removed the "MCP rollback cannot prune the native tail" scenario from the behavioral spec, bringing the total from 36 to 35. The acceptance checklist’s post-grill verification (line 105) and AC-21 (line 159) still reference "36 scenarios." The nine-requirement count is correct. The journal entries mentioning 36 scenarios are historical (append-only) and correctly described their snapshot.
+The proposal describes the December 11 D18 scope addition in substance (lines 32–35: startup ingestion options, explicit defaults, migration, source relations, shared SDK processor) and references RHIDP-19958, but never uses the identifier "D18" while every other artifact (design.md, tasks.md ×13, spec.md ×3, acceptance-checklist.md ×2, journal.jsonl) references D18 by name. The earlier decision range reference at line 14 says "D12–D17", which is now incomplete.
 
-**Recommendation:** Update the two current-state scenario count references in `acceptance-checklist.md` from "36 scenarios" to "35 scenarios" at lines 105 and 159, or add a note in the December 10 scope-correction section explicitly recording the scenario count reduction from 36 to 35 (one rollback scenario retired with the classic-fallback scope).
+**Recommendation:** Add an explicit D18 reference in the What Changes section of `proposal.md`. Either update the decision range from "D12–D17" to "D12–D18" where the relocated decisions are described, or add a parenthetical D18 reference to the fifth bullet (lines 32–35) that describes the startup configuration and source-relation content. This aligns the proposal's decision-identifier coverage with the other artifacts.
 
-**Autofixable:** Yes (if 35 is accepted as the correct current count, which is confirmed by enumerating `#### Scenario:` headings in the spec)
+**Autofixable:** Yes (if "D12–D18" is accepted as the correct current range)
 
 ---
 
@@ -66,24 +63,28 @@ The December 10 native-only scope correction removed the "MCP rollback cannot pr
 
 This audit was performed by an isolated subagent with no access to authoring rationale. The auditor received only the artifact paths, condensed sibling ownership claims, convention document paths, and the A–H checklist.
 
+### Verification notes
+
+- **Requirement/scenario counts:** The spec contains 10 requirements and 41 scenarios (confirmed by heading count). The acceptance checklist's December 11 section correctly states "10 requirements / 41 scenarios" and "32 active coding tasks." Historical counts (36 scenarios post-grill, 35 after December 10) are explicitly dated as historical snapshots.
+- **Task count:** 32 active unchecked tasks confirmed; retired task 7.5 is correctly marked with strikethrough and not counted as active.
+- **D18 consistency:** All six native ingestion option names (`burstInterval`, `burstLength`, `restLength`, `backoff`, `rejectEmptySourceCollections`, `rejectRemovalsAbovePercentage`) are consistent between design D18 and the spec's "Configurable native ingestion options" requirement. Config paths match. Default timing tables match. Source-relation types (`sourcedFrom`/`sourceOf`) and processor name (`AIAssetSourceRelationsProcessor`) are consistent.
+- **Provider names:** `ModelCatalogResourceEntityProvider:<config.id>`, `mcp-registry-provider`, `SkillsCatalogProvider:<config.id>` — consistent across design, spec, and tasks.
+- **Category values:** `model-server`, `mcp-server`, `skill` — consistent between design D17 and spec.
+- **Helper signatures:** `buildVersionAnnotations`, `validateAIAssetMetadata`, `validateSourceLocation` — consistent across all artifacts.
+- **Location name recipe:** Tuples, hash algorithm and namespace rules match between design D17 and spec.
+- **Sibling ownership reconciliation:** D14 and task 7.4 explicitly note reconciliation with the `mcp-registry-provider` capability owner; `oci-npx-skills-registry-demo` capability ownership is acknowledged in the task section 6 header and task 7.4.
+- **Cross-workspace references:** Links to Boost contracts (metadata, version, lifecycle, SDK, safety) are relative-path references; they point to existing files in the checkout.
+
 ### Outcome
 
 **Audit clean (no CRITICAL)** — 0 CRITICAL, 0 WARNING, 1 SUGGESTION finding remains.
 
 Fixes to one file can introduce new drift elsewhere — re-run the audit after resolving remaining findings.
 
-### Maintainer-authorized disposition — PR #5897
+### Maintainer disposition — PR #5897
 
-Source: [Fullsend audit](https://github.com/redhat-developer/rhdh-plugins/pull/5897#issuecomment-7603085185), [run 48666675170](https://github.com/redhat-developer/rhdh-plugins/actions/runs/48666675170). The counts above preserve the independent result at the recorded revision.
+Source: [Fullsend audit run 48856398164](https://github.com/redhat-developer/rhdh-plugins/actions/runs/48856398164). The report above preserves the independent findings and audited revision; previous snapshots remain in git history.
 
-- S1: The December 10 acceptance correction now records **9 requirements / 35 scenarios**. Earlier 36-scenario evidence and append-only journals retain their historical snapshots.
+- S1: added an explicit linked D18 reference to the proposal bullet describing startup configuration and visible source relations. The D12–D17 range remains unchanged because it correctly identifies the earlier relocated decisions; D18 was added later in this change.
 
-This is an evidence-count correction only: no requirement, task ownership, completion mark or runtime behavior changes. Previous audit.md snapshots remain in git history. Runtime ai-integrations adoption and host qualification remain future work under RHIDP-19958.
-
-### December 11 scope addition pending audit
-
-Updated proposal, D18/design, existing implementation-task text, behavioral
-requirements/scenarios and acceptance evidence for native startup config and
-visible catalog source relations. No ai-integrations runtime/canonical/package
-files are changed. All 32 active tasks remain unchecked. The prior summary
-counts are historical; the next Fullsend audit must assess this changed scope.
+This is a proposal cross-reference correction only. Requirements, design, task count and runtime behavior are unchanged; all 32 future coding tasks remain unchecked under RHIDP-19958. No further audit is warranted for this documentation-only correction. This disposition records the post-audit edit without claiming a new independent audit revision.

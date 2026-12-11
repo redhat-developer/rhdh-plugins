@@ -107,5 +107,16 @@ source-relations processor and proving persisted `sourcedFrom` / `sourceOf`
 links for both OGX kinds. Matching annotations alone are insufficient. The
 source-relations entity card provides navigation in both directions. Shared
 processor code/tests live in the SDK and relation constants in common; no new
-provider writer or scheduler is introduced. Task 3.4 remains gated on actual
-RHDH dynamic-host qualification.
+provider writer or scheduler is introduced.
+
+The frontend card implementation, tests and documentation are tracked as the
+maintainer-directed source-navigation addition under
+[RHIDP-19957](https://redhat.atlassian.net/browse/RHIDP-19957) /
+[PR #5897](https://github.com/redhat-developer/rhdh-plugins/pull/5897), outside the
+19-item OGX provider checklist above. Its owning capability is the
+[AI Catalog entity extensions delta](specs/ai-catalog-entity-extensions/spec.md):
+`SourceRelationsCard.tsx` and `SourceRelationsCard.test.tsx` supply both navigation
+directions and unrelated-entity coverage, with the NFS card extension, API report,
+translations and package README delivered in the same PR. This completed
+frontend addition creates no separate provider task or future implementation
+backlog. Task 3.4 remains gated on actual RHDH dynamic-host qualification.

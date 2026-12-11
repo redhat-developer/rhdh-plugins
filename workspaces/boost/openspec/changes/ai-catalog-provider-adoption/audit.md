@@ -1,29 +1,7 @@
-# Recovered audit snapshot — fresh audit pending
-
-Fullsend discarded this completed report because the PR head moved from its
-recorded snapshot during the necessary CI import-regression fix. It is recovered
-verbatim from run 48845475648's saved agent-result.json; it is not a current-head
-audit outcome. The fix restores the unchanged SDK inert-import contract.
-
-## Disposition before retry
-
-- A suggestion: checklist 3.2 now carries the same dated OCI→NPX supersession
-  note as 3.1, pointing to section 7.
-- D suggestion: preserve existing runtime semantics. A present OGX block
-  requires baseUrl in the schema and reader; only an absent block gets the
-  localhost default. README, canonical/delta prose and the existing targeted tests
-  make this boundary explicit.
-
-No new provider scheduler, fallback, UI behavior or ai-integrations code is
-introduced. The next audit will assess the stable head after these corrections.
-Previous independent audit snapshots remain in git history.
-
----
-
 ## Audit Report: ai-catalog-provider-adoption
 
-**Last audited:** 2026-12-11T18:33:26Z
-**Audited revision:** `cc09ce097b468fde78014b8fec62863115b41905`
+**Last audited:** 2026-12-11T18:54:11Z
+**Audited revision:** `5f1aacbcd94b6b819c39502f8ad4a9d5979cd2c3`
 **Change directory:** `workspaces/boost/openspec/changes/ai-catalog-provider-adoption/`
 **Capabilities:** `ai-catalog-provider-adoption` (planning), `ogx-entity-provider` (MODIFIED), `ai-catalog-entity-extensions` (ADDED source-relations)
 
@@ -31,16 +9,16 @@ Previous independent audit snapshots remain in git history.
 
 | Category                             | CRITICAL | WARNING | SUGGESTION |
 | ------------------------------------ | -------- | ------- | ---------- |
-| A Entity propagation                 | 0        | 0       | 1          |
+| A Entity propagation                 | 0        | 0       | 0          |
 | B Enum / vocabulary                  | 0        | 0       | 0          |
 | C Semantic contradiction             | 0        | 0       | 0          |
-| D Codebase & convention grounding    | 0        | 0       | 1          |
+| D Codebase & convention grounding    | 0        | 1       | 0          |
 | E Namespace & cross-change ownership | 0        | 0       | 0          |
 | F Template/copy-paste residue        | 0        | 0       | 0          |
-| G Extended coherence                 | 0        | 0       | 0          |
+| G Extended coherence                 | 0        | 0       | 1          |
 | H Security lint                      | 0        | 0       | 0          |
 
-All eight audit categories were evaluated against the complete artifact set and 8 sibling ownership claims across 3 workspaces. No category ran degraded.
+All eight audit categories were evaluated against the complete artifact set and 18 sibling ownership claims across 3 workspaces (14 Boost, 4 ai-integrations). No category ran degraded. The independent auditor subagent returned valid, parseable findings.
 
 ### CRITICAL
 
@@ -48,22 +26,29 @@ All eight audit categories were evaluated against the complete artifact set and 
 
 ### WARNING
 
-- None
+- **[D] Broken link to deleted `ogx-provider-adoption/spec.md` in SDK README** (`workspaces/boost/plugins/ai-catalog-entity-provider-sdk/README.md`, line 590)
+  Quote: `[OGX adoption profile](../../openspec/changes/ai-catalog-provider-adoption/specs/ogx-provider-adoption/spec.md)`
+  The SDK README references the old `specs/ogx-provider-adoption/spec.md` path, which was deleted in this PR when RHIDP-19957 consolidated the OGX profile into the existing `ogx-entity-provider` capability (design D18). The file no longer exists at HEAD; the link is broken.
+  **Recommendation:** Update the link target from `specs/ogx-provider-adoption/spec.md` to `specs/ogx-entity-provider/spec.md` to match the consolidated canonical capability path. Autofixable: yes.
 
 ### SUGGESTION
 
-- **[A] Acceptance checklist item 3.2 missing supersession annotation** (`workspaces/boost/openspec/changes/ai-catalog-provider-adoption/acceptance-checklist.md`, line 109)
-  Quote: `OGX model smoke → OCI skills pilot → MCP-registry validation later → every remaining provider`
-  Item 3.1 (line 106) carries an inline `**Superseded 2026-12-08:**` annotation pointing to section 7's corrected NPX skills order, but item 3.2 retains the outdated OCI pilot order without the same inline supersession note. Section 7's blanket statement covers both, but the asymmetry may confuse a reader encountering 3.2 in isolation.
-  **Recommendation:** Add a dated supersession annotation to item 3.2 (matching item 3.1's pattern) pointing to section 7's corrected order. Autofixable: yes.
-
-- **[D] Config schema vs reader vs spec tension on optional `baseUrl`** (`workspaces/boost/plugins/ogx-entity-provider/config.d.ts`, line 34)
-  Quote: `baseUrl?: string;`
-  `config.d.ts` declares `baseUrl` as optional (`baseUrl?: string`), but `readOgxEntityProviderConfig` in `config.ts` uses `epConfig.getString('baseUrl')` which throws when the `ogx` block is present without `baseUrl`. The spec scenario "Use the local default endpoint" says the system uses `http://localhost:8321` when the config does not provide a base URL. The localhost default only activates when the entire `ogx` block is absent; a present block missing `baseUrl` throws instead.
-  **Recommendation:** This is a code-level observation, not an artifact consistency issue. If the design intent is that `baseUrl` can be omitted within a present `ogx` block (consistent with the schema's `?` and the spec), update `config.ts` to use `getOptionalString` with the localhost fallback. If `baseUrl` is mandatory when the block is present, remove the `?` from the schema. The spec scenario wording is ambiguous — clarify which case it describes. Autofixable: no.
+- **[G] Source-relations frontend card has no numbered implementation task** (`workspaces/boost/openspec/changes/ai-catalog-provider-adoption/tasks.md`, line 108)
+  Quote: `source-relations entity card provides navigation in both directions`
+  The proposal claims `ai-catalog-entity-extensions` as a MODIFIED capability (ADDED source-relations), and the delta spec at `specs/ai-catalog-entity-extensions/spec.md` defines 3 frontend card scenarios (asset source link, source asset links, unrelated entity). The card is implemented (`SourceRelationsCard.tsx` exists), but all 19 active tasks in `tasks.md` cover OGX backend provider work (1.x model, 2.x agent, 3.x cutover/integration). The December 11 maintainer source-navigation correction section mentions the card but assigns no task ID.
+  **Recommendation:** Consider adding a task item (e.g. 3.5) for the AI Catalog source-relations card, or document in the December 11 section that its implementation is tracked outside the OGX task list with a cross-reference to the owning work item. Autofixable: no.
 
 ---
 
-**Audit clean (no CRITICAL)** — 0 CRITICAL, 0 WARNING, 2 SUGGESTION.
+**Audit clean (no CRITICAL)** — 0 CRITICAL, 1 WARNING, 1 SUGGESTION.
 
 Fixes to one file can introduce new drift elsewhere — re-run the audit after resolving remaining findings.
+
+### Maintainer disposition — PR #5897
+
+Source: [Fullsend audit run 48850177213](https://github.com/redhat-developer/rhdh-plugins/actions/runs/48850177213). The counts and revision above preserve the independent result. Previous snapshots remain in git history.
+
+- D warning: corrected the SDK README link to `specs/ogx-entity-provider/spec.md`, the consolidated OGX capability.
+- G suggestion: the December 11 source-navigation section in `tasks.md` now explicitly identifies RHIDP-19957 / PR #5897 as the owner of the delivered frontend card, tests and documentation outside the 19-task OGX provider checklist, and links its capability delta. No new provider task or completion mark is introduced.
+
+These are a link repair and implementation-traceability clarification only. They do not change runtime behavior, requirements, task ownership or the remaining dynamic-host qualification gate. They do not warrant another Boost audit; the ai-integrations planning audit proceeds separately.
