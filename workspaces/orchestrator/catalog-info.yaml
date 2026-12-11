@@ -4,7 +4,7 @@ kind: Component
 metadata:
   name: red-hat-developer-hub-orchestrator
   title: RHDH Orchestrator plugin
-  description: Orchestrator Plugin for Backstage
+  description: Lets teams run and manage self-service workflows from Red Hat Developer Hub using SonataFlow.
   annotations:
     github.com/project-slug: red-hat-developer-hub/rhdh-plugins
     github.com/team-slug: red-hat-developer-hub/rhdh-plugins-codeowners
@@ -22,5 +22,5 @@ metadata:
 spec:
   type: backstage-plugin
   lifecycle: active
-  owner: rhdh-plugin-team
-  subcomponentOf: rhdh-plugins
+  owner: group:default/rhdh-plugin-team
+  system: rhdh-plugins
