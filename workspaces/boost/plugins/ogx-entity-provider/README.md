@@ -32,6 +32,11 @@ The package depends on
 `@backstage/plugin-catalog-backend-module-incremental-ingestion` `^0.9.1`.
 Without the incremental module, the backend fails at startup because the
 `catalog.incrementalIngestionProvider.providers` extension point is missing.
+A regular npm dependency supplies imports; it does not activate the module in
+the backend. Dynamic-plugin packaging must keep the adapter and host module
+compatible and enable only one native module registration. Check that wiring
+through the established export/deployment pipeline rather than treating a
+package declaration as proof of host activation.
 
 The incremental module (not this package) owns:
 
@@ -58,6 +63,11 @@ Installing the OGX plugin alone is insufficient if the host has not loaded the
 compatible upstream module.
 
 ## Configuration
+
+The minimal example below is not the complete option list. The
+[configuration schema](config.d.ts) declares all supported fields, including
+`defaultAgent`, `maxAgentTurns` and per-agent descriptions, instructions, tools
+and handoffs. The startup reader validates configured values.
 
 ```yaml
 ai-catalog:

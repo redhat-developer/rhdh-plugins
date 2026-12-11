@@ -34,7 +34,8 @@ Update configured frontend extension IDs from `page:boost/ai-catalog` to
 `page:ai-catalog/ai-catalog`, and replace the `boost` namespace in
 `ai-catalog-filter:boost/{category,owner,provider,tags}` and
 `entity-card:boost/{ai-asset-details,agent-instructions,usage}` with `ai-catalog`.
-The route remains `/ai-catalog`; existing catalog entities need no migration.
+The route remains `/ai-catalog`; this frontend extension-ID rename alone does
+not require catalog entity migration.
 Import `aiCatalogTranslationRef`, `aiCatalogTranslations`, and
 `aiCatalogTranslationsModule` instead of their `boost`-prefixed exports.
 The `./translations` entry point still exports the translation module as its
@@ -50,7 +51,13 @@ OGX native adoption is a major upgrade. The host must install
 `@backstage/plugin-catalog-backend-module-incremental-ingestion` exactly once
 alongside the OGX module; otherwise startup fails. `serverVersion` supplies the
 optional raw model-server version. Existing refresh interval keys now control
-native rest lengths, so the total cycle also includes ingestion time.
+native rest lengths, so the total cycle also includes ingestion time and platform
+backoff. The source annotation changes from `ogx` to
+`location:default/ai-source-ogx-models` or
+`location:default/ai-source-ogx-agents`; update annotation-based policies and
+saved `provider=ogx` filters to the applicable references. Stop old-release
+writers before activating native ingestion. Asset identities are preserved;
+that does not make the annotation/filter migration optional.
 
 RHDH deployments must load the compatible upstream incremental-ingestion module
 once alongside OGX. OGX remains an existing dynamic plugin: updated artifact

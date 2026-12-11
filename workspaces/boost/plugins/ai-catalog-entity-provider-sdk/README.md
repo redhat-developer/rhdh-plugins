@@ -277,9 +277,13 @@ To migrate:
    values. Entity names, `locationKey` values and other identity inputs are
    not derived from the normalizer and do not change.
 
-The in-repository OGX providers need no code change. Their emitted version
-annotation follows the table above (for example `v0.2.1` becomes `0.2.1`), as
-covered by the OGX provider tests.
+RHIDP-20014's normalizer-only migration required no OGX source edits at that
+point. RHIDP-19957 separately migrates the OGX providers to
+`buildVersionAnnotations`, passing raw optional `serverVersion` / `agent.version`
+inputs and emitting scheme/original annotations. For example, `v0.2.1` emits
+version `0.2.1`; absent input emits `0.0.0-unknown`, scheme `unknown` and no
+original annotation. See the [OGX guide](../ogx-entity-provider/README.md) and its
+provider tests for current behavior.
 
 ### Comparing versions
 
@@ -654,8 +658,11 @@ This SDK documentation does not wait for it.
 
 ## Navigable source relations
 
-Register `AIAssetSourceRelationsProcessor` once with the host's catalog
-processing extension point. Boost's OGX catalog module supplies this registration.
+Register `AIAssetSourceRelationsProcessor` exactly once with the host's catalog
+processing extension point. **When the OGX catalog module is installed, it
+already supplies this registration: do not register another copy at the host
+level or in another provider module.** Hosts without OGX need one shared
+registration; ai-integrations adoption task 7.3 implements/tests that composition.
 It emits `sourcedFrom` from each AI asset to its canonical
 `rhdh.io/ai-asset-source` Location, plus `sourceOf` in reverse. The constants
 `RELATION_SOURCED_FROM` and `RELATION_SOURCE_OF` are shared by the SDK and
