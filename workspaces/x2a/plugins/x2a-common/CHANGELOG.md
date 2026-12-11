@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-x2a-common
 
+## 2.2.1
+
+### Patch Changes
+
+- 6e7679a: Generate AAP Config-as-Code during Publish and add a Scaffolder action for publishing the generated files to an AAP configuration repository.
+
 ## 2.2.0
 
 ### Minor Changes
