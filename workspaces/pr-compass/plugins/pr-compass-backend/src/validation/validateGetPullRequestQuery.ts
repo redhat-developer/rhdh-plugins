@@ -21,6 +21,10 @@ import { isValidRepoPath } from './schemas';
 /** Matches `host/owner/repo#number`, with possibly nested repo segments. */
 const PULL_REQUEST_ID_REGEX = /^([^/]+)\/(.+)#(\d+)$/;
 
+/** Matches a hostname with an optional numeric port, e.g. `ghe.example.com:8443`. */
+const HOST_REGEX =
+  /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*(?::\d{1,5})?$/;
+
 export interface PullRequestIdParts {
   host: string;
   /** Repository in the form of `owner/repo`. */
@@ -37,6 +41,9 @@ export function parsePullRequestId(id: string): PullRequestIdParts {
     );
   }
   const [, host, repo, digits] = match;
+  if (!HOST_REGEX.test(host)) {
+    throw new InputError("Query parameter 'id': host must be a hostname");
+  }
   if (!isValidRepoPath(repo)) {
     throw new InputError(
       "Query parameter 'id': repo must be at least two nonempty '/'-separated segments of safe characters",

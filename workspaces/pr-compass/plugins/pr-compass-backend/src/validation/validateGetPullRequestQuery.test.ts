@@ -53,6 +53,18 @@ describe('validateGetPullRequestQuery', () => {
     });
   });
 
+  it.each(['github.com', 'ghe.example.com:8443'])(
+    'parses a pull request ID with host %s',
+    host => {
+      expect(
+        validateGetPullRequestQuery({
+          id: `${host}/acme/repo#42`,
+          provider: 'github',
+        }).parts,
+      ).toEqual({ host, repo: 'acme/repo', number: 42 });
+    },
+  );
+
   it('parses the largest safe integer', () => {
     expect(
       validateGetPullRequestQuery({
@@ -89,6 +101,14 @@ describe('validateGetPullRequestQuery', () => {
     ['with a dot segment', 'github.com/./repo#42'],
     ['with a dot-dot segment', 'github.com/../repo#42'],
     ['with an empty repo segment', 'github.com//repo#42'],
+    ['with a newline in the host', 'github.com\nINJECTED/acme/repo#42'],
+    ['with a space in the host', 'gith ub.com/acme/repo#42'],
+    ['with a dot-dot host', '../acme/repo#42'],
+    ['with consecutive dots in the host', 'github..com/acme/repo#42'],
+    ['with a leading hyphen in the host', '-ghe.example.com/acme/repo#42'],
+    ['with a trailing hyphen in a host label', 'ghe-.example.com/acme/repo#42'],
+    ['with a non-numeric port', 'github.com:abc/acme/repo#42'],
+    ['with a control character in the host', 'gith\x07ub.com/acme/repo#42'],
     ['with a control character in the repo', 'github.com/acme/r\x07epo#42'],
     ['with a query delimiter in the repo', 'github.com/acme/repo?x=1#42'],
     ['with a fragment delimiter in the repo', 'github.com/acme/re#po#42'],

@@ -330,6 +330,10 @@ describe('createRouter', () => {
       ['requires the id query parameter', 'provider=github'],
       ['requires the provider query parameter', 'id=github.com/acme/repo%2342'],
       [
+        'rejects a malformed host',
+        'id=github.com%0aINJECTED/acme/repo%2342&provider=github',
+      ],
+      [
         'rejects a malformed repository path',
         'id=github.com/./repo%2342&provider=github',
       ],
