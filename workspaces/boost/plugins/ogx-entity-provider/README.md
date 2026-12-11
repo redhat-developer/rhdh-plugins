@@ -217,3 +217,8 @@ fallback, alternate entry point or runtime mode switch. A downgrade to a
 pre-adoption binary is not a qualified transition: catalog metadata and native
 state have changed. Reverting package versions must not be presented as automatic
 recovery. Failed reads and normal restarts use Backstage's native recovery path.
+
+Refresh/rest seconds must be finite and nonnegative. Zero means no rest
+between completed scans; negative or nonfinite values fail startup. The model
+client trims trailing slashes when joining `/v1/models`, preserving any configured
+base path.

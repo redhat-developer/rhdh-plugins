@@ -58,6 +58,11 @@ The incremental module owns scheduling (task IDs equal to provider names),
 its packaged migrations, backoff, marks, mutations and the completed-scan
 sweep.
 
+The refresh/rest seconds keys SHALL be finite and nonnegative; zero SHALL mean
+no rest after a completed scan. Negative or nonfinite values SHALL fail startup.
+When joining the OGX base URL and `/v1/models`, the model client SHALL remove
+trailing base-URL slashes while preserving the configured path prefix.
+
 #### Scenario: Register both OGX providers natively
 
 - **GIVEN** the backend installs the incremental-ingestion module and the `ogx-entity-provider` module
@@ -68,7 +73,7 @@ sweep.
 
 #### Scenario: Map refresh intervals to native rest lengths
 
-- **GIVEN** model and agent refresh intervals are configured under `ai-catalog.entityProviders.ogx`
+- **GIVEN** finite nonnegative model and agent refresh intervals, including zero, are configured under `ai-catalog.entityProviders.ogx`
 - **WHEN** the module registers the providers
 - **THEN** the model rest length equals the configured model interval
 - **AND** the agent rest length equals the configured agent interval
@@ -89,7 +94,7 @@ sweep.
 
 #### Scenario: Reject invalid native ingestion settings at startup
 
-- **GIVEN** a burst duration is negative, burst length is zero, backoff is empty or a percentage threshold is negative/nonfinite
+- **GIVEN** a refresh/rest seconds key is negative or nonfinite, or a burst duration is negative, burst length is zero, backoff is empty or a percentage threshold is negative/nonfinite
 - **WHEN** the OGX module reads configuration
 - **THEN** startup fails with a configuration error
 
@@ -261,6 +266,7 @@ dispatcher SHALL be created once and reused across refresh cycles.
 - **WHEN** the model provider fetches the OGX model endpoint
 - **THEN** the Bearer authorization header is still sent
 - **AND** a non-2xx response is still treated as a failed fetch
+- **AND** the base URL and `/v1/models` are joined with exactly one boundary slash, preserving any base path
 
 ### Requirement: Model-server entity emission
 

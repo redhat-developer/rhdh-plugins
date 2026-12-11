@@ -83,9 +83,9 @@ export interface OgxEntityProviderConfig {
   apiKey?: string;
   /** Optional version string for the model server (semver, date, or commit hash). */
   serverVersion?: string;
-  /** Upstream refresh interval in seconds for model entities (default: 60 = 1m). */
+  /** Native rest length in seconds for models (default 60; finite/nonnegative, 0 means no rest). */
   modelRefreshIntervalSeconds?: number;
-  /** Upstream refresh interval in seconds for agent entities (default: 300 = 5m). */
+  /** Native rest length in seconds for agents (default 300; finite/nonnegative, 0 means no rest). */
   agentRefreshIntervalSeconds?: number;
   /** Native model ingestion overrides, read once at startup. */
   modelIngestion?: OgxIngestionConfig;

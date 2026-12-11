@@ -21,6 +21,45 @@ import { resolve } from 'node:path';
 import { readOgxEntityProviderConfig } from './config';
 
 describe('readOgxEntityProviderConfig', () => {
+  describe.each(['modelRefreshIntervalSeconds', 'agentRefreshIntervalSeconds'])(
+    '%s rest length',
+    key => {
+      it.each([
+        -1,
+        Number.NaN,
+        Number.POSITIVE_INFINITY,
+        Number.NEGATIVE_INFINITY,
+      ])('rejects invalid rest length %s', value => {
+        const config = new ConfigReader({
+          'ai-catalog': {
+            entityProviders: {
+              ogx: { baseUrl: 'http://localhost:8321', [key]: value },
+            },
+          },
+        });
+        expect(() => readOgxEntityProviderConfig(config)).toThrow(
+          `${key} must be finite and nonnegative`,
+        );
+      });
+      it.each([0, 0.5, 60])(
+        'allows finite nonnegative rest length %s',
+        value => {
+          const config = new ConfigReader({
+            'ai-catalog': {
+              entityProviders: {
+                ogx: { baseUrl: 'http://localhost:8321', [key]: value },
+              },
+            },
+          });
+          expect(readOgxEntityProviderConfig(config)).toHaveProperty(
+            key,
+            value,
+          );
+        },
+      );
+    },
+  );
+
   it.each([
     { backoff: [] },
     { burstLength: { seconds: 0 } },

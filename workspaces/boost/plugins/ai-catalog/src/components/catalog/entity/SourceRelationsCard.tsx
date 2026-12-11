@@ -34,7 +34,7 @@ export const SourceRelationsCard = () => {
         .filter(r => r.type === relationType)
         .map(r => r.targetRef),
     ),
-  ].sort();
+  ].sort((left, right) => left.localeCompare(right, 'en'));
   if (refs.length === 0) return null;
   return (
     <Card>

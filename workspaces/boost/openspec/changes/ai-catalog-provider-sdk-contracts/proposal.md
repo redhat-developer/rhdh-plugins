@@ -38,6 +38,10 @@ incremental-ingestion lifecycle.
 - Retain existing legacy helper/interface APIs, identify actual breaking
   behavior changes, and document consumer migration and conformance evidence.
 - Keep point-in-time OGX readiness evidence in this change's design.
+- Add the December 11 `AIAssetSourceRelationsProcessor` and common relation
+  constant re-exports under RHIDP-19957. The opt-in processor is registered
+  once by the host and leaves legacy validation and SDK import side effects
+  unchanged; concrete adoption owns host wiring and source navigation.
 
 ## Capabilities
 

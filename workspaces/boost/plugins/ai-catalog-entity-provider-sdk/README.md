@@ -630,12 +630,13 @@ with before/after data and the frozen SDK 2.x reference in
 [`src/__fixtures__/normalizerMigrationFixtures.ts`](src/__fixtures__/normalizerMigrationFixtures.ts),
 checked by `normalizeAIAssetVersion.test.ts`. The SDK now depends on
 `ai-catalog-common` (taxonomy re-export) and on
-the incremental ingestion module (type declarations only).
+the incremental ingestion module for SDK public type declarations. The OGX
+adopter separately uses that module at runtime.
 
-| Workspace       | Backstage | Native module         | Status                                                                                                                                                                |
-| --------------- | --------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Boost           | 1.57.4    | ^0.9.1 (declarations) | Host/runtime qualification in [Boost adoption task 3.4](../../openspec/changes/ai-catalog-provider-adoption/tasks.md)                                                 |
-| ai-integrations | 1.57.4    | Not yet installed     | Module, host wiring and runtime qualification in [ai-integrations adoption task 7.3](../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md) |
+| Workspace       | Backstage | Native module     | Status                                                                                                                                                                |
+| --------------- | --------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Boost           | 1.57.4    | ^0.9.1 (runtime)  | Running in the development host; RHDH dynamic-host qualification remains [Boost adoption task 3.4](../../openspec/changes/ai-catalog-provider-adoption/tasks.md)      |
+| ai-integrations | 1.57.4    | Not yet installed | Module, host wiring and runtime qualification in [ai-integrations adoption task 7.3](../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md) |
 
 Matching Backstage versions and passing SDK test-host fixtures do not qualify
 either workspace's deployable production host. See the lifecycle

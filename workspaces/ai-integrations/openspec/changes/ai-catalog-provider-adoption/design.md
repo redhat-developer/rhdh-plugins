@@ -409,7 +409,8 @@ RHIDP-19958, not configuration changes delivered by this planning edit.
 These are adapter defaults selected for adoption, not upstream defaults for
 required timing fields. Rest defaults retain current provider polling intervals;
 burst defaults retain the 3/3/10-minute scheduler timeouts with the upstream
-one-minute margin. Existing cadence is not promised: rest follows a completed
+one-minute margin. The reference native scheduler enforces a five-second
+minimum burst interval; forwarding a smaller value does not bypass that floor. Existing cadence is not promised: rest follows a completed
 scan and native burst/backoff time also contributes.
 
 An explicit `ingestion.restLength` takes precedence. Otherwise map an existing
@@ -470,10 +471,15 @@ ordinary entities and Locations must not be reinterpreted as AI asset sources.
 
 The Boost AI Catalog frontend's `source-relations` card provides **Source** links
 on assets and **Assets from this source** links on Locations when that frontend
-is installed. ai-integrations host documentation must state that prerequisite;
-this planning edit does not add another frontend card implementation. Custom
-graph views must explicitly include `sourcedFrom` / `sourceOf`; default graph
-filters are not assumed to include custom relations.
+is installed. Qualify visible navigation in the target host: reuse that card
+where the AI Catalog frontend is installed, or configure the host's existing
+Backstage graph with `sourcedFrom` / `sourceOf` in its allowed relations and
+relation-pair configuration. In particular, the ai-integrations development app
+uses existing catalog graph cards; their defaults must not silently hide these
+custom relations. Task 7.3 owns that host wiring and a visible-link/graph fixture,
+with its prerequisites documented under 7.4. Reuse the shared frontend or existing
+upstream graph rather than adding another source-card implementation. This
+planning edit changes no frontend source code.
 
 Tests under 4.8/5.8/6.8 and shared host task 7.3 must cover option omission,
 independent nondefault overrides reaching native registration, startup rejection,

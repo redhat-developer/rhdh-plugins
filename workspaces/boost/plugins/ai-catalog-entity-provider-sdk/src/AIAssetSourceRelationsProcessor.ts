@@ -64,31 +64,29 @@ export class AIAssetSourceRelationsProcessor implements CatalogProcessor {
     const annotations = entity.metadata.annotations ?? {};
     const source = annotations[AI_ASSET_SOURCE_ANNOTATION];
     if (
-      entity.kind.toLocaleLowerCase('en-US') === 'location' ||
-      !AIAssetCategorySchema.safeParse(
-        annotations[AI_ASSET_CATEGORY_ANNOTATION],
-      ).success ||
-      !source ||
-      !isCanonicalLocationRef(source)
+      entity.kind.toLocaleLowerCase('en-US') !== 'location' &&
+      AIAssetCategorySchema.safeParse(annotations[AI_ASSET_CATEGORY_ANNOTATION])
+        .success &&
+      source &&
+      isCanonicalLocationRef(source)
     ) {
-      return entity;
+      const asset = getCompoundEntityRef(entity);
+      const location = parseEntityRef(source);
+      emit(
+        processingResult.relation({
+          source: asset,
+          type: RELATION_SOURCED_FROM,
+          target: location,
+        }),
+      );
+      emit(
+        processingResult.relation({
+          source: location,
+          type: RELATION_SOURCE_OF,
+          target: asset,
+        }),
+      );
     }
-    const asset = getCompoundEntityRef(entity);
-    const location = parseEntityRef(source);
-    emit(
-      processingResult.relation({
-        source: asset,
-        type: RELATION_SOURCED_FROM,
-        target: location,
-      }),
-    );
-    emit(
-      processingResult.relation({
-        source: location,
-        type: RELATION_SOURCE_OF,
-        target: asset,
-      }),
-    );
     return entity;
   }
 }

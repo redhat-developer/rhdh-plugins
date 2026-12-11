@@ -96,6 +96,24 @@ describe('OgxModelEntityProvider (native)', () => {
     MockAgent.mockClear();
   });
 
+  it.each([
+    ['http://localhost:8321/', 'http://localhost:8321/v1/models'],
+    ['http://localhost:8321///', 'http://localhost:8321/v1/models'],
+    ['http://localhost:8321/api/', 'http://localhost:8321/api/v1/models'],
+  ])(
+    'normalizes trailing slashes before querying %s',
+    async (baseUrl, expectedUrl) => {
+      respond({ data: [] });
+      await ingest(
+        new OgxModelEntityProvider({
+          config: { baseUrl },
+          logger: mockServices.logger.mock(),
+        }),
+      );
+      expect(mockFetch).toHaveBeenCalledWith(expectedUrl, expect.any(Object));
+    },
+  );
+
   it('returns the existing provider name', () => {
     const provider = new OgxModelEntityProvider({
       config: defaultConfig,

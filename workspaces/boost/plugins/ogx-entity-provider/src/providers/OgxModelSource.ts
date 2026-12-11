@@ -57,7 +57,9 @@ export class OgxModelSource {
 
   /** The `/v1/models` URL derived from the configured base URL. */
   get modelsUrl(): string {
-    return `${this.config.baseUrl}/v1/models`;
+    let baseUrl = this.config.baseUrl;
+    while (baseUrl.endsWith('/')) baseUrl = baseUrl.slice(0, -1);
+    return `${baseUrl}/v1/models`;
   }
 
   /**
@@ -201,7 +203,7 @@ const PEM_FOOTER = '-----END CERTIFICATE-----';
 
 /**
  * Check whether a string contains at least one complete PEM certificate block.
- * Mirrors the logic in boost-connector-utils/src/ca-bundle.ts.
+ * Mirrors the logic in ai-catalog-connector-utils/src/ca-bundle.ts.
  */
 function isValidPem(content: string): boolean {
   if (!content.includes(PEM_HEADER) || !content.includes(PEM_FOOTER)) {

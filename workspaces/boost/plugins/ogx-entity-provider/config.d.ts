@@ -57,14 +57,16 @@ export interface Config {
         /**
          * Native rest length after a completed model ingestion, in seconds (default 60).
          * Previously a scheduler refresh interval; total cadence now also includes
-         * ingestion time and platform backoff.
+         * ingestion time and platform backoff. Values must be finite and nonnegative;
+         * zero means no rest after a completed scan.
          * @configScope yaml-only
          */
         modelRefreshIntervalSeconds?: number;
         /**
          * Native rest length after a completed agent ingestion, in seconds (default 300).
          * Previously a scheduler refresh interval; total cadence now also includes
-         * ingestion time and platform backoff.
+         * ingestion time and platform backoff. Values must be finite and nonnegative;
+         * zero means no rest after a completed scan.
          * @configScope yaml-only
          */
         agentRefreshIntervalSeconds?: number;

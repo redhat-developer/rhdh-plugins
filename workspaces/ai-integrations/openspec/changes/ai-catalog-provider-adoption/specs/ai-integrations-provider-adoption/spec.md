@@ -457,9 +457,12 @@ result. Backstage SHALL replace stale source edges on reprocessing and remove
 reverse edges on asset deletion, without removing the configured source.
 Annotations, management provenance and mutation ownership remain distinct; these
 relations add no discovery targets or parent/child deletion semantics.
-Host documentation SHALL explain the shared AI Catalog card prerequisite and
-explicit custom-graph relation selection under D18, without copying its frontend
-implementation into this provider change.
+The target host SHALL expose visible navigation using the shared AI Catalog
+card where installed or its existing Backstage graph with both source relation
+types/pair enabled under D18. Qualification SHALL verify that default graph
+filters do not hide these connections, including the ai-integrations development
+host. Documentation SHALL explain the chosen host prerequisites; no duplicate
+frontend source-card implementation is required.
 
 OCI demo imports use the shared recipe where compatible, with deferred
 metadata/Location conformance explicitly documented under D16/tasks 6.3–6.4.
@@ -491,7 +494,7 @@ empty ready sources. A Location's provenance does not confer a sweep partition.
 - **WHEN** model-catalog, MCP and NPX skills assets and their source Locations are processed
 - **THEN** each asset has `sourcedFrom` to its annotated source Location
 - **AND** each Location has `sourceOf` to its imported assets
-- **AND** the host documents the shared frontend card needed to render those links
+- **AND** the qualified host exposes visible source connections through the shared card or its configured existing Backstage graph
 
 #### Scenario: Source connections follow updates and removals
 

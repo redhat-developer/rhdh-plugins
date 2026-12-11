@@ -15,7 +15,7 @@
  */
 
 import type { RootConfigService } from '@backstage/backend-plugin-api';
-import { readDurationFromConfig } from '@backstage/config';
+import { readDurationFromConfig, type Config } from '@backstage/config';
 import { safeGetOptionalString } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-connector-utils';
 
 import type {
@@ -23,8 +23,6 @@ import type {
   OgxEntityProviderConfig,
   OgxIngestionConfig,
 } from './types';
-
-type Config = NonNullable<ReturnType<RootConfigService['getOptionalConfig']>>;
 
 /** Default rest interval for the model provider (60 seconds). */
 export const DEFAULT_MODEL_REFRESH_SECONDS = 60;
@@ -51,10 +49,12 @@ export function readOgxEntityProviderConfig(
       baseUrl: epConfig.getString('baseUrl'),
       apiKey: safeGetOptionalString(epConfig, 'apiKey'),
       serverVersion: safeGetOptionalString(epConfig, 'serverVersion'),
-      modelRefreshIntervalSeconds: epConfig.getOptionalNumber(
+      modelRefreshIntervalSeconds: readRestSeconds(
+        epConfig,
         'modelRefreshIntervalSeconds',
       ),
-      agentRefreshIntervalSeconds: epConfig.getOptionalNumber(
+      agentRefreshIntervalSeconds: readRestSeconds(
+        epConfig,
         'agentRefreshIntervalSeconds',
       ),
       modelIngestion: readIngestionOptions(epConfig, 'modelIngestion'),
@@ -71,6 +71,16 @@ export function readOgxEntityProviderConfig(
   return {
     baseUrl: 'http://localhost:8321',
   };
+}
+
+function readRestSeconds(config: Config, key: string): number | undefined {
+  const value = config.getOptionalNumber(key);
+  if (value !== undefined && (!Number.isFinite(value) || value < 0)) {
+    throw new Error(
+      `${key} must be finite and nonnegative (0 disables the rest period)`,
+    );
+  }
+  return value;
 }
 
 function readIngestionOptions(

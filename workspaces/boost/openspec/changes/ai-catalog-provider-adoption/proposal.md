@@ -51,6 +51,9 @@ provider-specific design, tasks and acceptance checks live with those plugins.
 - Define the OGX agent provider adoption profile (RHIDP-18849): startup config
   to `AiResource` entities via native registration, with the same annotation
   and Location compliance, valid-empty handling, and name-collision isolation.
+- Expose the native ingestion options through startup config/schema wiring and
+  materialize source annotations as shared SDK `sourcedFrom` / `sourceOf` catalog
+  relations, with AI Catalog entity-page navigation (December 11 maintainer addition).
 - Specify initialization, provider-name continuity, identity preservation,
   quiescent stop/start cutover and Backstage-owned native restart recovery.
 - Package and qualify native host wiring under task 3.4 before cutover tests.
@@ -90,10 +93,15 @@ ai-integrations change. It is not a Boost capability or duplicate spec here.
 ### Modified Capabilities
 
 - `ogx-entity-provider`: native model/agent registration, SDK metadata/version
-  annotations, passive Locations, failed-read/valid-empty safety, identity and
+  annotations, startup-configured ingestion options, passive Locations and
+  bidirectional source relations, failed-read/valid-empty safety, identity and
   ownership, cutover/recovery and deconfiguration semantics. The canonical spec
   describes implemented behavior; the aligned MODIFIED delta retains the same
   requirement names. RHDH dynamic-host qualification is still task 3.4.
+
+- `ai-catalog-entity-extensions`: source-relations card on asset and Location
+  entity pages, with routed links in both directions. Its ADDED requirement
+  delta matches the canonical source-navigation addition.
 
 ## Canonical Touchpoints
 
@@ -108,13 +116,18 @@ implements the Boost OGX adoption, associated tests and documentation.
 - Long-lived specifications under `openspec/specs/`: the existing
   [OGX specification](../../specs/ogx-entity-provider/spec.md) now describes the
   delivered native behavior. Its change-local delta is reconciled under the
-  same capability; no parallel OGX capability is introduced.
+  same capability; no parallel OGX capability is introduced. The existing
+  [entity-page extensions specification](../../specs/ai-catalog-entity-extensions/spec.md)
+  also includes the maintainer-requested source navigation, with an aligned
+  ADDED requirement delta.
 
 ## Historical planning non-goals
 
 The following boundary applied to the completed specification-authoring stories.
-RHIDP-19957 now owns the OGX code/tests/docs described above; shared SDK and
-ai-integrations implementation stay with their separate execution owners.
+RHIDP-19957 now owns the OGX code/tests/docs described above, including the
+December 11 additive shared source processor/constants and AI Catalog source
+navigation. Earlier SDK delivery retains its own owner; ai-integrations runtime
+implementation remains RHIDP-19958.
 
 No production code, runtime migration, SDK API design, incremental-ingestion
 engine, package publication, or coding Jira stories. No TS/runtime/config/

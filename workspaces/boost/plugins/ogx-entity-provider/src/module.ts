@@ -91,6 +91,11 @@ export function ogxNativeProviderOptions(config: OgxEntityProviderConfig): {
  * provider names), migrations, burst pacing, backoff, marks, mutations and
  * sweep; this module registers no scheduler task of its own.
  *
+ * This module supplies the host's shared AIAssetSourceRelationsProcessor
+ * registration, covering all canonical AI source annotations. Do not also
+ * register it at the host level or in another module in the same backend.
+ * ai-integrations-only host composition is qualified separately in RHIDP-19958.
+ *
  * Configuration (app-config.yaml):
  * ```yaml
  * ai-catalog:
