@@ -92,15 +92,3 @@ export function getSelectedRepositoriesHeading(
 ): string {
   return `${translations.addRepositories.selectedLabel} ${translations.addRepositories.selectedRepositories} (${count})`;
 }
-
-/**
- * Sidebar label for the bulk import page under NFS.
- *
- * PageBlueprint still sets a hardcoded English `title: 'Bulk import'`
- * (see plugins/bulk-import/src/index.tsx). Until that title uses translations,
- * e2e must match English for every locale. `locale` is kept for call-site
- * consistency with other helpers.
- */
-export function getBulkImportNavLabel(): string {
-  return 'Bulk import';
-}

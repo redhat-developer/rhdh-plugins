@@ -26,55 +26,52 @@ import {
   installMockBulkImportPermission,
   loginAsGuest,
 } from './utils/permissionUtils';
-import { getBulkImportNavLabel, getTranslations } from './utils/translations';
+import { getTranslations } from './utils/translations';
 
 function getLocaleContext(testInfo: TestInfo) {
   const locale = testInfo.project.name;
   const translations = getTranslations(locale);
-  const bulkImportNavLabel = getBulkImportNavLabel();
-
-  return { locale, translations, bulkImportNavLabel };
+  return { locale, translations };
 }
 
 test.describe('Bulk Import permissions', () => {
   test('shows bulk import in the sidebar when bulk.import is allowed', async ({
     page,
   }, testInfo) => {
-    const { locale, bulkImportNavLabel } = getLocaleContext(testInfo);
+    const { locale, translations } = getLocaleContext(testInfo);
 
     await installMockBulkImportPermission(page, 'ALLOW');
     await loginAsGuest(page, locale);
 
     await expect(
-      page.getByRole('link', { name: bulkImportNavLabel }),
+      page.getByRole('link', { name: translations.page.title }),
     ).toBeVisible();
   });
 
   test('hides bulk import from the sidebar when bulk.import is denied', async ({
     page,
   }, testInfo) => {
-    const { locale, bulkImportNavLabel } = getLocaleContext(testInfo);
+    const { locale, translations } = getLocaleContext(testInfo);
 
     await installMockBulkImportPermission(page, 'DENY');
     await loginAsGuest(page, locale);
 
     await expect(
-      page.getByRole('link', { name: bulkImportNavLabel }),
+      page.getByRole('link', { name: translations.page.title }),
     ).not.toBeVisible();
   });
 
   test('opens the bulk import page when bulk.import is allowed', async ({
     page,
   }, testInfo) => {
-    const { locale, translations, bulkImportNavLabel } =
-      getLocaleContext(testInfo);
+    const { locale, translations } = getLocaleContext(testInfo);
 
     await installMockBulkImportPermission(page, 'ALLOW');
     await mockBulkImportSCMHostsResponse(page, mockSCMHostsData);
     await mockBulkImportRepositoriesResponse(page, mockRepositoriesData);
     await loginAsGuest(page, locale);
 
-    await page.getByRole('link', { name: bulkImportNavLabel }).click();
+    await page.getByRole('link', { name: translations.page.title }).click();
 
     await expect(
       page.getByText(translations.addRepositories.approvalTool.title),
@@ -84,8 +81,7 @@ test.describe('Bulk Import permissions', () => {
   test('denies direct navigation to bulk import when bulk.import is denied', async ({
     page,
   }, testInfo) => {
-    const { locale, translations, bulkImportNavLabel } =
-      getLocaleContext(testInfo);
+    const { locale, translations } = getLocaleContext(testInfo);
 
     await installMockBulkImportPermission(page, 'DENY');
     await loginAsGuest(page, locale);
@@ -97,7 +93,7 @@ test.describe('Bulk Import permissions', () => {
       page.getByText(translations.addRepositories.approvalTool.title),
     ).not.toBeVisible();
     await expect(
-      page.getByRole('link', { name: bulkImportNavLabel }),
+      page.getByRole('link', { name: translations.page.title }),
     ).not.toBeVisible();
   });
 });
