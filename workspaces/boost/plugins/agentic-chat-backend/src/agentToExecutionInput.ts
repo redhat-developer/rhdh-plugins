@@ -64,6 +64,7 @@ export async function agentToExecutionInput(
   return {
     agent: entity.metadata.name,
     prompt: input.query,
+    streaming: true,
     ...(spec.executionMode !== undefined && {
       spawn: spawnModes[spec.executionMode],
     }),
