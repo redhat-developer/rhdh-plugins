@@ -37,6 +37,7 @@ import { useEntityMetadataMap } from '../../hooks/useEntityMetadataMap';
 import { getLastUsedDay } from '../../utils/utils';
 import EmptyChartState from '../Common/EmptyChartState';
 import { useTranslation } from '../../hooks/useTranslation';
+import { translateDynamic } from '../../utils/translateDynamic';
 
 const Techdocs = () => {
   const [page, setPage] = useState(0);
@@ -107,8 +108,10 @@ const Techdocs = () => {
     <CardWrapper
       title={
         rowsPerPage >= (techdocs.data?.length ?? 0)
-          ? t('techDocs.allTitle' as any, {})
-          : t('techDocs.topNTitle' as any, { count: rowsPerPage.toString() })
+          ? translateDynamic(t, 'techDocs.allTitle')
+          : translateDynamic(t, 'techDocs.topNTitle', {
+              count: rowsPerPage.toString(),
+            })
       }
     >
       <Table
@@ -125,7 +128,7 @@ const Techdocs = () => {
                   borderBottom: theme => `1px solid ${theme.palette.grey[300]}`,
                 }}
               >
-                {t(header.titleKey as any, {})}
+                {translateDynamic(t, header.titleKey)}
               </TableCell>
             ))}
           </TableRow>

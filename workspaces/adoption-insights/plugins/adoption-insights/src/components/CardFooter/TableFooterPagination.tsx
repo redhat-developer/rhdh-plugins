@@ -19,6 +19,7 @@ import Paper from '@mui/material/Paper';
 import TablePagination from '@mui/material/TablePagination';
 
 import { useTranslation } from '../../hooks/useTranslation';
+import { translateDynamic } from '../../utils/translateDynamic';
 
 interface TableFooterPaginationProps {
   count: number;
@@ -113,7 +114,7 @@ const TableFooterPagination: FC<TableFooterPaginationProps> = ({
         slotProps={{
           select: {
             inputProps: {
-              'aria-label': t('table.pagination.topN' as any, {
+              'aria-label': translateDynamic(t, 'table.pagination.topN', {
                 count: rowsPerPage.toString(),
               }),
             },

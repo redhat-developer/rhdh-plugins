@@ -37,6 +37,7 @@ import TableFooterPagination from '../CardFooter';
 import { Line, LineChart, ResponsiveContainer } from 'recharts';
 import EmptyChartState from '../Common/EmptyChartState';
 import { useTranslation } from '../../hooks/useTranslation';
+import { translateDynamic } from '../../utils/translateDynamic';
 
 const Plugins = () => {
   const [page, setPage] = useState(0);
@@ -92,8 +93,10 @@ const Plugins = () => {
     <CardWrapper
       title={
         rowsPerPage >= (plugins.data?.length ?? 0)
-          ? t('plugins.allTitle' as any, {})
-          : t('plugins.topNTitle' as any, { count: rowsPerPage.toString() })
+          ? translateDynamic(t, 'plugins.allTitle')
+          : translateDynamic(t, 'plugins.topNTitle', {
+              count: rowsPerPage.toString(),
+            })
       }
     >
       <Box sx={{ width: '100%' }}>
@@ -110,7 +113,7 @@ const Plugins = () => {
                         `1px solid ${theme.palette.grey[300]}`,
                     }}
                   >
-                    {t(header.titleKey as any, {})}
+                    {translateDynamic(t, header.titleKey)}
                   </TableCell>
                 );
               })}
