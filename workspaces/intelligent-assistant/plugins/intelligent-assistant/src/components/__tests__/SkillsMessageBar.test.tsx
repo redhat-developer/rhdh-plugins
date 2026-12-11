@@ -17,6 +17,7 @@
 import { useState } from 'react';
 
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -97,6 +98,30 @@ describe('SkillsMessageBar', () => {
     }
   });
 
+  it('shows the full description on hover and still allows selection', async () => {
+    const description =
+      'Summarize documents or conversations, including the main findings, outstanding questions, and suggested follow-up actions for each participant.';
+    mockUseSkills.mockReturnValue({
+      ...readyState,
+      skills: [{ name: 'summarize', description }],
+    });
+    const { input, user, onSendMessage } = setup('Please ');
+    await user.type(input, '/');
+    await user.hover(getSkill('summarize'));
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(description);
+    expect(input).toHaveFocus();
+
+    await user.click(getSkill('summarize'));
+
+    expect(input).toHaveValue('Please /summarize ');
+    await waitFor(() =>
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(onSendMessage).not.toHaveBeenCalled();
+  });
+
   it.each(['SUM', 'DOCUMENTS'])(
     'filters case-insensitively by name or description for /%s',
     async search => {
@@ -168,6 +193,13 @@ describe('SkillsMessageBar', () => {
     const { input, user } = setup();
     await user.type(input, 'hi /su');
     await user.keyboard('{Enter}');
+    // Wait for the selection's caret restoration before typing more context.
+    await act(
+      () =>
+        new Promise<void>(resolve => {
+          requestAnimationFrame(() => resolve());
+        }),
+    );
     await user.type(input, 'hello /co');
     await user.click(getSkill('code_interpreter'));
 

@@ -58,6 +58,12 @@ const SkillsMenu = styled(Menu)({
     marginBlockStart: 0,
     marginBlockEnd: 0,
   },
+  '& .pf-v6-c-menu__item-description': {
+    display: '-webkit-box',
+    WebkitBoxOrient: 'vertical',
+    WebkitLineClamp: 2,
+    overflow: 'hidden',
+  },
 });
 
 const SkillsStatusItem = styled(MenuItem)({
@@ -219,6 +225,7 @@ export const SkillsMessageBar = ({
     <SkillsMenu
       ref={menuRef}
       role="listbox"
+      isScrollable
       onMouseDown={event => event.preventDefault()}
       onSelect={(_event, selected) => {
         const skill = filteredSkills.find(item => item.name === selected);
@@ -239,6 +246,11 @@ export const SkillsMessageBar = ({
                   id={itemId(skill)}
                   itemId={skill.name}
                   description={skill.description}
+                  tooltipProps={
+                    skill.description
+                      ? { content: skill.description }
+                      : undefined
+                  }
                   isFocused={index === activeIndex}
                 >
                   /{skill.name}

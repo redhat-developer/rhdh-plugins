@@ -159,7 +159,7 @@ Lightspeed is a front-end plugin that enables you to interact with any LLM serve
 
 ### Skills slash commands
 
-When Skills are configured, the chat input offers available commands from the Skills catalog (`GET /v1/skills`), with a name and description for each entry.
+When Skills are configured, the chat input offers available commands from the Skills catalog (`GET /v1/skills`), with a name and description for each entry. Long lists can be scrolled. Descriptions display up to two lines; hover over a skill to read its full description in a tooltip.
 
 1. Type `/` at the start of a word, either at the beginning of your message or after whitespace, to open the Skills suggestions.
 2. Continue typing after `/` to filter by skill name or description. Matching is case-insensitive.

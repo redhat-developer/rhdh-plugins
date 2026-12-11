@@ -153,6 +153,12 @@ export const intelligentAssistantTranslationRef: TranslationRef<
     readonly 'chatbox.welcome.greeting': 'Hello, {{userName}}';
     readonly 'chatbox.welcome.description': 'How can I help you today?';
     readonly 'chatbox.message.placeholder': 'Enter a prompt.';
+    readonly 'skills.title': 'Skills';
+    readonly 'skills.loading': 'Loading skills...';
+    readonly 'skills.noMatch': 'No matching skills found.';
+    readonly 'skills.empty': 'No skills are available.';
+    readonly 'skills.error': 'Unable to load skills. You can continue chatting.';
+    readonly 'skills.permissionDenied': 'You do not have permission to access skills. You can continue chatting.';
     readonly 'chatbox.fileUpload.failed': 'File upload failed';
     readonly 'chatbox.fileUpload.infoText': 'Supported file types are: .txt, .yaml, and .json. The maximum file size is 25 MB.';
     readonly 'modelSelector.disabledTooltip': 'Each chat session supports only one model. To switch models, open a new chat.';
