@@ -42,6 +42,7 @@ jest.mock('./services/InformerService', () => {
     getDiscoveryUris: _getDiscoveryUris,
     getModelCatalog: jest.fn(),
     getModelCard: jest.fn(),
+    isInventoryComplete: jest.fn().mockReturnValue(true),
   };
 });
 

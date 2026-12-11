@@ -20,6 +20,7 @@ import {
   getDiscoveryUris,
   getModelCatalog,
   getModelCard,
+  isInventoryComplete,
 } from './services/InformerService';
 
 export async function createRouter(
@@ -30,6 +31,13 @@ export async function createRouter(
 
   router.get('/list', async (_req, res) => {
     try {
+      // 503 until a complete enumeration exists and after any failed or
+      // partial collection pass, so consumers never mistake an incomplete
+      // inventory for a trustworthy (possibly empty) one.
+      if (!isInventoryComplete()) {
+        res.status(503).json({ error: 'Inventory incomplete' });
+        return;
+      }
       const discoveryResponse = getDiscoveryUris();
       res.status(200).json(discoveryResponse);
     } catch (error) {

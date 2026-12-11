@@ -108,6 +108,33 @@ catalog:
           default-lifecycle: '${LIFECYCLE:-production}'
 ```
 
+The model-catalog entity provider treats `ingestion` under the connector key
+as its native ingestion block. The connector never reads it as a cluster
+entry.
+
+## Inventory completeness (`GET /list`)
+
+The model-catalog entity provider reads `/list` to decide which models
+exist. An empty answer removes every previously imported model, so `/list`
+answers HTTP 200 only when the inventory is trustworthy and complete:
+
+- **Before the first complete enumeration** at startup, `/list` returns
+  `503 { "error": "Inventory incomplete" }`.
+- **After a successful pass**, `/list` returns `200 { "uris": [...] }`.
+  The pass must list every supported kind. Ready services must be reconciled
+  before they are reported. An empty list is a real empty inventory.
+- **After a failed or partial pass**, `/list` returns 503 until a later pass
+  succeeds. Failures include InferenceService list errors, LLMInferenceService
+  errors other than 404, and reconcile errors. Existing entries are kept, not
+  pruned.
+- **Missing LLMInferenceService CRD.** A 404 means the optional CRD is not
+  installed. The connector treats that as a known absence and does not mark
+  the inventory incomplete.
+
+Workload readiness is evaluated per service and stays separate from
+inventory completeness. A service that is not Ready is not listed, and it
+does not make the inventory incomplete.
+
 ## Supported `rhdh.io/` annotations
 
 The plugin reads the following annotations from InferenceService resources to control how `AiModelServerAPI` entities are generated. Add these annotations to the `metadata.annotations` section of your InferenceService.
