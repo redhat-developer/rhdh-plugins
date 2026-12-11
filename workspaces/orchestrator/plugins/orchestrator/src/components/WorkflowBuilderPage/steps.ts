@@ -22,6 +22,7 @@ import type {
   WorkflowBuilderStepType,
   WorkflowBuilderSwitchCondition,
 } from './types';
+import { DEFAULT_EVENT_NAME, DEFAULT_EVENT_SOURCE } from './types';
 
 /** Shared id generator for builder steps, actions, conditions, etc. */
 export const newId = (prefix: string): string =>
@@ -72,14 +73,15 @@ const typeDefaults = (
       };
     case 'event':
       return {
-        eventRefName: '',
+        eventRefName: DEFAULT_EVENT_NAME,
+        eventSource: DEFAULT_EVENT_SOURCE,
+        eventType: '',
       };
     case 'parallel':
+      // Branches + canvas children are seeded in addParallelBranchInWorkflow /
+      // changeStepTypeInWorkflow (two Branch stubs like the prototype).
       return {
-        parallelBranches: [
-          createDefaultBranch('branch1'),
-          createDefaultBranch('branch2'),
-        ],
+        parallelBranches: [],
         parallelCompletionType: 'allOf',
         parallelMinBranches: 1,
       };
@@ -88,6 +90,8 @@ const typeDefaults = (
     case 'callback':
       return {
         callbackFunctionRefName: undefined,
+        callbackEventSource: DEFAULT_EVENT_SOURCE,
+        callbackEventType: '',
         callbackEventTimeout: '',
       };
     case 'foreach':
@@ -329,6 +333,575 @@ export const changeStepType = (
     ...typeDefaults(type),
   });
 
+/** Labels for auto-created Switch / Parallel branch child steps. */
+export type BranchAutoCreateLabels = {
+  whenTrueStepName: string;
+  otherwiseStepName: string;
+  branch1StepName: string;
+  branch2StepName: string;
+  branch1Name: string;
+  branch2Name: string;
+  /** Template with `{{count}}` for Branch 3+ step names. */
+  branchNStepName: string;
+  /** Template with `{{count}}` for branch3+ branch names. */
+  branchNName: string;
+};
+
+const pushUniqueId = (ids: string[], id: string | undefined): void => {
+  if (id && !ids.includes(id)) {
+    ids.push(id);
+  }
+};
+
+export const collectOutgoingTargets = (step: WorkflowBuilderStep): string[] => {
+  const ids: string[] = [];
+  if (step.type === 'switch') {
+    for (const condition of step.switchConditions ?? []) {
+      pushUniqueId(ids, condition.transitionStepId);
+    }
+    pushUniqueId(ids, step.switchDefaultTransitionStepId);
+  } else if (step.type === 'parallel') {
+    for (const branch of step.parallelBranches ?? []) {
+      pushUniqueId(ids, branch.transitionStepId);
+    }
+    pushUniqueId(ids, step.transitionStepId);
+  } else {
+    pushUniqueId(ids, step.transitionStepId);
+  }
+  return ids;
+};
+
+/**
+ * Real SW 0.8 transition targets for a step (what ends up in YAML
+ * `transition:` / condition next). Parallel branch Connected-to is canvas
+ * fan-out only and is intentionally omitted.
+ */
+export const collectSwTransitionTargets = (
+  step: WorkflowBuilderStep,
+): string[] => {
+  const ids: string[] = [];
+  if (step.type === 'switch') {
+    for (const condition of step.switchConditions ?? []) {
+      pushUniqueId(ids, condition.transitionStepId);
+    }
+    pushUniqueId(ids, step.switchDefaultTransitionStepId);
+  } else {
+    // parallel: state-level join next only (not branch Connected-to)
+    pushUniqueId(ids, step.transitionStepId);
+  }
+  for (const handler of step.errorHandlers ?? []) {
+    pushUniqueId(ids, handler.transitionStepId);
+  }
+  return ids;
+};
+
+/**
+ * Steps that should appear under `states:` in sw.yaml. Drops canvas-only
+ * parallel branch children (auto Branch 1/2 stubs or any step that is only
+ * reached via parallel Connected-to and never via a real SW transition).
+ */
+export const stepsForWorkflowStates = (
+  steps: WorkflowBuilderStep[],
+): WorkflowBuilderStep[] => {
+  const swTargets = new Set(
+    steps.flatMap(step => collectSwTransitionTargets(step)),
+  );
+  const parallelCanvasTargets = new Set<string>();
+  for (const step of steps) {
+    if (step.type !== 'parallel') {
+      continue;
+    }
+    for (const branch of step.parallelBranches ?? []) {
+      if (branch.transitionStepId) {
+        parallelCanvasTargets.add(branch.transitionStepId);
+      }
+    }
+  }
+  return steps.filter(step => {
+    if (step.isStart || swTargets.has(step.id)) {
+      return true;
+    }
+    return !parallelCanvasTargets.has(step.id);
+  });
+};
+
+/** Whether a step can accept another canvas outgoing. */
+export const hasFreeOutgoingConnectSlot = (
+  step: WorkflowBuilderStep,
+): boolean => {
+  if (step.type === 'parallel') {
+    // Fan-out slots first; the state-level next is the join continuation and
+    // is set only once from the canvas (retarget via Next Step Link/editor).
+    return (
+      (step.parallelBranches ?? []).some(branch => !branch.transitionStepId) ||
+      !step.transitionStepId
+    );
+  }
+  if (step.type !== 'switch') {
+    // Linear promotes to Switch on a second outgoing.
+    return true;
+  }
+  const hasEmptyCondition = (step.switchConditions ?? []).some(
+    condition => !condition.transitionStepId,
+  );
+  if (hasEmptyCondition) {
+    return true;
+  }
+  return !step.switchDefaultTransitionStepId;
+};
+
+/**
+ * Model + preview guard for canvas connect.
+ * Loops (A→B→A) are allowed — SW 0.8 expresses them as normal transitions,
+ * matching the prototype. Self-edges (A→A) stay blocked; Next Step Link also
+ * lists other steps only.
+ */
+export const isCanvasConnectAllowed = (
+  steps: WorkflowBuilderStep[],
+  sourceId: string,
+  targetId: string,
+): boolean => {
+  if (!sourceId || !targetId || sourceId === targetId) {
+    return false;
+  }
+  if (!steps.some(step => step.id === targetId)) {
+    return false;
+  }
+  const source = steps.find(step => step.id === sourceId);
+  if (!source || !hasFreeOutgoingConnectSlot(source)) {
+    return false;
+  }
+  return true;
+};
+
+const createEndOperation = (name: string): WorkflowBuilderStep =>
+  withConfiguredFlag({
+    ...createStep('operation', name),
+    end: true,
+  });
+
+/**
+ * Auto-created Switch/Parallel branch ends from createEndOperation — empty
+ * End Operations with no wired action. Real user steps must not be deleted
+ * just because a type change dropped their inbound link.
+ */
+const isAutoCreatedBranchStub = (step: WorkflowBuilderStep): boolean =>
+  step.type === 'operation' &&
+  Boolean(step.end) &&
+  !(step.actions ?? []).some(
+    action => (action.functionRefName ?? '').trim() !== '',
+  );
+
+/**
+ * Drop unreferenced auto-created branch stubs after a type change (avoids
+ * leftover "When true" / "Branch N" End nodes). Keeps any former target that
+ * is still linked elsewhere or looks like a real user step.
+ */
+const dropUnreferencedFormerTargets = (
+  steps: WorkflowBuilderStep[],
+  formerTargetIds: string[],
+): WorkflowBuilderStep[] => {
+  if (formerTargetIds.length === 0) {
+    return steps;
+  }
+  const referenced = new Set(
+    steps.flatMap(step => collectOutgoingTargets(step)),
+  );
+  return steps.filter(step => {
+    if (!formerTargetIds.includes(step.id) || referenced.has(step.id)) {
+      return true;
+    }
+    return !isAutoCreatedBranchStub(step);
+  });
+};
+
+/**
+ * Change a step’s type and, for Switch / Parallel, ensure two outgoing canvas
+ * targets exist (reuse existing links when possible; otherwise create child
+ * Operation steps).
+ */
+export const changeStepTypeInWorkflow = (
+  steps: WorkflowBuilderStep[],
+  stepId: string,
+  type: WorkflowBuilderStepType,
+  labels: BranchAutoCreateLabels,
+): WorkflowBuilderStep[] => {
+  const index = steps.findIndex(step => step.id === stepId);
+  if (index < 0) {
+    return steps;
+  }
+  const current = steps[index];
+  if (current.type === type) {
+    return steps;
+  }
+
+  const priorTargets = collectOutgoingTargets(current);
+  let nextSteps = [...steps];
+  const base = changeStepType(current, type);
+
+  if (type === 'switch') {
+    const created: WorkflowBuilderStep[] = [];
+    let whenTrueId = priorTargets[0];
+    let otherwiseId = priorTargets[1];
+    if (!whenTrueId) {
+      const child = createEndOperation(labels.whenTrueStepName);
+      created.push(child);
+      whenTrueId = child.id;
+    }
+    if (!otherwiseId) {
+      const child = createEndOperation(labels.otherwiseStepName);
+      created.push(child);
+      otherwiseId = child.id;
+    }
+    const condition = createDefaultSwitchCondition();
+    condition.transitionStepId = whenTrueId;
+    nextSteps[index] = withConfiguredFlag({
+      ...base,
+      end: false,
+      transitionStepId: undefined,
+      switchConditions: [condition],
+      switchDefaultTransitionStepId: otherwiseId,
+    });
+    nextSteps = [...nextSteps, ...created];
+    return dropUnreferencedFormerTargets(nextSteps, priorTargets);
+  }
+
+  if (type === 'parallel') {
+    const created: WorkflowBuilderStep[] = [];
+    let branch1Id = priorTargets[0];
+    let branch2Id = priorTargets[1];
+    if (!branch1Id) {
+      const child = createEndOperation(labels.branch1StepName);
+      created.push(child);
+      branch1Id = child.id;
+    }
+    if (!branch2Id) {
+      const child = createEndOperation(labels.branch2StepName);
+      created.push(child);
+      branch2Id = child.id;
+    }
+    const branch1 = createDefaultBranch(labels.branch1Name);
+    branch1.transitionStepId = branch1Id;
+    const branch2 = createDefaultBranch(labels.branch2Name);
+    branch2.transitionStepId = branch2Id;
+    nextSteps[index] = withConfiguredFlag({
+      ...base,
+      end: false,
+      transitionStepId: undefined,
+      parallelBranches: [branch1, branch2],
+      parallelCompletionType: 'allOf',
+      parallelMinBranches: 1,
+    });
+    nextSteps = [...nextSteps, ...created];
+    return dropUnreferencedFormerTargets(nextSteps, priorTargets);
+  }
+
+  nextSteps[index] = base;
+  return dropUnreferencedFormerTargets(nextSteps, priorTargets);
+};
+
+const branchLabel = (template: string, count: number): string =>
+  template.replace('{{count}}', String(count));
+
+/**
+ * Parallel "Add branch" (and canvas Add-step seed):
+ * - Zero branches → two branches + two End Operation canvas children.
+ * - Later clicks → one more branch + one End Operation child.
+ */
+export const addParallelBranchInWorkflow = (
+  steps: WorkflowBuilderStep[],
+  stepId: string,
+  labels: BranchAutoCreateLabels,
+): WorkflowBuilderStep[] => {
+  const index = steps.findIndex(step => step.id === stepId);
+  if (index < 0) {
+    return steps;
+  }
+  const current = steps[index];
+  if (current.type !== 'parallel') {
+    return steps;
+  }
+
+  const existing = current.parallelBranches ?? [];
+
+  if (existing.length === 0) {
+    const child1 = createEndOperation(labels.branch1StepName);
+    const child2 = createEndOperation(labels.branch2StepName);
+    const branch1 = createDefaultBranch(labels.branch1Name);
+    branch1.transitionStepId = child1.id;
+    const branch2 = createDefaultBranch(labels.branch2Name);
+    branch2.transitionStepId = child2.id;
+    const next = [...steps];
+    next[index] = withConfiguredFlag({
+      ...current,
+      end: false,
+      parallelBranches: [branch1, branch2],
+    });
+    return [...next, child1, child2];
+  }
+
+  const n = existing.length + 1;
+  const child = createEndOperation(branchLabel(labels.branchNStepName, n));
+  const branch = createDefaultBranch(branchLabel(labels.branchNName, n));
+  branch.transitionStepId = child.id;
+  const next = [...steps];
+  next[index] = withConfiguredFlag({
+    ...current,
+    end: false,
+    parallelBranches: [...existing, branch],
+  });
+  return [...next, child];
+};
+
+/**
+ * Wire a canvas drag-connect. Second outgoing from a linear step promotes it
+ * to Switch (when-true / otherwise). Switch fills the next free condition or
+ * Otherwise. Parallel fills the next free branch, then sets the state-level
+ * next only if unset; once both are occupied, further canvas connects are
+ * refused (retarget via Next Step Link/editor instead).
+ */
+export type ApplyCanvasConnectResult = {
+  steps: WorkflowBuilderStep[];
+  connected: boolean;
+};
+
+export const applyCanvasConnectResult = (
+  steps: WorkflowBuilderStep[],
+  sourceId: string,
+  targetId: string,
+): ApplyCanvasConnectResult => {
+  if (!isCanvasConnectAllowed(steps, sourceId, targetId)) {
+    return { steps, connected: false };
+  }
+  const source = steps.find(step => step.id === sourceId);
+  if (!source) {
+    return { steps, connected: false };
+  }
+
+  if (source.type === 'switch') {
+    const conditions = [...(source.switchConditions ?? [])];
+    const emptyIndex = conditions.findIndex(c => !c.transitionStepId);
+    if (emptyIndex >= 0) {
+      conditions[emptyIndex] = {
+        ...conditions[emptyIndex],
+        transitionStepId: targetId,
+      };
+      return {
+        steps: steps.map(step =>
+          step.id === sourceId
+            ? withConfiguredFlag({
+                ...step,
+                end: false,
+                switchConditions: conditions,
+              })
+            : step,
+        ),
+        connected: true,
+      };
+    }
+    // Next free slot is Otherwise. Once set, further connects are ignored
+    // (do not silently retarget Otherwise).
+    if (!source.switchDefaultTransitionStepId) {
+      return {
+        steps: steps.map(step =>
+          step.id === sourceId
+            ? withConfiguredFlag({
+                ...step,
+                end: false,
+                switchDefaultTransitionStepId: targetId,
+              })
+            : step,
+        ),
+        connected: true,
+      };
+    }
+    return { steps, connected: false };
+  }
+
+  if (source.type === 'parallel') {
+    const branches = [...(source.parallelBranches ?? [])];
+    const emptyIndex = branches.findIndex(b => !b.transitionStepId);
+    if (emptyIndex >= 0) {
+      branches[emptyIndex] = {
+        ...branches[emptyIndex],
+        transitionStepId: targetId,
+      };
+      return {
+        steps: steps.map(step =>
+          step.id === sourceId
+            ? withConfiguredFlag({
+                ...step,
+                end: false,
+                parallelBranches: branches,
+              })
+            : step,
+        ),
+        connected: true,
+      };
+    }
+    // Slots are full; hasFreeOutgoingConnectSlot guarantees the join
+    // continuation is still unset, so set it rather than retarget it.
+    return {
+      steps: steps.map(step =>
+        step.id === sourceId
+          ? withConfiguredFlag({
+              ...step,
+              end: false,
+              transitionStepId: targetId,
+            })
+          : step,
+      ),
+      connected: true,
+    };
+  }
+
+  // Linear / other: second distinct outgoing → promote to Switch.
+  if (
+    source.transitionStepId &&
+    source.transitionStepId !== targetId &&
+    !source.end
+  ) {
+    const firstTarget = source.transitionStepId;
+    const condition = createDefaultSwitchCondition();
+    condition.transitionStepId = firstTarget;
+    const promoted = withConfiguredFlag({
+      ...changeStepType(source, 'switch'),
+      end: false,
+      transitionStepId: undefined,
+      switchConditions: [condition],
+      switchDefaultTransitionStepId: targetId,
+    });
+    return {
+      steps: steps.map(step => (step.id === sourceId ? promoted : step)),
+      connected: true,
+    };
+  }
+
+  return {
+    steps: steps.map(step =>
+      step.id === sourceId
+        ? withConfiguredFlag({
+            ...step,
+            end: false,
+            transitionStepId: targetId,
+          })
+        : step,
+    ),
+    connected: true,
+  };
+};
+
+export const applyCanvasConnect = (
+  steps: WorkflowBuilderStep[],
+  sourceId: string,
+  targetId: string,
+): WorkflowBuilderStep[] =>
+  applyCanvasConnectResult(steps, sourceId, targetId).steps;
+
+/**
+ * Prototype: dropping a connection on empty canvas creates an End Operation
+ * and wires source → new step (same rules as handle-to-handle connect).
+ * If the source cannot accept another outgoing (e.g. full Switch), the new
+ * node is discarded — no orphan.
+ */
+export const addOperationOnConnectDrop = (
+  steps: WorkflowBuilderStep[],
+  sourceId: string,
+  label: string,
+): {
+  steps: WorkflowBuilderStep[];
+  created: WorkflowBuilderStep;
+  connected: boolean;
+} => {
+  const created: WorkflowBuilderStep = {
+    ...createStep('operation', label),
+    end: true,
+  };
+  const { steps: nextSteps, connected } = applyCanvasConnectResult(
+    [...steps, created],
+    sourceId,
+    created.id,
+  );
+  if (!connected) {
+    return { steps, created, connected: false };
+  }
+  return { steps: nextSteps, created, connected: true };
+};
+
+type StepParentLink = {
+  parentId: string;
+  slotIndex: number;
+  slotCount: number;
+};
+
+const findSwitchParentLink = (
+  step: WorkflowBuilderStep,
+  childId: string,
+): StepParentLink | undefined => {
+  const conditions = step.switchConditions ?? [];
+  const hasDefault = Boolean(step.switchDefaultTransitionStepId);
+  const slotCount = conditions.length + (hasDefault ? 1 : 0);
+  const conditionIndex = conditions.findIndex(
+    condition => condition.transitionStepId === childId,
+  );
+  if (conditionIndex >= 0) {
+    return { parentId: step.id, slotIndex: conditionIndex, slotCount };
+  }
+  if (step.switchDefaultTransitionStepId === childId) {
+    return {
+      parentId: step.id,
+      slotIndex: conditions.length,
+      slotCount,
+    };
+  }
+  return undefined;
+};
+
+const findParallelParentLink = (
+  step: WorkflowBuilderStep,
+  childId: string,
+): StepParentLink | undefined => {
+  const branches = step.parallelBranches ?? [];
+  const branchIndex = branches.findIndex(
+    branch => branch.transitionStepId === childId,
+  );
+  if (branchIndex < 0) {
+    return undefined;
+  }
+  return {
+    parentId: step.id,
+    slotIndex: branchIndex,
+    slotCount: branches.length,
+  };
+};
+
+/** Parent that links to `childId` via transition / switch / parallel. */
+export const findStepParentLink = (
+  steps: WorkflowBuilderStep[],
+  childId: string,
+): StepParentLink | undefined => {
+  for (const step of steps) {
+    if (step.type === 'switch') {
+      const link = findSwitchParentLink(step, childId);
+      if (link) {
+        return link;
+      }
+      continue;
+    }
+    if (step.type === 'parallel') {
+      const link = findParallelParentLink(step, childId);
+      if (link) {
+        return link;
+      }
+      continue;
+    }
+    if (step.transitionStepId === childId) {
+      return { parentId: step.id, slotIndex: 0, slotCount: 1 };
+    }
+  }
+  return undefined;
+};
+
 /**
  * Append a step and wire the previous step’s transition to it.
  * Used by tests / serializers that need a linear chain — canvas Add step does
@@ -362,21 +935,7 @@ export const setStartStep = (
     isStart: step.id === stepId,
   }));
 
-export const dataFieldsToInjectJson = (
-  fields: WorkflowBuilderDataField[] | undefined,
-): string => {
-  const data: Record<string, string> = {};
-  for (const field of fields ?? []) {
-    if (!field.key.trim()) {
-      continue;
-    }
-    data[field.key.trim()] =
-      field.source === 'literal'
-        ? (field.literalValue ?? '')
-        : `\${ .${field.key.trim()} }`;
-  }
-  return JSON.stringify(data);
-};
+export { dataFieldsToInjectJson } from './injectDataFields';
 
 const clearStepId = (
   value: string | undefined,
@@ -426,8 +985,8 @@ export const removeStep = (
     );
 
   if (remaining.length === 0) {
-    // Keep a valid workflow with at least one Start step.
-    return [createDefaultStartStep()];
+    // Prototype parity: last-step delete leaves an empty canvas.
+    return [];
   }
 
   if (removed.isStart && !remaining.some(s => s.isStart)) {

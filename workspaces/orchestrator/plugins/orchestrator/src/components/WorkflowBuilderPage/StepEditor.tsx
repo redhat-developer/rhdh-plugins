@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import {
   Alert,
@@ -50,28 +50,37 @@ import {
 import { useTranslation } from '../../hooks/useTranslation';
 import inlineAlertStyles from './builderInlineAlert.module.css';
 import quietActionStyles from './builderQuietAction.module.css';
+import { derivedCallbackEventName } from './buildWorkflowFiles';
+import {
+  changeInjectDataFieldSource,
+  dataFieldsToInjectJson,
+  questionPropertyKeys,
+  uniquePropertyKeyForQuestion,
+} from './injectDataFields';
 import styles from './StepEditor.module.css';
 import {
-  changeStepType,
+  addParallelBranchInWorkflow,
+  changeStepTypeInWorkflow,
   createDefaultAction,
-  createDefaultBranch,
   createDefaultDataField,
   createDefaultSwitchCondition,
-  dataFieldsToInjectJson,
   getStepSetupMessageKeys,
   newId,
   withConfiguredFlag,
+  type BranchAutoCreateLabels,
 } from './steps';
 import { STEP_TYPE_CATALOG } from './stepTypeCatalog';
 import { StepTypeIcon } from './StepTypeIcon';
 import type {
   WorkflowBuilderActionArgument,
+  WorkflowBuilderDataField,
   WorkflowBuilderErrorAction,
   WorkflowBuilderErrorHandler,
   WorkflowBuilderForeachMode,
   WorkflowBuilderFunction,
   WorkflowBuilderHttpErrorCode,
   WorkflowBuilderParallelCompletion,
+  WorkflowBuilderQuestion,
   WorkflowBuilderStep,
   WorkflowBuilderStepAction,
   WorkflowBuilderSwitchConditionSource,
@@ -79,15 +88,313 @@ import type {
 } from './types';
 import { CATALOG_ENTITY_KINDS, WORKFLOW_HTTP_ERROR_CODES } from './types';
 
+type SelectOption = { id: string; label: string };
+
+type InjectFieldFlags = {
+  isLiteral: boolean;
+  showLiteralValueError: boolean;
+  questionKeyMissing: boolean;
+  questionNotFound: boolean;
+};
+
+const getInjectFieldFlags = (
+  field: WorkflowBuilderDataField,
+  questionKeys: Set<string>,
+  literalValueTouched: boolean,
+): InjectFieldFlags => {
+  const isLiteral = field.source === 'literal';
+  const key = field.key.trim();
+  const showLiteralValueError =
+    isLiteral &&
+    literalValueTouched &&
+    key !== '' &&
+    (field.literalValue ?? '').trim() === '';
+  return {
+    isLiteral,
+    showLiteralValueError,
+    questionKeyMissing: !isLiteral && key === '',
+    questionNotFound: !isLiteral && key !== '' && !questionKeys.has(key),
+  };
+};
+
+type InjectSourceSelectProps = {
+  source: WorkflowBuilderValueSource;
+  options: SelectOption[];
+  onSourceChange: (nextSource: WorkflowBuilderValueSource) => void;
+};
+
+const InjectSourceSelect = ({
+  source,
+  options,
+  onSourceChange,
+}: InjectSourceSelectProps) => {
+  const { t } = useTranslation();
+  return (
+    <Select
+      label={t('builder.step.howTheyAnswer')}
+      size="small"
+      selectedKey={source}
+      onSelectionChange={key => {
+        if (key === 'literal' || key === 'text' || key === 'entity') {
+          onSourceChange(key);
+        }
+      }}
+      options={options}
+    />
+  );
+};
+
+type InjectQuestionKeyFieldProps = {
+  value: string;
+  options: SelectOption[];
+  disabled: boolean;
+  invalid: boolean;
+  notFound: boolean;
+  noQuestionsHint: ReactNode;
+  onChange: (nextKey: string) => void;
+};
+
+const InjectQuestionKeyField = ({
+  value,
+  options,
+  disabled,
+  invalid,
+  notFound,
+  noQuestionsHint,
+  onChange,
+}: InjectQuestionKeyFieldProps) => {
+  const { t } = useTranslation();
+  return (
+    <div>
+      <Select
+        label={t('builder.step.question')}
+        size="small"
+        selectedKey={value}
+        onSelectionChange={key => onChange(typeof key === 'string' ? key : '')}
+        options={options}
+        isDisabled={disabled}
+        isInvalid={invalid}
+        data-testid="builder-inject-question-select"
+      />
+      {invalid ? (
+        <span className={styles.fieldError} role="alert">
+          {notFound
+            ? t('builder.step.questionNotFound')
+            : t('builder.step.questionRequired')}
+        </span>
+      ) : null}
+      {disabled ? noQuestionsHint : null}
+    </div>
+  );
+};
+
+type InjectLiteralValueFieldProps = {
+  value: string;
+  invalid: boolean;
+  onChange: (nextValue: string) => void;
+  onBlur: () => void;
+};
+
+const InjectLiteralValueField = ({
+  value,
+  invalid,
+  onChange,
+  onBlur,
+}: InjectLiteralValueFieldProps) => {
+  const { t } = useTranslation();
+  return (
+    <div>
+      <TextField
+        label={t('builder.step.literalValue')}
+        description={t('builder.step.literalValueHelper')}
+        value={value}
+        onChange={onChange}
+        onBlur={onBlur}
+        size="small"
+        placeholder={t('builder.step.literalValuePlaceholder')}
+        isInvalid={invalid}
+        data-testid="builder-inject-literal-value"
+      />
+      {invalid ? (
+        <span className={styles.fieldError} role="alert">
+          {t('builder.step.literalValueRequired')}
+        </span>
+      ) : null}
+    </div>
+  );
+};
+
+type InjectEntityKindFieldProps = {
+  value?: string;
+  onChange: (nextKind: string) => void;
+};
+
+const InjectEntityKindField = ({
+  value,
+  onChange,
+}: InjectEntityKindFieldProps) => {
+  const { t } = useTranslation();
+  return (
+    <Select
+      label={t('builder.step.catalogKind')}
+      description={t('builder.step.catalogKindHelper')}
+      size="small"
+      selectedKey={value || 'Component'}
+      onSelectionChange={key => {
+        if (typeof key === 'string') {
+          onChange(key);
+        }
+      }}
+      options={CATALOG_ENTITY_KINDS.map(kind => ({ id: kind, label: kind }))}
+    />
+  );
+};
+
+type InjectDataFieldCardProps = {
+  field: WorkflowBuilderDataField;
+  fieldIndex: number;
+  questionKeyOptions: SelectOption[];
+  injectQuestionKeys: Set<string>;
+  hasQuestions: boolean;
+  noQuestionsHint: ReactNode;
+  valueSourceOptions: SelectOption[];
+  literalValueTouched: boolean;
+  onLiteralValueBlur: () => void;
+  onFieldsChange: (nextFields: WorkflowBuilderDataField[]) => void;
+  getCurrentFields: () => WorkflowBuilderDataField[];
+};
+
+const InjectDataFieldCard = ({
+  field,
+  fieldIndex,
+  questionKeyOptions,
+  injectQuestionKeys,
+  hasQuestions,
+  noQuestionsHint,
+  valueSourceOptions,
+  literalValueTouched,
+  onLiteralValueBlur,
+  onFieldsChange,
+  getCurrentFields,
+}: InjectDataFieldCardProps) => {
+  const { t } = useTranslation();
+  const {
+    isLiteral,
+    showLiteralValueError,
+    questionKeyMissing,
+    questionNotFound,
+  } = getInjectFieldFlags(field, injectQuestionKeys, literalValueTouched);
+  const cardTitle = isLiteral
+    ? t('builder.step.dataFieldFixedValue')
+    : t('builder.step.dataFieldQuestionN').replace(
+        '{{count}}',
+        String(fieldIndex + 1),
+      );
+  const firstQuestionKey =
+    questionKeyOptions.find(option => option.id !== '')?.id ?? '';
+
+  const replaceField = (nextField: WorkflowBuilderDataField) => {
+    const current = getCurrentFields();
+    const hasRow = current.some(f => f.id === field.id);
+    onFieldsChange(
+      hasRow
+        ? current.map(f => (f.id === field.id ? nextField : f))
+        : [...current, nextField],
+    );
+  };
+
+  const patchField = (patch: Partial<WorkflowBuilderDataField>) => {
+    const current =
+      getCurrentFields().find(row => row.id === field.id) ?? field;
+    replaceField({ ...current, ...patch });
+  };
+
+  return (
+    <div className={styles.card}>
+      <div className={styles.cardHeader}>
+        <span className={styles.cardTitle}>{cardTitle}</span>
+        <ButtonIcon
+          variant="tertiary"
+          size="small"
+          icon={<RiDeleteBinLine size={16} />}
+          aria-label={t('builder.step.removeDataField').replace(
+            '{{count}}',
+            String(fieldIndex + 1),
+          )}
+          onClick={() =>
+            onFieldsChange(getCurrentFields().filter(f => f.id !== field.id))
+          }
+        />
+      </div>
+      <div className={styles.fieldStack}>
+        <InjectSourceSelect
+          source={field.source}
+          options={valueSourceOptions}
+          onSourceChange={nextSource =>
+            onFieldsChange(
+              changeInjectDataFieldSource(
+                getCurrentFields(),
+                field.id,
+                nextSource,
+                { questionKeys: injectQuestionKeys, firstQuestionKey },
+              ),
+            )
+          }
+        />
+        {isLiteral ? (
+          <TextField
+            label={t('builder.step.whatThisIs')}
+            description={t('builder.step.whatThisIsHelper')}
+            value={field.key}
+            onChange={value => patchField({ key: value })}
+            size="small"
+            placeholder={t('builder.step.whatThisIsPlaceholder')}
+          />
+        ) : (
+          <InjectQuestionKeyField
+            value={field.key}
+            options={questionKeyOptions}
+            disabled={!hasQuestions}
+            invalid={questionKeyMissing || questionNotFound}
+            notFound={questionNotFound}
+            noQuestionsHint={noQuestionsHint}
+            onChange={nextKey => patchField({ key: nextKey })}
+          />
+        )}
+        {isLiteral ? (
+          <InjectLiteralValueField
+            value={field.literalValue ?? ''}
+            invalid={showLiteralValueError}
+            onChange={value => patchField({ literalValue: value })}
+            onBlur={onLiteralValueBlur}
+          />
+        ) : null}
+        {field.source === 'entity' ? (
+          <InjectEntityKindField
+            value={field.entityKind}
+            onChange={entityKind => patchField({ entityKind })}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+};
+
 export type StepEditorProps = {
   step: WorkflowBuilderStep;
   steps: WorkflowBuilderStep[];
   functions: WorkflowBuilderFunction[];
+  /** Questions tab entries — inject question rows pick from these. */
+  questions: WorkflowBuilderQuestion[];
   onStepChange: (next: WorkflowBuilderStep) => void;
+  /** Full workflow replace (type change that auto-creates branch children). */
+  onStepsChange: (next: WorkflowBuilderStep[]) => void;
   onSetStartStep: (stepId: string) => void;
   onDeleteStep: (stepId: string) => void;
   /** Deselect step and open the workflow Functions tab (empty-functions hint). */
   onOpenFunctionsTab: () => void;
+  /** Deselect step and open the workflow Questions tab. */
+  onOpenQuestionsTab: () => void;
 };
 
 const createErrorHandler = (): WorkflowBuilderErrorHandler => ({
@@ -135,22 +442,81 @@ export const StepEditor = ({
   step,
   steps,
   functions,
+  questions,
   onStepChange,
+  onStepsChange,
   onSetStartStep,
   onDeleteStep,
   onOpenFunctionsTab,
+  onOpenQuestionsTab,
 }: StepEditorProps) => {
   const { t } = useTranslation();
   const [selectedTab, setSelectedTab] = useState('details');
   /** Show required error only after the name field was blurred. */
   const [nameTouched, setNameTouched] = useState(false);
+  /** Same pattern for Event name (required for SW 0.8 consumed events). */
+  const [eventNameTouched, setEventNameTouched] = useState(false);
+  /** Inject literal value errors only after that row's value field was blurred. */
+  const [touchedLiteralValueIds, setTouchedLiteralValueIds] = useState(
+    () => new Set<string>(),
+  );
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   useEffect(() => {
     setSelectedTab('details');
     setNameTouched(false);
+    setEventNameTouched(false);
+    setTouchedLiteralValueIds(new Set());
     setDeleteConfirmOpen(false);
   }, [step.id]);
+
+  // Keyboard Delete/Backspace → same confirm dialog as the Delete step button
+  // (prototype parity). Ignore while typing in fields.
+  useEffect(() => {
+    const isEditableTarget = (target: EventTarget | null): boolean => {
+      if (!(target instanceof HTMLElement)) {
+        return false;
+      }
+      const tag = target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        return true;
+      }
+      if (target.isContentEditable) {
+        return true;
+      }
+      return Boolean(
+        target.closest(
+          'input, textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"]',
+        ),
+      );
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Delete' && event.key !== 'Backspace') {
+        return;
+      }
+      if (
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      if (deleteConfirmOpen || isEditableTarget(event.target)) {
+        return;
+      }
+      // Ignore while another modal is open (Edit files / Add function / etc.).
+      if (document.querySelector('[role="dialog"]')) {
+        return;
+      }
+      event.preventDefault();
+      setDeleteConfirmOpen(true);
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [deleteConfirmOpen]);
 
   // Keep latest step for sync multi-field patches (avoid closed-over clobber).
   const stepRef = useRef(step);
@@ -218,6 +584,29 @@ export const StepEditor = ({
     [functions, t],
   );
 
+  const questionKeyOptions = useMemo(() => {
+    const used = new Set<string>();
+    return [
+      { id: '', label: t('builder.step.selectQuestion') },
+      ...questions.map(question => {
+        const key = uniquePropertyKeyForQuestion(
+          question.title,
+          question.id,
+          used,
+        );
+        return {
+          id: key,
+          label: question.title.trim() || key,
+        };
+      }),
+    ];
+  }, [questions, t]);
+
+  const injectQuestionKeys = useMemo(
+    () => questionPropertyKeys(questions),
+    [questions],
+  );
+
   /** Branch Function select: None + workflow functions (same list as actions). */
   const branchFunctionOptions = useMemo(
     () => [
@@ -236,6 +625,20 @@ export const StepEditor = ({
     [t],
   );
 
+  const branchAutoCreateLabels = useMemo(
+    (): BranchAutoCreateLabels => ({
+      whenTrueStepName: t('builder.canvas.whenTrueStepName'),
+      otherwiseStepName: t('builder.canvas.otherwiseStepName'),
+      branch1StepName: t('builder.canvas.branch1StepName'),
+      branch2StepName: t('builder.canvas.branch2StepName'),
+      branch1Name: t('builder.canvas.branch1Name'),
+      branch2Name: t('builder.canvas.branch2Name'),
+      branchNStepName: t('builder.canvas.branchNStepName'),
+      branchNName: t('builder.canvas.branchNName'),
+    }),
+    [t],
+  );
+
   // First setup warning wins; Operation copy depends on empty Functions list.
   const needsSetupBanner = useMemo(() => {
     const keys = getStepSetupMessageKeys(step, functions.length);
@@ -247,8 +650,47 @@ export const StepEditor = ({
   const conditions = step.switchConditions ?? [];
   const dataFields = step.dataFields ?? [];
   const branches = step.parallelBranches ?? [];
+  const toInjectJson = (fields: typeof dataFields) =>
+    dataFieldsToInjectJson(fields, injectQuestionKeys);
+  const hasQuestions = questions.length > 0;
   const nameMissing = step.name.trim() === '';
   const showNameError = nameTouched && nameMissing;
+  const eventNameMissing = (step.eventRefName ?? '').trim() === '';
+  const showEventNameError =
+    step.type === 'event' && eventNameTouched && eventNameMissing;
+  const isEventNameShared = useMemo(() => {
+    const name = (step.eventRefName ?? '').trim();
+    if (!name || step.type !== 'event') {
+      return false;
+    }
+    return steps.some(
+      candidate =>
+        candidate.id !== step.id &&
+        candidate.type === 'event' &&
+        (candidate.eventRefName ?? '').trim() === name,
+    );
+  }, [step.eventRefName, step.id, step.type, steps]);
+
+  const noQuestionsHint = (
+    <div
+      className={styles.noFunctionsHint}
+      data-testid="builder-no-questions-hint"
+    >
+      <Text variant="body-medium" as="p" className={styles.noFunctionsHintText}>
+        <strong>{t('builder.step.noQuestionsHintTitle')}</strong>
+        <br />
+        {t('builder.step.noQuestionsHintBefore')}{' '}
+        <button
+          type="button"
+          className={styles.noFunctionsHintLink}
+          onClick={onOpenQuestionsTab}
+        >
+          {t('builder.step.noQuestionsHintLink')}
+        </button>
+        {t('builder.step.noQuestionsHintAfter')}
+      </Text>
+    </div>
+  );
 
   const noFunctionsHint = (
     <div
@@ -294,10 +736,13 @@ export const StepEditor = ({
     inject: { id: 'data', label: t('builder.step.tabs.data') },
     parallel: {
       id: 'branches',
-      label: t('builder.step.tabs.branches').replace(
-        '{{count}}',
-        String(branches.length),
-      ),
+      label:
+        branches.length === 0
+          ? t('builder.step.tabs.branchesEmpty')
+          : t('builder.step.tabs.branches').replace(
+              '{{count}}',
+              String(branches.length),
+            ),
     },
     sleep: { id: 'wait', label: t('builder.step.tabs.wait') },
     callback: {
@@ -317,7 +762,9 @@ export const StepEditor = ({
     step.type === 'inject' ||
     step.type === 'sleep' ||
     step.type === 'callback' ||
-    step.type === 'foreach';
+    step.type === 'foreach' ||
+    // Parallel: Next Step Link is the SW 0.8 post-join continuation.
+    step.type === 'parallel';
 
   const foreachModeOptions = [
     {
@@ -449,7 +896,14 @@ export const StepEditor = ({
                 if (!entry) {
                   return;
                 }
-                onStepChange(changeStepType(step, entry.id));
+                onStepsChange(
+                  changeStepTypeInWorkflow(
+                    steps,
+                    step.id,
+                    entry.id,
+                    branchAutoCreateLabels,
+                  ),
+                );
                 setSelectedTab('details');
               }}
             >
@@ -1055,14 +1509,53 @@ export const StepEditor = ({
               <span className={styles.sectionTitle}>
                 {t('builder.step.waitForEvent')}
               </span>
+              <div>
+                <TextField
+                  label={t('builder.step.eventName')}
+                  description={t('builder.step.eventNameHelper')}
+                  value={step.eventRefName ?? ''}
+                  onChange={value => update({ eventRefName: value })}
+                  onBlur={() => setEventNameTouched(true)}
+                  size="small"
+                  placeholder={t('builder.step.eventNamePlaceholder')}
+                  data-testid="builder-event-name"
+                  isRequired
+                  isInvalid={showEventNameError}
+                />
+                {showEventNameError ? (
+                  <span className={styles.fieldError} role="alert">
+                    {t('builder.step.eventNameRequired')}
+                  </span>
+                ) : null}
+                {isEventNameShared ? (
+                  <Text
+                    as="span"
+                    variant="body-small"
+                    color="secondary"
+                    role="status"
+                    data-testid="builder-event-name-shared"
+                  >
+                    {t('builder.step.eventNameShared')}
+                  </Text>
+                ) : null}
+              </div>
               <TextField
-                label={t('builder.step.eventName')}
-                description={t('builder.step.eventNameHelper')}
-                value={step.eventRefName ?? ''}
-                onChange={value => update({ eventRefName: value })}
+                label={t('builder.step.eventSource')}
+                description={t('builder.step.eventSourceHelper')}
+                value={step.eventSource ?? ''}
+                onChange={value => update({ eventSource: value })}
                 size="small"
-                placeholder={t('builder.step.eventNamePlaceholder')}
-                data-testid="builder-event-name"
+                placeholder={t('builder.step.eventSourcePlaceholder')}
+                data-testid="builder-event-source"
+              />
+              <TextField
+                label={t('builder.step.eventType')}
+                description={t('builder.step.eventTypeHelper')}
+                value={step.eventType ?? ''}
+                onChange={value => update({ eventType: value })}
+                size="small"
+                placeholder={t('builder.step.eventTypePlaceholder')}
+                data-testid="builder-event-type"
               />
               <Select
                 label={t('builder.step.function')}
@@ -1110,7 +1603,7 @@ export const StepEditor = ({
                       const nextFields = [createDefaultDataField('field1')];
                       update({
                         dataFields: nextFields,
-                        injectDataJson: dataFieldsToInjectJson(nextFields),
+                        injectDataJson: toInjectJson(nextFields),
                       });
                     }}
                     data-testid="builder-add-data-field"
@@ -1142,7 +1635,7 @@ export const StepEditor = ({
                         ];
                         update({
                           dataFields: nextFields,
-                          injectDataJson: dataFieldsToInjectJson(nextFields),
+                          injectDataJson: toInjectJson(nextFields),
                         });
                       }}
                       data-testid="builder-add-data-field"
@@ -1150,181 +1643,33 @@ export const StepEditor = ({
                       {t('builder.step.addField')}
                     </Button>
                   </div>
-                  {dataFields.map((field, fieldIndex) => {
-                    const isLiteral = field.source === 'literal';
-                    const cardTitle = isLiteral
-                      ? t('builder.step.dataFieldFixedValue')
-                      : t('builder.step.dataFieldQuestionN').replace(
-                          '{{count}}',
-                          String(fieldIndex + 1),
-                        );
-                    const keyField = (
-                      <TextField
-                        label={
-                          isLiteral
-                            ? t('builder.step.whatThisIs')
-                            : t('builder.step.question')
-                        }
-                        description={
-                          isLiteral
-                            ? t('builder.step.whatThisIsHelper')
-                            : undefined
-                        }
-                        value={field.key}
-                        onChange={value => {
-                          const nextFields = (
-                            stepRef.current.dataFields ?? []
-                          ).map(f =>
-                            f.id === field.id ? { ...f, key: value } : f,
-                          );
-                          update({
-                            dataFields: nextFields,
-                            injectDataJson: dataFieldsToInjectJson(nextFields),
-                          });
-                        }}
-                        size="small"
-                        placeholder={
-                          isLiteral
-                            ? t('builder.step.whatThisIsPlaceholder')
-                            : undefined
-                        }
-                      />
-                    );
-                    const howTheyAnswer = (
-                      <Select
-                        label={t('builder.step.howTheyAnswer')}
-                        size="small"
-                        selectedKey={field.source}
-                        onSelectionChange={key => {
-                          const nextSource =
-                            (key as WorkflowBuilderValueSource) || 'literal';
-                          const nextFields = (
-                            stepRef.current.dataFields ?? []
-                          ).map(f =>
-                            f.id === field.id
-                              ? {
-                                  ...f,
-                                  source: nextSource,
-                                  entityKind:
-                                    nextSource === 'entity'
-                                      ? f.entityKind || 'Component'
-                                      : undefined,
-                                  literalValue:
-                                    nextSource === 'literal'
-                                      ? f.literalValue
-                                      : undefined,
-                                  key:
-                                    nextSource !== 'literal' &&
-                                    (f.key === 'field1' ||
-                                      /^field\d+$/.test(f.key))
-                                      ? t('builder.step.questionDefault')
-                                      : f.key,
-                                }
-                              : f,
-                          );
-                          update({
-                            dataFields: nextFields,
-                            injectDataJson: dataFieldsToInjectJson(nextFields),
-                          });
-                        }}
-                        options={valueSourceOptions}
-                      />
-                    );
-                    return (
-                      <div key={field.id} className={styles.card}>
-                        <div className={styles.cardHeader}>
-                          <span className={styles.cardTitle}>{cardTitle}</span>
-                          <ButtonIcon
-                            variant="tertiary"
-                            size="small"
-                            icon={<RiDeleteBinLine size={16} />}
-                            aria-label={t(
-                              'builder.step.removeDataField',
-                            ).replace('{{count}}', String(fieldIndex + 1))}
-                            onClick={() => {
-                              const nextFields = (
-                                stepRef.current.dataFields ?? []
-                              ).filter(f => f.id !== field.id);
-                              update({
-                                dataFields: nextFields,
-                                injectDataJson:
-                                  dataFieldsToInjectJson(nextFields),
-                              });
-                            }}
-                          />
-                        </div>
-                        <div className={styles.fieldStack}>
-                          {isLiteral ? (
-                            <>
-                              {howTheyAnswer}
-                              {keyField}
-                              <TextField
-                                label={t('builder.step.literalValue')}
-                                description={t(
-                                  'builder.step.literalValueHelper',
-                                )}
-                                value={field.literalValue ?? ''}
-                                onChange={value => {
-                                  const nextFields = (
-                                    stepRef.current.dataFields ?? []
-                                  ).map(f =>
-                                    f.id === field.id
-                                      ? { ...f, literalValue: value }
-                                      : f,
-                                  );
-                                  update({
-                                    dataFields: nextFields,
-                                    injectDataJson:
-                                      dataFieldsToInjectJson(nextFields),
-                                  });
-                                }}
-                                size="small"
-                                placeholder={t(
-                                  'builder.step.literalValuePlaceholder',
-                                )}
-                              />
-                            </>
-                          ) : (
-                            <>
-                              {keyField}
-                              {howTheyAnswer}
-                              {field.source === 'entity' ? (
-                                <Select
-                                  label={t('builder.step.catalogKind')}
-                                  description={t(
-                                    'builder.step.catalogKindHelper',
-                                  )}
-                                  size="small"
-                                  selectedKey={field.entityKind || 'Component'}
-                                  onSelectionChange={key => {
-                                    if (typeof key !== 'string') {
-                                      return;
-                                    }
-                                    const nextFields = (
-                                      stepRef.current.dataFields ?? []
-                                    ).map(f =>
-                                      f.id === field.id
-                                        ? { ...f, entityKind: key }
-                                        : f,
-                                    );
-                                    update({
-                                      dataFields: nextFields,
-                                      injectDataJson:
-                                        dataFieldsToInjectJson(nextFields),
-                                    });
-                                  }}
-                                  options={CATALOG_ENTITY_KINDS.map(kind => ({
-                                    id: kind,
-                                    label: kind,
-                                  }))}
-                                />
-                              ) : null}
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {dataFields.map((field, fieldIndex) => (
+                    <InjectDataFieldCard
+                      key={field.id}
+                      field={field}
+                      fieldIndex={fieldIndex}
+                      questionKeyOptions={questionKeyOptions}
+                      injectQuestionKeys={injectQuestionKeys}
+                      hasQuestions={hasQuestions}
+                      noQuestionsHint={noQuestionsHint}
+                      valueSourceOptions={valueSourceOptions}
+                      literalValueTouched={touchedLiteralValueIds.has(field.id)}
+                      onLiteralValueBlur={() =>
+                        setTouchedLiteralValueIds(prev => {
+                          const next = new Set(prev);
+                          next.add(field.id);
+                          return next;
+                        })
+                      }
+                      getCurrentFields={() => stepRef.current.dataFields ?? []}
+                      onFieldsChange={nextFields =>
+                        update({
+                          dataFields: nextFields,
+                          injectDataJson: toInjectJson(nextFields),
+                        })
+                      }
+                    />
+                  ))}
                 </>
               )}
             </Flex>
@@ -1377,6 +1722,34 @@ export const StepEditor = ({
               />
               {!hasFunctions ? noFunctionsHint : null}
               <TextField
+                label={t('builder.step.eventSource')}
+                description={t('builder.step.callbackEventSourceHelper')}
+                value={step.callbackEventSource ?? ''}
+                onChange={value => update({ callbackEventSource: value })}
+                size="small"
+                placeholder={t('builder.step.eventSourcePlaceholder')}
+                data-testid="builder-callback-event-source"
+              />
+              <TextField
+                label={t('builder.step.eventType')}
+                description={t('builder.step.callbackEventTypeHelper')}
+                value={step.callbackEventType ?? ''}
+                onChange={value => update({ callbackEventType: value })}
+                size="small"
+                placeholder={t('builder.step.eventTypePlaceholder')}
+                data-testid="builder-callback-event-type"
+              />
+              <Text
+                variant="body-medium"
+                color="secondary"
+                data-testid="builder-callback-event-name-hint"
+              >
+                {t('builder.step.callbackEventNameHint').replace(
+                  '{{eventName}}',
+                  derivedCallbackEventName(step, steps),
+                )}
+              </Text>
+              <TextField
                 label={t('builder.step.callbackEventTimeout')}
                 description={t('builder.step.callbackEventTimeoutHelper')}
                 value={step.callbackEventTimeout ?? ''}
@@ -1393,156 +1766,203 @@ export const StepEditor = ({
         {step.type === 'parallel' ? (
           <TabPanel id="branches">
             <Flex direction="column" p="4" className={styles.fields}>
-              <div className={styles.sectionHeader}>
-                <span className={styles.sectionTitle}>
-                  {t('builder.step.branchesHeading').replace(
-                    '{{count}}',
-                    String(branches.length),
-                  )}
-                </span>
-                <Button
-                  variant="tertiary"
-                  size="small"
-                  className={quietActionStyles.quietAction}
-                  iconStart={<RiAddLine size={16} />}
-                  onClick={() =>
-                    update({
-                      parallelBranches: [
-                        ...(stepRef.current.parallelBranches ?? []),
-                        createDefaultBranch(`branch${branches.length + 1}`),
-                      ],
-                    })
-                  }
-                  data-testid="builder-add-branch"
-                >
-                  {t('builder.step.addBranch')}
-                </Button>
-              </div>
-              <Text variant="body-medium" color="secondary">
-                {t('builder.step.branchesIntro')}
-              </Text>
-              {branches.map((branch, index) => (
-                <div key={branch.id} className={styles.card}>
-                  <div className={styles.cardHeader}>
-                    <span className={styles.cardTitle}>
-                      {t('builder.step.branchN').replace(
+              {branches.length === 0 ? (
+                <div className={styles.empty}>
+                  {emptyIcon}
+                  <Text
+                    variant="body-medium"
+                    as="h3"
+                    className={styles.emptyTitle}
+                  >
+                    {t('builder.step.branchesEmptyTitle')}
+                  </Text>
+                  <Text
+                    variant="body-medium"
+                    color="secondary"
+                    className={styles.emptyBody}
+                  >
+                    {t('builder.step.branchesEmptyDescription')}
+                  </Text>
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    className={styles.emptyButton}
+                    onClick={() =>
+                      onStepsChange(
+                        addParallelBranchInWorkflow(
+                          steps,
+                          step.id,
+                          branchAutoCreateLabels,
+                        ),
+                      )
+                    }
+                    data-testid="builder-add-branch"
+                  >
+                    {t('builder.step.addBranch')}
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <div className={styles.sectionHeader}>
+                    <span className={styles.sectionTitle}>
+                      {t('builder.step.branchesHeading').replace(
                         '{{count}}',
-                        String(index + 1),
+                        String(branches.length),
                       )}
                     </span>
                     <Button
                       variant="tertiary"
                       size="small"
-                      iconStart={<RiDeleteBinLine size={16} />}
-                      aria-label={t('builder.step.removeBranch').replace(
-                        '{{count}}',
-                        String(index + 1),
-                      )}
+                      className={quietActionStyles.quietAction}
+                      iconStart={<RiAddLine size={16} />}
                       onClick={() =>
-                        update({
-                          parallelBranches: (
-                            stepRef.current.parallelBranches ?? []
-                          ).filter(b => b.id !== branch.id),
-                        })
+                        onStepsChange(
+                          addParallelBranchInWorkflow(
+                            steps,
+                            step.id,
+                            branchAutoCreateLabels,
+                          ),
+                        )
                       }
-                      data-testid={`builder-remove-branch-${branch.id}`}
+                      data-testid="builder-add-branch"
                     >
-                      {t('builder.step.remove')}
+                      {t('builder.step.addBranch')}
                     </Button>
                   </div>
-                  <Flex direction="column" gap="3">
+                  <Text variant="body-medium" color="secondary">
+                    {t('builder.step.branchesIntro')}
+                  </Text>
+                  {branches.map((branch, index) => (
+                    <div key={branch.id} className={styles.card}>
+                      <div className={styles.cardHeader}>
+                        <span className={styles.cardTitle}>
+                          {t('builder.step.branchN').replace(
+                            '{{count}}',
+                            String(index + 1),
+                          )}
+                        </span>
+                        <Button
+                          variant="tertiary"
+                          size="small"
+                          iconStart={<RiDeleteBinLine size={16} />}
+                          aria-label={t('builder.step.removeBranch').replace(
+                            '{{count}}',
+                            String(index + 1),
+                          )}
+                          onClick={() =>
+                            update({
+                              parallelBranches: (
+                                stepRef.current.parallelBranches ?? []
+                              ).filter(b => b.id !== branch.id),
+                            })
+                          }
+                          data-testid={`builder-remove-branch-${branch.id}`}
+                        >
+                          {t('builder.step.remove')}
+                        </Button>
+                      </div>
+                      <Flex direction="column" gap="3">
+                        <TextField
+                          label={t('builder.step.branchName')}
+                          value={branch.name}
+                          onChange={value =>
+                            update({
+                              parallelBranches: (
+                                stepRef.current.parallelBranches ?? []
+                              ).map(b =>
+                                b.id === branch.id ? { ...b, name: value } : b,
+                              ),
+                            })
+                          }
+                          size="small"
+                        />
+                        <Select
+                          label={t('builder.step.function')}
+                          description={t('builder.step.branchFunctionHelper')}
+                          size="small"
+                          selectedKey={branch.functionRefName ?? ''}
+                          onSelectionChange={key =>
+                            update({
+                              parallelBranches: (
+                                stepRef.current.parallelBranches ?? []
+                              ).map(b =>
+                                b.id === branch.id
+                                  ? {
+                                      ...b,
+                                      functionRefName: key
+                                        ? String(key)
+                                        : undefined,
+                                    }
+                                  : b,
+                              ),
+                            })
+                          }
+                          options={branchFunctionOptions}
+                          isDisabled={!hasFunctions}
+                        />
+                        {!hasFunctions ? noFunctionsHint : null}
+                        <Select
+                          label={t('builder.step.connectedTo')}
+                          description={t(
+                            'builder.step.branchConnectedToHelper',
+                          )}
+                          size="small"
+                          selectedKey={branch.transitionStepId ?? ''}
+                          onSelectionChange={key => {
+                            // Per-branch canvas fan-out only. SW 0.8 join next is
+                            // Next Step Link on the Parallel step — see helper.
+                            const transitionStepId = key
+                              ? String(key)
+                              : undefined;
+                            update({
+                              end: transitionStepId
+                                ? false
+                                : stepRef.current.end,
+                              parallelBranches: (
+                                stepRef.current.parallelBranches ?? []
+                              ).map(b =>
+                                b.id === branch.id
+                                  ? { ...b, transitionStepId }
+                                  : b,
+                              ),
+                            });
+                          }}
+                          options={connectedToOptions}
+                        />
+                      </Flex>
+                    </div>
+                  ))}
+                  <Select
+                    label={t('builder.step.waitUntil')}
+                    description={t('builder.step.waitUntilHelper')}
+                    size="small"
+                    selectedKey={step.parallelCompletionType ?? 'allOf'}
+                    onSelectionChange={key =>
+                      update({
+                        parallelCompletionType:
+                          (key as WorkflowBuilderParallelCompletion) || 'allOf',
+                      })
+                    }
+                    options={parallelWaitUntilOptions}
+                  />
+                  {(step.parallelCompletionType ?? 'allOf') === 'atLeast' ? (
                     <TextField
-                      label={t('builder.step.branchName')}
-                      value={branch.name}
+                      label={t('builder.step.minBranches')}
+                      description={t('builder.step.minBranchesHelper')}
+                      value={String(step.parallelMinBranches ?? 1)}
                       onChange={value =>
                         update({
-                          parallelBranches: (
-                            stepRef.current.parallelBranches ?? []
-                          ).map(b =>
-                            b.id === branch.id ? { ...b, name: value } : b,
+                          parallelMinBranches: Math.max(
+                            1,
+                            Number.parseInt(value, 10) || 1,
                           ),
                         })
                       }
                       size="small"
                     />
-                    <Select
-                      label={t('builder.step.function')}
-                      description={t('builder.step.branchFunctionHelper')}
-                      size="small"
-                      selectedKey={branch.functionRefName ?? ''}
-                      onSelectionChange={key =>
-                        update({
-                          parallelBranches: (
-                            stepRef.current.parallelBranches ?? []
-                          ).map(b =>
-                            b.id === branch.id
-                              ? {
-                                  ...b,
-                                  functionRefName: key
-                                    ? String(key)
-                                    : undefined,
-                                }
-                              : b,
-                          ),
-                        })
-                      }
-                      options={branchFunctionOptions}
-                      isDisabled={!hasFunctions}
-                    />
-                    {!hasFunctions ? noFunctionsHint : null}
-                    <Select
-                      label={t('builder.step.connectedTo')}
-                      description={t('builder.step.connectedToHelper')}
-                      size="small"
-                      selectedKey={
-                        branch.transitionStepId ?? step.transitionStepId ?? ''
-                      }
-                      onSelectionChange={key => {
-                        // SW 0.8: parallel transition is state-level — keep every
-                        // branch Connected to value in sync with the state.
-                        const transitionStepId = key ? String(key) : undefined;
-                        update({
-                          end: transitionStepId ? false : stepRef.current.end,
-                          transitionStepId,
-                          parallelBranches: (
-                            stepRef.current.parallelBranches ?? []
-                          ).map(b => ({ ...b, transitionStepId })),
-                        });
-                      }}
-                      options={connectedToOptions}
-                    />
-                  </Flex>
-                </div>
-              ))}
-              <Select
-                label={t('builder.step.waitUntil')}
-                description={t('builder.step.waitUntilHelper')}
-                size="small"
-                selectedKey={step.parallelCompletionType ?? 'allOf'}
-                onSelectionChange={key =>
-                  update({
-                    parallelCompletionType:
-                      (key as WorkflowBuilderParallelCompletion) || 'allOf',
-                  })
-                }
-                options={parallelWaitUntilOptions}
-              />
-              {(step.parallelCompletionType ?? 'allOf') === 'atLeast' ? (
-                <TextField
-                  label={t('builder.step.minBranches')}
-                  description={t('builder.step.minBranchesHelper')}
-                  value={String(step.parallelMinBranches ?? 1)}
-                  onChange={value =>
-                    update({
-                      parallelMinBranches: Math.max(
-                        1,
-                        Number.parseInt(value, 10) || 1,
-                      ),
-                    })
-                  }
-                  size="small"
-                />
-              ) : null}
+                  ) : null}
+                </>
+              )}
             </Flex>
           </TabPanel>
         ) : null}

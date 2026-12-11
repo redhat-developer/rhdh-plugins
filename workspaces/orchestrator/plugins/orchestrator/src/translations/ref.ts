@@ -288,6 +288,15 @@ export const orchestratorMessages = {
       startLabel: 'Start',
       stepLabel: 'Step {{count}}',
       otherwise: 'otherwise',
+      whenTrue: 'when true',
+      whenTrueStepName: 'When true',
+      otherwiseStepName: 'Otherwise',
+      branch1StepName: 'Branch 1',
+      branch2StepName: 'Branch 2',
+      branch1Name: 'branch1',
+      branch2Name: 'branch2',
+      branchNStepName: 'Branch {{count}}',
+      branchNName: 'branch{{count}}',
       types: {
         inject: 'Inject',
         operation: 'Operation',
@@ -420,6 +429,7 @@ export const orchestratorMessages = {
         event: 'Event',
         data: 'Data',
         branches: 'Branches ({{count}})',
+        branchesEmpty: 'Branches',
         errors: 'Error Handling ({{count}})',
         next: 'Next Step Link',
         wait: 'Wait',
@@ -435,6 +445,11 @@ export const orchestratorMessages = {
       callbackIntro: 'Run a function, then wait for the event',
       callbackFunctionHelper:
         'The API or operation this step runs before waiting. Manage functions in the workflow Functions tab.',
+      callbackEventSourceHelper:
+        'CloudEvent source for the event this step waits for after the action. Defaults to / when empty.',
+      callbackEventTypeHelper:
+        'CloudEvent type for the event this step waits for after the action. Defaults to the derived event name when empty.',
+      callbackEventNameHint: 'Resumes when event {{eventName}} is received.',
       callbackEventTimeout: 'Event timeout',
       callbackEventTimeoutHelper:
         'Optional. Maximum time to wait for the event.',
@@ -474,6 +489,14 @@ export const orchestratorMessages = {
       noFunctionsHintBefore: 'Create one in the',
       noFunctionsHintLink: 'Functions tab',
       noFunctionsHintAfter: 'to use it in a step.',
+      selectQuestion: 'Select question',
+      noQuestionsHintTitle: 'No questions created yet.',
+      noQuestionsHintBefore: 'Create one in the',
+      noQuestionsHintLink: 'Questions tab',
+      noQuestionsHintAfter: 'to use it in a step.',
+      questionRequired: 'Select a question.',
+      questionNotFound:
+        'This question is not in the Questions tab. Pick one from the list.',
       saveResponseAs: 'Save response as',
       saveResponseAsHelper:
         'Optional: store the function response, or a response field, for later steps.',
@@ -495,6 +518,7 @@ export const orchestratorMessages = {
       literalValueHelper:
         'This exact text is used on every run. It does not appear on the run form.',
       literalValuePlaceholder: 'e.g. production',
+      literalValueRequired: 'Value required.',
       whatThisIs: 'What this is',
       whatThisIsHelper:
         'The name this step stores or sends, like namespace or cluster.',
@@ -516,14 +540,28 @@ export const orchestratorMessages = {
       expressionPlaceholder: 'e.g. approved is true',
       connectedTo: 'Connected to',
       connectedToHelper: 'A line is drawn to this step on the canvas.',
+      branchConnectedToHelper:
+        'Canvas fan-out only: a line is drawn to this branch step. The workflow continues after all branches join via Next Step Link on this Parallel step (Serverless Workflow 0.8).',
       otherwiseConnectedTo: 'Otherwise connected to',
       otherwiseHelper:
         'Used when no condition matches. A line is drawn to this step.',
       addField: 'Add field',
       waitForEvent: 'WAIT FOR AN EVENT',
       eventName: 'Event name',
-      eventNameHelper: 'The workflow waits here until this event arrives',
+      eventNameHelper:
+        'The CloudEvent this step waits for. Steps that share a name wait for the same event.',
       eventNamePlaceholder: 'e.g. approval-completed',
+      eventNameRequired: 'Event name is required.',
+      eventNameShared:
+        'Shared with other event steps — they wait for the same event.',
+      eventSource: 'Event source',
+      eventSourceHelper:
+        'CloudEvent source for this consumed event. Defaults to / when empty.',
+      eventSourcePlaceholder: '/',
+      eventType: 'Event type',
+      eventTypeHelper:
+        'CloudEvent type for this consumed event. Defaults to the event name when empty.',
+      eventTypePlaceholder: 'e.g. com.example.approval.completed',
       eventFunctionHelper: 'Optional. Run a function when the event arrives.',
       dataEmptyTitle: 'No fields yet',
       dataEmptyDescription:
@@ -531,6 +569,9 @@ export const orchestratorMessages = {
       branchesHeading: 'BRANCHES ({{count}})',
       branchesIntro:
         'Two branch steps are added on the canvas so you can see the split. Each branch runs its own function at the same time.',
+      branchesEmptyTitle: 'No branches yet',
+      branchesEmptyDescription:
+        'Branches run at the same time. Add a branch and choose a function for that path.',
       addBranch: 'Add branch',
       branchN: 'Branch {{count}}',
       branchName: 'Branch name',
@@ -844,8 +885,6 @@ export const orchestratorMessages = {
       typeCustom: 'Custom',
       typeRest: 'REST',
       operation: 'Operation',
-      operationHelper:
-        'Required (SW 0.8). REST: OpenAPI URI or URL (e.g. specs/api.json#opId). Custom: operation id (e.g. sysout).',
       operationPlaceholder:
         'e.g. hitl:request or https://api.example.com/v1/resource',
       operationRequired: 'Operation is required.',
@@ -927,8 +966,13 @@ export const orchestratorMessages = {
       workflow: 'Workflow',
       template: 'Catalog template',
       inputSchema: 'Input schema',
+      inputSchemaAlertTitle: 'Input schema',
+      inputSchemaAlertDescription:
+        "This JSON Schema defines the workflow's run-time questions. Apply changes to update the Questions tab. Edits in Questions are reflected here.",
       outputSchema: 'Output schema',
-      emptyOutputSchema: '(empty — optional until you add content)',
+      outputSchemaAlertTitle: 'Output schema (optional)',
+      outputSchemaAlertDescription:
+        'Describe the data this workflow returns. The workflow can still be built and run without an output schema.',
       starterWarning:
         'This is a basic starter structure. Add workflow details before applying changes.',
       copy: 'Copy',

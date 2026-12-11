@@ -922,12 +922,21 @@ export const WorkflowBuilderSidePanel = ({
           step={selectedStep}
           steps={steps}
           functions={functions}
+          questions={questions}
           onStepChange={handleSelectedStepChange}
+          onStepsChange={next => {
+            stepsRef.current = next;
+            onStepsChange(next);
+          }}
           onSetStartStep={handleSetStartStep}
           onDeleteStep={handleDeleteStep}
           onOpenFunctionsTab={() => {
             onSelectedStepIdChange(null);
             setSelectedTab('functions');
+          }}
+          onOpenQuestionsTab={() => {
+            onSelectedStepIdChange(null);
+            setSelectedTab('questions');
           }}
         />
       ) : (
