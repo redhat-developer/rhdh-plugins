@@ -73,7 +73,13 @@ task 3.3's canonical reconciliation is described in D18.
 - Identify evidence gaps and later contract owners before provider-specific
   adoption specifications are written.
 
-**Non-Goals:**
+**Historical planning non-goals:**
+
+These limits applied to the completed specification-authoring stories.
+RHIDP-19957 now owns the OGX code/tests/docs, including the December 11
+source-navigation additions described above; ai-integrations implementation
+remains RHIDP-19958. Publication/dev-cluster maintenance follows the boundary
+recorded in D18 rather than becoming additional coding work.
 
 - Production code, configuration rollout, catalog mutation, or package release.
 - New metadata/Location/version schemas, public SDK APIs, or an ingestion engine.
