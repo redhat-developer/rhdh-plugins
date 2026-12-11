@@ -57,3 +57,8 @@ existing defaults; the refresh interval keys still map to native restLength.
 The OGX module registers the shared SDK source-relations processor once in the
 catalog host, exposing `sourcedFrom` / `sourceOf` between OGX assets and passive
 Locations. The AI Catalog frontend source-relations card renders those links.
+
+Startup now rejects negative or nonfinite `modelRefreshIntervalSeconds` and
+`agentRefreshIntervalSeconds`. Before upgrading, replace such values with
+finite nonnegative seconds; zero remains supported and means no rest after
+a completed scan.
