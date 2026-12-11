@@ -37,7 +37,7 @@ export function validatePullRequests(
   excessCount: number;
 } {
   if (!Array.isArray(items)) {
-    throw new Error(
+    throw new TypeError(
       `Expected an array of pull requests, got ${
         items === null ? 'null' : typeof items
       }`,

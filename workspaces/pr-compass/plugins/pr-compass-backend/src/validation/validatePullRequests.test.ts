@@ -156,6 +156,9 @@ describe('validatePullRequests', () => {
     'throws when items is not an array (%j)',
     items => {
       expect(() => validatePullRequests(items, 100, expected)).toThrow(
+        TypeError,
+      );
+      expect(() => validatePullRequests(items, 100, expected)).toThrow(
         'Expected an array of pull requests',
       );
     },
