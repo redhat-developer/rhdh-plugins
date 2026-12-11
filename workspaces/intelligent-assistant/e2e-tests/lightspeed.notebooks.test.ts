@@ -448,7 +448,7 @@ test.describe('Intelligent assistant notebooks', () => {
     await notebooks.deleteNotebookCardFromGrid(newName);
   });
 
-  test('auto-delete: empty untitled notebook is discarded on close', async () => {
+  test('create modal: empty untitled notebook persists on close', async () => {
     await notebooks.gotoFullscreenNotebooksTab();
     const cardsBefore = await notebooks.untitledNotebookCards().count();
 
@@ -457,10 +457,31 @@ test.describe('Intelligent assistant notebooks', () => {
 
     await notebooks.clickCloseNotebookEditor();
 
+    await notebooks.expectUntitledNotebookCardCount(cardsBefore + 1);
+
+    await notebooks
+      .notebookCardOverflowMenuButton(notebooks.newestUntitledNotebookCard())
+      .click();
+    await notebooks.deleteNotebookOverflowMenuItem().click();
+    const confirmDelete = notebooks.notebookDeleteConfirmationDialog(
+      NOTEBOOK_UNTITLED_GRID_NAME,
+    );
+    await confirmDelete.confirmDeletion();
     await notebooks.expectUntitledNotebookCardCount(cardsBefore);
   });
 
-  test('auto-delete: notebook with uploaded file persists on close', async ({}, testInfo) => {
+  test('create modal: cancel does not create a notebook', async () => {
+    await notebooks.gotoFullscreenNotebooksTab();
+    const cardsBefore = await notebooks.untitledNotebookCards().count();
+
+    const modal = await notebooks.openCreateNotebookModalFromEmptyList();
+    await modal.dismiss();
+
+    await notebooks.expectUntitledNotebookCardCount(cardsBefore);
+    await expect(sharedPage).not.toHaveURL(NOTEBOOK_EDITOR_URL_RE);
+  });
+
+  test('notebook with uploaded file persists on close', async ({}, testInfo) => {
     const { absolutePath, fileName } = localeNotebookUpload1Path(
       testInfo.project.name,
     );
@@ -491,7 +512,7 @@ test.describe('Intelligent assistant notebooks', () => {
     await notebooks.expectUntitledNotebookCardCount(cardsBefore);
   });
 
-  test('auto-delete: renamed notebook persists on close', async () => {
+  test('renamed notebook persists on close', async () => {
     await notebooks.gotoFullscreenNotebooksTab();
 
     await notebooks.clickCreateNotebookFromEmptyList();

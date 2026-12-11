@@ -617,6 +617,9 @@ case "${PHASE}" in
     run_x2a uv run app.py migrate \
       --source-dir "${SOURCE_BASE}" \
       --source-technology "${SOURCE_TECHNOLOGY}" \
+      --target-repo "${TARGET_REPO_URL}" \
+      --target-branch "${TARGET_REPO_BRANCH}" \
+      --project-id "${PROJECT_DIR}" \
       --high-level-migration-plan "${PROJECT_PATH}/migration-plan.md" \
       --module-migration-plan "${OUTPUT_DIR}/migration-plan-${MODULE_NAME_PLAN}.md" \
       "${USER_REQ}"
@@ -652,17 +655,9 @@ case "${PHASE}" in
     echo "=== Running x2a publish phase ==="
     ANSIBLE_DIR="${PROJECT_PATH}/ansible"
 
-    # Migrate writes generated Ansible files directly under the project
-    # directory. publish-aap syncs the target repository, so no separate
-    # publish-project assembly step is needed.
+    # Migrate writes generated Ansible files directly under the project directory.
     if [ ! -d "${ANSIBLE_DIR}" ]; then
       ERROR_MESSAGE="Ansible output not found at ${ANSIBLE_DIR} - migrate phase must complete first"
-      exit 1
-    fi
-
-    # Check if x2a tool is available (required)
-    if [ ! -d /app ] || [ ! -f /app/app.py ]; then
-      ERROR_MESSAGE="/app/app.py not found - x2a tool is required"
       exit 1
     fi
 
@@ -670,24 +665,14 @@ case "${PHASE}" in
     echo "=== Ansible project contents ==="
     find "${ANSIBLE_DIR}" -type f | sed -n '1,50p'
 
-    # publish-aap creates/updates an AAP Project for this repository and branch,
-    # then triggers a sync without waiting for it to finish.
-    echo ""
-    echo "=== Publishing to AAP ==="
-    cd /app
-    run_x2a uv run app.py publish-aap \
-      --target-repo "${TARGET_REPO_URL}" \
-      --target-branch "${TARGET_REPO_BRANCH}" \
-      --project-id "${PROJECT_DIR}"
-
-    # Parse AAP project ID from captured output
-    AAP_PROJECT_ID=$(echo "${X2A_OUTPUT}" | grep -oP 'ID: \K[0-9]+' | tail -1)
-    if [ -n "${AAP_PROJECT_ID}" ]; then
-      ARTIFACTS+=("ansible_project:${AAP_CONTROLLER_URL}/execution/projects/${AAP_PROJECT_ID}/details")
-    else
-      echo "WARNING: Could not parse AAP project ID from publish-aap output"
-      ARTIFACTS+=("ansible_project:${AAP_CONTROLLER_URL}/execution/projects")
+    AAP_CONFIG_MODULE_NAME=$(normalize_ansible_role_name "${MODULE_NAME}")
+    AAP_CONFIG_DIR="${ANSIBLE_DIR}/collections/ansible_collections/x2a/project/roles/${AAP_CONFIG_MODULE_NAME}/aap-configuration"
+    if [[ ! -d "${AAP_CONFIG_DIR}" ]]; then
+      ERROR_MESSAGE="AAP configuration not found at ${AAP_CONFIG_DIR} - migrate phase must complete first"
+      exit 1
     fi
+
+    ARTIFACTS+=("aap_config:${PROJECT_DIR}/ansible/collections/ansible_collections/x2a/project/roles/${AAP_CONFIG_MODULE_NAME}/aap-configuration")
     ;;
 
   adversarial-analyze | adversarial-migrate)

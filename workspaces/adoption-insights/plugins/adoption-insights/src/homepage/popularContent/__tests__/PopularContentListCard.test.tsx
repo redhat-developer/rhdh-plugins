@@ -71,6 +71,13 @@ describe('PopularContentListCard', () => {
             visitCount: 876,
             trendPercentage: '-5',
           },
+          {
+            id: 'docs',
+            title: 'Docs',
+            subtitle: 'docs',
+            visitCount: 391,
+            trendPercentage: 0,
+          },
         ]}
       />,
     );
@@ -91,6 +98,8 @@ describe('PopularContentListCard', () => {
     expect(screen.getByLabelText('Trend down 5%')).toBeInTheDocument();
     expect(screen.getByText('12%')).toBeInTheDocument();
     expect(screen.getByText('5%')).toBeInTheDocument();
+    expect(screen.getByText('No change')).toBeInTheDocument();
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
     expect(screen.getByText('1,284 visits')).toBeInTheDocument();
     expect(screen.getByText('876 visits')).toBeInTheDocument();
     expect(

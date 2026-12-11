@@ -43,10 +43,8 @@ export const useWelcomePrompts = (
       return prompts.map((prompt: SamplePrompt) => {
         if ('titleKey' in prompt && 'messageKey' in prompt) {
           return {
-            title: t(prompt.titleKey as any, { defaultValue: prompt.titleKey }),
-            message: t(prompt.messageKey as any, {
-              defaultValue: prompt.messageKey,
-            }),
+            title: t(prompt.titleKey),
+            message: t(prompt.messageKey),
           };
         }
         return prompt as { title: string; message: string };

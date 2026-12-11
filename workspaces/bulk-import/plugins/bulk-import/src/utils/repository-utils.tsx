@@ -25,6 +25,7 @@ import { stringify } from 'yaml';
 import * as yup from 'yup';
 
 import { WaitingForPR } from '../components/WaitingForPR';
+import { BulkImportTranslate } from '../hooks/useTranslation';
 import {
   AddedRepositories,
   AddRepositoryData,
@@ -300,7 +301,7 @@ export const urlHelper = (url: string) => {
 
 export const getImportStatus = (
   status: string,
-  t: (key: string) => string,
+  t: BulkImportTranslate,
   showIcon?: boolean,
   prUrl?: string,
   taskOrWorkflowId?: string,
@@ -543,7 +544,7 @@ export const prepareDataForSubmission = (
 
 export const getCustomisedErrorMessage = (
   status: (RepositoryStatus | string)[] | undefined,
-  t: (key: string) => string,
+  t: BulkImportTranslate,
 ) => {
   let message = '';
   let showRepositoryLink = false;
@@ -577,7 +578,7 @@ export const getCustomisedErrorMessage = (
 
 export const calculateLastUpdated = (
   dateString: string,
-  t: (key: string, params?: any) => string,
+  t: BulkImportTranslate,
 ) => {
   if (!dateString) {
     return '';

@@ -247,7 +247,7 @@ export const AddRepositories = ({ error }: { error?: any }) => {
               {Object.entries(jobErrors).map(([repoId, jobError]) => {
                 const { message } = getCustomisedErrorMessage(
                   jobError.error.message,
-                  (key: string) => t(key as any, {}),
+                  t,
                 );
                 const repoLabel = [
                   jobError.repository.organization,

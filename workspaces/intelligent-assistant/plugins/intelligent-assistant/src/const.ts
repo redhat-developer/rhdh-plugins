@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-import { SamplePrompts } from './types';
+import type {
+  NotebookPromptKey,
+  SamplePromptKey,
+  SamplePrompts,
+} from './types';
 
 /**
  * Local mirror of PatternFly ChatbotDisplayMode string values.
@@ -44,7 +48,10 @@ export const FUNCTION_DISCLAIMER_WITHOUT_QUESTION_VALIDATION_KEY =
   'disclaimer.withoutValidation';
 export const FUNCTION_DISCLAIMER_KEY = 'disclaimer';
 
-const createPrompt = (titleKey: string, messageKey: string) => {
+const createPrompt = (
+  titleKey: SamplePromptKey,
+  messageKey: SamplePromptKey,
+) => {
   return { titleKey, messageKey };
 };
 
@@ -110,11 +117,11 @@ export const RHDH_SAMPLE_PROMPTS: SamplePrompts = [
   createPrompt('prompts.rhdh.title', 'prompts.rhdh.message'),
 ];
 
-export const NOTEBOOK_PROMPT_KEYS: string[] = [
+export const NOTEBOOK_PROMPT_KEYS = [
   'notebooks.prompts.coreConcepts.title',
   'notebooks.prompts.vulnerabilities.title',
   'notebooks.prompts.accessIssue.title',
-];
+] as const satisfies readonly NotebookPromptKey[];
 
 // Topic restriction valid provider IDs
 export const VALID_TOPIC_RESTRICTION_PROVIDER_IDS = [

@@ -96,7 +96,7 @@ export const DeleteModal = ({
             })}
       >
         <ModalHeader
-          title={t('conversation.delete.confirm.title' as any, {
+          title={t('conversation.delete.confirm.title', {
             chatName: chatName || '',
           })}
           labelId="delete-modal"

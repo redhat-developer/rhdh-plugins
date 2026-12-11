@@ -87,7 +87,7 @@ export const DeleteNotebookModal = ({
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Typography component="span" sx={{ fontWeight: 'bold' }}>
-            {t('notebooks.delete.title', { name } as any)}
+            {t('notebooks.delete.title', { name })}
           </Typography>
           <IconButton
             aria-label={t('common.close')}
