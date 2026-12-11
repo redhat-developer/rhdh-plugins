@@ -126,7 +126,11 @@ exception to the original one-story grouping; it is not delegated to adopters.
 - Story-level blocking links: SDK blocks B; SDK blocks A. SDK
   completion does not depend on B or A completion. Shared SDK conformance uses
   contract fixtures/test providers and its own native integration tests;
-  actual host/runtime qualification stays with B 3.4 and A 7.3.
+  concrete dependency/configuration wiring and automated development-host fixtures
+  stay with B 3.4 and A 7.3. Per the December 11 maintainer correction,
+  publication/export and installed-plugin/dev-cluster smoke tests use the existing
+  maintenance pipeline outside RHIDP-19957/RHIDP-19958. They are not extra coding
+  PRs or story-completion gates; defects become bugs or new Jiras.
 - B and A provider work may progress once the SDK prerequisite is met. OGX
   smoke → NPX → MCP is a qualification milestone sequence, not a requirement
   that the whole B story finish before A work starts. The Boost evidence named

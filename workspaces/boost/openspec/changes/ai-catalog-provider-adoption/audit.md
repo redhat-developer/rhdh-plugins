@@ -52,3 +52,15 @@ Source: [Fullsend audit run 48850177213](https://github.com/redhat-developer/rhd
 - G suggestion: the December 11 source-navigation section in `tasks.md` now explicitly identifies RHIDP-19957 / PR #5897 as the owner of the delivered frontend card, tests and documentation outside the 19-task OGX provider checklist, and links its capability delta. No new provider task or completion mark is introduced.
 
 These are a link repair and implementation-traceability clarification only. They do not change runtime behavior, requirements, task ownership or the remaining dynamic-host qualification gate. They do not warrant another Boost audit; the ai-integrations planning audit proceeds separately.
+
+### Post-audit maintainer deployment-boundary correction — December 11
+
+The maintainer confirmed that the existing release/export and dev-cluster
+maintenance pipeline owns published-plugin rollout validation outside
+RHIDP-19957/RHIDP-19958. The task/design/spec text now distinguishes that
+operational work from required repository code, configuration, automated
+development-host integration/recovery fixtures and documentation. Runtime
+prerequisites and ingestion/source-relation safety are preserved. Deployment
+defects become bugs or new Jiras; rollout is not a separate coding PR or a
+story-completion gate. This correction supersedes earlier qualification-gate
+wording without claiming an executed deployment or a fresh independent audit.

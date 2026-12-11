@@ -41,7 +41,9 @@ below retain the historical inspection evidence. They are superseded by
 native incremental model and agent providers: Backstage owns marks, scheduling,
 mutations and sweep, and the model provider has no last-good cache. Boost now
 depends on the incremental-ingestion module and installs it in its developer
-host; RHDH dynamic export/host qualification remains open under task 3.4.
+host. Task 3.4's source/development-fixture work is delivered in PR #5897;
+publication/dev-cluster validation uses the established maintenance pipeline
+outside RHIDP-19957, per the December 11 maintainer correction.
 See the [OGX package README](../../../plugins/ogx-entity-provider/README.md)
 for current behavior and migration guidance. The other provider rows remain
 at their recorded baselines.

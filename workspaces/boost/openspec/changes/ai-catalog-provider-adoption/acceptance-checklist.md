@@ -461,3 +461,21 @@ source-relations card for both directions. The existing 12 requirements / 35
 scenarios now include these runtime assertions without changing provider
 ownership or the remaining dynamic-host qualification gate. Local test evidence
 for this addition is separate from earlier Fullsend audit results.
+
+## December 11 coding-story versus deployment-maintenance boundary
+
+The maintainer confirmed that integration tests mean TypeScript test files in
+`rhdh-plugins`. Provider code, compatible dependencies, startup configuration,
+automated development-host integration/recovery and source-navigation fixtures,
+and documentation remain in the owning coding story. Existing publication/export
+and dev-cluster configuration/smoke testing are operational maintenance outside
+RHIDP-19957/RHIDP-19958, not another implementation PR or a story-completion
+gate. Defects found there are filed as bugs or new Jiras. This supersedes earlier
+references to a separate deployed-RHDH qualification gate; it does not claim any
+new deployment outcome or weaken runtime module/safety requirements.
+
+Boost tasks 3.2/3.3/3.4 now record completed repository work in PR #5897; all
+19 active tasks are checked with ID 1.9 still retired. The existing native host
+fixture covers migrations, one native schedule per provider, ingestion/recovery
+and source relations. No additional coding PR under RHIDP-19957 is required for
+the normal rollout. Release archival and maintainer merge remain separate.

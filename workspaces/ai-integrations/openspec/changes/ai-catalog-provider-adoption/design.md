@@ -33,8 +33,10 @@ ai-integrations lockfile resolves `catalog-node` 3.0.0, `backend-plugin-api`
 declared ranges of the incremental-ingestion candidate recorded in the
 [native lifecycle design](../../../../boost/openspec/changes/ai-catalog-incremental-ingestion/design.md).
 Boost now adopts the incremental-ingestion module in RHIDP-19957;
-ai-integrations native host/module qualification remains implementation work
-under RHIDP-19958 (task 7.3). Boost evidence alone does not qualify this host.
+ai-integrations dependency/configuration wiring and automated development-host
+integration remain implementation work under RHIDP-19958 (task 7.3). Boost tests
+do not replace those fixtures. Published-plugin rollout validation uses the
+existing maintenance pipeline outside this coding story.
 
 Consume the merged planning contracts in Boost without copying their definitions:
 
@@ -55,6 +57,21 @@ No TypeScript, runtime migration, release publication, coding Jira creation,
 new generic retry/replay engine, connector-to-provider conversion, canonical
 promotion or OCI skills shipping commitment is included. Full OCI QoS
 qualification is not claimed; deferred OCI obligations are explicit in D16.
+
+## Implementation and deployment boundary — December 11 correction
+
+The providers already use the project's dynamic-plugin release/export pipeline.
+RHIDP-19958 updates their code, dependencies, configuration/startup wiring,
+automated native-integration/recovery fixtures and documentation. Tasks 6.10 and
+7.3 cover that development-host integration and handoff, not a second packaging
+pipeline or a separately commissioned deployed-RHDH qualification project.
+Publishing the updated versions, updating the dev cluster's configuration and
+smoke-testing the installed plugins are normal release/cluster maintenance
+outside RHIDP-19958, as for OGX under RHIDP-19957. These operational steps do not
+block coding-story completion or require another implementation PR. Issues found
+there become bugs or new Jiras. Runtime prerequisites, quiescent cutover guidance
+and source/recovery safety tests remain required; no deployment success is claimed
+by development fixtures or by this scope correction.
 
 ## Decisions
 
@@ -168,7 +185,7 @@ The native API has time-based bursts, not an exact pages-per-burst option.
 page-count guarantee with a migration warning; document its replacement by
 `burstLength`/`burstInterval`, rather than promising an equivalent count or
 adding provider pacing. Existing schedule frequency maps to native rest length;
-host packaging qualifies the full options and timeout relationship.
+development-host fixtures verify the full options and timeout relationship.
 
 Keep `remotesOnly`, `latestVersion`, `hostAllowList`, raw MCP annotations and
 version-derived names. Validate the list envelope; individual mapping rejection
@@ -308,14 +325,14 @@ The following OCI-specific obligations from the earlier pilot profile are
 **deferred**, not dropped. They are not shared/SDK or NPX shipping
 requirements, and full OCI qualification is not claimed:
 
-| Deferred OCI obligation                                                                   | Disposition for 2.2                                                                     | Replacement ownership                                                          |
-| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Accumulating retained digests/expected URLs across all prior applied views and coalescing | Deferred; existing per-revision ACK context may be kept where compatible                | Future OCI change if OCI is promoted from demo; `oci-npx-skills-registry-demo` |
-| ACK 409 preserving unfulfilled retention obligations                                      | Deferred; existing 409 discard-and-repoll behavior is retained as is                    | Same future OCI change                                                         |
-| Visibility-gated release after native completion as a release prerequisite                | Retained only where compatible (existing visibility check); not a shipping gate         | Task 6.5 (compatibility); future OCI change for full QoS                       |
-| OCI v1→v2→v3 retention, restart retention and failed-ACK qualification matrix             | Deferred; replaced by a basic OCI catalog-import regression                             | Task 6.8 (basic regression); future OCI change for the full matrix             |
-| OCI metadata/Location conformance beyond compatible demo imports                          | Deferred; same builder/recipe used where compatible, explicit exception otherwise       | Tasks 6.3/6.4 (compatibility); future OCI change                               |
-| OCI-lab-only hosting and rollback fixtures                                                | Replaced by NPX shipping deployment/recovery qualification plus OCI demo-import fixture | Tasks 6.10 and 7.1–7.5                                                         |
+| Deferred OCI obligation                                                                   | Disposition for 2.2                                                                                  | Replacement ownership                                                          |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Accumulating retained digests/expected URLs across all prior applied views and coalescing | Deferred; existing per-revision ACK context may be kept where compatible                             | Future OCI change if OCI is promoted from demo; `oci-npx-skills-registry-demo` |
+| ACK 409 preserving unfulfilled retention obligations                                      | Deferred; existing 409 discard-and-repoll behavior is retained as is                                 | Same future OCI change                                                         |
+| Visibility-gated release after native completion as a release prerequisite                | Retained only where compatible (existing visibility check); not a shipping gate                      | Task 6.5 (compatibility); future OCI change for full QoS                       |
+| OCI v1→v2→v3 retention, restart retention and failed-ACK qualification matrix             | Deferred; replaced by a basic OCI catalog-import regression                                          | Task 6.8 (basic regression); future OCI change for the full matrix             |
+| OCI metadata/Location conformance beyond compatible demo imports                          | Deferred; same builder/recipe used where compatible, explicit exception otherwise                    | Tasks 6.3/6.4 (compatibility); future OCI change                               |
+| OCI-lab-only hosting and rollback fixtures                                                | Replaced by NPX development-host recovery fixtures and rollout guidance plus OCI demo-import fixture | Tasks 6.10 and 7.1–7.5                                                         |
 
 **Rationale:** The provider is shared, so the platform-owned native lifecycle
 must work for every source type it consumes. NPX has no content-release
@@ -447,7 +464,7 @@ Consume the shared SDK `AIAssetSourceRelationsProcessor` and common
 `RELATION_SOURCED_FROM` / `RELATION_SOURCE_OF` constants delivered by Boost.
 The ai-integrations catalog host must register this processor **exactly once**
 whether one or all adopting provider plugins are loaded, and whether OGX is
-present or absent. Task 7.3 owns/qualifies the reusable host integration and
+present or absent. Task 7.3 implements/tests the reusable development-host integration and
 composition; do not blindly register duplicate copies in every provider module
 or depend on OGX being installed. Provider registrations remain native-only.
 
@@ -471,7 +488,7 @@ ordinary entities and Locations must not be reinterpreted as AI asset sources.
 
 The Boost AI Catalog frontend's `source-relations` card provides **Source** links
 on assets and **Assets from this source** links on Locations when that frontend
-is installed. Qualify visible navigation in the target host: reuse that card
+is installed. Test visible navigation in the development host: reuse that card
 where the AI Catalog frontend is installed, or configure the host's existing
 Backstage graph with `sourcedFrom` / `sourceOf` in its allowed relations and
 relation-pair configuration. In particular, the ai-integrations development app
@@ -505,9 +522,10 @@ Keep basic OCI import working through the shared native lifecycle.
 - **Risk:** saved native marks precede mutation delivery → qualify supported
   recovery before adoption; never infer delivery from cursor presence.
 - **Risk:** independently versioned dynamic plugins use an incompatible host →
-  verify ai-integrations resolved dependencies, the native module, options,
-  passive Locations and native deployment packaging on its 1.57.4 baseline before
-  activation; matching version strings alone are not qualification.
+  verify resolved dependencies, native options, passive Locations and module
+  wiring in this workspace's 1.57.4 development-host fixtures. Document runtime
+  prerequisites; published-plugin/dev-cluster validation follows the existing
+  maintenance pipeline outside RHIDP-19958, with defects tracked separately.
 
 ## Native-only scope correction — December 10
 
@@ -548,14 +566,16 @@ unchanged.
    accepted limitations (D6/D7/D11). RHIDP-18850 defines the ai-integrations
    profiles with accepted safe limitations (D12–D17). The model-catalog bridge
    version gap is an accepted limitation in D12. MCP and skills source
-   guarantees are accepted at the inventory evidence level with later
-   deployment qualification gates.
-3. **Detailed rollout and qualification:** D6–D11 define the OGX profiles;
-   D12–D17 define the ai-integrations profiles. Concrete deployment
-   environments and runtime qualification remain implementation work.
-4. **ai-integrations native-module qualification:** both workspaces now
-   declare Backstage 1.57.4, so the earlier prerequisite upgrade is complete.
-   The resolved ai-integrations dependencies match the candidate module's
-   declared ranges (see Context), but neither workspace depends on the module
-   yet. Host/module runtime qualification remains implementation work under
-   task 7.3, not a specification decision.
+   guarantees are accepted at the inventory evidence level with provider-specific
+   implementation fixtures; installed-plugin findings use the normal bug/Jira flow.
+3. **Rollout ownership — settled December 11:** D6–D11 define the OGX profiles;
+   D12–D18 define the ai-integrations profiles. Code, configuration, automated
+   development-host fixtures and guidance belong to the coding stories. Concrete
+   publication/dev-cluster rollout uses the existing maintenance pipeline outside
+   them, not an additional coding PR or completion gate.
+4. **ai-integrations native-module integration:** both workspaces declare
+   Backstage 1.57.4, so the prerequisite upgrade is complete. Resolved
+   ai-integrations dependencies match the candidate module's ranges (see Context).
+   Boost now installs it; ai-integrations dependency/startup wiring and automated
+   host fixtures remain task 7.3 implementation work. Deployed-plugin validation
+   follows the operational boundary above.

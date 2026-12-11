@@ -56,7 +56,7 @@ provider-specific design, tasks and acceptance checks live with those plugins.
   relations, with AI Catalog entity-page navigation (December 11 maintainer addition).
 - Specify initialization, provider-name continuity, identity preservation,
   quiescent stop/start cutover and Backstage-owned native restart recovery.
-- Package and qualify native host wiring under task 3.4 before cutover tests.
+- Wire/test native package and development-host integration under task 3.4 before cutover fixtures; published-plugin rollout validation uses the existing maintenance pipeline outside RHIDP-19957.
   Per the December 10 maintainer scope correction, ship only native incremental
   providers. Retire the separately maintained classic rollback artifact (1.9);
   no alternate entry point or classic/native mode is part of RHDHPLAN-1507.
@@ -85,7 +85,7 @@ stories are created and planning merge establishes no runtime readiness.
   [coverage map](design.md#d18-rhidp-19957-canonical-reconciliation) preserves all
   eight profile requirement groups. The runtime delta uses the canonical path
   and requirement names, so later sync/archive does not create a second permanent
-  OGX capability. Release archival and task 3.4 host qualification remain open.
+  OGX capability. Release archival remains separate; task 3.4 covers delivered development-host integration, not a new deployment qualification project.
 
 The `ai-integrations-provider-adoption` capability is owned by the linked
 ai-integrations change. It is not a Boost capability or duplicate spec here.
@@ -97,7 +97,7 @@ ai-integrations change. It is not a Boost capability or duplicate spec here.
   bidirectional source relations, failed-read/valid-empty safety, identity and
   ownership, cutover/recovery and deconfiguration semantics. The canonical spec
   describes implemented behavior; the aligned MODIFIED delta retains the same
-  requirement names. RHDH dynamic-host qualification is still task 3.4.
+  requirement names. Task 3.4 covers repository integration; installed-plugin validation belongs to the existing maintenance pipeline.
 
 - `ai-catalog-entity-extensions`: source-relations card on asset and Location
   entity pages, with routed links in both directions. Its ADDED requirement
@@ -142,7 +142,7 @@ restoration is introduced.
 
 The following describes the original planning merge. RHIDP-19957 changes the
 OGX runtime/host dependencies and metadata contract with a major changeset;
-existing entity identities are preserved and task 3.4 remains a deployment gate.
+existing entity identities are preserved. Publication/dev-cluster validation is operational maintenance outside this coding story.
 
 Planning references cover Boost OGX providers and ai-integrations model-catalog,
 MCP-registry, and skills-catalog providers, together with their source-service

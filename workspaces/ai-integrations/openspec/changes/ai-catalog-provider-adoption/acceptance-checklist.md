@@ -239,3 +239,20 @@ tasks remain unchecked**; 7.5 remains retired. No task is added or renumbered.
 NPX shipping and the functional OCI demo exception are unchanged. Earlier
 checklists/audits describe their recorded snapshots; they do not certify D18.
 Fresh Fullsend review/audit results will be recorded separately in audit.md.
+
+## December 11 coding-story versus deployment-maintenance boundary
+
+The maintainer confirmed that integration tests mean TypeScript test files in
+`rhdh-plugins`. Provider code, compatible dependencies, startup configuration,
+automated development-host integration/recovery and source-navigation fixtures,
+and documentation remain in the owning coding story. Existing publication/export
+and dev-cluster configuration/smoke testing are operational maintenance outside
+RHIDP-19957/RHIDP-19958, not another implementation PR or a story-completion
+gate. Defects found there are filed as bugs or new Jiras. This supersedes earlier
+references to a separate deployed-RHDH qualification gate; it does not claim any
+new deployment outcome or weaken runtime module/safety requirements.
+
+ai-integrations tasks 6.10/7.2/7.3 retain their future TypeScript fixtures and
+configuration/host wiring in RHIDP-19958. All 32 active tasks remain unchecked;
+retired ID 7.5 stays retired. The profile remains 10 requirements / 41 scenarios.
+No ai-integrations runtime code or deployment is delivered by this correction.

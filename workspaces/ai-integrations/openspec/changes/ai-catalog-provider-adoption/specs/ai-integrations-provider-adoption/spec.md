@@ -36,7 +36,7 @@ and [workspace conventions](../../../../../AGENTS.md).
 The public native type and v0.9.1 implementation boundary are recorded in
 [SDK lifecycle](../../../../../../boost/openspec/changes/ai-catalog-provider-sdk-contracts/specs/sdk-delta-sync-contracts/spec.md)
 and [recovery](../../../../../../boost/openspec/changes/ai-catalog-ingestion-safety/specs/crash-recovery-boundaries/spec.md).
-Target ai-integrations dependency/host qualification remains implementation work.
+Target dependency wiring and automated development-host fixtures remain implementation work; deployed-plugin validation uses the existing maintenance pipeline outside RHIDP-19958.
 
 Scenarios use WHEN/THEN directly where no separate precondition is needed;
 GIVEN is used when state or prior observations matter. Each step is testable.
@@ -494,7 +494,7 @@ empty ready sources. A Location's provenance does not confer a sweep partition.
 - **WHEN** model-catalog, MCP and NPX skills assets and their source Locations are processed
 - **THEN** each asset has `sourcedFrom` to its annotated source Location
 - **AND** each Location has `sourceOf` to its imported assets
-- **AND** the qualified host exposes visible source connections through the shared card or its configured existing Backstage graph
+- **AND** the configured development host exposes visible source connections through the shared card or its configured existing Backstage graph
 
 #### Scenario: Source connections follow updates and removals
 
@@ -571,10 +571,19 @@ cache or retaining the old whole-scan cap. Skills SHALL preserve the required
 durable committed/pending/source-view records and compatible existing OCI state.
 Different legacy/native task IDs SHALL NOT be treated as a mutual exclusion guard.
 
-The independent dynamic-plugin host integration SHALL qualify resolved
-dependencies, services/migrations, options/schedule mapping, passive Locations
-and the native module on the ai-integrations Backstage 1.57.4 baseline before
-activation. Qualification in Boost alone is insufficient.
+The implementation SHALL wire compatible resolved dependencies, upstream
+services/migration assets, options/schedule mapping, passive Locations and the
+native module into the existing packages and development backend on the
+ai-integrations Backstage 1.57.4 baseline. Automated host fixtures SHALL verify
+that wiring, migrations before the first invocation and no duplicate ingestion
+loop. Boost fixtures alone SHALL NOT substitute for these workspace tests.
+
+Published-plugin installation and dev-cluster rollout validation use the existing
+release/export and cluster-maintenance process outside RHIDP-19958. They are not
+a separate implementation PR or coding-story completion gate; defects found
+there are tracked as bugs or new Jiras. The deployed host still needs the
+compatible upstream incremental-ingestion module installed once, and the cutover
+and recovery guidance below remains applicable.
 
 Normal native restarts SHALL use supported Backstage recovery without private
 native-table edits, state transfer or provider retry engines. Interrupted
@@ -585,7 +594,7 @@ The adoption SHALL NOT promise qualified downgrades to pre-adoption binaries.
 
 #### Scenario: Quiescent ownership cutover
 
-- **GIVEN** a successful final old-release baseline and a qualified native host
+- **GIVEN** a successful final old-release baseline and a host with the compatible native module installed
 - **WHEN** all old writes stop before native registration starts
 - **THEN** identities/config remain fixed and only one registration owns each scope
 - **AND** skills pending recovery precedes newer observation and MCP starts fresh traversal

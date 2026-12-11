@@ -1,14 +1,14 @@
 # ogx-entity-provider Specification
 
-> **Status: Runtime implemented; unreleased, deployment qualification pending.**
+> **Status: Runtime implemented; unreleased, normal release/deployment maintenance remains.**
 > OGX entity provider source of truth. RHIDP-19957
 > adopted native incremental ingestion, the target metadata/version/Location
 > contract and failed-read safety from the
 > [provider-adoption change](../../changes/ai-catalog-provider-adoption/specs/ogx-entity-provider/spec.md),
 > with its runtime delta reconciled under the existing `ogx-entity-provider`
-> capability. Final owner acceptance and task 3.4's RHDH dynamic-host
-> qualification remain pending; development-host tests do not establish that
-> deployment qualification.
+> capability. Repository integration is delivered in PR #5897. Publication and
+> installed-plugin/dev-cluster validation use the existing maintenance pipeline
+> outside RHIDP-19957; development-host fixtures do not claim deployment success.
 >
 > **Scope:** The independently deployable OGX model and agent entity
 > providers, including their registration, configuration, annotations,
@@ -137,8 +137,12 @@ complete scan SHALL mark all current assets and passive source Locations;
 provider-name continuity alone does not discover unmarked legacy roots.
 Old `<providerName>:refresh` and native `<providerName>` task IDs differ,
 so global scheduling SHALL NOT be claimed to prevent their overlap. The
-qualified RHDH host from task 3.4 is a deployment prerequisite. No private
-mark-table seeding, reset API or provider-owned state transfer is introduced.
+host SHALL load the compatible upstream incremental-ingestion module once.
+Publication and installed-plugin/dev-cluster smoke tests use the existing
+maintenance pipeline outside the coding story, with defects tracked separately;
+they do not require another implementation PR or block coding-task completion.
+No private mark-table seeding, reset API or provider-owned state transfer is
+introduced.
 
 #### Scenario: Quiescent cutover preserves existing identities
 

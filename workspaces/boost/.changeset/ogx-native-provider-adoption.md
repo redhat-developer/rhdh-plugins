@@ -41,11 +41,12 @@ Before upgrading, resolve agent IDs that sanitize to the same catalog name.
 Update annotation-based policies and saved `provider=ogx` filters to the model
 and/or agent Location references above. Native refresh keys are rest lengths;
 the total cadence also includes ingestion and platform backoff. See the package
-README for host prerequisites and the stop/start cutover procedure. RHDH dynamic
-installation remains gated on the incremental-module export/host qualification.
+README for host prerequisites and the stop/start cutover procedure. Use the
+existing publication/export and dev-cluster maintenance process to validate the
+installed update; track defects separately from this coding story.
 
 The [maintainer-requested native-only scope correction](https://github.com/redhat-developer/rhdh-plugins/pull/5897#issuecomment-7594747763)
-and follow-up RHDH host qualification are tracked in
+and the delivered source/development-host integration are tracked in
 [RHIDP-19957](https://redhat.atlassian.net/browse/RHIDP-19957). The matching
 ai-integrations fallback retirement is recorded in
 [RHIDP-19958](https://redhat.atlassian.net/browse/RHIDP-19958).

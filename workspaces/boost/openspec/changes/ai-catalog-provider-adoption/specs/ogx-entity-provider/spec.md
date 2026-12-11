@@ -7,9 +7,10 @@ permanent `ogx-provider-adoption` capability. The profile-to-canonical coverage
 map is in [design D18](../../design.md#d18-rhidp-19957-canonical-reconciliation).
 
 The runtime behavior is implemented and exercised by the source, unit tests and
-real catalog/SQLite fixture. Task 3.4's RHDH dynamic export/host qualification
-and final maintainer acceptance remain open. This reconciliation does not
-archive the change, qualify a deployment or complete ai-integrations adoption.
+real catalog/SQLite fixture. Source/tests/docs are complete pending PR merge;
+normal publication/dev-cluster validation proceeds outside RHIDP-19957. This
+reconciliation does not archive the change, claim deployment success or complete
+ai-integrations adoption.
 
 ## MODIFIED Requirements
 
@@ -126,8 +127,12 @@ complete scan SHALL mark all current assets and passive source Locations;
 provider-name continuity alone does not discover unmarked legacy roots.
 Old `<providerName>:refresh` and native `<providerName>` task IDs differ,
 so global scheduling SHALL NOT be claimed to prevent their overlap. The
-qualified RHDH host from task 3.4 is a deployment prerequisite. No private
-mark-table seeding, reset API or provider-owned state transfer is introduced.
+host SHALL load the compatible upstream incremental-ingestion module once.
+Publication and installed-plugin/dev-cluster smoke tests use the existing
+maintenance pipeline outside the coding story, with defects tracked separately;
+they do not require another implementation PR or block coding-task completion.
+No private mark-table seeding, reset API or provider-owned state transfer is
+introduced.
 
 #### Scenario: Quiescent cutover preserves existing identities
 

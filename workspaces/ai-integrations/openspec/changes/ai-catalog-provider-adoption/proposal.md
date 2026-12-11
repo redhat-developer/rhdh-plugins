@@ -16,7 +16,7 @@ corrections and source-specific safeguards are carried forward.
 - Specify model-catalog list/detail validation, native MCP pages/completion,
   skills native pages over bounded observations, and retained source safeguards.
 - Specify metadata/version/Location correlation, identity, native registration,
-  migration/native recovery and host qualification for these plugins.
+  migration/native recovery and automated development-host integration tests for these plugins.
 - Require a narrow KServe producer/consumer completeness gate, independent
   healthy-source skills updates while release is deferred, MCP cursor/config
   compatibility and native burst pacing without the legacy whole-scan cap.
@@ -65,6 +65,18 @@ destinations, subject to ai-integrations maintainer confirmation after code
 delivery, and shipped NPX skills behavior is reconciled with the
 `oci-npx-skills-registry-demo` capability owner. The existing source changes
 remain implementation evidence.
+
+## Implementation and deployment boundary
+
+RHIDP-19958 owns provider code, dependency/configuration wiring, development-host
+fixtures and code/migration documentation. Task 7.3 reuses the existing dynamic
+plugin packaging and publication pipeline; it does not create a new export or
+rollout workflow. Published-plugin installation, dev-cluster configuration and
+rollout smoke tests are normal maintenance outside this coding story. They do
+not require a separate implementation PR or keep the story open after its code,
+tests and documentation are merged. Deployment findings become bugs or new
+Jiras. This boundary preserves the runtime requirement to load the compatible
+upstream incremental-ingestion module once and the agreed automated tests.
 
 ## Non-goals
 

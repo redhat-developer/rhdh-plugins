@@ -55,8 +55,9 @@ task 3.3's canonical reconciliation is described in D18.
 - Long-lived specifications under `openspec/specs/`: the existing
   [OGX specification](../../specs/ogx-entity-provider/spec.md) now describes the
   delivered native behavior. Its change-local MODIFIED delta uses the same
-  capability and requirement names. Final owner review and task 3.4's actual
-  RHDH dynamic-host qualification remain open; no release archival occurs here.
+  capability and requirement names. Source/tests/docs are complete pending PR
+  merge; deployed-plugin validation uses the existing maintenance pipeline
+  outside RHIDP-19957. No release archival occurs here.
 
 ## Goals / Non-Goals
 
@@ -287,8 +288,8 @@ been resolved.
 
 ### D6: OGX model native registration — the smoke adoption path
 
-**Status: Runtime contract implemented under RHIDP-19957; RHDH dynamic-host
-qualification (3.4) and final owner acceptance remain open.**
+**Status: Runtime contract and repository integration implemented under
+RHIDP-19957; PR merge and normal release/deployment maintenance remain.**
 
 The [OGX behavioral spec](specs/ogx-entity-provider/spec.md) is the normative
 acceptance contract. D6–D11 explain its mapping choices, platform evidence and
@@ -368,8 +369,8 @@ That would delay validation of the base wiring with unnecessary complexity.
 
 ### D7: OGX agent config-backed enumeration
 
-**Status: Runtime contract implemented under RHIDP-19957; RHDH dynamic-host
-qualification (3.4) and final owner acceptance remain open.**
+**Status: Runtime contract and repository integration implemented under
+RHIDP-19957; PR merge and normal release/deployment maintenance remain.**
 
 The OGX agent provider adopts the same native incremental registration.
 `around()` reads the startup configuration's `agents` array and constructs one
@@ -398,8 +399,8 @@ be a new capability, not adoption of the existing provider.
 
 ### D8: OGX metadata, version, and source compliance
 
-**Status: Runtime contract implemented under RHIDP-19957; RHDH dynamic-host
-qualification (3.4) and final owner acceptance remain open.**
+**Status: Runtime contract and repository integration implemented under
+RHIDP-19957; PR merge and normal release/deployment maintenance remain.**
 
 Consumes
 [RHIDP-18844](https://redhat.atlassian.net/browse/RHIDP-18844) and
@@ -436,8 +437,8 @@ without redesigning them.
 
 ### D9: OGX source Location emission
 
-**Status: Runtime contract implemented under RHIDP-19957; RHDH dynamic-host
-qualification (3.4) and final owner acceptance remain open.**
+**Status: Runtime contract and repository integration implemented under
+RHIDP-19957; PR merge and normal release/deployment maintenance remain.**
 
 Consumes [RHIDP-18844](https://redhat.atlassian.net/browse/RHIDP-18844) D3/D4.
 
@@ -493,7 +494,7 @@ not exclude old/new overlap. Use a deliberate stop/start upgrade:
    before cutover. This is an upgrade gate, not a runtime veto for bad records.
 2. Stop all old replicas and await in-flight writes. Do not overlap old-release
    and native writers. No classic implementation is carried forward for this step.
-3. After task 3.4 qualifies the target host, activate native registration under
+3. With the compatible upstream native module installed once, activate registration under
    the existing identities. The complete first enumeration includes current
    assets and passive Locations. Native marks cannot discover legacy roots that
    native ingestion has never observed; resolve any stale baseline first. Do not
@@ -511,8 +512,8 @@ identity continuity and platform-owned recovery.
 
 ### D11: OGX safety profile
 
-**Status: Runtime contract implemented under RHIDP-19957; RHDH dynamic-host
-qualification (3.4) and final owner acceptance remain open.**
+**Status: Runtime contract and repository integration implemented under
+RHIDP-19957; PR merge and normal release/deployment maintenance remain.**
 
 Consumes [RHIDP-18848](https://redhat.atlassian.net/browse/RHIDP-18848).
 
@@ -625,8 +626,11 @@ under `catalog.orphanProviderStrategy: keep`. They do not implement a replay
 engine, automatic ownership migration, alternate deployment path or custom
 orphan cleanup.
 
-Runtime requirements are kept distinct from qualification/approval: task 3.2's
-remaining cases are covered locally, but its overall gate still depends on
-3.4; task 3.3's artifact reconciliation is complete pending maintainer review.
-A separate PR under RHIDP-19957 will qualify RHDH dynamic export/host integration
-for 3.4. No deployment acceptance or final owner sign-off is inferred here.
+The remaining task 3.2 repository fixtures, task 3.3 artifact reconciliation and
+task 3.4 source/development-host integration are complete in PR #5897. The
+December 11 maintainer correction places publication/export, dev-cluster config
+updates and installed-plugin smoke tests in the existing maintenance pipeline
+outside RHIDP-19957. They do not require a separate coding PR or keep the story
+open after its code/tests/docs merge; defects become bugs or new Jiras. Runtime
+module prerequisites and cutover/recovery guidance remain unchanged. Repository
+fixtures do not claim an actual deployment outcome or release archival.

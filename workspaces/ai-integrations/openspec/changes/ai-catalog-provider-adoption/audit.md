@@ -88,3 +88,15 @@ Source: [Fullsend audit run 48856398164](https://github.com/redhat-developer/rhd
 - S1: added an explicit linked D18 reference to the proposal bullet describing startup configuration and visible source relations. The D12–D17 range remains unchanged because it correctly identifies the earlier relocated decisions; D18 was added later in this change.
 
 This is a proposal cross-reference correction only. Requirements, design, task count and runtime behavior are unchanged; all 32 future coding tasks remain unchecked under RHIDP-19958. No further audit is warranted for this documentation-only correction. This disposition records the post-audit edit without claiming a new independent audit revision.
+
+### Post-audit maintainer deployment-boundary correction — December 11
+
+The maintainer confirmed that the existing release/export and dev-cluster
+maintenance pipeline owns published-plugin rollout validation outside
+RHIDP-19957/RHIDP-19958. The task/design/spec text now distinguishes that
+operational work from required repository code, configuration, automated
+development-host integration/recovery fixtures and documentation. Runtime
+prerequisites and ingestion/source-relation safety are preserved. Deployment
+defects become bugs or new Jiras; rollout is not a separate coding PR or a
+story-completion gate. This correction supersedes earlier qualification-gate
+wording without claiming an executed deployment or a fresh independent audit.

@@ -50,10 +50,12 @@ store of its own.
 The Boost development backend (`packages/backend`) installs both modules.
 In an RHDH dynamic-plugin deployment, the host must also provide the
 incremental module once, for example through a dynamic-plugin export of the
-upstream module. That export and its RHDH host qualification are not
-verified by this package. **Do not install this major version into an RHDH
-dynamic-plugin host until that export and host integration have been qualified
-under task 3.4.** Installing the OGX plugin alone is insufficient.
+upstream module. The existing publication/export and dev-cluster maintenance
+pipeline handles installed-plugin validation outside RHIDP-19957; no separate
+implementation PR or new qualification workflow is required. Repository
+fixtures test the native integration but do not claim a deployed-plugin result.
+Installing the OGX plugin alone is insufficient if the host has not loaded the
+compatible upstream module.
 
 ## Configuration
 
