@@ -91,6 +91,7 @@ jest.mock('./KServe', () => ({
 }));
 
 import * as KServeMock from './KServe';
+import * as CatalogMock from './Catalog';
 
 import {
   setupInformer,
@@ -1399,6 +1400,81 @@ describe('InformerService', () => {
       );
 
       await setupInformer({}, logger);
+
+      expect(isInventoryComplete()).toBe(false);
+    });
+
+    it.each([
+      ['v1beta1', {}],
+      ['v1beta1', { items: null }],
+      ['v1alpha2', {}],
+      ['v1alpha2', { items: null }],
+    ])(
+      'rejects a malformed %s list %p without pruning inventory',
+      async (version, body) => {
+        const list = jest.fn().mockResolvedValue({ body: { items: [] } });
+        mockMakeApiClient.mockReturnValue(apiClient(list));
+        mockInformerList.mockReturnValue([readyIS]);
+        await setupInformer({}, logger);
+        expect(getModelCatalog('test-ns/model-1')).toBeDefined();
+
+        mockInformerList.mockReturnValue([]);
+        list.mockImplementation((_g: string, v: string) =>
+          Promise.resolve(v === version ? { body } : { body: { items: [] } }),
+        );
+        const deleteHandler = mockInformerOn.mock.calls.find(
+          (call: any[]) => call[0] === 'delete',
+        )?.[1];
+        await deleteHandler(readyIS);
+
+        expect(isInventoryComplete()).toBe(false);
+        expect(getModelCatalog('test-ns/model-1')).toBeDefined();
+      },
+    );
+
+    it('coalesces overlapping delete reconciliations until the active inventory pass completes', async () => {
+      const list = jest.fn().mockResolvedValue({ body: { items: [] } });
+      mockMakeApiClient.mockReturnValue(apiClient(list));
+      await setupInformer({}, logger);
+      let release!: () => void;
+      const pending = new Promise<void>(resolve => {
+        release = resolve;
+      });
+      list.mockClear();
+      list.mockImplementation(async (_g: string, version: string) => {
+        if (version === 'v1beta1') await pending;
+        return { body: { items: [] } };
+      });
+      const deleteHandler = mockInformerOn.mock.calls.find(
+        (call: any[]) => call[0] === 'delete',
+      )?.[1];
+      const first = deleteHandler(readyIS);
+      await Promise.resolve();
+      await Promise.resolve();
+      const second = deleteHandler(readyIS);
+      await Promise.resolve();
+      await Promise.resolve();
+      try {
+        expect(list).toHaveBeenCalledTimes(1);
+      } finally {
+        release();
+        await Promise.all([first, second]);
+      }
+      expect(isInventoryComplete()).toBe(true);
+      expect(list).toHaveBeenCalledTimes(2);
+    });
+
+    it('invalidates completion when a reconciliation fails before collection reads', async () => {
+      await setupInformer({}, logger);
+      expect(isInventoryComplete()).toBe(true);
+      (CatalogMock.setupCatalogRoute as jest.Mock).mockRejectedValueOnce(
+        new Error('catalog source unavailable'),
+      );
+      const deleteHandler = mockInformerOn.mock.calls.find(
+        (call: any[]) => call[0] === 'delete',
+      )?.[1];
+
+      await deleteHandler(readyIS);
 
       expect(isInventoryComplete()).toBe(false);
     });

@@ -282,6 +282,9 @@ interface ListResult {
 // True only after a reconciliation pass observed every supported kind
 // successfully; reset by any failed pass.
 let inventoryComplete = false;
+// Coalesce overlapping event/poll requests for the same source. This only
+// protects the in-flight observation; normal polling owns subsequent attempts.
+const activeReconciliations = new WeakMap<ReconcilerConfig, Promise<void>>();
 
 /**
  * Whether `/list` currently reflects a trustworthy complete inventory: an
@@ -320,12 +323,15 @@ async function listInferenceServices(
     );
 
     const items = (response.body as any).items as InferenceService[];
+    if (!Array.isArray(items)) {
+      throw new Error('InferenceService list must contain an items array');
+    }
     logger.debug(
       `listInferenceServices: Got ${
         items?.length || 0
       } InferenceServices from API`,
     );
-    return { items: items || [], complete: true };
+    return { items, complete: true };
   } catch (error) {
     logger.error(
       'listInferenceServices: Error listing from API',
@@ -363,12 +369,15 @@ async function listLLMInferenceServices(
     );
 
     const items = (response.body as any).items as InferenceService[];
+    if (!Array.isArray(items)) {
+      throw new Error('LLMInferenceService list must contain an items array');
+    }
     logger.debug(
       `listLLMInferenceServices: Got ${
         items?.length || 0
       } LLMInferenceServices from API`,
     );
-    return { items: items || [], complete: true };
+    return { items, complete: true };
   } catch (error: any) {
     const statusCode = error?.statusCode ?? error?.response?.statusCode;
     if (statusCode === 404) {
@@ -684,7 +693,25 @@ async function processModelCatalog(
 // Called on delete events and during background polling to sync the current state.
 // Unlike the client-go informer, there is no re-list / re-sync with
 // the JavaScript/TypeScript informer.
-async function innerStart(
+function innerStart(
+  client: k8s.CustomObjectsApi,
+  config: ReconcilerConfig,
+  llmInformer?: k8s.Informer<InferenceService> &
+    k8s.ObjectCache<InferenceService>,
+): Promise<void> {
+  const active = activeReconciliations.get(config);
+  if (active) return active;
+  const reconciliation = reconcileInventory(client, config, llmInformer)
+    .catch(error => {
+      inventoryComplete = false;
+      throw error;
+    })
+    .finally(() => activeReconciliations.delete(config));
+  activeReconciliations.set(config, reconciliation);
+  return reconciliation;
+}
+
+async function reconcileInventory(
   client: k8s.CustomObjectsApi,
   config: ReconcilerConfig,
   llmInformer?: k8s.Informer<InferenceService> &

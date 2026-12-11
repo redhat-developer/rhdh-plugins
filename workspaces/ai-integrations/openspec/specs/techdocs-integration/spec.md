@@ -123,6 +123,12 @@ The config schema in `catalog-backend-module-model-catalog/config.d.ts` SHALL de
 - **WHEN** `app-config.yaml` contains `system`, `owner`, `schedule` at the connector level
 - **THEN** these fields continue to pass validation and are accessible via the config API
 
+Schema visibility does not preserve the old scheduler behavior. The native
+model-catalog provider maps a duration-based `schedule.frequency` to
+`ingestion.restLength` unless explicitly overridden, and warns that the remaining
+legacy schedule fields are superseded. The URL reader has no native scheduler;
+it skips the reserved `ingestion` block when selecting cluster configuration.
+
 ### Requirement: URL reader authenticates to the connector using Backstage service-to-service tokens
 
 The url-reader SHALL use `getPluginRequestToken` with `targetPluginId: 'kserve-kubeflow-connector'` to obtain a service-to-service token for authenticating requests to the connector's `/modelcard` endpoint.

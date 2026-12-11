@@ -259,6 +259,26 @@ describe('ModelCatalogResourceEntityProvider', () => {
     ]);
   });
 
+  it('isolates a mapper exception and emits a successfully mapped peer', async () => {
+    (fetchModelCatalogKeys as jest.Mock).mockResolvedValue(['bad', 'good']);
+    // A fetched JSON document with null models throws in the real generator.
+    (fetchModelCatalogFromKey as jest.Mock)
+      .mockResolvedValueOnce({ ...fakeCatalog, models: null })
+      .mockResolvedValueOnce(fakeCatalog);
+    const { providers, logger } = createProvider();
+
+    const result = await runBurst(providers[0]);
+
+    expect(result.done).toBe(true);
+    expect(result.entities.map(e => e.entity.metadata.name)).toEqual([
+      'test-model-server',
+    ]);
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.stringContaining('Skipping unmappable'),
+      expect.objectContaining({ name: 'TypeError' }),
+    );
+  });
+
   it('does not log the bearer token or response payloads', async () => {
     (fetchModelCatalogKeys as jest.Mock).mockRejectedValue(
       httpError(500, 'Internal Server Error'),

@@ -229,3 +229,9 @@ package with `yarn start`. It is a limited setup that is most convenient when
 developing the plugin backend itself.
 
 If you want to run the entire project, including the frontend, run `yarn start` from the root directory.
+
+Inventory reconciliation rejects successful Kubernetes responses without an
+explicit `items` array; malformed, failed or partial observations keep existing
+entries and leave `/list` unavailable. Concurrent event/poll requests for the
+same source share the in-flight pass. This adds no retry loop or scheduling
+policy; the existing polling mechanism drives subsequent attempts.

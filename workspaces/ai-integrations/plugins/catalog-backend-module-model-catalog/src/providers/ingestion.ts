@@ -79,6 +79,23 @@ export function readModelCatalogIngestionConfig(
   path: string,
 ): ModelCatalogIngestionConfig | undefined {
   if (!config) return undefined;
+  if (
+    [
+      'name',
+      'url',
+      'kubeflow-model-catalog-url',
+      'kubernetesPluginRef',
+      'serviceAccountToken',
+      'default-owner',
+      'default-lifecycle',
+      'caData',
+      'skipTLSVerify',
+    ].some(field => config.has(field))
+  ) {
+    throw new InputError(
+      `${path} is reserved for native ingestion options; rename the cluster entry formerly named ingestion`,
+    );
+  }
   const result: ModelCatalogIngestionConfig = {};
   for (const field of ['burstInterval', 'burstLength', 'restLength'] as const) {
     if (config.has(field)) {
@@ -128,7 +145,10 @@ function legacyRestLength(
     !('cron' in frequency) &&
     !('trigger' in frequency)
   ) {
-    return frequency as HumanDuration;
+    return assertDuration(
+      frequency as HumanDuration,
+      `catalog.providers.modelCatalog.${id}.schedule.frequency`,
+    );
   }
   throw new InputError(
     `catalog.providers.modelCatalog.${id}.schedule.frequency is a cron or manual schedule, ` +

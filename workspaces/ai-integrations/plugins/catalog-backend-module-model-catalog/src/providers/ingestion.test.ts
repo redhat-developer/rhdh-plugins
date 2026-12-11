@@ -81,6 +81,14 @@ describe('resolveModelCatalogNativeOptions', () => {
     expect(b.restLength).toEqual({ seconds: 30 });
   });
 
+  it('rejects a legacy cluster entry using the newly reserved ingestion key', () => {
+    expect(() =>
+      options({
+        ingestion: { name: 'old-cluster', url: 'https://cluster.example.com' },
+      }),
+    ).toThrow(/ingestion.*reserved.*cluster/i);
+  });
+
   it('maps a duration-based legacy schedule frequency to restLength and warns', () => {
     const logger = mockServices.logger.mock();
     const [config] = readModelCatalogApiEntityConfigs(
@@ -114,6 +122,25 @@ describe('resolveModelCatalogNativeOptions', () => {
         ingestion: { restLength: { seconds: 45 } },
       }).restLength,
     ).toEqual({ seconds: 45 });
+  });
+
+  it.each([-1, Number.POSITIVE_INFINITY, Number.NaN])(
+    'rejects an invalid legacy schedule duration %s before native registration',
+    seconds => {
+      expect(() =>
+        options({
+          schedule: { frequency: { seconds }, timeout: { minutes: 3 } },
+        }),
+      ).toThrow(/finite nonnegative/);
+    },
+  );
+
+  it('preserves a zero legacy rest duration', () => {
+    expect(
+      options({
+        schedule: { frequency: { seconds: 0 }, timeout: { minutes: 3 } },
+      }).restLength,
+    ).toEqual({ seconds: 0 });
   });
 
   it('fails startup for a cron legacy frequency without restLength', () => {

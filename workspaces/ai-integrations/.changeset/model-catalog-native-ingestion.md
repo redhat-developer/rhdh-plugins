@@ -1,6 +1,5 @@
 ---
 '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-model-catalog': major
-'@red-hat-developer-hub/backstage-plugin-kserve-kubeflow-connector-backend': patch
 '@red-hat-developer-hub/backstage-plugin-catalog-techdoc-url-reader-backend': patch
 ---
 
@@ -9,7 +8,7 @@ Adopt Backstage native incremental ingestion for the model-catalog provider.
 **BREAKING:** `ModelCatalogResourceEntityProvider` is now an
 `IncrementalEntityProvider` registered through
 `incrementalIngestionProvidersExtensionPoint`, not a scheduled
-`EntityProvider`. `fromConfig()` no longer takes scheduler options. Install
+`EntityProvider`. The package default module no longer registers an ordinary scheduled provider. Install
 `@backstage/plugin-catalog-backend-module-incremental-ingestion` exactly once
 in the backend. Provider names and location keys are unchanged.
 
@@ -29,3 +28,11 @@ logged and skipped.
 
 The KServe connector and TechDoc URL reader now skip the reserved `ingestion`
 key when they read model-catalog cluster entries.
+
+`ingestion` is newly reserved under each provider instance. Rename a legacy
+cluster entry with that name before upgrading; cluster-shaped values now fail
+startup with migration guidance rather than being silently skipped. Legacy
+frequency durations now receive the same finite/nonnegative validation as
+native overrides; zero rest remains supported. Legacy `timeout`, `initialDelay`
+and `scope` do not control the upstream native scheduler and are covered by the
+schedule deprecation warning.

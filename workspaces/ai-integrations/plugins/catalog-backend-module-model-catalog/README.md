@@ -92,7 +92,9 @@ catalog:
           kubeflow-model-catalog-url: https://model-catalog.example.com
 ```
 
-`ingestion` is a reserved key. It is never read as a cluster entry.
+`ingestion` is a reserved key. It is never read as a cluster entry. Rename any
+legacy cluster entry using that name before upgrading; a cluster-shaped block
+at that path now fails startup with a rename instruction.
 
 Validation runs at startup, before any provider is registered. Every
 duration component must be finite and nonnegative, and `burstLength` must be
