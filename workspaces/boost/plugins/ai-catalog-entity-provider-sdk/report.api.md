@@ -4,13 +4,13 @@
 
 ```ts
 import { AI_ASSET_SPEC_TYPES } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-common';
-import { CatalogProcessor } from '@backstage/plugin-catalog-node';
-import { CatalogProcessorEmit } from '@backstage/plugin-catalog-node';
+import type { CatalogProcessor } from '@backstage/plugin-catalog-node';
+import type { CatalogProcessorEmit } from '@backstage/plugin-catalog-node';
 import { Entity } from '@backstage/catalog-model';
 import type { EntityIteratorResult } from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
 import type { EntityProviderConnection } from '@backstage/plugin-catalog-node';
 import type { IncrementalEntityProvider } from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
-import { LocationSpec } from '@backstage/plugin-catalog-node';
+import type { LocationSpec } from '@backstage/plugin-catalog-node';
 import { RELATION_SOURCE_OF } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-common';
 import { RELATION_SOURCED_FROM } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-common';
 

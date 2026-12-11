@@ -19,11 +19,10 @@ import {
   parseEntityRef,
   type Entity,
 } from '@backstage/catalog-model';
-import {
-  processingResult,
-  type CatalogProcessor,
-  type CatalogProcessorEmit,
-  type LocationSpec,
+import type {
+  CatalogProcessor,
+  CatalogProcessorEmit,
+  LocationSpec,
 } from '@backstage/plugin-catalog-node';
 import {
   RELATION_SOURCED_FROM,
@@ -72,20 +71,24 @@ export class AIAssetSourceRelationsProcessor implements CatalogProcessor {
     ) {
       const asset = getCompoundEntityRef(entity);
       const location = parseEntityRef(source);
-      emit(
-        processingResult.relation({
+      // Keep catalog-node type-only: its runtime barrel initializes backend
+      // service references. These public processor results need no runtime factory.
+      emit({
+        type: 'relation',
+        relation: {
           source: asset,
           type: RELATION_SOURCED_FROM,
           target: location,
-        }),
-      );
-      emit(
-        processingResult.relation({
+        },
+      });
+      emit({
+        type: 'relation',
+        relation: {
           source: location,
           type: RELATION_SOURCE_OF,
           target: asset,
-        }),
-      );
+        },
+      });
     }
     return entity;
   }
