@@ -140,7 +140,7 @@ The response is the pull request with these additional fields:
 | `comments`          | The most recent comments, at most 50, in chronological order.                                                   |
 | `commentsTruncated` | Whether older comments were omitted because of the limit.                                                       |
 
-Error responses use the standard Backstage error body. Errors returned by the SCM include the source error `code`, with the same codes as the per-source statuses of `GET /pull-requests`. Errors without `code` come from RHDH itself. Provider error details are not included in the response.
+Error responses use the standard Backstage error body. Errors reported by the SCM include the source error `code`, with the same codes as the per-source statuses of `GET /pull-requests`. Provider error details are not included in the response.
 
 | Status | `code`                 | Meaning                                                           |
 | ------ | ---------------------- | ----------------------------------------------------------------- |
