@@ -108,6 +108,7 @@ export const ScorecardThresholdRuleColors = {
   SUCCESS: 'success.main',
   WARNING: 'warning.main',
   ERROR: 'error.main',
+  INFO: 'info.main',
 } as const;
 
 /**
