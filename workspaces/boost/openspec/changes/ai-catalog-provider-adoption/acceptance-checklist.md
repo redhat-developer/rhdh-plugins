@@ -27,15 +27,19 @@ qualification, package publication, and code changes remain deferred.
 
 ## Canonical Touchpoints
 
-Change type: **docs-only** planning. No canonical document updates.
+Change type: completed checklist items retain their **docs-only planning**
+evidence. RHIDP-19957 now implements the Boost OGX adoption and reconciles
+its canonical behavior, as recorded in the implementation section below.
 
 - Product PRDs under `specifications/prd/`: **None** modified. RHDHPLAN-1507 and
   RHIDP-18843/RHIDP-18849/RHIDP-18850 define the current scope.
 - ADRs under `specifications/adr/`: **None** modified. Shared SDK and ingestion
   architecture decisions remain with their owning stories.
-- Long-lived specifications under `openspec/specs/`: **None** modified. The
-  [implemented OGX specification](../../specs/ogx-entity-provider/spec.md) remains
-  the release behavior reference.
+- Long-lived specifications under `openspec/specs/`: the existing
+  [OGX specification](../../specs/ogx-entity-provider/spec.md) now describes the
+  delivered native behavior and matches the change-local MODIFIED delta.
+  Final owner review and task 3.4's RHDH dynamic-host qualification remain open;
+  historical planning checks do not establish either acceptance.
 
 ## 1. Confirm the provider inventory against its evidence
 
@@ -428,6 +432,9 @@ The old profile path and earlier counts are historical; no separate canonical ad
 will be created. Planning acceptance above does not establish implementation
 completion. The [tasks implementation record](tasks.md#implementation-record-rhidp-19957)
 distinguishes completed local tests/artifact reconciliation from task 3.4's
-RHDH host qualification and final maintainer review. The subsequent PR #5897
-Fullsend audit will assess these reconciled artifacts; prior snapshots do not
-certify this new revision.
+RHDH host qualification and final maintainer review. The subsequent
+[Fullsend audit run 48705176381](https://github.com/redhat-developer/rhdh-plugins/actions/runs/48705176381)
+assessed revision `039d74d6a6`: zero CRITICAL, zero WARNING and two SUGGESTIONs
+about these canonical touchpoint summaries. The [audit report](audit.md) preserves
+that independent snapshot and records both wording corrections. Earlier audit
+snapshots remain historical.

@@ -43,19 +43,20 @@ remains unresolved.
 
 ## Canonical Touchpoints
 
-Change type: **docs-only** planning. No canonical document updates in this
-spec-only change.
+Change type: the original stories were **docs-only planning**. RHIDP-19957
+now implements the Boost OGX adoption, associated tests and documentation;
+task 3.3's canonical reconciliation is described in D18.
 
 - Product PRDs under `specifications/prd/`: **None** modified. The current
   [RHDHPLAN-1507](https://redhat.atlassian.net/browse/RHDHPLAN-1507) issue and
   RHIDP-18843/RHIDP-18849/RHIDP-18850 provide the scope.
 - ADRs under `specifications/adr/`: **None** modified. This change does not decide
   the shared SDK or ingestion architecture.
-- Long-lived specifications under `openspec/specs/`: **None** modified in this
-  spec-only change. The
-  [implemented OGX specification](../../specs/ogx-entity-provider/spec.md) remains
-  the Boost release behavior reference. Implementation task 3.3 specifies a
-  future update after code delivery; it is not performed here.
+- Long-lived specifications under `openspec/specs/`: the existing
+  [OGX specification](../../specs/ogx-entity-provider/spec.md) now describes the
+  delivered native behavior. Its change-local MODIFIED delta uses the same
+  capability and requirement names. Final owner review and task 3.4's actual
+  RHDH dynamic-host qualification remain open; no release archival occurs here.
 
 ## Goals / Non-Goals
 
