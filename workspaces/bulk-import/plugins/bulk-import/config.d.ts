@@ -15,6 +15,32 @@
  */
 
 export interface Config {
+  /**
+   * Re-declare SCM OAuth clientId as frontend-visible so Bulk Import can detect
+   * whether auth.providers match the active auth.environment. clientSecret stays
+   * secret; OAuth client IDs are public by design.
+   */
+  auth?: {
+    providers?: {
+      github?: {
+        [authEnv: string]: {
+          /**
+           * @visibility frontend
+           */
+          clientId?: string;
+        };
+      };
+      gitlab?: {
+        [authEnv: string]: {
+          /**
+           * @visibility frontend
+           */
+          clientId?: string;
+        };
+      };
+    };
+  };
+
   bulkImport?: {
     /**
      * The name of the API used for bulk import operations.

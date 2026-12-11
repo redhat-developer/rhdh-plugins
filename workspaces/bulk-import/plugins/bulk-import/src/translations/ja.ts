@@ -66,8 +66,12 @@ const bulkImportTranslationJa = createTranslationMessages({
     'common.select': '選択',
     'common.update': '更新',
     'common.view': '表示',
+    'errors.addAuthProvidersToConfig':
+      '対応する auth.providers エントリーを Backstage の設定ファイル (app-config.yaml) に追加してください。GitHub または GitLab がプライマリーのサインインプロバイダーでない場合は、補助認証プロバイダーとして設定してください。',
     'errors.addIntegrationsToConfig':
       'この問題を解決するには、Backstage の設定ファイル (app-config.yaml) に統合が追加されていることを確認してください。',
+    'errors.noAuthProvidersConfigured':
+      'SCM 統合は設定されていますが、対応する GitHub または GitLab の認証プロバイダーがありません。Bulk Import でリポジトリーを一覧表示するには、integrations と auth.providers の両方が必要です。',
     'errors.catalogEntityConflict':
       'カタログエンティティーの競合のため、新しい PR を作成できませんでした。',
     'errors.catalogInfoExists':

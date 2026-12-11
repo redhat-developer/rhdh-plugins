@@ -75,7 +75,19 @@ jest.mock('./Illustrations', () => ({
 }));
 
 const mockConfigApi = {
-  getOptionalString: jest.fn(() => undefined),
+  getOptionalString: jest.fn(
+    (_key?: string) => undefined as string | undefined,
+  ),
+  has: jest.fn((_key?: string) => false),
+};
+
+const resetMockConfigApi = () => {
+  mockConfigApi.getOptionalString.mockReset();
+  mockConfigApi.has.mockReset();
+  mockConfigApi.getOptionalString.mockImplementation(
+    (_key?: string) => undefined,
+  );
+  mockConfigApi.has.mockImplementation((_key?: string) => false);
 };
 
 const mockIdentityApi = {
@@ -123,6 +135,7 @@ const renderWithProviders = (component: React.ReactElement) => {
 describe('AddRepositoriesPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    resetMockConfigApi();
     // Set common mocks that most tests need
     (useNumberOfApprovalTools as jest.Mock).mockReturnValue({
       numberOfApprovalTools: 2,
@@ -206,6 +219,22 @@ describe('AddRepositoriesPage', () => {
     ).not.toBeInTheDocument();
 
     // Form should still be rendered (it will show missing configurations)
+    expect(screen.getByTestId('add-repositories-form')).toBeInTheDocument();
+  });
+
+  it('should hide instructions section when integrations exist without auth providers', async () => {
+    mockConfigApi.has.mockImplementation(
+      (key?: string) => key === 'integrations.github',
+    );
+    mockConfigApi.getOptionalString.mockImplementation((key?: string) =>
+      key === 'auth.environment' ? 'development' : undefined,
+    );
+
+    await renderWithProviders(<AddRepositoriesPage />);
+
+    expect(
+      screen.queryByText('Choose your source control platform'),
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId('add-repositories-form')).toBeInTheDocument();
   });
 

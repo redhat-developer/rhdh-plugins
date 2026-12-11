@@ -34,6 +34,7 @@ import { useFormikContext } from 'formik';
 import { bulkImportApiRef } from '../../api/BulkImportBackendClient';
 import { mockGetImportJobs, mockGetRepositories } from '../../mocks/mockData';
 import {
+  ApprovalTool,
   ImportJobStatus,
   OrgAndRepoResponse,
   RepositorySelection,
@@ -97,6 +98,33 @@ class MockBulkImportApi {
 
 const mockBulkImportApi = new MockBulkImportApi();
 
+const githubIntegrationAndAuthConfig = {
+  catalog: {
+    import: {
+      entityFilename: 'test.yaml',
+    },
+  },
+  integrations: {
+    github: [
+      {
+        host: 'github.com',
+        token: 'test-token',
+      },
+    ],
+  },
+  auth: {
+    environment: 'development',
+    providers: {
+      github: {
+        development: {
+          clientId: 'test-client-id',
+          clientSecret: 'test-client-secret',
+        },
+      },
+    },
+  },
+};
+
 const mockIdentityApi = {
   getBackstageIdentity: jest
     .fn()
@@ -127,24 +155,7 @@ describe('AddRepositoriesForm', () => {
             [identityApiRef, mockIdentityApi],
             [bulkImportApiRef, mockBulkImportApi],
             [errorApiRef, new MockErrorApi()],
-            [
-              configApiRef,
-              new MockConfigApi({
-                catalog: {
-                  import: {
-                    entityFilename: 'test.yaml',
-                  },
-                },
-                integrations: {
-                  github: [
-                    {
-                      host: 'github.com',
-                      token: 'test-token',
-                    },
-                  ],
-                },
-              }),
-            ],
+            [configApiRef, new MockConfigApi(githubIntegrationAndAuthConfig)],
           ]}
         >
           <QueryClientProvider client={queryClient}>
@@ -175,24 +186,7 @@ describe('AddRepositoriesForm', () => {
             [identityApiRef, mockIdentityApi],
             [bulkImportApiRef, mockBulkImportApi],
             [errorApiRef, new MockErrorApi()],
-            [
-              configApiRef,
-              new MockConfigApi({
-                catalog: {
-                  import: {
-                    entityFilename: 'test.yaml',
-                  },
-                },
-                integrations: {
-                  github: [
-                    {
-                      host: 'github.com',
-                      token: 'test-token',
-                    },
-                  ],
-                },
-              }),
-            ],
+            [configApiRef, new MockConfigApi(githubIntegrationAndAuthConfig)],
           ]}
         >
           <QueryClientProvider client={queryClient}>
@@ -253,12 +247,139 @@ describe('AddRepositoriesForm', () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId('code-snippet')).toBeInTheDocument();
     expect(screen.getByText('Documentation')).toBeInTheDocument();
-    expect(screen.getByAltText('Missing configuration')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('missing-configuration-page'),
+    ).toBeInTheDocument();
 
     // Check that the normal repositories list is NOT displayed
     expect(
       screen.queryByText('Selected repositories (0)', { exact: false }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('add-repository-footer'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('should show missing configurations page when integrations exist without auth providers', async () => {
+    (useDrawer as jest.Mock).mockReturnValue({
+      openDrawer: false,
+      setOpenDrawer: jest.fn(),
+      setDrawerData: jest.fn(),
+    });
+    render(
+      <Router>
+        <TestApiProvider
+          apis={[
+            [identityApiRef, mockIdentityApi],
+            [bulkImportApiRef, mockBulkImportApi],
+            [errorApiRef, new MockErrorApi()],
+            [
+              configApiRef,
+              new MockConfigApi({
+                catalog: {
+                  import: {
+                    entityFilename: 'test.yaml',
+                  },
+                },
+                integrations: {
+                  github: [
+                    {
+                      host: 'github.com',
+                      token: 'test-token',
+                    },
+                  ],
+                },
+              }),
+            ],
+          ]}
+        >
+          <QueryClientProvider client={queryClient}>
+            <AddRepositories />
+          </QueryClientProvider>
+        </TestApiProvider>
+      </Router>,
+    );
+
+    expect(screen.getByText('Missing configurations')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'SCM integrations are configured, but the matching GitHub or GitLab auth providers are missing. Bulk Import needs both integrations and auth.providers to list repositories.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Add the matching auth.providers entries to your Backstage configuration file (app-config.yaml). If GitHub or GitLab is not your primary sign-in provider, configure it as an auxiliary auth provider.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('code-snippet').textContent).toContain('auth:');
+    expect(screen.getByTestId('code-snippet').textContent).toContain('github:');
+    expect(
+      screen.queryByText('Selected repositories (0)', { exact: false }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('add-repository-footer'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('should show missing auth guidance for the selected approval tool in mixed SCM setups', async () => {
+    (useDrawer as jest.Mock).mockReturnValue({
+      openDrawer: false,
+      setOpenDrawer: jest.fn(),
+      setDrawerData: jest.fn(),
+    });
+    (useFormikContext as jest.Mock).mockReturnValue({
+      values: {
+        repositoryType: RepositorySelection.Repository,
+        approvalTool: ApprovalTool.Gitlab,
+      },
+      setFieldValue: jest.fn(),
+    });
+    render(
+      <Router>
+        <TestApiProvider
+          apis={[
+            [identityApiRef, mockIdentityApi],
+            [bulkImportApiRef, mockBulkImportApi],
+            [errorApiRef, new MockErrorApi()],
+            [
+              configApiRef,
+              new MockConfigApi({
+                catalog: {
+                  import: {
+                    entityFilename: 'test.yaml',
+                  },
+                },
+                integrations: {
+                  github: [{ host: 'github.com', token: 'test-token' }],
+                  gitlab: [{ host: 'gitlab.com', token: 'test-token' }],
+                },
+                auth: {
+                  environment: 'development',
+                  providers: {
+                    github: {
+                      development: {
+                        clientId: 'test-client-id',
+                        clientSecret: 'test-client-secret',
+                      },
+                    },
+                  },
+                },
+              }),
+            ],
+          ]}
+        >
+          <QueryClientProvider client={queryClient}>
+            <AddRepositories />
+          </QueryClientProvider>
+        </TestApiProvider>
+      </Router>,
+    );
+
+    expect(screen.getByText('Missing configurations')).toBeInTheDocument();
+    expect(screen.getByTestId('code-snippet').textContent).toContain('gitlab:');
+    expect(screen.getByTestId('code-snippet').textContent).not.toContain(
+      'github:',
+    );
     expect(
       screen.queryByTestId('add-repository-footer'),
     ).not.toBeInTheDocument();
@@ -306,19 +427,7 @@ describe('AddRepositoriesForm', () => {
             [
               configApiRef,
               new MockConfigApi({
-                catalog: {
-                  import: {
-                    entityFilename: 'test.yaml',
-                  },
-                },
-                integrations: {
-                  github: [
-                    {
-                      host: 'github.com',
-                      token: 'test-token',
-                    },
-                  ],
-                },
+                ...githubIntegrationAndAuthConfig,
                 bulkImport: {
                   importAPI: 'orchestrator',
                 },
@@ -377,24 +486,7 @@ describe('AddRepositoriesForm', () => {
             [identityApiRef, mockIdentityApi],
             [bulkImportApiRef, mockBulkImportApi],
             [errorApiRef, new MockErrorApi()],
-            [
-              configApiRef,
-              new MockConfigApi({
-                catalog: {
-                  import: {
-                    entityFilename: 'test.yaml',
-                  },
-                },
-                integrations: {
-                  github: [
-                    {
-                      host: 'github.com',
-                      token: 'test-token',
-                    },
-                  ],
-                },
-              }),
-            ],
+            [configApiRef, new MockConfigApi(githubIntegrationAndAuthConfig)],
           ]}
         >
           <QueryClientProvider client={queryClient}>

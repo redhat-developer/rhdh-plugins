@@ -36,7 +36,7 @@ export default defineConfig({
   webServer: process.env.PLAYWRIGHT_URL
     ? []
     : LOCALES.map((locale, i) => ({
-        command: `${startCommand} --config ${baseConfig} --config ${testConfigDir}/app-config-e2e-${locale}.yaml`,
+        command: `${startCommand} --config ${baseConfig} --config ${testConfigDir}/app-config-e2e-auth.yaml --config ${testConfigDir}/app-config-e2e-${locale}.yaml`,
         url: `http://localhost:${
           BACKEND_PORT_BASE + i
         }/.backstage/health/v1/readiness`,
