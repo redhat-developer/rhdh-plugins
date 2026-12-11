@@ -18,10 +18,23 @@ yarn workspace @red-hat-developer-hub/backstage-plugin-pr-compass-backend start
 
 The harness loads the package's [`app-config.yaml`](./app-config.yaml) and listens on port 7007. Stop it with Ctrl-C. To exercise truncation, set `prCompass.maxPullRequests` in [`app-config.yaml`](./app-config.yaml) below the number of fixture pull requests; the maximum is divided equally, rounding down, across the queried sources.
 
-Mocked authentication accepts the Backstage mock user token `mock-user-token`. Requests without credentials are rejected with `401`. The read permission is allowed by default. List the available sources with:
+Mocked authentication accepts the Backstage mock user token `mock-user-token`. The read permission is allowed by default. List the available sources with:
 
 ```sh
 curl -sS -H 'Authorization: Bearer mock-user-token' \
+  http://localhost:7007/api/pr-compass/sources
+```
+
+Example of rejected credentials:
+
+```sh
+# missing or none credentials: 401
+curl -sS http://localhost:7007/api/pr-compass/sources
+curl -sS -H 'Authorization: Bearer mock-none-token' \
+  http://localhost:7007/api/pr-compass/sources
+
+# service credentials: 403
+curl -sS -H 'Authorization: Bearer mock-service-token' \
   http://localhost:7007/api/pr-compass/sources
 ```
 
@@ -45,17 +58,6 @@ curl -sS \
 
 A source omitted from `X-SCM-Tokens` is reported with `SCM_SESSION_REQUIRED`; unknown source IDs are ignored.
 
-Fetch the pull request details by its ID and provider, both as returned by `GET /pull-requests`:
-
-```sh
-curl -sS \
-  -H 'Authorization: Bearer mock-user-token' \
-  -H 'X-SCM-Tokens: {"github:github.com":"dummy"}' \
-  'http://localhost:7007/api/pr-compass/pull-request?id=github.com/acme/platform%23841&provider=github'
-```
-
-The request fails with `400` when `id` or `provider` is missing or malformed, `404` when no source is found for the provider and host, and `401` when no token is supplied for the source. SCM-related failures include the source error code on the serialized error, using the same codes as the per-source statuses of `GET /pull-requests`. In this harness the fixture providers produce only `SCM_SESSION_REQUIRED` (`401`, no token supplied) and `NOT_FOUND` (`404`, unknown pull request); `UNAUTHORIZED`, `FORBIDDEN`, `RATE_LIMITED`, and `FETCH_FAILED` require a real SCM provider, see [When this harness is not enough](#when-this-harness-is-not-enough).
-
 Include pull requests from the repositories the mock user owns. Each owned repository contributes one additional pull request:
 
 ```sh
@@ -66,6 +68,40 @@ curl -sS \
 ```
 
 Without `includeOwnedRepositories` (the default), only review requests are returned.
+
+Fetch the pull request details by its ID and provider, both as returned by `GET /pull-requests`:
+
+```sh
+curl -sS \
+  -H 'Authorization: Bearer mock-user-token' \
+  -H 'X-SCM-Tokens: {"github:github.com":"dummy"}' \
+  'http://localhost:7007/api/pr-compass/pull-request?id=github.com/acme/platform%23841&provider=github'
+```
+
+The details endpoint carries the source error code when the SCM produced the error. Example error requests:
+
+```sh
+# malformed id: 400
+curl -sS -H 'Authorization: Bearer mock-user-token' \
+  -H 'X-SCM-Tokens: {"github:github.com":"dummy"}' \
+  'http://localhost:7007/api/pr-compass/pull-request?id=not-an-id&provider=github'
+
+# no source for the host: 404
+curl -sS -H 'Authorization: Bearer mock-user-token' \
+  -H 'X-SCM-Tokens: {"github:github.com":"dummy"}' \
+  'http://localhost:7007/api/pr-compass/pull-request?id=unknown.example/acme/repo%231&provider=github'
+
+# no SCM session: 401 with SCM_SESSION_REQUIRED code
+curl -sS -H 'Authorization: Bearer mock-user-token' \
+  'http://localhost:7007/api/pr-compass/pull-request?id=github.com/acme/platform%23841&provider=github'
+
+# unknown pull request: 404 with NOT_FOUND code
+curl -sS -H 'Authorization: Bearer mock-user-token' \
+  -H 'X-SCM-Tokens: {"github:github.com":"dummy"}' \
+  'http://localhost:7007/api/pr-compass/pull-request?id=github.com/acme/platform%239999&provider=github'
+```
+
+`UNAUTHORIZED`, `FORBIDDEN`, `RATE_LIMITED`, and `FETCH_FAILED` SCM codes require a real SCM provider, and a denied read permission requires the workspace app, see [When this harness is not enough](#when-this-harness-is-not-enough).
 
 ## Tests
 
