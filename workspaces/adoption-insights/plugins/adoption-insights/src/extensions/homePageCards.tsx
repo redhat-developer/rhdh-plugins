@@ -23,6 +23,7 @@ import type { RendererProps } from '@backstage/plugin-home-react';
 
 import type { TopCatalogEntitiesCardProps } from '../homepage/topCatalogEntities/TopCatalogEntitiesCard';
 import type { TopPluginsCardProps } from '../homepage/topPlugins/TopPluginsCard';
+import type { TopTechDocsCardProps } from '../homepage/topTechDocs/TopTechDocsCard';
 import type { TopTemplatesCardProps } from '../homepage/topTemplates/TopTemplatesCard';
 import { adoptionInsightsAccess } from '../permissions/adoptionInsightsAccess';
 
@@ -143,5 +144,37 @@ export const topCatalogEntitiesCardWidget = HomePageWidgetBlueprint.make({
     components: lazyTopCatalogEntitiesWidget(
       TopCatalogEntitiesCard => props => <TopCatalogEntitiesCard {...props} />,
     ),
+  },
+});
+
+function lazyTopTechDocsWidget(
+  factory: (
+    TopTechDocsCard: ComponentType<TopTechDocsCardProps>,
+  ) => (props?: TopTechDocsCardProps) => ReactElement,
+) {
+  return async () => {
+    const { TopTechDocsCard } = await import(
+      '../homepage/topTechDocs/TopTechDocsCard'
+    );
+    return { Content: factory(TopTechDocsCard) };
+  };
+}
+
+export const topTechDocsCardWidget = HomePageWidgetBlueprint.make({
+  name: 'top-techdocs-card',
+  attachTo: { id: 'page:homepage', input: 'widgets' },
+  if: adoptionInsightsAccess,
+  params: {
+    name: 'TopTechDocsCard',
+    title: 'Top TechDocs',
+    description:
+      'Org-wide most-viewed TechDocs from Adoption Insights. Supports auto, hybrid, and curated modes.',
+    layout: defaultCardLayout,
+    componentProps: {
+      Renderer: ConfigurablePopularContentRenderer,
+    },
+    components: lazyTopTechDocsWidget(TopTechDocsCard => props => (
+      <TopTechDocsCard {...props} />
+    )),
   },
 });

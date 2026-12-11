@@ -119,7 +119,7 @@ Dynamic plugin configurations must use `module: Legacy` for OFS exports. See `ap
 
 ### Homepage widgets (NFS)
 
-`adoptionInsightsPlugin` registers Popular Content homepage widgets (Top Plugins, Top Templates, and Top catalog entities) that attach to RHDH `page:homepage`.
+`adoptionInsightsPlugin` registers Popular Content homepage widgets (Top Plugins, Top Templates, Top catalog entities, and Top TechDocs) that attach to RHDH `page:homepage`.
 
 **Prerequisite:** install and enable `@red-hat-developer-hub/backstage-plugin-homepage` (and typically `@red-hat-developer-hub/backstage-plugin-homepage-backend`) so `page:homepage` and the Add Widget catalog are available. Usage-ranked modes (`auto` / `hybrid`) also require the Adoption Insights backend.
 
@@ -399,6 +399,80 @@ widgetLayout:
           title: Artist Lookup
 ```
 
+#### Top TechDocs
+
+| Field        | Value                                                  |
+| ------------ | ------------------------------------------------------ |
+| Extension ID | `home-page-widget:adoption-insights/top-techdocs-card` |
+| Widget name  | `TopTechDocsCard`                                      |
+| Title        | **Top TechDocs**                                       |
+
+Shows org-wide most-viewed TechDocs from Adoption Insights (`type=top_techdocs`) over the last 28 days. Rows use Adoption Insights `site_name` enrichment when present, then the catalog title, then the entity name. The TechDocs index (empty `namespace` / `kind` / `name`) appears as **docs** and links to `/docs`.
+
+**Modes** are the same as Top Plugins: `auto` (default), `hybrid`, and `curated`. Curated mode does not call Adoption Insights. `displayCount` defaults to **3**. `title` overrides the card title.
+
+**Settings / layout props**
+
+| Prop           | Type                            | Default | Description                                                                  |
+| -------------- | ------------------------------- | ------- | ---------------------------------------------------------------------------- |
+| `mode`         | `auto` \| `hybrid` \| `curated` | `auto`  | Content selection mode                                                       |
+| `displayCount` | number                          | `3`     | Number of rows to show                                                       |
+| `title`        | string                          | —       | Optional card title override                                                 |
+| `items`        | `{ id, title?, href?, … }[]`    | —       | Curated list or hybrid pins. `id` is a catalog entity ref. Ignored in `auto` |
+
+`id` values are catalog entity refs for documented entities, for example `component:default/nationalparks-py`. Kind and namespace are normalized. To pin the TechDocs index, use `techdocs:root`.
+
+Each visible row shows rank, the TechDocs site name (or catalog title), the entity name, and the view count (`12 views`). The row links to `/docs/{namespace}/{kind}/{name}` (or `/docs` for the index). An `items[].href` value replaces that path. An `items[].title` value replaces the resolved title.
+
+Entities the current user cannot read in the catalog, and entities that no longer exist, are omitted. An inaccessible pin does not take a display slot. The TechDocs index does not require a catalog hit. The card still requests only `displayCount` ranked rows, so filtering can leave the list shorter than that count. A failed catalog lookup shows the shared error state and keeps the homepage loadable.
+
+##### Admin-controlled modes (examples)
+
+Props go under `widgetLayout.TopTechDocsCard.props` (and, when using `homepage-backend`, under `homepage.defaultWidgets` with `ref: top-techdocs-card`).
+
+**`auto`**:
+
+```yaml
+widgetLayout:
+  TopTechDocsCard:
+    props:
+      mode: auto
+      displayCount: 3
+      title: Top TechDocs
+```
+
+**`hybrid`** — accessible pins first, then usage ranking:
+
+```yaml
+widgetLayout:
+  TopTechDocsCard:
+    props:
+      mode: hybrid
+      displayCount: 3
+      items:
+        - id: component:default/nationalparks-py
+          title: National Parks docs
+        - id: techdocs:root
+          title: Docs home
+```
+
+**`curated`** — admin list only:
+
+```yaml
+widgetLayout:
+  TopTechDocsCard:
+    props:
+      mode: curated
+      displayCount: 3
+      title: Recommended TechDocs
+      items:
+        - id: component:default/nationalparks-py
+          title: National Parks docs
+          href: /docs/default/component/nationalparks-py
+        - id: techdocs:root
+          title: Docs home
+```
+
 ##### Modules and extensions (NFS)
 
 | Module                               | Description                                                             |
@@ -412,6 +486,7 @@ widgetLayout:
 | `home-page-widget:adoption-insights/top-plugins-card`          | Homepage **Top Plugins** widget (`TopPluginsCard`).                   |
 | `home-page-widget:adoption-insights/top-templates-card`        | Homepage **Top Templates** widget (`TopTemplatesCard`).               |
 | `home-page-widget:adoption-insights/top-catalog-entities-card` | Homepage **Top catalog entities** widget (`TopCatalogEntitiesCard`).  |
+| `home-page-widget:adoption-insights/top-techdocs-card`         | Homepage **Top TechDocs** widget (`TopTechDocsCard`).                 |
 
 ## For Users
 
@@ -441,3 +516,7 @@ The **Top templates** card lists the software templates your organization runs m
 #### Homepage Top catalog entities card
 
 The **Top catalog entities** card lists the catalog entities viewed most often in your organization (rank, catalog title, kind and namespace, trend, and view count). Click a row to open that entity. Entities you cannot read are hidden. Empty and error states keep the homepage loadable. Users without `adoption-insights.events.read` do not see the card at all.
+
+#### Homepage Top TechDocs card
+
+The **Top TechDocs** card lists the TechDocs your organization views most often (rank, site name, entity name, and view count). Click a row to open that documentation. Docs for entities you cannot access are hidden. Empty and error states keep the homepage loadable. Users without `adoption-insights.events.read` do not see the card at all.

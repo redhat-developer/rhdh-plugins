@@ -58,6 +58,19 @@ app:
                 sm: { w: 6, h: 4, x: 0, y: 0 }
                 xs: { w: 12, h: 4, x: 0, y: 0 }
                 xxs: { w: 12, h: 4, x: 0, y: 0 }
+            TopTechDocsCard:
+              priority: 390
+              props:
+                mode: auto
+                displayCount: 3
+                title: Top TechDocs
+              breakpoints:
+                xl: { w: 4, h: 4, x: 4, y: 0 }
+                lg: { w: 4, h: 4, x: 4, y: 0 }
+                md: { w: 6, h: 4, x: 6, y: 0 }
+                sm: { w: 6, h: 4, x: 6, y: 0 }
+                xs: { w: 12, h: 4, x: 0, y: 4 }
+                xxs: { w: 12, h: 4, x: 0, y: 4 }
 
 # When homepage-backend is installed (RHDH / rhdh-local), Add-widget only lists
 # cards whose extension name matches a defaultWidgets.ref (last path segment of
@@ -71,6 +84,12 @@ homepage:
         title: Top Plugins
         mode: auto
         displayCount: 3
+    - id: top-techdocs-card
+      ref: top-techdocs-card
+      props:
+        title: Top TechDocs
+        mode: auto
+        displayCount: 3
 
 organization:
   name: My Company
@@ -82,9 +101,9 @@ backend:
   # auth:
   #   keys:
   #     - secret: ${BACKEND_SECRET}
-  baseUrl: http://localhost:7007
+  baseUrl: http://localhost:7009
   listen:
-    port: 7007
+    port: 7009
     # Uncomment the following host directive to bind to specific interfaces
     # host: 127.0.0.1
   csp:

@@ -102,6 +102,17 @@ const adoptionInsightsTranslationJa = createTranslationMessages({
     'homepage.topTemplates.trendTooltip':
       'トレンドは過去 28 日間に基づいて計算されます',
     'homepage.topTemplates.uses': '使用',
+    'homepage.topTechDocs.empty': 'TechDocs の使用データはまだありません',
+    'homepage.topTechDocs.emptyDescription':
+      '組織で TechDocs が閲覧されると、最も人気のあるものがここに表示されます。これは組織全体の使用状況であり、個人の履歴ではありません。',
+    'homepage.topTechDocs.error': 'TechDocs データを読み込めませんでした',
+    'homepage.topTechDocs.errorDescription':
+      'TechDocs の使用状況の読み込み中に問題が発生しました。接続を確認して、もう一度お試しください。',
+    'homepage.topTechDocs.permissionDenied':
+      'Adoption Insights のデータを表示する権限がありません。',
+    'homepage.topTechDocs.title': 'トップ TechDocs',
+    'homepage.topTechDocs.viewsTooltip': '閲覧数は過去 28 日間に基づきます',
+    'homepage.topTechDocs.views': '閲覧',
     'page.title': 'Adoption Insights',
     'permission.description':
       '"Adoption Insights" プラグインを表示するには、管理者に連絡して adoption-insights.events.read 権限を付与してもらうよう依頼してください。',

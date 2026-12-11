@@ -40,6 +40,7 @@ import { adoptionInsightsTranslations } from './translations';
 import {
   topCatalogEntitiesCardWidget,
   topPluginsCardWidget,
+  topTechDocsCardWidget,
   topTemplatesCardWidget,
 } from './extensions/homePageCards';
 import { adoptionInsightsAccess } from './permissions/adoptionInsightsAccess';
@@ -101,6 +102,7 @@ export default createFrontendPlugin({
     topPluginsCardWidget,
     topTemplatesCardWidget,
     topCatalogEntitiesCardWidget,
+    topTechDocsCardWidget,
   ],
   routes: { root: rootRouteRef },
 });
