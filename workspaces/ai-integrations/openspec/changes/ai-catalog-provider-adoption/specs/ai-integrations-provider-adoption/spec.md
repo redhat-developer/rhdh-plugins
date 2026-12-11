@@ -77,6 +77,47 @@ does not prove mutation delivery, migration safety or source conformance.
 - **THEN** Backstage submits the page mutation
 - **AND** the provider does not call `connection.applyMutation` inside `around`
 
+### Requirement: Configurable native ingestion options
+
+Each provider instance SHALL expose backend-only `ingestion` configuration at
+`catalog.providers.modelCatalog.<configId>`,
+`catalog.providers.mcpRegistry.mcpRegistry`, and
+`catalog.providers.skillsCatalogProvider.<configId>`. The block SHALL declare,
+read at startup and forward `burstInterval`, `burstLength`, `restLength`,
+`backoff`, `rejectEmptySourceCollections` and
+`rejectRemovalsAbovePercentage` to the registered native provider. The exact
+defaults, legacy `schedule` migration/precedence and validation are specified
+in [D18](../../design.md#d18-startup-configuration-for-native-ingestion-and-catalog-source-relations).
+Overrides SHALL remain isolated between instances/provider types. Omitted
+optional fields SHALL preserve the resolved upstream defaults.
+
+Future package documentation and `app-config.yaml` examples SHALL expose every
+field with its effective default and preceding ownership comments distinguishing
+Backstage ingestion from provider/source settings and SDK metadata inputs.
+Location-only pages count as nonempty for native entity-set guards; those guards
+SHALL NOT be described as per-source asset-count checks or completeness evidence.
+No extra provider scheduler/retry loop or new global SDK timing block is added.
+
+#### Scenario: Default and legacy options reach native registration
+
+- **WHEN** a configured provider starts without an ingestion override
+- **THEN** native registration receives the D18 adapter timing defaults or its supported legacy frequency mapping
+- **AND** omitted optional backoff and removal fields preserve upstream defaults
+- **AND** legacy schedule use is diagnosed with migration guidance
+
+#### Scenario: Per-instance native overrides are consumed
+
+- **GIVEN** two provider instances with different ingestion overrides
+- **WHEN** the host initializes them
+- **THEN** each native registration receives its own configured values for all exposed fields
+- **AND** provider/source settings retain their separate meaning and are not treated as native pacing or cluster entries
+
+#### Scenario: Invalid or unmigratable configuration fails startup
+
+- **WHEN** an instance has invalid native option values or an unsupported legacy cron/manual frequency without explicit native restLength
+- **THEN** startup rejects it with migration or validation guidance before its provider/task registration
+- **AND** no classic scheduler or silent invented frequency is substituted
+
 ### Requirement: Model-catalog bridge-backed enumeration
 
 The model-catalog provider SHALL preserve the list/detail bridge protocol:
@@ -407,6 +448,19 @@ full entity ref and its `rhdh.io/ai-source-ref` self-reference. Use
 `validateSourceLocation`, not the AI asset validator, for these entities.
 Descriptions/names SHALL NOT expose credentials or serialized secrets.
 
+The catalog host SHALL register the shared SDK
+`AIAssetSourceRelationsProcessor` exactly once across supported single/multiple
+provider compositions, including hosts with or without OGX. Processing an AI
+asset's canonical source reference SHALL emit `sourcedFrom` to its Location and
+`sourceOf` back to the asset, with both edges emitted from the asset's processing
+result. Backstage SHALL replace stale source edges on reprocessing and remove
+reverse edges on asset deletion, without removing the configured source.
+Annotations, management provenance and mutation ownership remain distinct; these
+relations add no discovery targets or parent/child deletion semantics.
+Host documentation SHALL explain the shared AI Catalog card prerequisite and
+explicit custom-graph relation selection under D18, without copying its frontend
+implementation into this provider change.
+
 OCI demo imports use the shared recipe where compatible, with deferred
 metadata/Location conformance explicitly documented under D16/tasks 6.3–6.4.
 Any emitted OCI source Location or adopted SDK metadata SHALL pass its
@@ -431,6 +485,26 @@ empty ready sources. A Location's provenance does not confer a sweep partition.
 - **WHEN** any profile emits an asset and its source Location
 - **THEN** the asset source equals the Location full ref and its self-reference
 - **AND** separate Location validation accepts `spec: {}` without requiring asset metadata
+
+#### Scenario: Stored assets and sources are connected in both directions
+
+- **WHEN** model-catalog, MCP and NPX skills assets and their source Locations are processed
+- **THEN** each asset has `sourcedFrom` to its annotated source Location
+- **AND** each Location has `sourceOf` to its imported assets
+- **AND** the host documents the shared frontend card needed to render those links
+
+#### Scenario: Source connections follow updates and removals
+
+- **GIVEN** an imported asset has source relations
+- **WHEN** its source annotation changes and it is reprocessed
+- **THEN** both old relation directions are removed and both new directions are stored
+- **AND** later asset deletion removes its reverse relation while keeping configured Locations
+
+#### Scenario: Shared source processor is registered once
+
+- **WHEN** supported hosts load one or multiple adopting plugins, with or without OGX
+- **THEN** exactly one shared source-relation processor handles the host's assets
+- **AND** legacy connector labels and ordinary entities gain no fabricated source edges
 
 #### Scenario: Skills configurations cannot collide on source Location
 

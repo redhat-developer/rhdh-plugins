@@ -29,6 +29,10 @@ corrections and source-specific safeguards are carried forward.
   model smoke → NPX skills → MCP-registry; NPX skills join the 2.2 shipping
   cohort; OCI-specific QoS obligations are explicitly deferred in D16 rather
   than required of NPX or the shared SDK.
+- Specify startup-wired, backend-only native ingestion options for every
+  provider instance, with explicit defaults, migration and independent overrides;
+  require actual bidirectional source relations through the shared SDK processor,
+  registered once per host (December 11 preparation for RHIDP-19958).
 - Consume the accepted inventory/cohort and shared metadata/version/lifecycle/
   SDK/safety contracts from Boost through links, without duplicating ownership.
 

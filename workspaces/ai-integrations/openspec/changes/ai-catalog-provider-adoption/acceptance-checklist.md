@@ -222,3 +222,20 @@ mark-before-delivery recovery and the NPX/OCI shipping distinction. No runtime
 ai-integrations implementation is claimed by this scope correction. The
 subsequent [December 10 Fullsend audit](audit.md) records the independent
 artifact-coherence result and does not qualify runtime behavior.
+
+## December 11 startup configuration and visible-source correction
+
+RHIDP-19957 manual browser/debugger testing confirmed the Boost implementation.
+RHIDP-19958 retains all ai-integrations TypeScript/config/host implementation;
+this correction only amends this workspace's OpenSpecs. D18 and existing task
+IDs now require all six startup-consumed native options, explicit per-provider
+defaults and legacy frequency migration, schema/backend visibility, independent
+overrides, ownership comments and native guard semantics. The shared SDK
+processor must supply actual bidirectional source relations, once per host,
+with source-change/delete cleanup and documentation of the shared frontend card.
+
+Current profile: **10 requirements / 41 scenarios**. All **32 active coding
+tasks remain unchecked**; 7.5 remains retired. No task is added or renumbered.
+NPX shipping and the functional OCI demo exception are unchanged. Earlier
+checklists/audits describe their recorded snapshots; they do not certify D18.
+Fresh Fullsend review/audit results will be recorded separately in audit.md.

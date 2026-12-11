@@ -2,6 +2,8 @@
 
 **Change:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
 **Schema:** spec-driven | **Status:** draft
+**Current revision status:** December 11 D18/configuration and source-relation changes await a fresh independent audit. Historical result below does not certify those edits.
+
 **Last audited:** 2026-12-10T23:06:46Z
 **Audited revision:** `76ea76ca380a4251fb883292a42c003265ebe399`
 
@@ -77,3 +79,11 @@ Source: [Fullsend audit](https://github.com/redhat-developer/rhdh-plugins/pull/5
 - S1: The December 10 acceptance correction now records **9 requirements / 35 scenarios**. Earlier 36-scenario evidence and append-only journals retain their historical snapshots.
 
 This is an evidence-count correction only: no requirement, task ownership, completion mark or runtime behavior changes. Previous audit.md snapshots remain in git history. Runtime ai-integrations adoption and host qualification remain future work under RHIDP-19958.
+
+### December 11 scope addition pending audit
+
+Updated proposal, D18/design, existing implementation-task text, behavioral
+requirements/scenarios and acceptance evidence for native startup config and
+visible catalog source relations. No ai-integrations runtime/canonical/package
+files are changed. All 32 active tasks remain unchecked. The prior summary
+counts are historical; the next Fullsend audit must assess this changed scope.
