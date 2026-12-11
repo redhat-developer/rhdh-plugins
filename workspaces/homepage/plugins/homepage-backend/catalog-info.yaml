@@ -1,0 +1,21 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: rhdh-pkg-homepage-backend
+  title: '@red-hat-developer-hub/backstage-plugin-homepage-backend'
+  description: Serves the configured default home page widgets and their visibility settings to the frontend.
+  tags:
+    - backend-plugin
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-plugins
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/homepage/plugins/homepage-backend/
+    rhdh.redhat.com/npm-package: '@red-hat-developer-hub/backstage-plugin-homepage-backend'
+  links:
+    - url: https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/homepage/plugins/homepage-backend
+      title: Package source
+      icon: github
+spec:
+  type: backstage-backend-plugin
+  lifecycle: active
+  owner: group:default/rhdh-ui-team
+  subcomponentOf: component:default/red-hat-developer-hub-homepage
