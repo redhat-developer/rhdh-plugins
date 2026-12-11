@@ -24,6 +24,14 @@ export interface ModelCatalogKeys {
 }
 
 /**
+ * Error for a non-2xx bridge response. The message keeps the HTTP status text
+ * and `status` carries the numeric status code.
+ */
+function httpError(res: Response): Error & { status: number } {
+  return Object.assign(new Error(res.statusText), { status: res.status });
+}
+
+/**
  * fetchModelCatalogKeys retrieves the keys for each of the model catalog entries in the model catalog bridge service
  * @public
  */
@@ -40,7 +48,7 @@ export async function fetchModelCatalogKeys(
   });
 
   if (!res.ok) {
-    throw new Error(res.statusText);
+    throw httpError(res);
   }
 
   const modelCatalogKeys: ModelCatalogKeys = await res.json();
@@ -71,7 +79,7 @@ export async function fetchModelCatalogFromKey(
   });
 
   if (!res.ok) {
-    throw new Error(res.statusText);
+    throw httpError(res);
   }
 
   const modelCatalog: ModelCatalog = await res.json();

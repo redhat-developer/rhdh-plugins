@@ -20,6 +20,7 @@ import githubAuthProvider from '@backstage/plugin-auth-backend-module-github-pro
 import guestAuthProvider from '@backstage/plugin-auth-backend-module-guest-provider';
 import catalogBackend from '@backstage/plugin-catalog-backend';
 import aiModelCatalogModule from '@backstage/plugin-catalog-backend-module-ai-model';
+import incrementalIngestionModule from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
 import catalogLogsModule from '@backstage/plugin-catalog-backend-module-logs';
 import scaffolderEntityModel from '@backstage/plugin-catalog-backend-module-scaffolder-entity-model';
 import kubernetesBackend from '@backstage/plugin-kubernetes-backend';
@@ -65,6 +66,9 @@ backend.add(guestAuthProvider);
 // catalog plugin
 backend.add(catalogBackend);
 backend.add(scaffolderEntityModel);
+// Native incremental ingestion (scheduling, migrations, marks and sweep) for
+// natively registered providers such as model-catalog. Install exactly once.
+backend.add(incrementalIngestionModule);
 
 // See https://backstage.io/docs/features/software-catalog/configuration#subscribing-to-catalog-errors
 backend.add(catalogLogsModule);

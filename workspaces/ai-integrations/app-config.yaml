@@ -141,6 +141,29 @@ catalog:
       # The field underneath should list the connector plugin ID that the entity provider accesses through
       # the discovery service
       kserve-kubeflow-connector:
+        # Backstage native ingestion controls (backend-only, optional). The values
+        # shown are the effective defaults. `ingestion` is reserved, never a cluster.
+        # Requires @backstage/plugin-catalog-backend-module-incremental-ingestion.
+        ingestion:
+          # Backstage-native: time between bursts (Backstage minimum 5 seconds)
+          burstInterval: { seconds: 5 }
+          # Backstage-native: positive time budget for one burst
+          burstLength: { minutes: 2 }
+          # Backstage-native: rest after a completed scan (default 30s, or a legacy
+          # duration-based schedule.frequency when present)
+          restLength: { seconds: 30 }
+          # Backstage-native: error backoff sequence (upstream module default)
+          backoff:
+            - { minutes: 1 }
+            - { minutes: 5 }
+            - { minutes: 30 }
+            - { hours: 3 }
+          # Backstage-native: reject a completed scan with no entities (default false)
+          rejectEmptySourceCollections: false
+          # Backstage-native: reject scans removing more than this percentage of
+          # enumerated entities (unset or 0 disables the guard)
+          # rejectRemovalsAbovePercentage: 0
+        # Provider/source settings: cluster entries read by the connector
         cluster-1:
           name: my-k8s-cluster
           #          url: '${K8S_CLUSTER_URL:-}'

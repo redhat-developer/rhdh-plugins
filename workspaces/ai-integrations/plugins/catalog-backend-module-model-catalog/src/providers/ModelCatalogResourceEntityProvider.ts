@@ -17,311 +17,221 @@ import type {
   AuthService,
   DiscoveryService,
   LoggerService,
-  SchedulerService,
-  SchedulerServiceTaskRunner,
 } from '@backstage/backend-plugin-api';
-import {
-  EntityProvider,
-  EntityProviderConnection,
-} from '@backstage/plugin-catalog-node';
+import type {
+  EntityIteratorResult,
+  IncrementalEntityProvider,
+} from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
+import type { DeferredEntity } from '@backstage/plugin-catalog-node';
 import {
   ANNOTATION_LOCATION,
   ANNOTATION_ORIGIN_LOCATION,
+  type Entity,
 } from '@backstage/catalog-model';
+import type { Config } from '@backstage/config';
+import { isError } from '@backstage/errors';
 
 import {
   fetchModelCatalogFromKey,
   fetchModelCatalogKeys,
 } from '../clients/BridgeResourceConnector';
-import { ModelCatalogConfig } from './types';
-import { readModelCatalogApiEntityConfigs } from './config';
-import type { Config } from '@backstage/config';
-import { InputError, isError } from '@backstage/errors';
 import { GenerateCatalogEntities } from '../clients/ModelCatalogGenerator';
+import { readModelCatalogApiEntityConfigs } from './config';
+import type { ModelCatalogConfig } from './types';
+
 /**
- * Provides entities from the model catalog service, allowing models and model servers to be imported into RHDH
+ * Burst context of a model-catalog provider: the complete single page built
+ * by `around()` from one successful bridge enumeration.
  *
  * @public
  */
-export class ModelCatalogResourceEntityProvider implements EntityProvider {
+export interface ModelCatalogBurstContext {
+  page: DeferredEntity[];
+}
+
+function errorStatus(error: unknown): number | undefined {
+  const status = (error as { status?: unknown })?.status;
+  return typeof status === 'number' ? status : undefined;
+}
+
+/**
+ * Native incremental entity provider for one model-catalog bridge
+ * (`catalog.providers.modelCatalog.<id>`), allowing models and model servers
+ * to be imported into RHDH.
+ *
+ * Registered through the Backstage incremental-ingestion extension point,
+ * which owns scheduling, burst pacing, backoff, marks, page mutations and the
+ * completed-scan sweep. `around()` reads the bridge `/list` inventory and
+ * every listed model catalog, then `next()` returns the complete page with
+ * `done: true`.
+ *
+ * A failed or incomplete read (404/503 not-ready or incomplete inventory,
+ * other HTTP/transport/parse failures, a `/list` body that is not
+ * `{ uris: string[] }`, or a failed detail read) throws from `around()`, so
+ * no completed page and therefore no removal is produced. Backstage records
+ * the failure and schedules the next attempt; the provider performs no retry
+ * of its own. A detail record that is fetched but cannot be mapped is logged
+ * and skipped without failing the scan.
+ *
+ * @public
+ */
+export class ModelCatalogResourceEntityProvider
+  implements IncrementalEntityProvider<never, ModelCatalogBurstContext>
+{
   private readonly name: string;
   private readonly logger: LoggerService;
   private readonly discovery: DiscoveryService;
   private readonly auth: AuthService;
-  private readonly scheduleFn: () => Promise<void>;
-  private connection?: EntityProviderConnection;
+  private readonly config: ModelCatalogConfig;
 
   /**
-   * Fetches the configuration values specified for the entity provider in the app-config.yaml
+   * Creates one provider per `catalog.providers.modelCatalog.<id>` instance.
    * @public
    */
-  static fromConfig(
-    deps: {
-      config: Config;
-      logger: LoggerService;
-      discovery: DiscoveryService;
-      auth: AuthService;
-    },
-    options:
-      | { schedule: SchedulerServiceTaskRunner }
-      | { scheduler: SchedulerService },
-  ): ModelCatalogResourceEntityProvider[] {
+  static fromConfig(deps: {
+    config: Config;
+    logger: LoggerService;
+    discovery: DiscoveryService;
+    auth: AuthService;
+  }): ModelCatalogResourceEntityProvider[] {
     const { config, logger, discovery, auth } = deps;
-
-    const providerConfigs = readModelCatalogApiEntityConfigs(config);
-
-    return providerConfigs.map(providerConfig => {
-      let taskRunner;
-      if ('scheduler' in options && providerConfig.schedule) {
-        taskRunner = options.scheduler.createScheduledTaskRunner(
-          providerConfig.schedule,
-        );
-      } else if ('schedule' in options) {
-        taskRunner = options.schedule;
-      } else {
-        throw new InputError(
-          `No schedule provided via config for ModelCatalogResourceEntityProvider:${providerConfig.id}.`,
-        );
-      }
-
-      return new ModelCatalogResourceEntityProvider(
-        providerConfig,
-        logger,
-        discovery,
-        auth,
-        taskRunner,
-      );
-    });
+    return readModelCatalogApiEntityConfigs(config).map(
+      providerConfig =>
+        new ModelCatalogResourceEntityProvider(
+          providerConfig,
+          logger,
+          discovery,
+          auth,
+        ),
+    );
   }
-  /** [1]: Set configuration values passed into the entity provider. Fields are defined in types.ts */
+
   private constructor(
     config: ModelCatalogConfig,
     logger: LoggerService,
     discovery: DiscoveryService,
     auth: AuthService,
-    taskRunner: SchedulerServiceTaskRunner,
   ) {
+    this.config = config;
     this.name = config.id;
     this.discovery = discovery;
     this.auth = auth;
     this.logger = logger.child({
       target: this.getProviderName(),
     });
-    this.scheduleFn = this.createScheduleFn(taskRunner);
   }
 
-  /** Configure the schedule function and its logger */
-  createScheduleFn(
-    taskRunner: SchedulerServiceTaskRunner,
-  ): () => Promise<void> {
-    return async () => {
-      const taskId = `${this.getProviderName()}:run`;
-      return taskRunner.run({
-        id: taskId,
-        fn: async () => {
-          try {
-            await this.run();
-          } catch (error) {
-            if (isError(error)) {
-              // Ensure that we don't log any sensitive internal data:
-              this.logger.error(
-                `Error while syncing resources from Model Catalog ${this.name}`,
-                {
-                  // Default Error properties:
-                  name: error.name,
-                  message: error.message,
-                  stack: error.stack,
-                  // Additional status code if available:
-                  status: (error.response as { status?: string })?.status,
-                },
-              );
-            }
-          }
-        },
-      });
-    };
+  /** The provider configuration this instance was created from. */
+  getConfig(): ModelCatalogConfig {
+    return this.config;
   }
 
-  /** [2]: Model Catalog entity provider must have a unique name */
+  /** Model Catalog entity provider must have a unique name */
   getProviderName(): string {
     return `ModelCatalogResourceEntityProvider:${this.name}`;
   }
 
-  /** [3]: Connect Backstage catalog engine to ModelCatalogEntityProvider */
-  async connect(connection: EntityProviderConnection): Promise<void> {
-    this.connection = connection;
-    await this.scheduleFn();
+  async around(
+    burst: (context: ModelCatalogBurstContext) => Promise<void>,
+  ): Promise<void> {
+    const page = await this.readPage();
+    await burst({ page });
   }
 
-  /** [4]: Define the function that the entity provider will execute on a set schedule */
-  async run(): Promise<void> {
-    if (!this.connection) {
-      throw new Error('Not initialized');
-    }
+  async next(
+    context: ModelCatalogBurstContext,
+  ): Promise<EntityIteratorResult<never>> {
+    return { done: true, entities: context.page };
+  }
+
+  /** Reads one complete inventory; throws when it is not trustworthy. */
+  private async readPage(): Promise<DeferredEntity[]> {
     this.logger.info(
       `Discovering AiModelServerAPI entities from Model Server ${this.name}`,
     );
 
-    /** [5]: Fetch the model catalog keys from the bridge and fetch the corresponding catalog entries. */
-    // the api docs for this method says to run it each time vs. once during init, as the URL can change
+    // The discovery docs say to resolve the URL each time, as it can change.
     const url = await this.discovery.getBaseUrl(this.name);
     const backendToken = await this.auth.getPluginRequestToken({
       onBehalfOf: await this.auth.getOwnServiceCredentials(),
       targetPluginId: this.name,
     });
-    let catalogKeys: string[];
+
+    let catalogKeys: unknown;
     try {
       catalogKeys = await fetchModelCatalogKeys(url, backendToken);
     } catch (error) {
-      // 404 is expected during startup — the connector plugin hasn't
-      // registered its routes yet. The scheduler will retry.
-      if (isError(error) && error.message === 'Not Found') {
-        this.logger.debug(
-          `Connector plugin '${this.name}' not ready yet (404); will retry on next schedule`,
+      const status = errorStatus(error);
+      if (status === 404 || status === 503) {
+        // 404: the connector has not registered its routes yet.
+        // 503: the connector has no trustworthy complete inventory yet.
+        this.logger.info(
+          `Connector plugin '${this.name}' is not ready or its inventory is incomplete (HTTP ${status}); ` +
+            `the scan is reported incomplete and Backstage will retry on its schedule`,
         );
-        return;
-      }
-      throw error;
-    }
-    // If no models are registered yet, the catalogKeys array may be null, so handle it by setting it to be an emptyList
-    if (catalogKeys === null || catalogKeys === undefined) {
-      catalogKeys = [];
-    }
-    this.logger.debug(`Found ${catalogKeys.length} model catalogs`);
-    this.logger.debug(`Fetched ModelCatalog: ${JSON.stringify(catalogKeys)}`);
-
-    const entityList = (
-      await Promise.all(
-        catalogKeys.map(async key => {
-          const catalog = await fetchModelCatalogFromKey(
-            url,
-            key,
-            backendToken,
-          );
-          return GenerateCatalogEntities(catalog, url);
-        }),
-      )
-    ).flat();
-
-    entityList.forEach(entity => {
-      if (entity.metadata.annotations === undefined) {
-        entity.metadata.annotations = {
-          [ANNOTATION_LOCATION]: this.getProviderName(),
-          [ANNOTATION_ORIGIN_LOCATION]: this.getProviderName(),
-        };
       } else {
-        entity.metadata.annotations[ANNOTATION_LOCATION] =
-          this.getProviderName();
-        entity.metadata.annotations[ANNOTATION_ORIGIN_LOCATION] =
-          this.getProviderName();
+        this.logError(`Failed to list model catalogs from ${this.name}`, error);
       }
-    });
-    this.logger.debug(`Found ${entityList.length} entities`);
-    this.logger.debug(`Fetched Entities: ${JSON.stringify(entityList)}`);
-    /** [6]: Add/update the catalog entities that correspond to the models */
-    await this.connection.applyMutation({
-      type: 'full',
-      entities: entityList.map(entity => ({
-        entity,
-        locationKey: this.getProviderName(),
-      })),
-    });
-  }
-
-  /* private getEntityLocationRef(entity: LocationEntityV1alpha1): string {
-    const ref = entity.metadata.annotations?.[ANNOTATION_LOCATION];
-    if (!ref) {
-      throw new InputError(
-        `Entity '${entity.metadata.name}' does not have the annotation ${ANNOTATION_LOCATION}`,
+      throw new Error(
+        `Model catalog enumeration from ${this.name} failed${
+          status ? ` (HTTP ${status})` : ''
+        }`,
       );
     }
-    return ref;
-  }
 
-  private getLocationEntity(
-    urlStr: string,
-  ): { entity: LocationEntityV1alpha1; locationKey: string }[] {
-    const entity = locationSpecToLocationEntity({
-      location: {
-        type: 'rhdh-rhoai-bridge',
-        target: urlStr,
-      },
-    });
-    const locationKey = this.getEntityLocationRef(entity);
-    return [{ entity, locationKey }];
-  }*/
+    if (
+      !Array.isArray(catalogKeys) ||
+      catalogKeys.some(key => typeof key !== 'string')
+    ) {
+      throw new Error(
+        `Model catalog bridge ${this.name} returned an invalid /list response; expected { uris: string[] }`,
+      );
+    }
+    this.logger.debug(`Found ${catalogKeys.length} model catalogs`);
 
-  /* private convertModelNameToEntityName(modelName: string): string {
-    return modelName.replaceAll(/\:/g, '-');
-  }
+    const entityList: Entity[] = [];
+    for (const key of catalogKeys as string[]) {
+      let catalog;
+      try {
+        catalog = await fetchModelCatalogFromKey(url, key, backendToken);
+      } catch (error) {
+        this.logError(`Failed to read model catalog '${key}'`, error);
+        throw new Error(
+          `Model catalog detail read from ${this.name} failed; scan is incomplete`,
+        );
+      }
+      try {
+        entityList.push(...GenerateCatalogEntities(catalog, url, this.logger));
+      } catch (error) {
+        this.logError(`Skipping unmappable model catalog '${key}'`, error);
+      }
+    }
 
-  private convertModeServerName(modelName: string): string {
-    return modelName.replaceAll(/\s/g, '-').toLowerCase();
-  }
-
-  private buildResourceEntityFromModelEndpoint(
-    models: ModelList,
-    modelServerName: string,
-  ): ResourceEntity[] {
-    const modelResources: ResourceEntity[] = [];
-    models.data.forEach(model => {
-      const modelResourceEntity: ResourceEntity = {
-        kind: 'Resource',
-        apiVersion: 'backstage.io/v1alpha1',
-        metadata: {
-          annotations: {
-            [ANNOTATION_LOCATION]: this.getProviderName(),
-            [ANNOTATION_ORIGIN_LOCATION]: this.getProviderName(),
-          },
-          name: `${this.convertModelNameToEntityName(model.id)}`,
-          description: `STUB description`,
-          links: [
-            {
-              url: `${this.baseUrl}`,
-              title: 'Model API',
-            },
-          ],
-        },
-        spec: {
-          type: `ai-model`,
-          owner: `${this.owner}`,
-          dependencyOf: [`component:${modelServerName}`],
-          ...(this.system && { system: `${this.system}` }),
-        },
+    for (const entity of entityList) {
+      entity.metadata.annotations = {
+        ...entity.metadata.annotations,
+        [ANNOTATION_LOCATION]: this.getProviderName(),
+        [ANNOTATION_ORIGIN_LOCATION]: this.getProviderName(),
       };
-      modelResources.push(modelResourceEntity);
-    });
-    return modelResources;
+    }
+    this.logger.debug(`Found ${entityList.length} entities`);
+
+    return entityList.map(entity => ({
+      entity,
+      locationKey: this.getProviderName(),
+    }));
   }
 
-  private buildComponentEntityFromModelEndpoint(
-    modelServerName: string,
-  ): ComponentEntity {
-    const modelServerComponent: ComponentEntity = {
-      kind: 'Component',
-      apiVersion: 'backstage.io/v1alpha1',
-      metadata: {
-        annotations: {
-          [ANNOTATION_LOCATION]: this.getProviderName(),
-          [ANNOTATION_ORIGIN_LOCATION]: this.getProviderName(),
-        },
-        name: `${this.convertModeServerName(modelServerName)}`,
-        description: `${this.name}`,
-        links: [
-          {
-            url: `${this.baseUrl}`,
-            title: 'Model Server API',
-          },
-        ],
-      },
-      spec: {
-        type: `model-server`,
-        lifecycle: 'production',
-        owner: `${this.owner}`,
-        ...(this.system && { system: `${this.system}` }),
-      },
-    };
-
-    return modelServerComponent;
-  }*/
+  private logError(message: string, error: unknown): void {
+    if (isError(error)) {
+      // Ensure that we don't log any sensitive internal data:
+      this.logger.error(message, {
+        name: error.name,
+        message: error.message,
+        status: errorStatus(error),
+      });
+    } else {
+      this.logger.error(message);
+    }
+  }
 }

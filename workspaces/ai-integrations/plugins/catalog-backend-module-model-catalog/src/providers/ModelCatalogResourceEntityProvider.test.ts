@@ -13,20 +13,21 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import type {
-  SchedulerServiceTaskInvocationDefinition,
-  SchedulerServiceTaskRunner,
-  SchedulerServiceTaskScheduleDefinition,
-} from '@backstage/backend-plugin-api';
 import { mockServices } from '@backstage/backend-test-utils';
-import type { EntityProviderConnection } from '@backstage/plugin-catalog-node';
+import type { DeferredEntity } from '@backstage/plugin-catalog-node';
+import { ModelCatalog } from '@redhat-ai-dev/model-catalog-types';
 
 import {
   fetchModelCatalogFromKey,
   fetchModelCatalogKeys,
 } from '../clients/BridgeResourceConnector';
 import { ModelCatalogResourceEntityProvider } from './ModelCatalogResourceEntityProvider';
-import { ModelCatalog } from '@redhat-ai-dev/model-catalog-types';
+
+jest.mock('../clients/BridgeResourceConnector', () => ({
+  ...jest.requireActual('../clients/BridgeResourceConnector'),
+  fetchModelCatalogKeys: jest.fn(),
+  fetchModelCatalogFromKey: jest.fn(),
+}));
 
 const CONFIG = {
   catalog: {
@@ -60,139 +61,217 @@ const fakeCatalog: ModelCatalog = {
   ],
 };
 
-const connection = {
-  applyMutation: jest.fn(),
-  refresh: jest.fn(),
-} as unknown as EntityProviderConnection;
-
-jest.mock('../clients/BridgeResourceConnector', () => ({
-  ...jest.requireActual('../clients/BridgeResourceConnector'),
-  fetchModelCatalogKeys: jest.fn().mockReturnValue({}),
-  fetchModelCatalogFromKey: jest.fn().mockReturnValue({}),
-}));
-
-class SchedulerServiceTaskRunnerMock implements SchedulerServiceTaskRunner {
-  private readonly tasks: SchedulerServiceTaskInvocationDefinition[] = [];
-  async run(task: SchedulerServiceTaskInvocationDefinition) {
-    this.tasks.push(task);
-  }
-  async runAll() {
-    const abortSignal = jest.fn() as unknown as AbortSignal;
-    for await (const task of this.tasks) {
-      await task.fn(abortSignal);
-    }
-  }
+function httpError(status: number, statusText: string) {
+  return Object.assign(new Error(statusText), { status });
 }
 
-const scheduler = mockServices.scheduler.mock({
-  createScheduledTaskRunner() {
-    return new SchedulerServiceTaskRunnerMock();
-  },
-});
+function createProvider(data: object = CONFIG) {
+  const logger = mockServices.logger.mock();
+  const getPluginRequestToken = jest
+    .fn()
+    .mockResolvedValue({ token: 'mock-token' });
+  const providers = ModelCatalogResourceEntityProvider.fromConfig({
+    config: mockServices.rootConfig({ data }),
+    logger: mockServices.logger.mock({ child: () => logger }),
+    discovery: mockServices.discovery.mock({
+      getBaseUrl: jest.fn().mockResolvedValue('http://localhost:9090'),
+    }),
+    auth: mockServices.auth.mock({
+      getOwnServiceCredentials: jest.fn().mockResolvedValue({}),
+      getPluginRequestToken,
+    }),
+  });
+  return { providers, logger, getPluginRequestToken };
+}
+
+/** Runs one native burst cycle the way the incremental engine does. */
+async function runBurst(
+  provider: ModelCatalogResourceEntityProvider,
+): Promise<{ done: boolean; entities: DeferredEntity[] }> {
+  let result: { done: boolean; entities: DeferredEntity[] } | undefined;
+  await provider.around(async context => {
+    const page = await provider.next(context);
+    result = { done: page.done, entities: page.entities ?? [] };
+  });
+  if (!result) throw new Error('burst was not invoked');
+  return result;
+}
 
 describe('ModelCatalogResourceEntityProvider', () => {
-  let schedule: SchedulerServiceTaskRunnerMock;
-
   beforeEach(() => {
     jest.clearAllMocks();
-    schedule = scheduler.createScheduledTaskRunner(
-      '' as unknown as SchedulerServiceTaskScheduleDefinition,
-    ) as SchedulerServiceTaskRunnerMock;
   });
 
-  it('should connect', async () => {
-    const mcprovider = ModelCatalogResourceEntityProvider.fromConfig(
-      {
-        config: mockServices.rootConfig({ data: CONFIG }),
-        logger: mockServices.logger.mock(),
-        discovery: mockServices.discovery.mock(),
-        auth: mockServices.auth.mock(),
-      },
-      {
-        schedule,
-      },
-    );
-
-    const result = await Promise.all(
-      mcprovider.map(async k => await k.connect(connection)),
-    );
-    expect(result).toEqual([undefined]);
+  it('creates one provider per instance and keeps provider names', () => {
+    const { providers } = createProvider({
+      catalog: { providers: { modelCatalog: { a: {}, b: {} } } },
+    });
+    expect(providers.map(p => p.getProviderName())).toEqual([
+      'ModelCatalogResourceEntityProvider:a',
+      'ModelCatalogResourceEntityProvider:b',
+    ]);
   });
 
-  /** ToDo:
-   * Write more detailed tests than just validating that run() triggers mutate x times
-   * 1) Ensure ingested catalog entities match what we expect
-   * 2) Properly mock model catalog bridge API calls as done in the BridgeResourceConnector tests
-   */
-  it('should connect and run should resolve', async () => {
-    (fetchModelCatalogKeys as jest.Mock).mockReturnValue(
-      Promise.resolve(['ibm-granite']),
+  it('targets the receiving connector plugin for auth', async () => {
+    (fetchModelCatalogKeys as jest.Mock).mockResolvedValue([]);
+    const { providers, getPluginRequestToken } = createProvider();
+    await runBurst(providers[0]);
+    expect(getPluginRequestToken).toHaveBeenCalledWith(
+      expect.objectContaining({ targetPluginId: 'development' }),
     );
-    (fetchModelCatalogFromKey as jest.Mock).mockReturnValue(
-      Promise.resolve(fakeCatalog),
-    );
-
-    const mcprovider = ModelCatalogResourceEntityProvider.fromConfig(
-      {
-        config: mockServices.rootConfig({ data: CONFIG }),
-        logger: mockServices.logger.mock(),
-        discovery: mockServices.discovery.mock({
-          getBaseUrl: jest.fn().mockResolvedValue('http://localhost:9090'),
-        }),
-        auth: mockServices.auth.mock({
-          getOwnServiceCredentials: jest.fn().mockResolvedValue({}),
-          getPluginRequestToken: jest
-            .fn()
-            .mockResolvedValue({ token: 'mock-token' }),
-        }),
-      },
-      {
-        schedule,
-      },
-    );
-
-    for await (const k of mcprovider) {
-      await k.connect(connection);
-      await schedule.runAll();
-    }
-
-    expect(connection.applyMutation).toHaveBeenCalledTimes(1);
-    expect(
-      (connection.applyMutation as jest.Mock).mock.calls,
-    ).toMatchSnapshot();
   });
 
-  it('should connect and run should resolve even if the keys returned are null', async () => {
-    (fetchModelCatalogKeys as jest.Mock).mockReturnValue(Promise.resolve(null));
+  it('returns a single complete page with the mapped entities', async () => {
+    (fetchModelCatalogKeys as jest.Mock).mockResolvedValue(['ibm-granite']);
+    (fetchModelCatalogFromKey as jest.Mock).mockResolvedValue(fakeCatalog);
+    const { providers } = createProvider();
 
-    const mcprovider = ModelCatalogResourceEntityProvider.fromConfig(
-      {
-        config: mockServices.rootConfig({ data: CONFIG }),
-        logger: mockServices.logger.mock(),
-        discovery: mockServices.discovery.mock({
-          getBaseUrl: jest.fn().mockResolvedValue('http://localhost:9090'),
-        }),
-        auth: mockServices.auth.mock({
-          getOwnServiceCredentials: jest.fn().mockResolvedValue({}),
-          getPluginRequestToken: jest
-            .fn()
-            .mockResolvedValue({ token: 'mock-token' }),
-        }),
-      },
-      {
-        schedule,
-      },
+    const result = await runBurst(providers[0]);
+
+    expect(result.done).toBe(true);
+    expect(result.entities).toHaveLength(1);
+    const [{ entity, locationKey }] = result.entities;
+    expect(locationKey).toBe('ModelCatalogResourceEntityProvider:development');
+    expect(entity.kind).toBe('AiModelServerAPI');
+    expect(entity.metadata.name).toBe('test-model-server');
+    expect(entity.metadata.annotations).toEqual(
+      expect.objectContaining({
+        'backstage.io/managed-by-location':
+          'ModelCatalogResourceEntityProvider:development',
+        'backstage.io/managed-by-origin-location':
+          'ModelCatalogResourceEntityProvider:development',
+      }),
     );
+    expect(entity.spec?.models).toEqual({
+      available: ['ibm-granite'],
+      default: 'ibm-granite',
+    });
+  });
 
-    for await (const k of mcprovider) {
-      await k.connect(connection);
-      await schedule.runAll();
-    }
+  it('completes with an empty page for a genuine empty inventory', async () => {
+    (fetchModelCatalogKeys as jest.Mock).mockResolvedValue([]);
+    const { providers } = createProvider();
 
-    expect(connection.applyMutation).toHaveBeenCalledTimes(1);
-    expect(fetchModelCatalogFromKey).toHaveBeenCalledTimes(0);
-    expect(
-      (connection.applyMutation as jest.Mock).mock.calls,
-    ).toMatchSnapshot();
+    const result = await runBurst(providers[0]);
+
+    expect(result).toEqual({ done: true, entities: [] });
+    expect(fetchModelCatalogFromKey).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [404, 'Not Found'],
+    [503, 'Service Unavailable'],
+  ])(
+    'reports /list %s as not ready/incomplete without producing a page',
+    async (status, text) => {
+      (fetchModelCatalogKeys as jest.Mock).mockRejectedValue(
+        httpError(status, text),
+      );
+      const { providers, logger } = createProvider();
+      const burst = jest.fn();
+
+      await expect(providers[0].around(burst)).rejects.toThrow(
+        `(HTTP ${status})`,
+      );
+      expect(burst).not.toHaveBeenCalled();
+      expect(logger.info).toHaveBeenCalledWith(
+        expect.stringContaining('not ready or its inventory is incomplete'),
+      );
+      expect(fetchModelCatalogKeys).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    [429, 'Too Many Requests'],
+    [500, 'Internal Server Error'],
+  ])(
+    'treats /list %s as a failed scan with no false empty result or retry',
+    async (status, text) => {
+      (fetchModelCatalogKeys as jest.Mock).mockRejectedValue(
+        httpError(status, text),
+      );
+      const { providers, logger } = createProvider();
+      const burst = jest.fn();
+
+      await expect(providers[0].around(burst)).rejects.toThrow();
+      expect(burst).not.toHaveBeenCalled();
+      expect(fetchModelCatalogKeys).toHaveBeenCalledTimes(1);
+      expect(logger.error).toHaveBeenCalledWith(
+        expect.stringContaining('Failed to list model catalogs'),
+        expect.objectContaining({ status }),
+      );
+    },
+  );
+
+  it('fails a transport error without producing a page', async () => {
+    (fetchModelCatalogKeys as jest.Mock).mockRejectedValue(
+      new TypeError('fetch failed'),
+    );
+    const { providers } = createProvider();
+    const burst = jest.fn();
+
+    await expect(providers[0].around(burst)).rejects.toThrow(
+      'enumeration from development failed',
+    );
+    expect(burst).not.toHaveBeenCalled();
+  });
+
+  it.each([[null], [undefined], [{}], [[1, 2]]])(
+    'rejects an invalid /list body (%p) instead of completing empty',
+    async body => {
+      (fetchModelCatalogKeys as jest.Mock).mockResolvedValue(body);
+      const { providers } = createProvider();
+      const burst = jest.fn();
+
+      await expect(providers[0].around(burst)).rejects.toThrow(
+        'invalid /list response',
+      );
+      expect(burst).not.toHaveBeenCalled();
+    },
+  );
+
+  it('fails the scan when a detail read fails', async () => {
+    (fetchModelCatalogKeys as jest.Mock).mockResolvedValue(['a', 'b']);
+    (fetchModelCatalogFromKey as jest.Mock)
+      .mockResolvedValueOnce(fakeCatalog)
+      .mockRejectedValueOnce(httpError(500, 'Internal Server Error'));
+    const { providers } = createProvider();
+    const burst = jest.fn();
+
+    await expect(providers[0].around(burst)).rejects.toThrow(
+      'scan is incomplete',
+    );
+    expect(burst).not.toHaveBeenCalled();
+  });
+
+  it('skips an individually unmappable record and keeps the others', async () => {
+    (fetchModelCatalogKeys as jest.Mock).mockResolvedValue(['bad', 'good']);
+    (fetchModelCatalogFromKey as jest.Mock)
+      .mockResolvedValueOnce({ models: [] })
+      .mockResolvedValueOnce(fakeCatalog);
+    const { providers } = createProvider();
+
+    const result = await runBurst(providers[0]);
+
+    expect(result.done).toBe(true);
+    expect(result.entities.map(e => e.entity.metadata.name)).toEqual([
+      'test-model-server',
+    ]);
+  });
+
+  it('does not log the bearer token or response payloads', async () => {
+    (fetchModelCatalogKeys as jest.Mock).mockRejectedValue(
+      httpError(500, 'Internal Server Error'),
+    );
+    const { providers, logger } = createProvider();
+
+    await expect(providers[0].around(jest.fn())).rejects.toThrow();
+
+    const logged = JSON.stringify([
+      (logger.error as jest.Mock).mock.calls,
+      (logger.info as jest.Mock).mock.calls,
+      (logger.debug as jest.Mock).mock.calls,
+    ]);
+    expect(logged).not.toContain('mock-token');
   });
 });
