@@ -341,12 +341,20 @@ module once, its host services and packaged migrations is a prerequisite;
 matching package versions alone does not qualify dynamic-plugin deployment.
 
 The v0.9.1 registration requires `burstInterval`, `burstLength` and `restLength`:
-use a 5-second native burst interval, model burst length 2 minutes and agent
+default to a 5-second native burst interval, model burst length 2 minutes and agent
 burst length 4 minutes, with rest lengths from the existing refresh keys above.
 The wrapper adds a one-minute scheduler timeout margin, matching the legacy
 3/5-minute task timeouts. These are platform burst/task settings, not a source
-request timeout or a requirement to pause between pages. Omit custom backoff and
-removal guards unless later deployment policy selects existing native options.
+request timeout or a requirement to pause between pages. The maintainer's
+December 11 testing clarification exposes optional per-provider `modelIngestion`
+and `agentIngestion` YAML blocks for burst timings, Backstage-owned backoff and
+native removal guards. Existing refresh keys remain the sole restLength inputs.
+Omission preserves the current burst values, upstream backoff 1m/5m/30m/3h and
+disabled guards; operator overrides are not a new mandatory safety policy.
+Validate values at startup and declare them in the standalone package schema.
+Backstage still owns pacing, backoff and removal decisions. Its guard counts
+include passive Locations, so an empty OGX model/agent source is not itself a
+zero-entity collection. Restart the backend to apply configuration changes.
 Preserve published legacy class/API exports or apply RHIDP-18847's explicit
 breaking-change/migration policy; unchanged entity refs do not prove API
 compatibility.
@@ -454,7 +462,14 @@ removes all asset entities. They are part of the complete enumeration defined
 by the RHIDP-18848 safety contract.
 
 **Rationale:** Passive Locations satisfy the RHIDP-18844 D4 requirement without
-inventing target lists or point-to-point Location relationships.
+inventing target lists or parent/child processing relationships. The December 11
+maintainer correction adds explicit `sourcedFrom` / `sourceOf` provenance
+relations through the shared SDK processor registered by the OGX module. Both
+edges are emitted from each asset, so normal catalog processing removes stale
+relations on source changes or asset deletion. The AI Catalog source-relations
+card renders the asset-to-Location and Location-to-assets links. This processor
+registration uses the catalog processing extension point solely for relations;
+all entity providers remain exclusively native incremental providers.
 
 ### D10: OGX cutover, identity preservation, and native recovery
 

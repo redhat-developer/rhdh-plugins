@@ -32,8 +32,27 @@ the upstream incremental-ingestion module, which the host installs once. The
 providers SHALL keep the names `ogx-model-entity-provider` and
 `ogx-agent-entity-provider`. The module SHALL NOT register an ordinary
 entity provider, scheduler task or retry loop. The existing refresh keys
-SHALL map to the native rest lengths: `modelRefreshIntervalSeconds` (default 60) and `agentRefreshIntervalSeconds` (default 300), with a 5-second burst
-interval and burst lengths of 2 minutes (model) and 4 minutes (agent).
+SHALL map to the native rest lengths: `modelRefreshIntervalSeconds` (default 60) and `agentRefreshIntervalSeconds` (default 300), with default burst interval of 5 seconds and default burst lengths of 2 minutes (model) and 4 minutes (agent).
+
+At startup, the module SHALL read optional `modelIngestion` and `agentIngestion`
+blocks under `ai-catalog.entityProviders.ogx` and pass their `burstInterval`,
+`burstLength`, `backoff`, `rejectEmptySourceCollections` and
+`rejectRemovalsAbovePercentage` to the respective native provider registration.
+Duration values SHALL use Backstage HumanDuration objects. Omitted burst values
+SHALL retain the defaults above; omitted backoff SHALL retain the upstream
+1 minute, 5 minutes, 30 minutes, 3 hours sequence. Removal guards SHALL remain
+disabled by default (empty-collection guard false, percentage unset or 0).
+`restLength` SHALL remain controlled by the existing refresh keys. The module
+SHALL reject negative/nonfinite durations, a zero burst length, empty backoff
+sequences and negative/nonfinite percentage thresholds at startup. Changing these
+settings requires backend restart; no hot-reload or provider retry is added.
+
+Backstage enforces a 5-second minimum burst interval and derives its scheduler
+timeout from burst length plus one minute. Its guards count all entities,
+including passive Locations; valid empty OGX enumerations are not zero-entity
+collections. Valid-empty/removal scenarios below assume default disabled guards
+unless a scenario selects another native policy. Operator-selected native guards
+may suppress removals without changing source completeness or metadata contracts.
 
 The incremental module owns scheduling (task IDs equal to provider names),
 its packaged migrations, backoff, marks, mutations and the completed-scan
@@ -59,6 +78,20 @@ sweep.
 - **GIVEN** the backend does not install the incremental-ingestion module
 - **WHEN** the backend starts with the `ogx-entity-provider` module
 - **THEN** startup fails because the incremental extension point is unavailable
+
+#### Scenario: Configure native options independently for models and agents
+
+- **GIVEN** modelIngestion and agentIngestion specify different burst, backoff and removal settings
+- **WHEN** the OGX module initializes
+- **THEN** each native registration receives its own configured settings
+- **AND** restLength still comes from the respective existing refresh key
+- **AND** omitted options retain their existing defaults
+
+#### Scenario: Reject invalid native ingestion settings at startup
+
+- **GIVEN** a burst duration is negative, burst length is zero, backoff is empty or a percentage threshold is negative/nonfinite
+- **WHEN** the OGX module reads configuration
+- **THEN** startup fails with a configuration error
 
 ### Requirement: OGX single-page enumeration
 
@@ -161,6 +194,7 @@ loaded independently of `boost-backend`.
 - **WHEN** Backstage loads the configuration schema
 - **THEN** the package contributes a schema covering
   `ai-catalog.entityProviders.ogx`
+- **AND** it declares backend-only modelIngestion and agentIngestion duration, backoff and removal options
 - **AND** `apiKey` is marked with `@visibility secret`
 - **AND** `caData` is marked with `@visibility backend`
 - **AND** `baseUrl`, `serverVersion` and `skipTLSVerify` are marked `@configScope yaml-only`
@@ -320,6 +354,15 @@ equal to its own canonical reference and to the source annotation of that
 provider's assets. Location descriptions SHALL NOT contain URLs, credentials
 or serialized configuration.
 
+The OGX catalog module SHALL register the shared SDK
+`AIAssetSourceRelationsProcessor` once. Catalog processing SHALL emit
+`sourcedFrom` from each agent/model-server asset to the Location named in its
+source annotation, and `sourceOf` from that Location back to the asset. Both
+relations SHALL originate in the asset's processing result so Backstage replaces
+stale edges on source changes and removes them on asset deletion. They SHALL NOT
+change mutation ownership, reader targets, or provider scheduling. The AI Catalog
+source-relations card provides links in both directions on entity pages.
+
 Before submission, assets SHALL be validated with `validateAIAssetMetadata`
 (warnings sent to the provider logger) and Locations with
 `validateSourceLocation`. A rejected record SHALL be logged and omitted
@@ -330,6 +373,8 @@ while its valid peers are submitted.
 - **WHEN** either provider builds its page
 - **THEN** the page includes its Location with `spec: {}`
 - **AND** the Location's `rhdh.io/ai-source-ref` equals the source annotation of the page's assets
+- **AND** catalog processing exposes `sourcedFrom` to the Location and `sourceOf` to each asset
+- **AND** the AI Catalog source-relations card links to the related catalog entities
 
 #### Scenario: Isolate a rejected record
 

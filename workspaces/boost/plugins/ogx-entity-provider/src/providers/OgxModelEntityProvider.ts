@@ -70,7 +70,12 @@ export class OgxModelEntityProvider implements AIAssetIncrementalEntityProvider<
     logger: LoggerService;
   }) {
     this.config = options.config;
-    this.logger = options.logger.child({ target: OGX_MODEL_PROVIDER_NAME });
+    // Backstage renders `plugin` as the console prefix; this is a log label,
+    // not a change to the Catalog module or entity-provider identity.
+    this.logger = options.logger.child({
+      plugin: 'ogx-model-connector',
+      target: OGX_MODEL_PROVIDER_NAME,
+    });
     this.source = new OgxModelSource({
       config: this.config,
       logger: this.logger,

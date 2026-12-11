@@ -15,9 +15,14 @@
  */
 
 import type { RootConfigService } from '@backstage/backend-plugin-api';
+import { readDurationFromConfig } from '@backstage/config';
 import { safeGetOptionalString } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-connector-utils';
 
-import type { OgxAgentConfig, OgxEntityProviderConfig } from './types';
+import type {
+  OgxAgentConfig,
+  OgxEntityProviderConfig,
+  OgxIngestionConfig,
+} from './types';
 
 type Config = NonNullable<ReturnType<RootConfigService['getOptionalConfig']>>;
 
@@ -52,6 +57,8 @@ export function readOgxEntityProviderConfig(
       agentRefreshIntervalSeconds: epConfig.getOptionalNumber(
         'agentRefreshIntervalSeconds',
       ),
+      modelIngestion: readIngestionOptions(epConfig, 'modelIngestion'),
+      agentIngestion: readIngestionOptions(epConfig, 'agentIngestion'),
       defaultAgent: safeGetOptionalString(epConfig, 'defaultAgent'),
       maxAgentTurns: epConfig.getOptionalNumber('maxAgentTurns'),
       agents: readAgentConfigs(epConfig),
@@ -63,6 +70,62 @@ export function readOgxEntityProviderConfig(
   // Default to localhost
   return {
     baseUrl: 'http://localhost:8321',
+  };
+}
+
+function readIngestionOptions(
+  parent: Config,
+  key: string,
+): OgxIngestionConfig | undefined {
+  const config = parent.getOptionalConfig(key);
+  if (!config) return undefined;
+  const duration = (root: Config, field?: string) => {
+    const value = readDurationFromConfig(field ? root.getConfig(field) : root);
+    if (Object.values(value).some(n => !Number.isFinite(n) || n < 0)) {
+      throw new Error(
+        `${key}.${field ?? 'backoff'} must contain finite nonnegative durations`,
+      );
+    }
+    return value;
+  };
+  const burstInterval = config.has('burstInterval')
+    ? duration(config, 'burstInterval')
+    : undefined;
+  const burstLength = config.has('burstLength')
+    ? duration(config, 'burstLength')
+    : undefined;
+  if (burstLength && !Object.values(burstLength).some(n => n > 0)) {
+    throw new Error(`${key}.burstLength must be greater than zero`);
+  }
+  const backoff = config
+    .getOptionalConfigArray('backoff')
+    ?.map(entry => duration(entry));
+  if (backoff?.length === 0)
+    throw new Error(`${key}.backoff must not be empty`);
+  const rejectRemovalsAbovePercentage = config.getOptionalNumber(
+    'rejectRemovalsAbovePercentage',
+  );
+  if (
+    rejectRemovalsAbovePercentage !== undefined &&
+    (!Number.isFinite(rejectRemovalsAbovePercentage) ||
+      rejectRemovalsAbovePercentage < 0)
+  ) {
+    throw new Error(
+      `${key}.rejectRemovalsAbovePercentage must be finite and nonnegative (0 disables the guard)`,
+    );
+  }
+  return {
+    ...(burstInterval !== undefined && { burstInterval }),
+    ...(burstLength !== undefined && { burstLength }),
+    ...(backoff !== undefined && { backoff }),
+    ...(rejectRemovalsAbovePercentage !== undefined && {
+      rejectRemovalsAbovePercentage,
+    }),
+    ...(config.has('rejectEmptySourceCollections') && {
+      rejectEmptySourceCollections: config.getBoolean(
+        'rejectEmptySourceCollections',
+      ),
+    }),
   };
 }
 

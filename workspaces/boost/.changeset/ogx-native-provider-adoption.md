@@ -49,3 +49,11 @@ and follow-up RHDH host qualification are tracked in
 [RHIDP-19957](https://redhat.atlassian.net/browse/RHIDP-19957). The matching
 ai-integrations fallback retirement is recorded in
 [RHIDP-19958](https://redhat.atlassian.net/browse/RHIDP-19958).
+
+The optional per-provider `modelIngestion` and `agentIngestion` settings expose
+native burst timing, backoff and removal guards at startup. Omitted values keep
+existing defaults; the refresh interval keys still map to native restLength.
+
+The OGX module registers the shared SDK source-relations processor once in the
+catalog host, exposing `sourcedFrom` / `sourceOf` between OGX assets and passive
+Locations. The AI Catalog frontend source-relations card renders those links.

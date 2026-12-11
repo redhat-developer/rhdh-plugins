@@ -23,6 +23,9 @@ import {
   type IncrementalEntityProviderOptions,
 } from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
 
+import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
+import { AIAssetSourceRelationsProcessor } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk';
+
 import {
   DEFAULT_AGENT_REFRESH_SECONDS,
   DEFAULT_MODEL_REFRESH_SECONDS,
@@ -39,8 +42,10 @@ import type { OgxEntityProviderConfig } from './types';
  * (`modelRefreshIntervalSeconds`, default 60; `agentRefreshIntervalSeconds`,
  * default 300). Bursts start every 5 seconds; burst lengths of 2 and 4
  * minutes plus the module's one-minute scheduler margin match the former
- * 3/5-minute task timeouts. No custom backoff or removal guard is set, so the
- * module defaults apply.
+ * 3/5-minute task timeouts. Optional modelIngestion/agentIngestion blocks
+ * override burst timing, upstream backoff and removal guards. Omitted options
+ * retain these values and Backstage's defaults; restLength stays mapped to
+ * the existing refresh keys. All scheduling/backoff remains Backstage-owned.
  *
  * @internal Exported for testing only.
  */
@@ -52,6 +57,7 @@ export function ogxNativeProviderOptions(config: OgxEntityProviderConfig): {
     model: {
       burstInterval: { seconds: 5 },
       burstLength: { minutes: 2 },
+      ...config.modelIngestion,
       restLength: {
         seconds:
           config.modelRefreshIntervalSeconds ?? DEFAULT_MODEL_REFRESH_SECONDS,
@@ -60,6 +66,7 @@ export function ogxNativeProviderOptions(config: OgxEntityProviderConfig): {
     agent: {
       burstInterval: { seconds: 5 },
       burstLength: { minutes: 4 },
+      ...config.agentIngestion,
       restLength: {
         seconds:
           config.agentRefreshIntervalSeconds ?? DEFAULT_AGENT_REFRESH_SECONDS,
@@ -111,10 +118,12 @@ export const catalogModuleOgxEntityProvider = createBackendModule({
     reg.registerInit({
       deps: {
         incremental: incrementalIngestionProvidersExtensionPoint,
+        catalog: catalogProcessingExtensionPoint,
         config: coreServices.rootConfig,
         logger: coreServices.logger,
       },
-      async init({ incremental, config, logger }) {
+      async init({ incremental, catalog, config, logger }) {
+        catalog.addProcessor(new AIAssetSourceRelationsProcessor());
         logger.info('Initializing native OGX entity providers');
 
         const providerConfig = readOgxEntityProviderConfig(config);

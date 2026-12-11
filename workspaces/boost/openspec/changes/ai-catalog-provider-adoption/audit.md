@@ -99,3 +99,41 @@ Source: [Fullsend audit](https://github.com/redhat-developer/rhdh-plugins/pull/5
 - S2: Updated the acceptance-checklist.md touchpoints consistently, preserving historical planning acceptance as historical evidence and linking this independent snapshot.
 
 These corrections change only scope-summary/evidence wording; runtime behavior, requirement bodies, task ownership and completion gates are unchanged. No additional audit is warranted solely for these two summary corrections and report/journal updates. The canonical and delta requirement bodies remain aligned; 1.7/2.6 tests are complete, 3.2's remaining fixtures are present with its overall 3.4 gate retained, and 3.3 artifacts await maintainer acceptance. Actual RHDH dynamic export/host qualification remains a separate PR under RHIDP-19957.
+
+### December 11 uncommitted native-configuration addition
+
+The maintainer subsequently requested functional YAML controls for native
+OGX burst, backoff and removal options. The schema, reader, registration,
+examples and canonical/delta requirements now describe those controls with
+the previous defaults preserved. This is an explicit contract addition;
+the independent audit above certifies its recorded earlier revision only.
+
+Local verification: 86 OGX tests in 7 suites pass, including startup-option
+forwarding, unchanged/partial defaults, invalid configuration and schema
+visibility. Typecheck, API reports, package lint/build, app-config validation
+and OpenSpec validation (21/21) pass. These are local checks, not a new
+independent audit or RHDH host qualification. The addition remains uncommitted
+for maintainer testing and review.
+
+## December 11 local source-navigation verification
+
+Maintainer-requested addition after the prior Fullsend audit: shared SDK
+`AIAssetSourceRelationsProcessor`, common relation constants, OGX host
+registration and an AI Catalog source-relations card. These changes are local
+and uncommitted; earlier Fullsend results do not certify them.
+
+The existing real OGX catalog/SQLite startup fixture first reproduced missing
+relations, then passed with asset-to-Location and inverse relations for both
+OGX kinds. A shared catalog fixture verifies source replacement and asset
+delete cleanup without removing configured source Locations. Frontend tests
+verify real routed links in both directions, duplicate suppression and omission
+for unrelated entities.
+
+Local package suites pass: OGX 86, SDK 448, AI Catalog 216 and common 27 tests
+(777 total). Workspace TypeScript, all four package lints, SDK/frontend/OGX
+builds, generated API report checks and 21/21 OpenSpec items pass. Canonical OGX
+and frontend requirement bodies match their change-local deltas. Journals are
+append-only. A live browser verification was not available because the local
+frontend was not listening on port 3000; the maintainer's restarted development
+host remains the manual UI check. No dynamic-host qualification gate is closed
+by this local verification.

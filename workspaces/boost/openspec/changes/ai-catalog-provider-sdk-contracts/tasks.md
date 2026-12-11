@@ -210,3 +210,11 @@ readiness observations are not promoted to canonical specs.
 - [x] 8.3 Run the SDK unit suite against implemented version, target/legacy validation and legacy delta behavior; retain fixtures for all supported source formats, comparison cleanup and warning/error boundaries.
 - [x] 8.4 Add SDK conformance integration fixtures that exercise explicit adopter target validation with source context and provider-owned warnings, native extension-point wiring, and provider-wide completion/source Locations under the accepted RHIDP-18848 policy; keep runtime qualification evidence separate from planning checks. These fixtures are the adopter-facing public-contract layer of shared conformance, reusing 3.5/4.6 fixtures and covering multiple sources, unread pages, valid short final pages, valid empty collections and completed scans with individually rejected records (carries L 2.1/2.3/3.2/3.3 and F 1.1/1.3/1.4/3.1/7.1/7.3 shared cases).
 - [x] 8.5 Finalize SDK code documentation and migration examples against implemented APIs and accepted task-linked tests, running workspace formatting and link checks for those delivered documents. Include JSDoc for the version taxonomy and comparison constraints (no cross-scheme or fallback-string ordering) and the narrowed safety/ownership contract on new public APIs (carries V 6.1–6.2 finalization and F 7.2), and reference the later A 7.4 `annotation-specification.md` closeout without waiting for consumers (carries the SDK reference for V 6.4).
+
+## December 11 source-navigation addition
+
+The shared metadata/conformance implementation now also includes
+`AIAssetSourceRelationsProcessor`, common relation constants, legacy no-op
+coverage and a real catalog test of relation replacement/deletion. This is
+additional source-correlation behavior, not stricter legacy validation or a
+new synchronization framework. Concrete host registration belongs to adoption.

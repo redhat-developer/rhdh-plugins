@@ -62,7 +62,12 @@ export class OgxAgentEntityProvider implements AIAssetIncrementalEntityProvider<
     logger: LoggerService;
   }) {
     this.config = options.config;
-    this.logger = options.logger.child({ target: OGX_AGENT_PROVIDER_NAME });
+    // Backstage renders `plugin` as the console prefix; this is a log label,
+    // not a change to the Catalog module or entity-provider identity.
+    this.logger = options.logger.child({
+      plugin: 'ogx-agent-connector',
+      target: OGX_AGENT_PROVIDER_NAME,
+    });
   }
 
   getProviderName(): string {
@@ -76,7 +81,11 @@ export class OgxAgentEntityProvider implements AIAssetIncrementalEntityProvider<
     this.logger.info(
       `Building ${agents.length} configured OGX agents for native ingestion`,
     );
-    await burst({ page: buildAgentPage(agents, this.logger) });
+    const page = buildAgentPage(agents, this.logger);
+    this.logger.info(
+      `Built OGX agent page with ${page.length - 1} agents (${page.length} entities)`,
+    );
+    await burst({ page });
   }
 
   async next(

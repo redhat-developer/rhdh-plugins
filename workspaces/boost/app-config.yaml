@@ -50,6 +50,10 @@ techdocs:
     type: 'local'
 
 catalog:
+  # General Backstage catalog policy (not specific to incremental ingestion):
+  # remove entities (including passive source Locations) by default
+  # after their provider is no longer registered. Use 'keep' to retain them.
+  orphanProviderStrategy: delete
   import:
     entityFilename: catalog-info.yaml
     pullRequestBranchName: backstage-integration
@@ -85,15 +89,67 @@ catalog:
 ai-catalog:
   entityProviders:
     ogx:
+      # OGX-specific connection: API endpoint queried by the model provider.
       baseUrl: ${BOOST_OGX_URL:-http://localhost:8321}
-      # Raw OGX model-server version used for the model entity's version
-      # annotations; when unset the entity reports 0.0.0-unknown (scheme unknown).
+      # OGX-specific authentication: optional API key, unset by default.
+      # apiKey: <your OGX API key>
+      # OGX-specific TLS trust: optional CA certificate, unset by default.
+      # caData: |
+      #   -----BEGIN CERTIFICATE-----
+      #   <your PEM CA certificate or bundle>
+      #   -----END CERTIFICATE-----
+      # OGX-specific TLS verification: false by default; true is development-only.
+      skipTLSVerify: false
+      # OGX-specific key mapped to Backstage incremental model restLength.
+      # Rest follows a completed ingestion; ingestion/backoff time is additional.
+      modelRefreshIntervalSeconds: 60
+      # OGX-specific key mapped to Backstage incremental agent restLength.
+      agentRefreshIntervalSeconds: 300
+      # Backstage incremental ingestion options below are read at startup.
+      # Our OGX wrapper keys group the options separately for each provider;
+      # restLength is controlled by the OGX-specific refresh keys above.
+      # Backstage enforces a minimum burstInterval of 5 seconds and derives
+      # the scheduler timeout as burstLength + 1 minute.
+      # OGX-specific wrapper for the model's Backstage incremental options.
+      modelIngestion:
+        # Backstage incremental ingestion: interval between bursts.
+        burstInterval: { seconds: 5 }
+        # Backstage incremental ingestion: burst time budget.
+        burstLength: { minutes: 2 }
+        # Backstage incremental ingestion: error backoff sequence.
+        backoff: [{ minutes: 1 }, { minutes: 5 }, { minutes: 30 }, { hours: 3 }]
+        # Backstage incremental ingestion: reject zero-entity collections.
+        rejectEmptySourceCollections: false
+        # Backstage incremental ingestion: removal threshold; unset/0 disables it.
+        rejectRemovalsAbovePercentage: 0
+      # OGX-specific wrapper for the agent's Backstage incremental options.
+      agentIngestion:
+        # Backstage incremental ingestion: interval between bursts.
+        burstInterval: { seconds: 5 }
+        # Backstage incremental ingestion: burst time budget.
+        burstLength: { minutes: 4 }
+        # Backstage incremental ingestion: error backoff sequence.
+        backoff: [{ minutes: 1 }, { minutes: 5 }, { minutes: 30 }, { hours: 3 }]
+        # Backstage incremental ingestion: reject zero-entity collections.
+        rejectEmptySourceCollections: false
+        # Backstage incremental ingestion: removal threshold; unset/0 disables it.
+        rejectRemovalsAbovePercentage: 0
+      # Backstage removal guards count ALL entities, including passive Locations. An
+      # empty agent list still emits its Location; an empty model list emits
+      # its aggregate and Location, so neither is a zero-entity collection.
+      # OGX-specific input to RHDHPLAN-1507 SDK version metadata (not ingestion).
+      # Raw model-server version; unset emits 0.0.0-unknown (scheme unknown).
       # serverVersion: 0.2.1
+      # SDK category/source/Location names are derived by the adapters. Version
+      # source context is fixed to {} (no declared date format); no SDK YAML block.
       defaultAgent: router
       maxAgentTurns: 10
       agents:
         - id: router
           name: FantaCo Router
+          # OGX-specific input to RHDHPLAN-1507 SDK version metadata (not ingestion).
+          # Optional raw agent version; unset means the SDK emits unknown.
+          # version: v1.2.3
           description: Customer service router that classifies and transfers to specialists
           instructions: |
             You are a customer service router for FantaCo. Classify the user's

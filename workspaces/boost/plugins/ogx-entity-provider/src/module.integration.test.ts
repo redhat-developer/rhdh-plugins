@@ -24,6 +24,7 @@ import {
   type IncrementalEntityProvider,
   type IncrementalEntityProviderOptions,
 } from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
+import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
 import type { JsonObject } from '@backstage/types';
 
 import { catalogModuleOgxEntityProvider } from './module';
@@ -39,6 +40,8 @@ function aiCatalogOgxConfig(overrides?: {
   modelRefreshIntervalSeconds?: number;
   agentRefreshIntervalSeconds?: number;
   emptyCaData?: boolean;
+  modelIngestion?: JsonObject;
+  agentIngestion?: JsonObject;
 }): JsonObject {
   return {
     ...BASE_APP_CONFIG,
@@ -52,6 +55,12 @@ function aiCatalogOgxConfig(overrides?: {
             ? ''
             : '-----BEGIN CERTIFICATE-----\nTEST\n-----END CERTIFICATE-----',
           skipTLSVerify: false,
+          ...(overrides?.modelIngestion && {
+            modelIngestion: overrides.modelIngestion,
+          }),
+          ...(overrides?.agentIngestion && {
+            agentIngestion: overrides.agentIngestion,
+          }),
           modelRefreshIntervalSeconds:
             overrides?.modelRefreshIntervalSeconds ?? 120,
           agentRefreshIntervalSeconds:
@@ -105,11 +114,12 @@ async function startNativeModule(configData: JsonObject) {
   }> = [];
   const { schedules, scheduler } = recordingScheduler();
 
-  // Only the incremental extension point is provided: the native module does
-  // not depend on catalogProcessingExtensionPoint, so it cannot register an
-  // ordinary EntityProvider (startTestBackend rejects unused extension points).
+  const addProcessor = jest.fn();
+  const addEntityProvider = jest.fn();
+  // Catalog processing is used only for relations, never a second provider.
   await startTestBackend({
     extensionPoints: [
+      [catalogProcessingExtensionPoint, { addProcessor, addEntityProvider }],
       [
         incrementalIngestionProvidersExtensionPoint,
         { addProvider: (entry: any) => registrations.push(entry) },
@@ -123,17 +133,33 @@ async function startNativeModule(configData: JsonObject) {
     ],
   });
 
-  return { registrations, schedules, scheduler };
+  return {
+    registrations,
+    schedules,
+    scheduler,
+    addProcessor,
+    addEntityProvider,
+  };
 }
 
 describe('catalogModuleOgxEntityProvider native registration (tasks 1.1, 2.1, 3.1)', () => {
   jest.setTimeout(60_000);
 
   it('registers both providers exclusively through incremental ingestion with mapped options', async () => {
-    const { registrations, schedules, scheduler } =
-      await startNativeModule(aiCatalogOgxConfig());
+    const {
+      registrations,
+      schedules,
+      scheduler,
+      addProcessor,
+      addEntityProvider,
+    } = await startNativeModule(aiCatalogOgxConfig());
 
     expect(registrations).toHaveLength(2);
+    expect(addProcessor).toHaveBeenCalledTimes(1);
+    expect(addProcessor.mock.calls[0][0].getProcessorName()).toBe(
+      'AIAssetSourceRelationsProcessor',
+    );
+    expect(addEntityProvider).not.toHaveBeenCalled();
     expect(registrations[0].provider).toBeInstanceOf(OgxModelEntityProvider);
     expect(registrations[1].provider).toBeInstanceOf(OgxAgentEntityProvider);
     expect(registrations.map(r => r.provider.getProviderName())).toEqual([
@@ -165,11 +191,70 @@ describe('catalogModuleOgxEntityProvider native registration (tasks 1.1, 2.1, 3.
     ]);
   });
 
+  it('passes independent YAML burst, backoff and removal options to native registration', async () => {
+    const { registrations } = await startNativeModule(
+      aiCatalogOgxConfig({
+        modelIngestion: {
+          burstInterval: { seconds: 10 },
+          burstLength: { minutes: 1 },
+          backoff: [{ seconds: 5 }, { seconds: 20 }],
+          rejectEmptySourceCollections: true,
+          rejectRemovalsAbovePercentage: 150,
+        },
+        agentIngestion: {
+          burstInterval: { seconds: 8 },
+          burstLength: { minutes: 3 },
+          backoff: [{ minutes: 1 }],
+          rejectEmptySourceCollections: false,
+          rejectRemovalsAbovePercentage: 0,
+        },
+      }),
+    );
+    expect(registrations.map(r => r.options)).toEqual([
+      {
+        burstInterval: { seconds: 10 },
+        burstLength: { minutes: 1 },
+        restLength: { seconds: 120 },
+        backoff: [{ seconds: 5 }, { seconds: 20 }],
+        rejectEmptySourceCollections: true,
+        rejectRemovalsAbovePercentage: 150,
+      },
+      {
+        burstInterval: { seconds: 8 },
+        burstLength: { minutes: 3 },
+        restLength: { seconds: 600 },
+        backoff: [{ minutes: 1 }],
+        rejectEmptySourceCollections: false,
+        rejectRemovalsAbovePercentage: 0,
+      },
+    ]);
+  });
+
   it('does not throw when caData is an empty string from env substitution like ${VAR:-}', async () => {
     const { registrations } = await startNativeModule(
       aiCatalogOgxConfig({ emptyCaData: true }),
     );
     expect(registrations).toHaveLength(2);
+  });
+
+  it('keeps omitted native options and the other provider at their current defaults', async () => {
+    const { registrations } = await startNativeModule(
+      aiCatalogOgxConfig({
+        modelIngestion: { burstLength: { seconds: 30 } },
+      }),
+    );
+    expect(registrations.map(r => r.options)).toEqual([
+      {
+        burstInterval: { seconds: 5 },
+        burstLength: { seconds: 30 },
+        restLength: { seconds: 120 },
+      },
+      {
+        burstInterval: { seconds: 5 },
+        burstLength: { minutes: 4 },
+        restLength: { seconds: 600 },
+      },
+    ]);
   });
 
   it('fails startup when the incremental-ingestion module is not installed', async () => {

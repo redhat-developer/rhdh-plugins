@@ -427,7 +427,7 @@ consolidation. Task 3.3 now places the runtime delta under
 [specs/ogx-entity-provider/spec.md](specs/ogx-entity-provider/spec.md), matching
 the existing canonical capability and requirement names. [Design D18](design.md#d18-rhidp-19957-canonical-reconciliation)
 records coverage of all eight original profile groups. The runtime delta has
-**12 requirements / 33 scenarios**, matching the canonical requirement bodies.
+**12 requirements / 35 scenarios**, matching the canonical requirement bodies.
 The old profile path and earlier counts are historical; no separate canonical adoption capability
 will be created. Planning acceptance above does not establish implementation
 completion. The [tasks implementation record](tasks.md#implementation-record-rhidp-19957)
@@ -438,3 +438,25 @@ assessed revision `039d74d6a6`: zero CRITICAL, zero WARNING and two SUGGESTIONs
 about these canonical touchpoint summaries. The [audit report](audit.md) preserves
 that independent snapshot and records both wording corrections. Earlier audit
 snapshots remain historical.
+
+## December 11 native configuration clarification
+
+The maintainer requested editable YAML defaults for OGX testing. D6 and the
+canonical/delta native-registration requirements now explicitly expose the
+per-provider burst, upstream backoff and removal settings at startup. Previously
+only rest-interval mapping was required as configuration; other values were
+specified as fixed defaults. This is an explicit configuration-contract addition,
+not a claim that an earlier coding task unambiguously required these YAML keys.
+The independent audit above predates this uncommitted addition and does not
+certify it. Local schema/registration tests and validation provide its current
+evidence; final maintainer acceptance remains pending.
+
+### December 11 visible-source correction
+
+The maintainer requires visible catalog connections in addition to matching
+source annotations. The shared SDK processor emits `sourcedFrom` / `sourceOf`
+relations; the OGX module registers it, and the AI Catalog frontend adds a
+source-relations card for both directions. The existing 12 requirements / 35
+scenarios now include these runtime assertions without changing provider
+ownership or the remaining dynamic-host qualification gate. Local test evidence
+for this addition is separate from earlier Fullsend audit results.

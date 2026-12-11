@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import type { IncrementalEntityProviderOptions } from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
+
 /**
  * A single model entry in the /v1/models response.
  *
@@ -62,6 +64,13 @@ export interface OgxAgentConfig {
   lifecycleStage?: 'draft' | 'pending' | 'published' | 'archived';
 }
 
+/** Native options exposed in YAML; restLength retains the existing refresh keys.
+ * @internal
+ */
+export type OgxIngestionConfig = Partial<
+  Omit<IncrementalEntityProviderOptions, 'restLength'>
+>;
+
 /**
  * Configuration for connecting to an OGX endpoint for entity discovery.
  *
@@ -78,6 +87,10 @@ export interface OgxEntityProviderConfig {
   modelRefreshIntervalSeconds?: number;
   /** Upstream refresh interval in seconds for agent entities (default: 300 = 5m). */
   agentRefreshIntervalSeconds?: number;
+  /** Native model ingestion overrides, read once at startup. */
+  modelIngestion?: OgxIngestionConfig;
+  /** Native agent ingestion overrides, read once at startup. */
+  agentIngestion?: OgxIngestionConfig;
   /** ID of the default/entry-point agent. */
   defaultAgent?: string;
   /** Maximum number of agent turns in a conversation. */

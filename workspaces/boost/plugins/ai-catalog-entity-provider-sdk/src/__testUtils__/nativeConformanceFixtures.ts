@@ -44,6 +44,7 @@ import request from 'supertest';
 import {
   AI_SOURCE_REF_ANNOTATION,
   AIAssetValidator,
+  AIAssetSourceRelationsProcessor,
   buildVersionAnnotations,
   validateAIAssetMetadata,
   validateSourceLocation,
@@ -206,7 +207,10 @@ export async function createConformanceHost(
               catalog: catalogProcessingExtensionPoint,
             },
             async init({ incremental, catalog }) {
-              catalog.addProcessor(new AIAssetValidator());
+              catalog.addProcessor(
+                new AIAssetValidator(),
+                new AIAssetSourceRelationsProcessor(),
+              );
               catalog.addEntityProvider({
                 getProviderName: () => 'sdk-legacy-conformance',
                 async connect(connection) {

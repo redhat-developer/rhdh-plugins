@@ -54,6 +54,86 @@ describe('SDK validation in a catalog host', () => {
     }
   });
 
+  it('maintains both source relation directions across source changes and asset deletion', async () => {
+    const first = passiveLocation('first');
+    const second = passiveLocation('second');
+    const asset = targetAsset('moving-skill', first);
+    const host = await createConformanceHost(
+      databases,
+      new ConformanceProvider([{ done: true, entities: [] }]),
+    );
+    const pointsTo = (
+      entities: Awaited<ReturnType<typeof host.entities>>,
+      name: string,
+      type: string,
+      ref: string,
+    ) =>
+      entities
+        .find(e => e.metadata.name === name)
+        ?.relations?.some(r => r.type === type && r.targetRef === ref) ?? false;
+    try {
+      await host.publish([first, second, asset]);
+      await host.waitForEntities(
+        current =>
+          pointsTo(
+            current,
+            'moving-skill',
+            'sourcedFrom',
+            'location:sources/first',
+          ) &&
+          pointsTo(
+            current,
+            'first',
+            'sourceOf',
+            'airesource:default/moving-skill',
+          ),
+      );
+      await host.publish([first, second, targetAsset('moving-skill', second)]);
+      const moved = await host.waitForEntities(
+        current =>
+          pointsTo(
+            current,
+            'moving-skill',
+            'sourcedFrom',
+            'location:sources/second',
+          ) &&
+          pointsTo(
+            current,
+            'second',
+            'sourceOf',
+            'airesource:default/moving-skill',
+          ) &&
+          !pointsTo(
+            current,
+            'first',
+            'sourceOf',
+            'airesource:default/moving-skill',
+          ),
+      );
+      expect(
+        pointsTo(
+          moved,
+          'moving-skill',
+          'sourcedFrom',
+          'location:sources/first',
+        ),
+      ).toBe(false);
+      await host.publish([first, second]);
+      await host.waitForEntities(
+        current =>
+          current.length === 2 &&
+          !pointsTo(
+            current,
+            'second',
+            'sourceOf',
+            'airesource:default/moving-skill',
+          ),
+      );
+    } finally {
+      await host.stop();
+    }
+  });
+
   it('keeps legacy and target assets alongside ordinary Locations and upstream schema checks', async () => {
     const source = passiveLocation('mixed');
     const legacy = targetAsset('legacy', source);

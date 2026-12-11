@@ -55,7 +55,7 @@ does not override these dependencies.
 - [x] 3.1 Wire exclusive native registration for both providers with their existing catalog provider names and locationKeys; remove the legacy scheduler registration from that path without adding another coordinator
 - [ ] 3.2 After tasks 3.1 and 3.4, implement integration tests for cutover: identity preservation (entity names, namespace, `locationKey`), ownership/provenance distinction, successful final legacy baseline before first native scan, quiescent stop/start deployment and Backstage-owned native restart recovery; also idempotent replay of owned upserts/removals without exactly-once or source-ordering claims (carries F 5.5) and a provider rename that does not transfer catalog ownership (carries F 6.3)
 - [ ] 3.3 Update the existing canonical OGX specification at `openspec/specs/ogx-entity-provider/spec.md` with adopted native registration, metadata/version/Location behavior, and safety requirements; incorporate this change-local profile and reconcile its delta before sync/archive without creating a second canonical OGX capability. Document native-only deployment, metadata/policy/filter migration, cutover preconditions and normal native restart recovery; do not promise a classic fallback or qualified downgrade
-- [ ] 3.4 Package task 3.1's registration as a deployable native host integration for the independent OGX dynamic plugin: required dependencies/services and packaged migrations, export/configuration and existing refresh-key to native rest-interval mappings. Verify one host-startup fixture loads that packaged integration and registers both providers with the expected options, without provider retry/scheduler code. The fixture verifies packaged module migrations complete before the first scheduled invocation and effective global scheduling under stable provider identity with no duplicate loop (carries L 7.2/7.3/8.3 and F 6.1)
+- [ ] 3.4 Package task 3.1's registration as a deployable native host integration for the independent OGX dynamic plugin: required dependencies/services and packaged migrations, export/configuration and existing refresh-key to native rest-interval mappings; read optional per-provider YAML burst/backoff/removal settings at startup, retaining existing defaults and declaring the standalone schema. Verify one host-startup fixture loads that packaged integration and registers both providers with the expected options, without provider retry/scheduler code. The fixture verifies packaged module migrations complete before the first scheduled invocation and effective global scheduling under stable provider identity with no duplicate loop (carries L 7.2/7.3/8.3 and F 6.1)
 
 ## PR #5897 closeout and follow-up boundary
 
@@ -99,3 +99,13 @@ and SQLite. RHDH dynamic-export/host qualification is a separate task 3.4 gate.
 The [workspace-local adoption tasks](../../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md) own model-catalog, MCP and
 SkillsCatalogProvider (NPX shipping path, OCI demo imports). They are not additional Boost tasks. The shared contracts and
 inventory stay in Boost; no task is completed or cancelled by this move.
+
+## December 11 maintainer source-navigation correction
+
+Existing OGX source tasks 1.4/2.3 also include registering the shared SDK
+source-relations processor and proving persisted `sourcedFrom` / `sourceOf`
+links for both OGX kinds. Matching annotations alone are insufficient. The
+source-relations entity card provides navigation in both directions. Shared
+processor code/tests live in the SDK and relation constants in common; no new
+provider writer or scheduler is introduced. Task 3.4 remains gated on actual
+RHDH dynamic-host qualification.

@@ -333,6 +333,34 @@ describe('packaged native OGX host integration (tasks 3.2, 3.4)', () => {
         (await host.entities()).find(e => e.kind === 'AiModelServerAPI')?.spec
           ?.models,
       ).toEqual({ discoverable: true, available: ['granite'] });
+      const connected = await host.waitForEntities(
+        current =>
+          (current
+            .find(e => e.metadata.name === 'ai-source-ogx-agents')
+            ?.relations?.filter(r => r.type === 'sourceOf').length ?? 0) ===
+            2 &&
+          (current
+            .find(e => e.metadata.name === 'ai-source-ogx-models')
+            ?.relations?.some(r => r.type === 'sourceOf') ??
+            false),
+      );
+      for (const [name, source] of [
+        ['ogx-agent-router', 'ai-source-ogx-agents'],
+        ['ogx-agent-helper', 'ai-source-ogx-agents'],
+        ['ogx-model-server', 'ai-source-ogx-models'],
+      ]) {
+        const asset = connected.find(e => e.metadata.name === name)!;
+        expect(asset.relations).toContainEqual({
+          type: 'sourcedFrom',
+          targetRef: `location:default/${source}`,
+        });
+        expect(
+          connected.find(e => e.metadata.name === source)?.relations,
+        ).toContainEqual({
+          type: 'sourceOf',
+          targetRef: `${asset.kind.toLowerCase()}:default/${name}`,
+        });
+      }
       expect((await host.status(MODEL)).status.current_action).toBe('resting');
     } finally {
       await host.stop();

@@ -39,6 +39,8 @@ export const aiCatalogMessages = {
     },
     card: {
       assetDetailsTitle: 'AI asset details',
+      sourceTitle: 'Source',
+      sourceAssetsTitle: 'Assets from this source',
       descriptionLabel: 'Description',
       viewDetails: 'View {{title}} details',
       tagsLabel: 'Tags',

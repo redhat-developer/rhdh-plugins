@@ -68,6 +68,16 @@ export interface Config {
          * @configScope yaml-only
          */
         agentRefreshIntervalSeconds?: number;
+        /** Native model burst/backoff/removal overrides; omitted values keep current defaults.
+         * restLength uses modelRefreshIntervalSeconds.
+         * @visibility backend
+         */
+        modelIngestion?: NativeIngestionConfig;
+        /** Native agent burst/backoff/removal overrides; omitted values keep current defaults.
+         * restLength uses agentRefreshIntervalSeconds.
+         * @visibility backend
+         */
+        agentIngestion?: NativeIngestionConfig;
         /** ID of the default/entry-point agent.
          * @configScope yaml-only
          */
@@ -96,4 +106,30 @@ export interface Config {
       };
     };
   };
+}
+
+/** Backstage HumanDuration object; values must be finite and nonnegative. */
+interface NativeDuration {
+  years?: number;
+  months?: number;
+  weeks?: number;
+  days?: number;
+  hours?: number;
+  minutes?: number;
+  seconds?: number;
+  milliseconds?: number;
+}
+
+interface NativeIngestionConfig {
+  /** Time between bursts; Backstage enforces a minimum of 5 seconds. */
+  burstInterval?: NativeDuration;
+  /** Positive burst time budget; defaults to 2 minutes for models, 4 for agents. */
+  burstLength?: NativeDuration;
+  /** Nonempty Backstage-owned error backoff sequence; defaults to 1m, 5m, 30m, 3h. */
+  backoff?: NativeDuration[];
+  /** Default false; the upstream check includes passive Locations in entity counts. */
+  rejectEmptySourceCollections?: boolean;
+  /** Nonnegative percentage threshold. Unset or 0 disables the upstream guard.
+   * Upstream divides removed count by current scan count, so the ratio can exceed 100. */
+  rejectRemovalsAbovePercentage?: number;
 }

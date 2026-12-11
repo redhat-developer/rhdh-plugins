@@ -75,7 +75,7 @@ ai-catalog:
           model: meta-llama/Llama-3.1-8B-Instruct
 ```
 
-The native registration options are:
+The default native registration options are:
 
 | Provider | `burstInterval` | `burstLength` | `restLength`                                  |
 | -------- | --------------- | ------------- | --------------------------------------------- |
@@ -83,9 +83,25 @@ The native registration options are:
 | Agent    | 5 seconds       | 4 minutes     | `agentRefreshIntervalSeconds` (default 300 s) |
 
 The module adds a one-minute margin to each burst length for its scheduler
-timeout, which matches the former 3- and 5-minute task timeouts. No custom
-backoff, `rejectEmptySourceCollections` or removal threshold is set, so the
-module's defaults apply.
+timeout (3 and 5 minutes with the defaults). Each provider accepts optional
+`modelIngestion` / `agentIngestion` blocks under
+`ai-catalog.entityProviders.ogx`, read at backend startup. Set `burstInterval`,
+`burstLength`, `backoff`, `rejectEmptySourceCollections` and
+`rejectRemovalsAbovePercentage` using Backstage's option names; durations are
+objects such as `{ seconds: 10 }`. Restart the backend after changes.
+`restLength` continues to use the existing refresh keys, not another setting
+inside these blocks. Omitted values preserve the defaults above and upstream
+backoff `[1 minute, 5 minutes, 30 minutes, 3 hours]`. Removal guards default to
+disabled (`rejectEmptySourceCollections: false`; percentage unset or 0).
+The workspace `app-config.yaml` shows both blocks explicitly with these defaults.
+
+Backstage enforces a minimum burst interval of 5 seconds. Guard counts include
+all emitted entities, including passive Locations: valid empty OGX models
+still produce the aggregate and Location; valid empty agents produce their
+Location. Neither is a zero-entity collection. Positive percentage thresholds
+are operator-selected native removal policies and may retain stale entities;
+the upstream removed/current-scan entity ratio can exceed 100%, so thresholds
+above 100 are accepted. No mandatory last-good store or provider retry is introduced.
 
 These refresh settings are rest periods after completed ingestion, not a
 wall-clock polling frequency. Ingestion duration and platform backoff also
@@ -117,6 +133,23 @@ serialized configuration. The existing `backstage.io/managed-by-location`
 and `backstage.io/managed-by-origin-location` values
 (`<provider>:<entity name>`) are unchanged and remain separate from the
 source reference.
+
+The OGX module also registers the SDK's `AIAssetSourceRelationsProcessor` once
+in the catalog host. It turns canonical AI source annotations into `sourcedFrom`
+relations from assets to Locations and inverse `sourceOf` relations. Both edges
+are emitted during asset processing; changing an asset's source replaces old
+edges, and deleting an asset removes its reverse edge without removing the
+configured source. These relations do not change provider ownership or imply
+catalog reader targets. Other modules in the same host should reuse this one
+processor registration rather than register duplicate copies.
+
+The AI Catalog frontend plugin contributes
+`entity-card:ai-catalog/source-relations`: **Source** links on asset pages and
+**Assets from this source** links on Location pages. Hosts must load that
+frontend plugin and enable the card. Custom graph views must include the
+`sourcedFrom` / `sourceOf` relation pair explicitly; standard graph defaults are
+not changed. Existing entities acquire the relations on catalog reprocessing
+after a backend restart.
 
 Before submission, each page is validated: assets with
 `validateAIAssetMetadata` (same empty source options as the builder, with

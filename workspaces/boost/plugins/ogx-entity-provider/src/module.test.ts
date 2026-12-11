@@ -21,6 +21,25 @@ import { resolve } from 'node:path';
 import { readOgxEntityProviderConfig } from './config';
 
 describe('readOgxEntityProviderConfig', () => {
+  it.each([
+    { backoff: [] },
+    { burstLength: { seconds: 0 } },
+    { burstInterval: { seconds: -1 } },
+    { burstInterval: { invalidUnit: 1 } },
+    { rejectRemovalsAbovePercentage: Number.NaN },
+    { rejectRemovalsAbovePercentage: -1 },
+    { rejectEmptySourceCollections: 'invalid' },
+  ])('rejects invalid native ingestion configuration %j', modelIngestion => {
+    const config = new ConfigReader({
+      'ai-catalog': {
+        entityProviders: {
+          ogx: { baseUrl: 'http://localhost:8321', modelIngestion },
+        },
+      },
+    });
+    expect(() => readOgxEntityProviderConfig(config)).toThrow();
+  });
+
   it('reads TLS settings from ai-catalog.entityProviders.ogx', () => {
     const config = new ConfigReader({
       'ai-catalog': {
@@ -174,6 +193,14 @@ describe('readOgxEntityProviderConfig', () => {
             apiKey: 'example-key',
             modelRefreshIntervalSeconds: 120,
             agentRefreshIntervalSeconds: 600,
+            modelIngestion: {
+              burstInterval: { seconds: 5 },
+              burstLength: { minutes: 2 },
+              backoff: [{ minutes: 1 }],
+              rejectEmptySourceCollections: false,
+              rejectRemovalsAbovePercentage: 0,
+            },
+            agentIngestion: { burstLength: { minutes: 4 } },
             skipTLSVerify: false,
           },
         },
@@ -252,6 +279,14 @@ describe('standalone OGX configuration schema', () => {
             skipTLSVerify: false,
             modelRefreshIntervalSeconds: 120,
             agentRefreshIntervalSeconds: 600,
+            modelIngestion: {
+              burstInterval: { seconds: 5 },
+              burstLength: { minutes: 2 },
+              backoff: [{ minutes: 1 }],
+              rejectEmptySourceCollections: false,
+              rejectRemovalsAbovePercentage: 0,
+            },
+            agentIngestion: { burstLength: { minutes: 4 } },
           },
         },
       },

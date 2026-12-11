@@ -646,3 +646,24 @@ pending unless separate approval evidence is recorded. Companion
 `annotation-specification.md` reconciliation happens later in
 [ai-integrations adoption task 7.4](../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md).
 This SDK documentation does not wait for it.
+
+## Navigable source relations
+
+Register `AIAssetSourceRelationsProcessor` once with the host's catalog
+processing extension point. Boost's OGX catalog module supplies this registration.
+It emits `sourcedFrom` from each AI asset to its canonical
+`rhdh.io/ai-asset-source` Location, plus `sourceOf` in reverse. The constants
+`RELATION_SOURCED_FROM` and `RELATION_SOURCE_OF` are shared by the SDK and
+frontend through `ai-catalog-common`. Matching annotations alone do not create
+these edges. Legacy source labels and non-AI records remain unchanged.
+
+Both relations are produced by processing the asset, so Backstage replaces them
+when the source changes and removes them when the asset is deleted. No reverse
+inventory lookup, custom deletion mechanism or additional mutation writer is
+required. The processor performs no synchronous source lookup; the provider
+still emits and validates its matching passive Location. A temporarily absent
+source can therefore remain an unresolved relation target.
+
+The AI Catalog source-relations entity card exposes these edges as catalog
+links in both directions. Custom graph views can opt in to this relation pair.
+No runtime dependency, parent/child ownership or cascading delete is implied.
