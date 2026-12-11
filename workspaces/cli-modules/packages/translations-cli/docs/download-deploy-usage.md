@@ -119,6 +119,7 @@ Before starting, ensure you have completed the initial setup:
    ```
 
 2. **Project configuration files**:
+
    - Each repo should have `.i18n.config.json` in its root directory
    - Contains TMS URL, Project ID, and target languages
 
@@ -221,6 +222,7 @@ translations-cli i18n upload
 ### Step 3: Wait for Translations to Complete
 
 1. **Monitor progress in Memsource UI**:
+
    - Visit your Memsource project: `https://cloud.memsource.com/web/project2/show/{projectId}`
    - Check job status for each language
    - Wait for jobs to be marked as "Completed"
@@ -376,6 +378,7 @@ After deployment, verify that translations are correctly integrated:
    ```
 
 2. **Verify imports**:
+
    - Ensure all import paths are correct
    - Check that `./ref` or external package imports exist
 

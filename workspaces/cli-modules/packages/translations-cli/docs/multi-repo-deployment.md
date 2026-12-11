@@ -86,6 +86,7 @@ translations-cli i18n deploy --source-dir ~/translations/downloads
 When running the deploy command from the `rhdh` repo root, the command can also process `backstage` and `community-plugins` JSON files:
 
 1. **JSON files are copied** to `rhdh/translations/` with format: `<repo_name>-<timestamp>-<locale>.json`
+
    - Example: `backstage-2026-01-08-fr.json`, `community-plugins-2025-12-05-fr.json`
 
 2. **TS files are deployed** to `rhdh/translations/{plugin}/` for all plugins

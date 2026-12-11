@@ -1452,8 +1452,9 @@ async function processCorePlugins(
     ),
   );
 
-  const pluginRefFiles =
-    await findBackstagePluginTranslationRefs(backstageRepoPath);
+  const pluginRefFiles = await findBackstagePluginTranslationRefs(
+    backstageRepoPath,
+  );
   console.log(
     chalk.gray(
       `Found ${pluginRefFiles.length} Backstage plugin translation ref files`,

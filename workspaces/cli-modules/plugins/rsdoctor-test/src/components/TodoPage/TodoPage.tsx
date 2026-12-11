@@ -67,7 +67,7 @@ export const TodoPage = () => {
     <>
       <Header title="Welcome to rsdoctor-test!" />
       <Container>
-        <TodoList todos={error ? exampleTodos : (todos ?? [])} />
+        <TodoList todos={error ? exampleTodos : todos ?? []} />
       </Container>
     </>
   );

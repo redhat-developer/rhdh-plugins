@@ -837,11 +837,13 @@ npx translations-cli i18n upload --tms-url "https://override-tms.com"
 ## Best Practices
 
 1. **Separate Project and Personal Config**:
+
    - Store project settings in `.i18n.config.json` (can be committed)
    - Store personal credentials in `~/.i18n.auth.json` (should NOT be committed)
    - Add `~/.i18n.auth.json` to your global `.gitignore`
 
 2. **Version Control**:
+
    - Commit `.i18n.config.json` with project-specific settings
    - Never commit `~/.i18n.auth.json` (contains personal credentials)
    - Use environment variables or CI/CD secrets for credentials in CI/CD pipelines
