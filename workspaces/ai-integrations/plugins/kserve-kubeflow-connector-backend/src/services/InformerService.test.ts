@@ -91,6 +91,7 @@ jest.mock('./KServe', () => ({
 }));
 
 import * as KServeMock from './KServe';
+import * as CatalogMock from './Catalog';
 
 import {
   setupInformer,
@@ -98,6 +99,7 @@ import {
   getModelCatalog,
   getModelCard,
   _resetForTesting,
+  isInventoryComplete,
 } from './InformerService';
 
 describe('InformerService', () => {
@@ -150,6 +152,29 @@ describe('InformerService', () => {
   });
 
   describe('setupInformer', () => {
+    it('uses both populated informer caches during a non-LLM deletion', async () => {
+      await setupInformer({}, logger);
+      expect(isInventoryComplete()).toBe(true);
+      mockInformerList.mockReturnValue([
+        { metadata: { name: 'not-ready', namespace: 'models' }, status: {} },
+      ]);
+      const client = mockMakeApiClient.mock.results[0].value;
+      client.listNamespacedCustomObject.mockClear();
+      client.listNamespacedCustomObject.mockRejectedValue(
+        new Error('unavailable'),
+      );
+      const deleteHandler = mockInformerOn.mock.calls.find(
+        (call: any[]) => call[0] === 'delete',
+      )?.[1];
+
+      await deleteHandler({
+        metadata: { name: 'deleted', namespace: 'models' },
+      });
+
+      expect(client.listNamespacedCustomObject).not.toHaveBeenCalled();
+      expect(isInventoryComplete()).toBe(true);
+    });
+
     it('should use loadFromOptions when url and serviceAccountToken are provided', async () => {
       const config: ReconcilerConfig = {
         url: 'https://k8s.example.com',
@@ -1313,6 +1338,204 @@ describe('InformerService', () => {
         expect.stringContaining('Failed to start LLMInferenceService informer'),
         expect.any(Error),
       );
+    });
+  });
+
+  describe('inventory completeness gate', () => {
+    const readyIS: InferenceService = {
+      apiVersion: 'serving.kserve.io/v1beta1',
+      kind: 'InferenceService',
+      metadata: { name: 'model-1', namespace: 'test-ns', resourceVersion: '1' },
+      spec: { predictor: { model: { modelFormat: { name: 'vllm' } } } },
+      status: {
+        conditions: [
+          { type: 'Ready', status: 'True', lastTransitionTime: 't' },
+          { type: 'IngressReady', status: 'True', lastTransitionTime: 't' },
+          { type: 'PredictorReady', status: 'True', lastTransitionTime: 't' },
+        ],
+        modelStatus: { transitionStatus: 'UpToDate' },
+        url: 'https://model-1.test-ns.example.com',
+      },
+    };
+
+    function apiClient(
+      listNamespacedCustomObject: jest.Mock,
+    ): Record<string, jest.Mock> {
+      return {
+        listNamespacedCustomObject,
+        listClusterCustomObject: jest
+          .fn()
+          .mockResolvedValue({ body: { items: [] } }),
+        listNamespacedServiceAccount: jest
+          .fn()
+          .mockResolvedValue({ body: { items: [] } }),
+        listNamespacedService: jest
+          .fn()
+          .mockResolvedValue({ body: { items: [] } }),
+      };
+    }
+
+    function failingVersion(version: string, statusCode?: number) {
+      return jest
+        .fn()
+        .mockImplementation((_g: string, v: string) =>
+          v === version
+            ? Promise.reject(
+                Object.assign(new Error('list failed'), { statusCode }),
+              )
+            : Promise.resolve({ body: { items: [] } }),
+        );
+    }
+
+    it('is incomplete before the initial enumeration', () => {
+      expect(isInventoryComplete()).toBe(false);
+    });
+
+    it('is complete after a successful initial enumeration, even when empty', async () => {
+      await setupInformer({}, logger);
+
+      expect(isInventoryComplete()).toBe(true);
+      expect(getDiscoveryUris()).toEqual({ uris: [] });
+    });
+
+    it('does not treat an empty informer cache as proof of a successful initial list', async () => {
+      // The Kubernetes client initializes its cache before the first list.
+      mockInformerList.mockReturnValue([]);
+      mockMakeApiClient.mockReturnValue(
+        apiClient(failingVersion('v1beta1', 503)),
+      );
+
+      await setupInformer({}, logger);
+
+      expect(isInventoryComplete()).toBe(false);
+    });
+
+    it('reconciles ready services before reporting the initial inventory complete', async () => {
+      mockInformerList.mockReturnValue([readyIS]);
+
+      await setupInformer({}, logger);
+
+      expect(isInventoryComplete()).toBe(true);
+      expect(getDiscoveryUris().uris).toContain('test-ns/model-1');
+    });
+
+    it('treats an established absent LLMInferenceService kind (404) as complete', async () => {
+      mockMakeApiClient.mockReturnValue(
+        apiClient(failingVersion('v1alpha2', 404)),
+      );
+
+      await setupInformer({}, logger);
+
+      expect(isInventoryComplete()).toBe(true);
+    });
+
+    it('treats a transient LLMInferenceService failure (503) as incomplete', async () => {
+      mockMakeApiClient.mockReturnValue(
+        apiClient(failingVersion('v1alpha2', 503)),
+      );
+
+      await setupInformer({}, logger);
+
+      expect(isInventoryComplete()).toBe(false);
+    });
+
+    it.each([
+      ['v1beta1', {}],
+      ['v1beta1', { items: null }],
+      ['v1alpha2', {}],
+      ['v1alpha2', { items: null }],
+    ])(
+      'rejects a malformed %s list %p without pruning inventory',
+      async (version, body) => {
+        const list = jest.fn().mockResolvedValue({ body: { items: [] } });
+        mockMakeApiClient.mockReturnValue(apiClient(list));
+        mockInformerList.mockReturnValue([readyIS]);
+        await setupInformer({}, logger);
+        expect(getModelCatalog('test-ns/model-1')).toBeDefined();
+
+        mockInformerList.mockReturnValue([]);
+        list.mockImplementation((_g: string, v: string) =>
+          Promise.resolve(v === version ? { body } : { body: { items: [] } }),
+        );
+        const deleteHandler = mockInformerOn.mock.calls.find(
+          (call: any[]) => call[0] === 'delete',
+        )?.[1];
+        await deleteHandler(readyIS);
+
+        expect(isInventoryComplete()).toBe(false);
+        expect(getModelCatalog('test-ns/model-1')).toBeDefined();
+      },
+    );
+
+    it('coalesces overlapping delete reconciliations until the active inventory pass completes', async () => {
+      const list = jest.fn().mockResolvedValue({ body: { items: [] } });
+      mockMakeApiClient.mockReturnValue(apiClient(list));
+      await setupInformer({}, logger);
+      let release!: () => void;
+      const pending = new Promise<void>(resolve => {
+        release = resolve;
+      });
+      list.mockClear();
+      list.mockImplementation(async (_g: string, version: string) => {
+        if (version === 'v1beta1') await pending;
+        return { body: { items: [] } };
+      });
+      const deleteHandler = mockInformerOn.mock.calls.find(
+        (call: any[]) => call[0] === 'delete',
+      )?.[1];
+      const first = deleteHandler(readyIS);
+      await Promise.resolve();
+      await Promise.resolve();
+      const second = deleteHandler(readyIS);
+      await Promise.resolve();
+      await Promise.resolve();
+      try {
+        expect(list).toHaveBeenCalledTimes(1);
+      } finally {
+        release();
+        await Promise.all([first, second]);
+      }
+      expect(isInventoryComplete()).toBe(true);
+      expect(list).toHaveBeenCalledTimes(2);
+    });
+
+    it('invalidates completion when a reconciliation fails before collection reads', async () => {
+      await setupInformer({}, logger);
+      expect(isInventoryComplete()).toBe(true);
+      (CatalogMock.setupCatalogRoute as jest.Mock).mockRejectedValueOnce(
+        new Error('catalog source unavailable'),
+      );
+      const deleteHandler = mockInformerOn.mock.calls.find(
+        (call: any[]) => call[0] === 'delete',
+      )?.[1];
+
+      await deleteHandler(readyIS);
+
+      expect(isInventoryComplete()).toBe(false);
+    });
+
+    it('becomes incomplete and keeps entries when a later collection fails', async () => {
+      const list = jest.fn().mockResolvedValue({ body: { items: [] } });
+      mockMakeApiClient.mockReturnValue(apiClient(list));
+      mockInformerList.mockReturnValue([readyIS]);
+      await setupInformer({}, logger);
+      expect(isInventoryComplete()).toBe(true);
+      expect(getModelCatalog('test-ns/model-1')).toBeDefined();
+
+      // Informer cache empties and the API list fails for InferenceServices.
+      mockInformerList.mockReturnValue([]);
+      list.mockImplementation((_g: string, v: string) =>
+        v === 'v1beta1'
+          ? Promise.reject(new Error('apiserver unavailable'))
+          : Promise.resolve({ body: { items: [] } }),
+      );
+      const deleteHandler = mockInformerOn.mock.calls.find(
+        (call: any[]) => call[0] === 'delete',
+      )?.[1];
+      await deleteHandler(readyIS);
+
+      expect(isInventoryComplete()).toBe(false);
+      expect(getModelCatalog('test-ns/model-1')).toBeDefined();
     });
   });
 });

@@ -24,7 +24,37 @@ import {
   createApiFactory,
 } from '@backstage/core-plugin-api';
 
+import {
+  ALL_RELATIONS,
+  ALL_RELATION_PAIRS,
+  catalogGraphApiRef,
+  DefaultCatalogGraphApi,
+} from '@backstage/plugin-catalog-graph';
+import {
+  RELATION_SOURCED_FROM,
+  RELATION_SOURCE_OF,
+} from '@red-hat-developer-hub/backstage-plugin-ai-catalog-common';
+
+export const catalogGraphApiFactory = createApiFactory({
+  api: catalogGraphApiRef,
+  deps: {},
+  factory: () =>
+    new DefaultCatalogGraphApi({
+      knownRelations: [
+        ...ALL_RELATIONS,
+        RELATION_SOURCED_FROM,
+        RELATION_SOURCE_OF,
+      ],
+      knownRelationPairs: [
+        ...ALL_RELATION_PAIRS,
+        [RELATION_SOURCED_FROM, RELATION_SOURCE_OF],
+      ],
+      defaultRelationTypes: { exclude: [] },
+    }),
+});
+
 export const apis: AnyApiFactory[] = [
+  catalogGraphApiFactory,
   createApiFactory({
     api: scmIntegrationsApiRef,
     deps: { configApi: configApiRef },

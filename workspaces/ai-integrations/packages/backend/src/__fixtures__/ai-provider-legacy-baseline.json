@@ -1,0 +1,70 @@
+{
+  "ModelCatalogResourceEntityProvider:kserve-kubeflow-connector": [
+    {
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "AiModelServerAPI",
+      "metadata": {
+        "name": "NativeModel",
+        "namespace": "default"
+      },
+      "spec": {
+        "type": "ai-model-server",
+        "owner": "user:team",
+        "lifecycle": "production",
+        "serverType": "openapi",
+        "serverUrl": "https://model.example.test",
+        "requiresApiKey": false,
+        "models": {
+          "available": ["granite"],
+          "default": "granite"
+        }
+      }
+    }
+  ],
+  "mcp-registry-provider": [
+    {
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "API",
+      "metadata": {
+        "name": "mcp.registry__org.example-first__v1.2.3-932cc7bb",
+        "namespace": "default",
+        "annotations": {
+          "modelcontextprotocol.io/name": "org.example/first",
+          "modelcontextprotocol.io/version": "v1.2.3"
+        }
+      },
+      "spec": {
+        "type": "mcp-server",
+        "owner": "unknown",
+        "lifecycle": "production",
+        "remotes": [
+          {
+            "type": "streamable-http",
+            "url": "https://mcp.example.test"
+          }
+        ]
+      }
+    }
+  ],
+  "SkillsCatalogProvider:shipping": [
+    {
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "AiResource",
+      "metadata": {
+        "name": "skill-949afd3bd1b89783e778ba2149592c68e44a9c67cc02a36e715f50d2",
+        "namespace": "default",
+        "annotations": {
+          "rhdh.io/ai-asset-category": "skill",
+          "rhdh.io/ai-asset-source": "npx/npx-main",
+          "rhdh.io/ai-asset-version": "1.2.3",
+          "rhdh.io/npx-skill-ref": "https://skills.example.test/reviewer.md#sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "spec": {
+        "type": "skill",
+        "owner": "team",
+        "lifecycle": "production"
+      }
+    }
+  ]
+}

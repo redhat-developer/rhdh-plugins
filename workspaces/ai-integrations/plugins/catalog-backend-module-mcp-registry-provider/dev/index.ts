@@ -27,6 +27,9 @@ backend.add(import('@backstage/plugin-catalog-backend'));
 // BuiltinKindsEntityProcessor rejects the ingested APIs and the catalog
 // API never lists them.
 backend.add(import('@backstage/plugin-catalog-backend-module-ai-model'));
+backend.add(
+  import('@backstage/plugin-catalog-backend-module-incremental-ingestion'),
+);
 backend.add(import('../src'));
 
 backend.start();

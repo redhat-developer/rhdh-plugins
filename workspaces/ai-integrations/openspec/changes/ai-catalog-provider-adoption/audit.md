@@ -1,39 +1,23 @@
-## Audit Report: ai-catalog-provider-adoption
+# Audit Report: ai-catalog-provider-adoption
 
+**Last audited:** 2026-12-12T02:31:42Z
 **Change:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
-**Schema:** spec-driven | **Status:** draft
-**Last audited:** 2026-12-11T21:51:25Z
-**Audited revision:** `465d2794750552846102d53cacebeb4c9e8d6c28`
-
-### Apply-ready minimum
-
-| Artifact                      | Present | Non-empty |
-| ----------------------------- | ------- | --------- |
-| proposal.md                   | Yes     | Yes       |
-| design.md                     | Yes     | Yes       |
-| tasks.md                      | Yes     | Yes       |
-| specs/ (at least one spec.md) | Yes     | Yes       |
-
-All required artifacts present. Audit proceeds.
+**Audited revision:** `2a64a11e2e5d68a3b77d90048ea306ee3315877c`
+**Auditor:** Independent general-purpose subagent (prompt-isolated, no authoring rationale)
 
 ### Summary
 
-| Category                               | CRITICAL | WARNING | SUGGESTION |
-| -------------------------------------- | -------- | ------- | ---------- |
-| A — Entity propagation                 | 0        | 0       | 0          |
-| B — Enum / vocabulary                  | 0        | 0       | 0          |
-| C — Semantic contradiction             | 0        | 0       | 0          |
-| D — Codebase & convention grounding    | 0        | 0       | 0          |
-| E — Namespace & cross-change ownership | 0        | 0       | 0          |
-| F — Template/copy-paste residue        | 0        | 0       | 0          |
-| G — Extended coherence                 | 0        | 0       | 0          |
-| H — Security lint                      | 0        | 0       | 0          |
-
-| Severity   | Count |
-| ---------- | ----- |
-| CRITICAL   | 0     |
-| WARNING    | 0     |
-| SUGGESTION | 0     |
+| Category                             | CRITICAL | WARNING | SUGGESTION |
+| ------------------------------------ | -------- | ------- | ---------- |
+| A Entity propagation                 | 0        | 0       | 0          |
+| B Enum / vocabulary                  | 0        | 0       | 0          |
+| C Semantic contradiction             | 0        | 0       | 0          |
+| D Codebase & convention grounding    | 0        | 0       | 0          |
+| E Namespace & cross-change ownership | 0        | 0       | 0          |
+| F Template/copy-paste residue        | 0        | 0       | 0          |
+| G Extended coherence                 | 0        | 0       | 0          |
+| H Security lint                      | 0        | 0       | 0          |
+| **Total**                            | **0**    | **0**   | **0**      |
 
 ### CRITICAL
 
@@ -47,32 +31,67 @@ All required artifacts present. Audit proceeds.
 
 - None
 
-### Auditor independence
+### Audit details
 
-This audit was performed by an isolated subagent with no access to authoring rationale. The auditor received only the artifact paths, condensed sibling ownership claims, convention document paths, and the A–H checklist.
+**Artifacts audited:**
 
-### Verification notes
+- `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/.openspec.yaml`
+- `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/proposal.md`
+- `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md`
+- `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md`
+- `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/acceptance-checklist.md`
+- `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/specs/ai-integrations-provider-adoption/spec.md`
 
-- **Requirement/scenario counts:** The spec contains 10 requirements and 41 scenarios (confirmed by heading count). The acceptance checklist’s December 11 section correctly states “10 requirements / 41 scenarios” and “32 active coding tasks.” Historical counts (36 scenarios post-grill, 35 after December 10) are explicitly dated as historical snapshots.
-- **Task count:** 32 active unchecked tasks confirmed; retired task 7.5 is correctly marked with strikethrough and not counted as active.
-- **D18 consistency:** All six native ingestion option names (`burstInterval`, `burstLength`, `restLength`, `backoff`, `rejectEmptySourceCollections`, `rejectRemovalsAbovePercentage`) are consistent between design D18 and the spec’s “Configurable native ingestion options” requirement. Config paths match. Default timing tables match. Source-relation types (`sourcedFrom`/`sourceOf`) and processor name (`AIAssetSourceRelationsProcessor`) are consistent.
-- **Provider names:** `ModelCatalogResourceEntityProvider:<config.id>`, `mcp-registry-provider`, `SkillsCatalogProvider:<config.id>` — consistent across design, spec, and tasks.
-- **Category values:** `model-server`, `mcp-server`, `skill` — consistent between design D17 and spec.
-- **Helper signatures:** `buildVersionAnnotations`, `validateAIAssetMetadata`, `validateSourceLocation` — consistent across all artifacts.
-- **Location name recipe:** Tuples, hash algorithm and namespace rules match between design D17 and spec.
-- **Sibling ownership reconciliation:** D14 and task 7.4 explicitly note reconciliation with the `mcp-registry-provider` capability owner; `oci-npx-skills-registry-demo` capability ownership is acknowledged in the task section 6 header and task 7.4.
-- **Cross-workspace references:** Links to Boost contracts (metadata, version, lifecycle, SDK, safety) are relative-path references; they point to existing files in the checkout.
-- **Codebase grounding:** All 13 referenced source files exist. All cross-workspace Boost links resolve. All referenced identifiers (`endCursorMaxEntries`, `pendingEntries`, `lastGoodIndex`, `seenCursors`, `resumeCursor`, `resolveVersion`, `validateNoDuplicateRetentionOwners`, `GenerateCatalogEntities`) exist in the codebase. Backstage version 1.57.4 matches `backstage.json`. Config paths match existing `config.d.ts`/`config.ts` declarations.
-- **Security:** No new mutating/admin routes without auth story. Config visibility correctly described as backend-only. No secrets in examples. DENY outcomes are well-defined.
+**Convention documents checked:**
+
+- `AGENTS.md` (repo root)
+- `CLAUDE.md` (repo root)
+- `workspaces/ai-integrations/AGENTS.md`
+- `workspaces/ai-integrations/CLAUDE.md`
+
+**Sibling changes evaluated for ownership (category E):**
+
+- `mcp-registry-provider` — MCP registry provider capability, D1-D8 decisions
+- `mcp-registry-server-mapping` — transform/mapping contract
+- `oci-npx-skills-registry-demo` — skills capability, connectors, SkillsCatalogProvider, AiResource construction
+
+**Category-by-category evaluation:**
+
+**A — Entity propagation:** Provider names (`ModelCatalogResourceEntityProvider:<config.id>`, `mcp-registry-provider`, `SkillsCatalogProvider:<config.id>`), category values (`model-server`, `mcp-server`, `skill`), config paths, six native option fields, Location name recipe and tuples, SDK helper signatures, task counts (32 active, 7.5 retired), and requirement/scenario counts (10/41) are identically propagated across proposal, design, spec, and tasks.
+
+**B — Enum / vocabulary:** Source types (`npx`/`oci`), safeguard disposition tables, validation order (OGX -> NPX -> MCP), and D18 timing defaults are consistent across all artifacts. No membership/count discrepancy in enumerated sets.
+
+**C — Semantic contradiction:** All 41 spec scenarios verified against their corresponding design decisions. Non-goals (no classic fallback, no retry engine, no publication pipeline, no OCI shipping) align with decisions D12-D18. Retired task 7.5 consistently excluded everywhere. No WHEN/THEN vs design conflict.
+
+**D — Codebase & convention grounding:** `targetPluginId` usage (D13) aligns with workspace AGENTS.md convention. Backend-only config visibility (D18) matches AGENTS.md's `@visibility backend` rule. Test conventions and OpenSpec directory structure are respected. All referenced Jira tickets (RHIDP-18850, RHIDP-18841, RHIDP-19958, etc.) and issue numbers (#5868, #5875) are consistently cited.
+
+**E — Namespace & cross-change ownership:** Every claim that overlaps a sibling has an explicit reconciliation note. D14 acknowledges `mcp-registry-provider` ownership and defers to task 7.4. D16 acknowledges `oci-npx-skills-registry-demo` capability ownership. Config path extensions under sibling-owned roots are scoped to `ingestion` sub-blocks with identity/cardinality preservation. No unresolved cross-change references.
+
+**F — Template/copy-paste residue:** All relative paths verified as resolving correctly within the ai-integrations workspace and cross-workspace to Boost. No literal paths or prefixes from a different project detected.
+
+**G — Extended coherence:** `around(burst)` -> `burst(context)` -> `next(context, cursor)` lifecycle is consistently described across all three provider profiles. SDK helper signatures match between design and spec. Shared exports (processor, constants, builder functions) are covered by explicit tasks (4.4-4.7, 5.4-5.7, 6.3-6.7, 7.3). D18 defaults table is referenced by anchor rather than duplicated. Source relation semantics (`sourcedFrom`/`sourceOf`) are identical in design and spec. Requirement/scenario count progression is arithmetically verified.
+
+**H — Security lint:** Auth story present for bridge access (D13). Backend-only configuration visibility enforced (D18). Location recipe explicitly avoids embedding credentials. Test tasks (4.8/5.8/6.8) explicitly require diagnostics without secrets or unfiltered payloads. No mutating routes without authorization, no hidden-count exposure, no secrets in examples.
 
 ### Outcome
 
-**Audit clean (no CRITICAL)** — 0 CRITICAL, 0 WARNING, 0 SUGGESTION findings.
+**Audit clean (no CRITICAL).** No CRITICAL, WARNING, or SUGGESTION findings. All eight categories evaluated with the independent auditor returning zero findings.
 
 Fixes to one file can introduce new drift elsewhere — re-run the audit after resolving remaining findings.
 
-### Maintainer closeout — PR #5897
+## Implementation completion — separate from artifact coherence
 
-Source: [Fullsend audit run 48881169352](https://github.com/redhat-developer/rhdh-plugins/actions/runs/48881169352). The independent report records 0 critical, 0 warnings and 0 suggestions at the revision shown above. No ai-integrations artifact correction is required. Previous audit snapshots remain in git history.
+The clean artifact audit does not complete task 7.4. **31/32 active tasks are
+checked; 7.4 remains unchecked pending explicit capability/Boost-owner
+acceptance of the prepared canonical and companion reconciliation drafts.**
+Retired task 7.5 is not counted. No coding implementation is deferred. No owner
+acceptance, archive, installed-plugin rollout or deployed validation is claimed.
 
-All 32 active implementation tasks remain unchecked under RHIDP-19958; task 7.5 remains retired. This clean artifact audit does not claim TypeScript delivery or deployed-plugin validation. Code/configuration/repository integration fixtures remain the coding story's work; publication and dev-cluster smoke testing follow the established operational maintenance pipeline outside the story. Recording this evidence does not warrant another audit.
+The expanded implementation baseline passed 844 tests / 45 suites, full
+TypeScript, API reports and affected builds/lints. Review follow-up restored
+defensive regressions and sanitized catalog visibility diagnostics; 417 tests /
+29 affected suites, full TypeScript and affected package lint passed on the
+audited revision. These are repository implementation checks, distinct from
+the artifact-coherence audit above.
+
+Fullsend report: [PR #5918 audit](https://github.com/redhat-developer/rhdh-plugins/pull/5918#issuecomment-7642450870).

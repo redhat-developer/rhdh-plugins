@@ -269,19 +269,45 @@ async function getAuthentication(
   return false;
 }
 
+/**
+ * Result of listing one InferenceService kind. `complete` is false when the
+ * list could not be read, so the observation must not be treated as an
+ * authoritative (possibly empty) inventory.
+ */
+interface ListResult {
+  items: InferenceService[];
+  complete: boolean;
+}
+
+// True only after a reconciliation pass observed every supported kind
+// successfully; reset by any failed pass.
+let inventoryComplete = false;
+// Coalesce overlapping event/poll requests for the same source. This only
+// protects the in-flight observation; normal polling owns subsequent attempts.
+const activeReconciliations = new WeakMap<ReconcilerConfig, Promise<void>>();
+
+/**
+ * Whether `/list` currently reflects a trustworthy complete inventory: an
+ * initial enumeration finished and the most recent pass had no collection
+ * failure. Workload readiness is evaluated separately per service.
+ */
+export function isInventoryComplete(): boolean {
+  return inventoryComplete;
+}
+
 // First tries the informer cache, then falls back to API if cache is empty
 async function listInferenceServices(
   client: k8s.CustomObjectsApi,
   logger: LoggerService,
   informer?: k8s.Informer<InferenceService> & k8s.ObjectCache<InferenceService>,
-): Promise<InferenceService[]> {
+): Promise<ListResult> {
   if (informer) {
     const cachedList = informer.list() as InferenceService[];
     if (cachedList?.length > 0) {
       logger.debug(
         `listInferenceServices: Got ${cachedList.length} InferenceServices from informer cache`,
       );
-      return cachedList;
+      return { items: cachedList, complete: true };
     }
   }
 
@@ -297,18 +323,21 @@ async function listInferenceServices(
     );
 
     const items = (response.body as any).items as InferenceService[];
+    if (!Array.isArray(items)) {
+      throw new Error('InferenceService list must contain an items array');
+    }
     logger.debug(
       `listInferenceServices: Got ${
         items?.length || 0
       } InferenceServices from API`,
     );
-    return items || [];
+    return { items, complete: true };
   } catch (error) {
     logger.error(
       'listInferenceServices: Error listing from API',
       error as Error,
     );
-    return [];
+    return { items: [], complete: false };
   }
 }
 
@@ -317,14 +346,14 @@ async function listLLMInferenceServices(
   client: k8s.CustomObjectsApi,
   logger: LoggerService,
   informer?: k8s.Informer<InferenceService> & k8s.ObjectCache<InferenceService>,
-): Promise<InferenceService[]> {
+): Promise<ListResult> {
   if (informer) {
     const cachedList = informer.list() as InferenceService[];
     if (cachedList?.length > 0) {
       logger.debug(
         `listLLMInferenceServices: Got ${cachedList.length} LLMInferenceServices from informer cache`,
       );
-      return cachedList;
+      return { items: cachedList, complete: true };
     }
   }
 
@@ -340,18 +369,25 @@ async function listLLMInferenceServices(
     );
 
     const items = (response.body as any).items as InferenceService[];
+    if (!Array.isArray(items)) {
+      throw new Error('LLMInferenceService list must contain an items array');
+    }
     logger.debug(
       `listLLMInferenceServices: Got ${
         items?.length || 0
       } LLMInferenceServices from API`,
     );
-    return items || [];
+    return { items, complete: true };
   } catch (error: any) {
     const statusCode = error?.statusCode ?? error?.response?.statusCode;
-    if (statusCode === 404 || statusCode === 503) {
+    if (statusCode === 404) {
       // CRD not installed on this cluster — not an error condition
       logger.warn(
         `listLLMInferenceServices: LLMInferenceService CRD not available (${statusCode}), skipping`,
+      );
+    } else if (statusCode === 503) {
+      logger.warn(
+        `listLLMInferenceServices: LLMInferenceService API temporarily unavailable (${statusCode}); inventory is incomplete`,
       );
     } else {
       logger.error(
@@ -359,7 +395,9 @@ async function listLLMInferenceServices(
         error as Error,
       );
     }
-    return [];
+    // 404 establishes that the optional kind is absent; 503 or any other
+    // failure is transient and leaves the inventory incomplete.
+    return { items: [], complete: statusCode === 404 };
   }
 }
 
@@ -655,7 +693,25 @@ async function processModelCatalog(
 // Called on delete events and during background polling to sync the current state.
 // Unlike the client-go informer, there is no re-list / re-sync with
 // the JavaScript/TypeScript informer.
-async function innerStart(
+function innerStart(
+  client: k8s.CustomObjectsApi,
+  config: ReconcilerConfig,
+  llmInformer?: k8s.Informer<InferenceService> &
+    k8s.ObjectCache<InferenceService>,
+): Promise<void> {
+  const active = activeReconciliations.get(config);
+  if (active) return active;
+  const reconciliation = reconcileInventory(client, config, llmInformer)
+    .catch(error => {
+      inventoryComplete = false;
+      throw error;
+    })
+    .finally(() => activeReconciliations.delete(config));
+  activeReconciliations.set(config, reconciliation);
+  return reconciliation;
+}
+
+async function reconcileInventory(
   client: k8s.CustomObjectsApi,
   config: ReconcilerConfig,
   llmInformer?: k8s.Informer<InferenceService> &
@@ -668,15 +724,17 @@ async function innerStart(
 
   const keys = new Set<string>();
   const activeModelCardKeys = new Set<string>();
+  // Ready services with no catalog entry yet (for example, while initial
+  // informer add events are still being reconciled).
+  const missing: Array<{ is: InferenceService; isLLM: boolean }> = [];
+  let complete = true;
 
   logger.debug('innerStart: Listing all KServe InferenceServices');
 
   try {
-    const inferenceServices = await listInferenceServices(
-      client,
-      logger,
-      config.informer,
-    );
+    const { items: inferenceServices, complete: isListComplete } =
+      await listInferenceServices(client, logger, config.informer);
+    complete = complete && isListComplete;
     logger.debug(
       `innerStart: Found ${inferenceServices.length} KServe InferenceServices`,
     );
@@ -698,6 +756,9 @@ async function innerStart(
           `innerStart: Adding importKey ${importKey} for ready KServe InferenceService ${is.metadata.namespace}/${is.metadata.name}`,
         );
         keys.add(importKey);
+        if (!modelCatalog.has(importKey)) {
+          missing.push({ is, isLLM: false });
+        }
         // Track model card keys for ready ISes with catalog annotations
         if (is.metadata.annotations) {
           const catalogSource =
@@ -715,6 +776,7 @@ async function innerStart(
       }
     }
   } catch (error) {
+    complete = false;
     logger.error(
       'innerStart: Error listing KServe InferenceServices',
       error as Error,
@@ -724,11 +786,9 @@ async function innerStart(
   logger.debug('innerStart: Listing all KServe LLMInferenceServices');
 
   try {
-    const llmInferenceServices = await listLLMInferenceServices(
-      client,
-      logger,
-      llmInformer,
-    );
+    const { items: llmInferenceServices, complete: llmListComplete } =
+      await listLLMInferenceServices(client, logger, llmInformer);
+    complete = complete && llmListComplete;
     logger.debug(
       `innerStart: Found ${llmInferenceServices.length} KServe LLMInferenceServices`,
     );
@@ -750,6 +810,9 @@ async function innerStart(
           `innerStart: Adding importKey ${importKey} for ready KServe LLMInferenceService ${is.metadata.namespace}/${is.metadata.name}`,
         );
         keys.add(importKey);
+        if (!modelCatalog.has(importKey)) {
+          missing.push({ is, isLLM: true });
+        }
       } else {
         logger.debug(
           `innerStart: Skipping importKey ${importKey} for non-ready KServe LLMInferenceService ${is.metadata.namespace}/${is.metadata.name}`,
@@ -757,10 +820,35 @@ async function innerStart(
       }
     }
   } catch (error) {
+    complete = false;
     logger.error(
       'innerStart: Error listing KServe LLMInferenceServices',
       error as Error,
     );
+  }
+
+  if (complete) {
+    for (const { is, isLLM } of missing) {
+      try {
+        await reconcileInferenceService(is, config, isLLM);
+      } catch (error) {
+        complete = false;
+        logger.error(
+          `innerStart: Error reconciling ${is.metadata.namespace}/${is.metadata.name}`,
+          error as Error,
+        );
+      }
+    }
+  }
+
+  if (!complete) {
+    // A failed or partial collection is not an authoritative inventory:
+    // keep existing entries and report /list as unavailable (503).
+    inventoryComplete = false;
+    logger.warn(
+      'innerStart: KServe inventory is incomplete; keeping existing entries and reporting /list as unavailable until a complete pass succeeds',
+    );
+    return;
   }
 
   // Clean up stale entries from modelCatalog
@@ -809,6 +897,7 @@ async function innerStart(
     );
   }
 
+  inventoryComplete = true;
   logger.debug('innerStart: Reconciliation sync complete');
 }
 
@@ -836,6 +925,7 @@ export function getModelCard(id: string): string | undefined {
 export function _resetForTesting(): void {
   modelCatalog.clear();
   modelCards.clear();
+  inventoryComplete = false;
 }
 
 function buildKubeConfig(
@@ -916,6 +1006,8 @@ function registerInformerHandlers(
   client: k8s.CustomObjectsApi,
   config: ReconcilerConfig,
   isLLM: boolean = false,
+  llmInformer?: k8s.Informer<InferenceService> &
+    k8s.ObjectCache<InferenceService>,
 ): void {
   const logger = config.logger!;
   const kind = isLLM ? 'LLMInferenceService' : 'InferenceService';
@@ -956,7 +1048,7 @@ function registerInformerHandlers(
       logger.debug(
         `Initiating delete processing for ${kind} ${obj.metadata.namespace}/${obj.metadata.name}`,
       );
-      await innerStart(client, config, isLLM ? informer : undefined);
+      await innerStart(client, config, llmInformer);
       logger.debug(
         `Delete processing completed for ${kind} ${obj.metadata.namespace}/${obj.metadata.name}`,
       );
@@ -1053,21 +1145,6 @@ export const setupInformer = async (
     listFn,
   );
 
-  registerInformerHandlers(config.informer, client, config);
-
-  // Start each informer independently so a missing CRD or startup
-  // failure for one does not prevent the other from running.
-  logger.info('Starting informer for InferenceServices...');
-  try {
-    await config.informer.start();
-    logger.info('Informer started.');
-  } catch (error) {
-    logger.error(
-      'Failed to start InferenceService informer — v1beta1 resources will not be discovered',
-      error as Error,
-    );
-  }
-
   // Informer for LLMInferenceService (serving.kserve.io/v1alpha2)
   const llmListFn: k8s.ListPromise<InferenceService> = () =>
     client.listClusterCustomObject(
@@ -1082,7 +1159,21 @@ export const setupInformer = async (
     llmListFn,
   );
 
-  registerInformerHandlers(llmInformer, client, config, true);
+  registerInformerHandlers(config.informer, client, config, false, llmInformer);
+  registerInformerHandlers(llmInformer, client, config, true, llmInformer);
+
+  // Construct both informers before either starts, so delete callbacks can
+  // reconcile against both caches. Start independently for optional CRDs.
+  logger.info('Starting informer for InferenceServices...');
+  try {
+    await config.informer.start();
+    logger.info('Informer started.');
+  } catch (error) {
+    logger.error(
+      'Failed to start InferenceService informer — v1beta1 resources will not be discovered',
+      error as Error,
+    );
+  }
 
   logger.info('Starting informer for LLMInferenceServices...');
   try {
@@ -1093,6 +1184,15 @@ export const setupInformer = async (
       'Failed to start LLMInferenceService informer — v1alpha2 resources will not be discovered',
       error as Error,
     );
+  }
+
+  // Initial complete enumeration: /list answers 503 until this (or a later
+  // background pass) observes every supported kind successfully.
+  try {
+    await innerStart(client, config, llmInformer);
+  } catch (error) {
+    inventoryComplete = false;
+    logger.error('Initial KServe enumeration failed', error as Error);
   }
 
   // Background polling supplements both informers since there is no

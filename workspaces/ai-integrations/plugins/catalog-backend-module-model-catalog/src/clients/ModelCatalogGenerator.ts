@@ -198,14 +198,14 @@ function normalizeApiEntityRef(rawValue: string): string {
 
 function sanitizeTags(tags: string[], logger?: LoggerService): string[] {
   const sanitizedTags: string[] = [];
-  tags.forEach(tag => {
+  tags.forEach((tag, index) => {
     let sanitizedTag: string = tag;
     sanitizedTag = sanitizedTag.replace(/\s/g, '');
 
     if (!makeValidator().isValidTag(sanitizedTag)) {
       if (logger !== undefined) {
         logger.error(
-          `invalid tag: ${sanitizedTag}. Tags are expected to be less than 63 characters and conform to: ^[a-z0-9:+#]+(\-[a-z0-9:+#]+)*$`,
+          `Skipping model-server tag at index ${index}: catalog tag format validation failed`,
         );
       }
       return;

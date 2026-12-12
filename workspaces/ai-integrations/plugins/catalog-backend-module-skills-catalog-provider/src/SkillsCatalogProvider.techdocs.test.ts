@@ -226,19 +226,11 @@ describe('OCI connector/provider/TechDocs reader integration', () => {
     });
     const processed = new Map<string, Entity>();
     const { store } = await database.open();
-    let poll!: () => Promise<void>;
     const provider = new SkillsCatalogProvider(
       providerConfig,
       discovery,
       auth,
       mockServices.logger.mock(),
-      {
-        run: async options => {
-          poll = async () => {
-            await options.fn(new AbortController().signal);
-          };
-        },
-      },
       store,
       {
         getEntitiesByRefs: async ({ entityRefs }) => ({
@@ -246,20 +238,20 @@ describe('OCI connector/provider/TechDocs reader integration', () => {
         }),
       },
     );
-    await provider.connect({
-      refresh: async () => {},
-      applyMutation: async mutation => {
-        if (mutation.type !== 'delta') throw new Error('Expected delta');
-        for (const entry of mutation.added)
-          processed.set(stringifyEntityRef(entry.entity), entry.entity);
-        for (const entry of mutation.removed)
-          processed.delete(
-            'entityRef' in entry
-              ? entry.entityRef
-              : stringifyEntityRef(entry.entity),
-          );
-      },
-    });
+    const poll = async () =>
+      provider.around(async context => {
+        const page = await provider.next(context);
+        expect(page.done).toBe(true);
+        const present = new Set<string>();
+        for (const entry of page.entities ?? []) {
+          if (entry.entity.kind !== 'AiResource') continue;
+          const ref = stringifyEntityRef(entry.entity);
+          processed.set(ref, entry.entity);
+          present.add(ref);
+        }
+        for (const ref of processed.keys())
+          if (!present.has(ref)) processed.delete(ref);
+      });
     const tester = ServiceFactoryTester.from(readerService, {
       dependencies: [
         mockServices.rootConfig.factory({ data: configData }),
@@ -287,7 +279,7 @@ describe('OCI connector/provider/TechDocs reader integration', () => {
       expect(processed.size).toBe(4);
       expect(
         await store.getPendingAcknowledgment('oci', 'default'),
-      ).toBeUndefined();
+      ).toBeDefined();
       const initial = new Map(processed);
       const urls = [...processed.values()].map(entity =>
         entity.metadata.annotations!['backstage.io/techdocs-ref'].replace(

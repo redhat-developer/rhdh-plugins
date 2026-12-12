@@ -16,6 +16,7 @@
 import { readSchedulerServiceTaskScheduleDefinitionFromConfig } from '@backstage/backend-plugin-api';
 import type { Config } from '@backstage/config';
 
+import { readModelCatalogIngestionConfig } from './ingestion';
 import type { ModelCatalogConfig } from './types';
 
 /**
@@ -49,8 +50,14 @@ function readModelCatalogApiEntityConfig(
       )
     : undefined;
 
+  const ingestion = readModelCatalogIngestionConfig(
+    config.getOptionalConfig('ingestion'),
+    `catalog.providers.modelCatalog.${id}.ingestion`,
+  );
+
   return {
     id,
     schedule,
+    ...(ingestion !== undefined && { ingestion }),
   };
 }

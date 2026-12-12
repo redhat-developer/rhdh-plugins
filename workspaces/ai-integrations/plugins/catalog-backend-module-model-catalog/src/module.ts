@@ -17,12 +17,22 @@ import {
   coreServices,
   createBackendModule,
 } from '@backstage/backend-plugin-api';
-import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
+import { incrementalIngestionProvidersExtensionPoint } from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
 
-import { ModelCatalogResourceEntityProvider } from './providers';
+import {
+  ModelCatalogResourceEntityProvider,
+  resolveModelCatalogNativeOptions,
+} from './providers';
 
 /**
- * catalogModuleModelCatalogResourceEntityProvider defines the model catalog entity provider which runs on startup
+ * Registers one native incremental model-catalog provider per
+ * `catalog.providers.modelCatalog.<id>` instance.
+ *
+ * Host prerequisite: install the upstream incremental-ingestion module
+ * (`@backstage/plugin-catalog-backend-module-incremental-ingestion`) exactly
+ * once in the same backend. It owns scheduling, migrations, burst pacing,
+ * backoff, marks, mutations and sweep; this module registers no scheduler
+ * task of its own.
  *
  * @public
  */
@@ -33,29 +43,34 @@ export const catalogModuleModelCatalogResourceEntityProvider =
     register(env) {
       env.registerInit({
         deps: {
-          catalog: catalogProcessingExtensionPoint,
+          incremental: incrementalIngestionProvidersExtensionPoint,
           config: coreServices.rootConfig,
           discovery: coreServices.discovery,
           auth: coreServices.auth,
           logger: coreServices.logger,
-          scheduler: coreServices.scheduler,
         },
-        async init({ catalog, config, discovery, auth, logger, scheduler }) {
-          try {
-            const ep = ModelCatalogResourceEntityProvider.fromConfig(
-              { config, logger, discovery, auth },
-              {
-                schedule: scheduler.createScheduledTaskRunner({
-                  frequency: { seconds: 30 },
-                  timeout: { minutes: 3 },
-                }),
-                scheduler: scheduler,
-              },
+        async init({ incremental, config, discovery, auth, logger }) {
+          const providers = ModelCatalogResourceEntityProvider.fromConfig({
+            config,
+            logger,
+            discovery,
+            auth,
+          });
+          // Resolve every instance's options before registering any provider,
+          // so invalid settings fail startup without a partial registration.
+          const registrations = providers.map(provider => ({
+            provider,
+            options: resolveModelCatalogNativeOptions(
+              provider.getConfig(),
+              logger,
+            ),
+          }));
+          for (const registration of registrations) {
+            incremental.addProvider(registration);
+            logger.info(
+              `Registered native provider ${registration.provider.getProviderName()} ` +
+                `(rest ${JSON.stringify(registration.options.restLength)})`,
             );
-            catalog.addEntityProvider(ep);
-          } catch (error) {
-            console.error(error);
-            throw error;
           }
         },
       });

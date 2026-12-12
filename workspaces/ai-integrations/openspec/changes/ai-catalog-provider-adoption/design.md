@@ -2,11 +2,11 @@
 
 ## Canonical Touchpoints
 
-Change type: **docs-only** planning for RHIDP-18850, with the December 11
-RHIDP-19958 preparation below. ai-integrations runtime behavior, package
-configuration, shared SDK contracts and canonical `openspec/specs/` are unchanged.
-Task 7.4 names future ai-integrations canonical destinations, subject to its
-maintainer's confirmation after code delivery. No promotion occurs here.
+RHIDP-19958 / PR #5918 implements the accepted profiles below, consuming
+published SDK 3.1 and the compatible native ingestion module. Task 7.4 contains
+reviewable canonical/companion reconciliation drafts; capability-owner acceptance
+remains pending before closeout. No release publication, deployed-cluster
+qualification, shared SDK redefinition or archive is claimed here.
 
 ## Context
 
@@ -34,7 +34,7 @@ declared ranges of the incremental-ingestion candidate recorded in the
 [native lifecycle design](../../../../boost/openspec/changes/ai-catalog-incremental-ingestion/design.md).
 Boost now adopts the incremental-ingestion module in RHIDP-19957;
 ai-integrations dependency/configuration wiring and automated development-host
-integration remain implementation work under RHIDP-19958 (task 7.3). Boost tests
+integration are implemented under RHIDP-19958 (task 7.3). Boost tests
 do not replace those fixtures. Published-plugin rollout validation uses the
 existing maintenance pipeline outside this coding story.
 
@@ -51,11 +51,11 @@ Consume the merged planning contracts in Boost without copying their definitions
 Specify source capabilities, native pages, metadata/Locations, source-specific
 safeguard disposition, identity, migration and qualification for this workspace's
 providers. Preserve upstream naming/API parity and local AGENTS.md/CLAUDE.md.
-Implementation tasks cover future code, its tests and code documentation only.
+Implementation tasks cover provider code, tests and code documentation.
 
-No TypeScript, runtime migration, release publication, coding Jira creation,
-new generic retry/replay engine, connector-to-provider conversion, canonical
-promotion or OCI skills shipping commitment is included. Full OCI QoS
+No release publication, coding Jira creation, new generic retry/replay engine,
+connector-to-provider conversion or OCI skills shipping commitment is included.
+Canonical reconciliation drafts do not assert owner acceptance or archive. Full OCI QoS
 qualification is not claimed; deferred OCI obligations are explicit in D16.
 
 ## Implementation and deployment boundary — December 11 correction
@@ -77,11 +77,12 @@ by development fixtures or by this scope correction.
 
 ### D12: Model-catalog bridge response verification
 
-**Status: Draft profile consuming merged shared contracts; maintainer review pending.**
+**Status: Accepted profile implemented under RHIDP-19958.**
 
 The [ai-integrations profile](specs/ai-integrations-provider-adoption/spec.md)
 is the normative contract; D12–D17 explain its source evidence and choices.
-Profiles remain planning inputs until maintainer acceptance.
+The accepted profiles drive the code and repository verification in RHIDP-19958;
+canonical reconciliation has its separate task 7.4 owner-review boundary.
 
 The bridge client consumes `@redhat-ai-dev/model-catalog-types` `ModelCatalog`
 and a local `ModelCatalogKeys` envelope `{ uris: string[] }`. The inspected
@@ -126,7 +127,7 @@ source completeness explicit before allowing catalog deletion.
 
 ### D13: Model-catalog native registration
 
-**Status: Draft profile consuming merged shared contracts; maintainer review pending.**
+**Status: Accepted profile implemented under RHIDP-19958.**
 
 Register each configured instance independently with the existing name and
 locationKey `ModelCatalogResourceEntityProvider:<config.id>`. Preserve discovery
@@ -147,10 +148,10 @@ cannot safely be treated as rejected fetched records.
 
 ### D14: MCP-registry native multi-page registration
 
-**Status: Draft profile consuming merged shared contracts; maintainer review pending.**
+**Status: Accepted profile implemented under RHIDP-19958.**
 
 The active `mcp-registry-provider` change owns the existing scheduled MCP
-provider capability and its D1–D8 decisions. D14/D15 specify its future native
+provider capability and its D1–D8 decisions. D14/D15 specify its native
 adaptation; task 7.4 requires that capability owner's acceptance before
 canonical reconciliation. This profile does not replace that owner or promote
 its planned canonical destination during this correction.
@@ -197,7 +198,7 @@ alternative was capped completion with assumed native last-good retention.
 
 ### D15: MCP-registry safeguard disposition
 
-**Status: Draft profile consuming merged shared contracts; maintainer review pending.**
+**Status: Accepted profile implemented under RHIDP-19958.**
 
 | Safeguard                                             | Disposition                                          | Rationale                                                                                            |
 | ----------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -221,7 +222,7 @@ filters and diagnostics remain provider responsibilities.
 
 ### D16: SkillsCatalogProvider native pages and source-specific safeguards
 
-**Status: Draft profile consuming merged shared contracts; maintainer review pending.**
+**Status: Accepted profile implemented under RHIDP-19958.**
 
 **Scope correction (2026-12-08, issue #5868):** this decision supersedes the
 earlier "nonshipping OCI pilot" framing after RHIDP-18850 / PR #5827 merged.
@@ -342,7 +343,7 @@ higher-level QoS enhancements are explicitly deferred.
 
 ### D17: ai-integrations metadata, version, and source compliance
 
-**Status: Draft profile consuming merged shared contracts; maintainer review pending.**
+**Status: Accepted profile implemented under RHIDP-19958.**
 
 Use `buildVersionAnnotations(rawVersion, sourceOptions)` and matching
 `validateAIAssetMetadata(entity, { warn, sourceOptions })`; bind warn to the
@@ -387,8 +388,8 @@ instead of maintaining a divergent provider display fallback.
 
 **December 11 maintainer direction (RHIDP-19957 → RHIDP-19958):** carry the
 locally tested Boost configuration and visible-source contract into this
-workspace's future coding tasks. This edit changes OpenSpecs only; no
-ai-integrations TypeScript, runtime config or canonical capability changes.
+workspace's coding tasks. This accepted preparation is implemented in RHIDP-19958 with per-instance
+configuration, shared source processing and development-host navigation fixtures.
 
 #### Native configuration surface
 
@@ -409,13 +410,13 @@ implementation. Use Backstage duration/config helpers rather than a new timing
 framework. Model-catalog must treat `ingestion` as a reserved config key, not a
 cluster/backend entry. Do not broaden MCP to multiple instances.
 
-Future package READMEs and workspace `app-config.yaml` examples must show every
+Package READMEs and workspace `app-config.yaml` examples show every
 field with its effective default and identify field ownership immediately above
 it: Backstage-native ingestion, provider/source-specific settings, or an SDK
 metadata input. API page sizes, source selection, credentials, version inputs
 and required Skills state remain distinct from native pacing. There is no new
 SDK-specific global timing/retry config block. Examples are instructions for
-RHIDP-19958, not configuration changes delivered by this planning edit.
+RHIDP-19958 and are implemented with its configuration changes.
 
 | Profile               | Default `burstInterval` | Default `burstLength` | Default `restLength` when no duration-based legacy frequency exists |
 | --------------------- | ----------------------- | --------------------- | ------------------------------------------------------------------- |
@@ -496,7 +497,7 @@ uses existing catalog graph cards; their defaults must not silently hide these
 custom relations. Task 7.3 owns that host wiring and a visible-link/graph fixture,
 with its prerequisites documented under 7.4. Reuse the shared frontend or existing
 upstream graph rather than adding another source-card implementation. This
-planning edit changes no frontend source code.
+implementation reuses the existing graph rather than introducing a source-card copy.
 
 Tests under 4.8/5.8/6.8 and shared host task 7.3 must cover option omission,
 independent nondefault overrides reaching native registration, startup rejection,
@@ -539,14 +540,15 @@ that pre-adoption binaries can safely resume native state after downgrade.
 
 ## Migration Plan
 
-This PR changes planning ownership and adoption profiles only. No live catalog/store/config
-migration occurs. [Tasks](tasks.md) specify later runtime qualification and
-native recovery work; [acceptance checks](acceptance-checklist.md) verify planning.
-The previous review history remains append-only in the Boost journal, with
-provenance recorded in this change's own journal. The relocation preserved prior
-profiles; subsequent maintainer grill-me refined completeness, healthy-source
-progress, cursor compatibility and native pacing. These are future code
-requirements, not runtime changes delivered by this PR.
+The original RHIDP-18850 planning relocated these profiles into their owning
+workspace. RHIDP-19958 now implements them with native-only module registration,
+SDK metadata/Locations, required durable Skills state and repository fixtures.
+Stop legacy replicas/in-flight writes before activation with stable identities;
+read package migration guides for configuration and supported recovery limits.
+No deployed migration, release publication or dev-cluster success is asserted.
+Planning acceptance remains historical in the separate acceptance checklist;
+verified code progress is recorded in tasks.md. Task 7.4 owner acceptance remains
+pending for the prepared canonical/companion reconciliation.
 
 The 2026-12-08 correction (issue #5868) moves NPX-backed skills into the 2.2
 shipping cohort, keeps OCI as a nonshipping demo with working imports through
@@ -577,5 +579,5 @@ unchanged.
    Backstage 1.57.4, so the prerequisite upgrade is complete. Resolved
    ai-integrations dependencies match the candidate module's ranges (see Context).
    Boost now installs it; ai-integrations dependency/startup wiring and automated
-   host fixtures remain task 7.3 implementation work. Deployed-plugin validation
+   host fixtures are implemented by task 7.3. Deployed-plugin validation
    follows the operational boundary above.

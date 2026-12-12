@@ -1,5 +1,21 @@
 # Proposal: Skill Connectors and a Common Catalog Provider
 
+> **RHIDP-19958 shared-provider reconciliation draft:** Owner acceptance is
+> pending under task 7.4 in PR #5918. NPX skills now use the
+> shipping native SDK path; OCI remains a working nonshipping demo. The
+> [accepted adoption contract](../ai-catalog-provider-adoption/specs/ai-integrations-provider-adoption/spec.md) supersedes this document's original
+> provider scheduler/direct-delta path, per-source absence-removal timing,
+> digest-derived display-version fallback and OCI ACK-blocking requirements.
+> The shared provider uses native pages over durable source views, preserves
+> healthy peer progress and completes/sweeps only the whole registered scope.
+> Missing declared versions are unknown; full artifact/URI/TechDocs identities
+> remain intact. OCI's further retention/release QoS is explicitly deferred in
+> adoption D16; ACK failure does not block imports. Connector acquisition,
+> integrity, authentication and TechDocs contracts remain owned here. Historical
+> checkmarks below are preserved, not a second native coding backlog; native
+> implementation is tracked by adoption tasks 6.1–6.10 and 7.1–7.4. No new
+> canonical skills capability or OCI shipping commitment is promoted here.
+
 ## Why
 
 RHDH needs to demonstrate that skills from OCTO skillimage OCI artifacts and

@@ -16,6 +16,58 @@
 
 import type { SchedulerServiceTaskScheduleDefinitionConfig } from '@backstage/backend-plugin-api';
 
+interface NativeDuration {
+  years?: number;
+  months?: number;
+  weeks?: number;
+  days?: number;
+  hours?: number;
+  minutes?: number;
+  seconds?: number;
+  milliseconds?: number;
+}
+
+/**
+ * Backstage native incremental-ingestion options for one skills
+ * provider instance (design D18).
+ */
+interface NativeIngestionConfig {
+  /**
+   * Time between bursts. Default: 5 seconds; Backstage enforces a minimum of
+   * 5 seconds.
+   * @visibility backend
+   */
+  burstInterval?: NativeDuration;
+  /**
+   * Positive burst time budget. Default: 9 minutes.
+   * @visibility backend
+   */
+  burstLength?: NativeDuration;
+  /**
+   * Rest after a completed scan. Default: a legacy duration-based
+   * `schedule.frequency` when present, otherwise 10 minutes.
+   * @visibility backend
+   */
+  restLength?: NativeDuration;
+  /**
+   * Nonempty Backstage-owned error backoff sequence. Default (upstream
+   * module): 1 minute, 5 minutes, 30 minutes, 3 hours.
+   * @visibility backend
+   */
+  backoff?: NativeDuration[];
+  /**
+   * Reject a completed scan that has no entities. Default: false.
+   * @visibility backend
+   */
+  rejectEmptySourceCollections?: boolean;
+  /**
+   * Reject a completed scan that would remove more than this percentage of
+   * the enumerated entities. Default: unset; unset or 0 disables the guard.
+   * @visibility backend
+   */
+  rejectRemovalsAbovePercentage?: number;
+}
+
 export interface Config {
   catalog?: {
     providers?: {
@@ -74,12 +126,14 @@ export interface Config {
            */
           defaultLifecycle: string;
           /**
-           * Backstage scheduler task schedule for polling connector
-           * endpoints. Defaults to ten-minute frequency, zero initial
-           * delay, and ten-minute timeout.
+           * Deprecated legacy schedule. Duration frequency maps to native
+           * restLength; other settings are superseded. Cron/manual frequency
+           * requires an explicit ingestion.restLength.
            * @visibility backend
            */
           schedule?: SchedulerServiceTaskScheduleDefinitionConfig;
+          /** Native ingestion controls shared by NPX/OCI sources. @visibility backend */
+          ingestion?: NativeIngestionConfig;
         };
       };
     };

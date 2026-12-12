@@ -15,6 +15,7 @@
  */
 
 import type { Entity } from '@backstage/catalog-model';
+import type { IncrementalEntityProviderOptions } from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
 import type { SchedulerServiceTaskScheduleDefinition } from '@backstage/backend-plugin-api';
 import type {
   IdentityTuple,
@@ -56,6 +57,8 @@ export interface SkillsCatalogProviderConfig {
   defaultLifecycle: string;
   /** Optional Backstage scheduler task schedule. */
   schedule?: SchedulerServiceTaskScheduleDefinition;
+  /** Backend-only native pacing and optional removal guards. */
+  ingestion?: Partial<IncrementalEntityProviderOptions>;
 }
 
 // ─── Mapper handoff (RHIDP-17329) ─────────────────────────────────────
@@ -142,6 +145,8 @@ export interface ExternalOwnership {
  * @public
  */
 export interface ReconciliationPlanInput {
+  /** Native scans rebuild repeated views so unchanged entities receive marks. */
+  reemitUnchanged?: boolean;
   /** Previous committed state for this source. */
   previousState: CommittedSourceState;
   /** The validated snapshot from the connector. */
