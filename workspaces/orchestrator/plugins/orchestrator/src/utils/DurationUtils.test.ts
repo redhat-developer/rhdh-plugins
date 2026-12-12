@@ -18,7 +18,7 @@ import { formatDuration } from './DurationUtils';
 
 // Mock translation function that matches the expected signature
 const createMockT = () => {
-  return jest.fn((key: string) => {
+  return jest.fn((key: string, param?: { count: number }) => {
     const translations: Record<string, string> = {
       'duration.aFewSeconds': 'a few seconds',
       'duration.aSecond': 'a second',
@@ -34,7 +34,13 @@ const createMockT = () => {
       'duration.aYear': 'a year',
       'duration.years': '{{count}} years',
     };
-    return translations[key] || key;
+    if (!key) {
+      throw new Error(`Unknown translation key "${key}" in mock`);
+    }
+    if (param && typeof param.count === 'number') {
+      return translations[key].replace('{{count}}', String(param.count));
+    }
+    return translations[key];
   }) as any;
 };
 
@@ -62,19 +68,19 @@ describe('DurationUtils', () => {
       it('should return "X seconds" for multiple seconds', () => {
         const result = formatDuration(10000, mockT);
         expect(result).toBe('10 seconds');
-        expect(mockT).toHaveBeenCalledWith('duration.seconds');
+        expect(mockT).toHaveBeenCalledWith('duration.seconds', { count: 10 });
       });
 
       it('should round 1.5 seconds to 2 seconds', () => {
         const result = formatDuration(1500, mockT);
         expect(result).toBe('2 seconds');
-        expect(mockT).toHaveBeenCalledWith('duration.seconds');
+        expect(mockT).toHaveBeenCalledWith('duration.seconds', { count: 2 });
       });
 
       it('should return "30 seconds" for 30 seconds', () => {
         const result = formatDuration(30000, mockT);
         expect(result).toBe('30 seconds');
-        expect(mockT).toHaveBeenCalledWith('duration.seconds');
+        expect(mockT).toHaveBeenCalledWith('duration.seconds', { count: 30 });
       });
     });
 
@@ -88,19 +94,19 @@ describe('DurationUtils', () => {
       it('should return "2 minutes" for 90 seconds (rounded)', () => {
         const result = formatDuration(90000, mockT);
         expect(result).toBe('2 minutes');
-        expect(mockT).toHaveBeenCalledWith('duration.minutes');
+        expect(mockT).toHaveBeenCalledWith('duration.minutes', { count: 2 });
       });
 
       it('should return "2 minutes" for 2 minutes', () => {
         const result = formatDuration(120000, mockT);
         expect(result).toBe('2 minutes');
-        expect(mockT).toHaveBeenCalledWith('duration.minutes');
+        expect(mockT).toHaveBeenCalledWith('duration.minutes', { count: 2 });
       });
 
       it('should return "45 minutes" for 45 minutes', () => {
         const result = formatDuration(45 * 60 * 1000, mockT);
         expect(result).toBe('45 minutes');
-        expect(mockT).toHaveBeenCalledWith('duration.minutes');
+        expect(mockT).toHaveBeenCalledWith('duration.minutes', { count: 45 });
       });
     });
 
@@ -114,19 +120,19 @@ describe('DurationUtils', () => {
       it('should return "2 hours" for 90 minutes (rounded)', () => {
         const result = formatDuration(90 * 60 * 1000, mockT);
         expect(result).toBe('2 hours');
-        expect(mockT).toHaveBeenCalledWith('duration.hours');
+        expect(mockT).toHaveBeenCalledWith('duration.hours', { count: 2 });
       });
 
       it('should return "2 hours" for 2 hours', () => {
         const result = formatDuration(2 * 60 * 60 * 1000, mockT);
         expect(result).toBe('2 hours');
-        expect(mockT).toHaveBeenCalledWith('duration.hours');
+        expect(mockT).toHaveBeenCalledWith('duration.hours', { count: 2 });
       });
 
       it('should return "12 hours" for 12 hours', () => {
         const result = formatDuration(12 * 60 * 60 * 1000, mockT);
         expect(result).toBe('12 hours');
-        expect(mockT).toHaveBeenCalledWith('duration.hours');
+        expect(mockT).toHaveBeenCalledWith('duration.hours', { count: 12 });
       });
     });
 
@@ -140,13 +146,13 @@ describe('DurationUtils', () => {
       it('should return "2 days" for 36 hours (rounded)', () => {
         const result = formatDuration(36 * 60 * 60 * 1000, mockT);
         expect(result).toBe('2 days');
-        expect(mockT).toHaveBeenCalledWith('duration.days');
+        expect(mockT).toHaveBeenCalledWith('duration.days', { count: 2 });
       });
 
       it('should return "7 days" for 7 days', () => {
         const result = formatDuration(7 * 24 * 60 * 60 * 1000, mockT);
         expect(result).toBe('7 days');
-        expect(mockT).toHaveBeenCalledWith('duration.days');
+        expect(mockT).toHaveBeenCalledWith('duration.days', { count: 7 });
       });
     });
 
@@ -160,13 +166,13 @@ describe('DurationUtils', () => {
       it('should return "2 months" for 60 days', () => {
         const result = formatDuration(60 * 24 * 60 * 60 * 1000, mockT);
         expect(result).toBe('2 months');
-        expect(mockT).toHaveBeenCalledWith('duration.months');
+        expect(mockT).toHaveBeenCalledWith('duration.months', { count: 2 });
       });
 
       it('should return "6 months" for 180 days', () => {
         const result = formatDuration(180 * 24 * 60 * 60 * 1000, mockT);
         expect(result).toBe('6 months');
-        expect(mockT).toHaveBeenCalledWith('duration.months');
+        expect(mockT).toHaveBeenCalledWith('duration.months', { count: 6 });
       });
     });
 
@@ -180,13 +186,13 @@ describe('DurationUtils', () => {
       it('should return "2 years" for 730 days', () => {
         const result = formatDuration(730 * 24 * 60 * 60 * 1000, mockT);
         expect(result).toBe('2 years');
-        expect(mockT).toHaveBeenCalledWith('duration.years');
+        expect(mockT).toHaveBeenCalledWith('duration.years', { count: 2 });
       });
 
       it('should return "5 years" for 5 years', () => {
         const result = formatDuration(5 * 365 * 24 * 60 * 60 * 1000, mockT);
         expect(result).toBe('5 years');
-        expect(mockT).toHaveBeenCalledWith('duration.years');
+        expect(mockT).toHaveBeenCalledWith('duration.years', { count: 5 });
       });
     });
 
@@ -200,7 +206,7 @@ describe('DurationUtils', () => {
       it('should handle negative durations (absolute value)', () => {
         const result = formatDuration(-5000, mockT);
         expect(result).toBe('5 seconds');
-        expect(mockT).toHaveBeenCalledWith('duration.seconds');
+        expect(mockT).toHaveBeenCalledWith('duration.seconds', { count: 5 });
       });
 
       it('should handle very small positive numbers', () => {
@@ -220,13 +226,13 @@ describe('DurationUtils', () => {
       it('should round 1.5 minutes to 2 minutes', () => {
         const result = formatDuration(1.5 * 60 * 1000, mockT);
         expect(result).toBe('2 minutes');
-        expect(mockT).toHaveBeenCalledWith('duration.minutes');
+        expect(mockT).toHaveBeenCalledWith('duration.minutes', { count: 2 });
       });
 
       it('should round 1.6 hours to 2 hours', () => {
         const result = formatDuration(1.6 * 60 * 60 * 1000, mockT);
         expect(result).toBe('2 hours');
-        expect(mockT).toHaveBeenCalledWith('duration.hours');
+        expect(mockT).toHaveBeenCalledWith('duration.hours', { count: 2 });
       });
     });
 
@@ -234,19 +240,19 @@ describe('DurationUtils', () => {
       it('should format 10.172 seconds correctly', () => {
         const result = formatDuration(10172, mockT);
         expect(result).toBe('10 seconds');
-        expect(mockT).toHaveBeenCalledWith('duration.seconds');
+        expect(mockT).toHaveBeenCalledWith('duration.seconds', { count: 10 });
       });
 
       it('should format 2 minutes 13 seconds as 2 minutes', () => {
         const result = formatDuration(2 * 60 * 1000 + 13 * 1000, mockT);
         expect(result).toBe('2 minutes');
-        expect(mockT).toHaveBeenCalledWith('duration.minutes');
+        expect(mockT).toHaveBeenCalledWith('duration.minutes', { count: 2 });
       });
 
       it('should format 1 hour 30 minutes as 2 hours (rounded)', () => {
         const result = formatDuration(1.5 * 60 * 60 * 1000, mockT);
         expect(result).toBe('2 hours');
-        expect(mockT).toHaveBeenCalledWith('duration.hours');
+        expect(mockT).toHaveBeenCalledWith('duration.hours', { count: 2 });
       });
     });
   });

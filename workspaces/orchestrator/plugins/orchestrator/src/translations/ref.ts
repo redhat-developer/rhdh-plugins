@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { createTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { createTranslationRef } from '@backstage/frontend-plugin-api';
 
 // CRITICAL: Export messages separately for testing
 export const orchestratorMessages = {
@@ -656,15 +656,15 @@ export const orchestratorMessages = {
         'Optional run-form fetch settings (ui:props). Separate from canvas step Error Handling.',
       fetchUrl: 'Fetch URL',
       fetchUrlHelper:
-        'Optional: fetch:url — HTTP endpoint the widget calls (supports $${{…}} templates).',
+        'Optional: fetch:url — HTTP endpoint the widget calls (supports $${\\{…}} templates).',
       fetchMethod: 'HTTP method',
       fetchMethodHelper: 'Optional: fetch:method (default GET).',
       fetchHeaders: 'Request headers (JSON)',
       fetchHeadersHelper:
-        'Optional: fetch:headers JSON object (GET or POST). Example: { "Authorization": "Bearer $${{identityApi.token}}" }',
+        'Optional: fetch:headers JSON object (GET or POST). Example: { "Authorization": "Bearer $${\\{identityApi.token}}" }',
       fetchBody: 'Request body (JSON)',
       fetchBodyHelper:
-        'Required for most POST calls: fetch:body JSON object. Not used with GET. Supports $${{…}} templates in string values.',
+        'Required for most POST calls: fetch:body JSON object. Not used with GET. Supports $${\\{…}} templates in string values.',
       fetchResponseValue: 'Response value selector',
       fetchResponseValueHelper:
         'Optional: fetch:response:value — JSONata selector to extract the field value.',
@@ -695,12 +695,12 @@ export const orchestratorMessages = {
         'Optional HTTP validation on submit / Next (ui:props validate:*). Supported for ActiveTextInput, ActiveDropdown, and ActiveMultiSelect.',
       validateUrl: 'Validate URL',
       validateUrlHelper:
-        'Optional: validate:url — endpoint called to validate this field (supports $${{…}} templates).',
+        'Optional: validate:url — endpoint called to validate this field (supports $${\\{…}} templates).',
       validateMethod: 'Validate HTTP method',
       validateMethodHelper: 'Optional: validate:method (default GET).',
       validateHeaders: 'Validate request headers (JSON)',
       validateHeadersHelper:
-        'Optional: validate:headers JSON object. Example: { "Authorization": "Bearer $${{identityApi.token}}" }',
+        'Optional: validate:headers JSON object. Example: { "Authorization": "Bearer $${\\{identityApi.token}}" }',
       validateBody: 'Validate request body (JSON)',
       validateBodyHelper:
         'Optional: validate:body JSON object for POST. Not used with GET.',
@@ -730,7 +730,7 @@ export const orchestratorMessages = {
         'Optional: comma-separated pre-selected values (schema default array).',
       displayText: 'Display text (markdown)',
       displayTextHelper:
-        'ActiveText ui:text — markdown shown on the run form (supports $${{…}} templates).',
+        'ActiveText ui:text — markdown shown on the run form (supports $${\\{…}} templates).',
       allowNewItems:
         'Allow new items not in the fetched list (ui:allowNewItems)',
       fetchResponseLabel: 'Response label selector',
@@ -979,7 +979,7 @@ export const orchestratorMessages = {
   aria: {
     close: 'close',
   },
-};
+} as const;
 
 /**
  * Translation reference for the Orchestrator plugin.

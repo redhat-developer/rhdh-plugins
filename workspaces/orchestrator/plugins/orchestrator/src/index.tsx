@@ -29,6 +29,7 @@ import {
   createFrontendPlugin,
   PageBlueprint,
   type OverridableExtensionDefinition,
+  type TranslationRefTuple,
 } from '@backstage/frontend-plugin-api';
 import { TranslationBlueprint } from '@backstage/plugin-app-react';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
@@ -50,6 +51,7 @@ import {
   workflowRunsRouteRef,
 } from './routes';
 import { orchestratorTranslations } from './translations';
+import { orchestratorTranslationRef } from './translations/ref';
 
 ClassNameGenerator.configure(componentName => {
   return componentName.startsWith('v5-')
@@ -65,7 +67,11 @@ export const orchestratorPage = PageBlueprint.make({
   params: {
     path: '/orchestrator',
     routeRef: orchestratorRootRouteRef,
-    title: 'Orchestrator',
+    // `orchestratorMessages` is not declared `as const`, so the tuple's option
+    // type widens to `unknown`; `page.title` takes no interpolation options.
+    title: orchestratorTranslationRef(
+      'page.title',
+    ) as TranslationRefTuple<undefined>,
     icon: <OrchestratorIcon />,
     noHeader: true,
     loader: () => import('./components/Router').then(m => <m.Router />),
@@ -128,7 +134,10 @@ export const orchestratorEntityContent = EntityContentBlueprint.make({
   name: 'workflows',
   params: {
     path: '/workflows',
-    title: 'Workflows',
+    // See the cast note on `orchestratorPage`.
+    title: orchestratorTranslationRef(
+      'page.tabs.workflows',
+    ) as TranslationRefTuple<undefined>,
     filter: isOrchestratorCatalogTabAvailable,
     loader: () =>
       import('./components/catalogComponents/CatalogTab').then(m => (
