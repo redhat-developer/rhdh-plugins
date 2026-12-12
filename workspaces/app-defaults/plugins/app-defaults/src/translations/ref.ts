@@ -47,6 +47,22 @@ export const appDefaultsTranslationRef = createTranslationRef({
           'There are no software templates yet, or you do not have permission to view any. They will appear here once they are registered and you have access.',
         importButtonTitle: 'Register a template',
       },
+      tasks: {
+        columns: {
+          taskId: 'Task ID',
+          template: 'Template',
+          created: 'Created',
+          owner: 'Owner',
+          status: 'Status',
+        },
+        filter: {
+          label: 'Task owner',
+          owned: 'Owned',
+          all: 'All',
+        },
+        unknownOwner: 'Unknown',
+        emptyState: 'No tasks found',
+      },
     },
     apiDocs: {
       emptyState: {

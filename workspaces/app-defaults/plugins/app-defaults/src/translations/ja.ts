@@ -35,6 +35,16 @@ export default createTranslationMessages({
     'scaffolder.emptyState.description':
       'ソフトウェアテンプレートがまだ存在しないか、表示権限がありません。登録が完了し、アクセス権が付与されると、ここに表示されます。',
     'scaffolder.emptyState.importButtonTitle': 'テンプレートを登録',
+    'scaffolder.tasks.columns.taskId': 'タスク ID',
+    'scaffolder.tasks.columns.template': 'テンプレート',
+    'scaffolder.tasks.columns.created': '作成日時',
+    'scaffolder.tasks.columns.owner': '所有者',
+    'scaffolder.tasks.columns.status': 'ステータス',
+    'scaffolder.tasks.filter.label': 'タスクの所有者',
+    'scaffolder.tasks.filter.owned': '自分のタスク',
+    'scaffolder.tasks.filter.all': 'すべて',
+    'scaffolder.tasks.unknownOwner': '不明',
+    'scaffolder.tasks.emptyState': 'タスクが見つかりません',
     'apiDocs.emptyState.title': '利用可能な API はありません',
     'apiDocs.emptyState.description':
       'API がまだ存在しないか、表示権限がありません。登録が完了し、アクセス権が付与されると、ここに表示されます。',

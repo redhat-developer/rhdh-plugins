@@ -35,6 +35,16 @@ export default createTranslationMessages({
     'scaffolder.emptyState.description':
       'Es sind noch keine Softwarevorlagen vorhanden, oder Sie haben keine Berechtigung, welche anzuzeigen. Sie werden hier angezeigt, sobald sie registriert sind und Sie Zugriff darauf haben.',
     'scaffolder.emptyState.importButtonTitle': 'Vorlage registrieren',
+    'scaffolder.tasks.columns.taskId': 'Aufgaben-ID',
+    'scaffolder.tasks.columns.template': 'Vorlage',
+    'scaffolder.tasks.columns.created': 'Erstellt',
+    'scaffolder.tasks.columns.owner': 'Besitzer',
+    'scaffolder.tasks.columns.status': 'Status',
+    'scaffolder.tasks.filter.label': 'Aufgabenbesitzer',
+    'scaffolder.tasks.filter.owned': 'Eigene',
+    'scaffolder.tasks.filter.all': 'Alle',
+    'scaffolder.tasks.unknownOwner': 'Unbekannt',
+    'scaffolder.tasks.emptyState': 'Keine Aufgaben gefunden',
     'apiDocs.emptyState.title': 'Keine APIs verfügbar',
     'apiDocs.emptyState.description':
       'Es gibt noch keine APIs, oder Sie haben keine Berechtigung, welche anzuzeigen. Sie werden hier angezeigt, sobald sie registriert sind und Sie Zugriff darauf haben.',

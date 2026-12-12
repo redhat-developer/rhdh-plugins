@@ -46,6 +46,16 @@ export const appDefaultsTranslationRef: TranslationRef<
     readonly 'scaffolder.emptyState.title': 'No templates available';
     readonly 'scaffolder.emptyState.description': 'There are no software templates yet, or you do not have permission to view any. They will appear here once they are registered and you have access.';
     readonly 'scaffolder.emptyState.importButtonTitle': 'Register a template';
+    readonly 'scaffolder.tasks.emptyState': 'No tasks found';
+    readonly 'scaffolder.tasks.unknownOwner': 'Unknown';
+    readonly 'scaffolder.tasks.columns.taskId': 'Task ID';
+    readonly 'scaffolder.tasks.columns.template': 'Template';
+    readonly 'scaffolder.tasks.columns.created': 'Created';
+    readonly 'scaffolder.tasks.columns.owner': 'Owner';
+    readonly 'scaffolder.tasks.columns.status': 'Status';
+    readonly 'scaffolder.tasks.filter.label': 'Task owner';
+    readonly 'scaffolder.tasks.filter.owned': 'Owned';
+    readonly 'scaffolder.tasks.filter.all': 'All';
     readonly 'apiDocs.emptyState.title': 'No APIs available';
     readonly 'apiDocs.emptyState.description': 'There are no APIs yet, or you do not have permission to view any. They will appear here once they are registered and you have access.';
     readonly 'apiDocs.emptyState.importButtonTitle': 'Register an API';

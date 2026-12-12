@@ -35,6 +35,16 @@ export default createTranslationMessages({
     'scaffolder.emptyState.description':
       "Il n'existe pas encore de modèles de logiciels, ou vous n'avez pas l'autorisation d'en consulter. Elles apparaîtront ici une fois qu'elles seront enregistrées et que vous y aurez accès.",
     'scaffolder.emptyState.importButtonTitle': 'Enregistrer un modèle',
+    'scaffolder.tasks.columns.taskId': 'ID de tâche',
+    'scaffolder.tasks.columns.template': 'Modèle',
+    'scaffolder.tasks.columns.created': 'Créée',
+    'scaffolder.tasks.columns.owner': 'Propriétaire',
+    'scaffolder.tasks.columns.status': 'Statut',
+    'scaffolder.tasks.filter.label': 'Propriétaire de la tâche',
+    'scaffolder.tasks.filter.owned': 'Les miennes',
+    'scaffolder.tasks.filter.all': 'Toutes',
+    'scaffolder.tasks.unknownOwner': 'Inconnu',
+    'scaffolder.tasks.emptyState': 'Aucune tâche trouvée',
     'apiDocs.emptyState.title': 'Aucune API disponible',
     'apiDocs.emptyState.description':
       "Il n'existe pas encore d'API, ou vous n'avez pas l'autorisation d'en consulter. Elles apparaîtront ici une fois qu'elles seront enregistrées et que vous y aurez accès.",

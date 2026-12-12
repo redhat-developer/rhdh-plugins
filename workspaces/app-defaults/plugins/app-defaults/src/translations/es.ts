@@ -36,6 +36,16 @@ export default createTranslationMessages({
     'scaffolder.emptyState.description':
       'Todavía no hay plantillas de software disponibles o no tiene permiso para visualizarlas. Aparecerán aquí una vez que se registren y usted tenga acceso.',
     'scaffolder.emptyState.importButtonTitle': 'Registrar una plantilla',
+    'scaffolder.tasks.columns.taskId': 'ID de tarea',
+    'scaffolder.tasks.columns.template': 'Plantilla',
+    'scaffolder.tasks.columns.created': 'Creada',
+    'scaffolder.tasks.columns.owner': 'Propietario',
+    'scaffolder.tasks.columns.status': 'Estado',
+    'scaffolder.tasks.filter.label': 'Propietario de la tarea',
+    'scaffolder.tasks.filter.owned': 'Propias',
+    'scaffolder.tasks.filter.all': 'Todas',
+    'scaffolder.tasks.unknownOwner': 'Desconocido',
+    'scaffolder.tasks.emptyState': 'No se encontraron tareas',
     'apiDocs.emptyState.title': 'No hay API disponibles',
     'apiDocs.emptyState.description':
       'Todavía no hay API disponibles o no tiene permiso para visualizarlas. Aparecerán aquí una vez que se registren y usted tenga acceso.',

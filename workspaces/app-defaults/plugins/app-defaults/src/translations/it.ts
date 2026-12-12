@@ -35,6 +35,16 @@ export default createTranslationMessages({
     'scaffolder.emptyState.description':
       "Non sono ancora disponibili modelli software, oppure non disponi dell'autorizzazione per visualizzarli. Una volta registrati e dopo aver ottenuto l'accesso, appariranno qui.",
     'scaffolder.emptyState.importButtonTitle': 'Registra un modello',
+    'scaffolder.tasks.columns.taskId': 'ID attività',
+    'scaffolder.tasks.columns.template': 'Modello',
+    'scaffolder.tasks.columns.created': 'Creata',
+    'scaffolder.tasks.columns.owner': 'Proprietario',
+    'scaffolder.tasks.columns.status': 'Stato',
+    'scaffolder.tasks.filter.label': "Proprietario dell'attività",
+    'scaffolder.tasks.filter.owned': 'Di mia proprietà',
+    'scaffolder.tasks.filter.all': 'Tutte',
+    'scaffolder.tasks.unknownOwner': 'Sconosciuto',
+    'scaffolder.tasks.emptyState': 'Nessuna attività trovata',
     'apiDocs.emptyState.title': 'Nessuna API disponibile',
     'apiDocs.emptyState.description':
       "Non sono ancora disponibili API, oppure non disponi dell'autorizzazione per visualizzarle. Una volta registrate e dopo aver ottenuto l'accesso, appariranno qui.",
