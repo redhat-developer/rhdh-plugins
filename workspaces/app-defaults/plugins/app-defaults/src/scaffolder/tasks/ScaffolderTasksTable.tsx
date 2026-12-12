@@ -46,6 +46,7 @@ import {
   type SortDescriptor,
   type TextColorStatus,
 } from '@backstage/ui';
+import { AllTasksIcon, OwnedTasksIcon } from './icons';
 import { appDefaultsTranslationRef } from '../../translations/ref';
 import {
   fetchScaffolderTasks,
@@ -297,39 +298,50 @@ export function ScaffolderTasksTable() {
 
   return (
     <Flex align="start" gap="6">
-      <Flex direction="column" gap="4" style={{ width: 240, flexShrink: 0 }}>
-        <Flex direction="column" gap="1">
-          <Text id={ownerLabelId} variant="body-small" weight="bold">
-            {t('scaffolder.tasks.filter.label')}
-          </Text>
-          <List
-            aria-labelledby={ownerLabelId}
-            selectionMode="single"
-            disallowEmptySelection
-            selectedKeys={[ownership]}
-            onSelectionChange={keys => {
-              const [selected] = [...keys];
-              if (selected === 'owned' || selected === 'all') {
-                filter.onChange({ ownership: selected, statuses });
-              }
-            }}
-          >
-            <ListRow
-              style={reserveCheckSpace}
-              id="owned"
-              textValue={t('scaffolder.tasks.filter.owned')}
+      {/* The page content is the first neutral surface, so boxes inside the
+          filter column render one level darker and stand out from it. */}
+      <Flex
+        bg="neutral"
+        direction="column"
+        gap="4"
+        style={{ width: 240, flexShrink: 0 }}
+      >
+        <Box bg="neutral" p="3" style={{ borderRadius: 'var(--bui-radius-3)' }}>
+          <Flex direction="column" gap="1">
+            <Text id={ownerLabelId} variant="body-small" weight="bold">
+              {t('scaffolder.tasks.filter.label')}
+            </Text>
+            <List
+              aria-labelledby={ownerLabelId}
+              selectionMode="single"
+              disallowEmptySelection
+              selectedKeys={[ownership]}
+              onSelectionChange={keys => {
+                const [selected] = [...keys];
+                if (selected === 'owned' || selected === 'all') {
+                  filter.onChange({ ownership: selected, statuses });
+                }
+              }}
             >
-              {t('scaffolder.tasks.filter.owned')}
-            </ListRow>
-            <ListRow
-              style={reserveCheckSpace}
-              id="all"
-              textValue={t('scaffolder.tasks.filter.all')}
-            >
-              {t('scaffolder.tasks.filter.all')}
-            </ListRow>
-          </List>
-        </Flex>
+              <ListRow
+                style={reserveCheckSpace}
+                id="owned"
+                icon={<OwnedTasksIcon />}
+                textValue={t('scaffolder.tasks.filter.owned')}
+              >
+                {t('scaffolder.tasks.filter.owned')}
+              </ListRow>
+              <ListRow
+                style={reserveCheckSpace}
+                id="all"
+                icon={<AllTasksIcon />}
+                textValue={t('scaffolder.tasks.filter.all')}
+              >
+                {t('scaffolder.tasks.filter.all')}
+              </ListRow>
+            </List>
+          </Flex>
+        </Box>
         <Flex direction="column" gap="1">
           <Text id={statusLabelId} variant="body-small" weight="bold">
             {t('scaffolder.tasks.columns.status')}
