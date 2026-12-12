@@ -96,6 +96,14 @@ catalog:
 legacy cluster entry using that name before upgrading; a cluster-shaped block
 at that path now fails startup with a rename instruction.
 
+Upgrade the KServe connector and TechDoc URL reader to releases containing
+reserved-key support **before** adding `ingestion` to shared configuration.
+Older versions interpret that object as a cluster. Use the KServe release with
+the `/list` completeness gate before activating the native model-catalog
+provider; an older producer's successful empty response cannot establish a
+complete inventory. Package installation alone does not load a backend module:
+the host must also register the upstream incremental-ingestion module once.
+
 Validation runs at startup, before any provider is registered. Every
 duration component must be finite and nonnegative, and `burstLength` must be
 positive. `backoff` must be a nonempty list of valid durations,

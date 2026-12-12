@@ -152,6 +152,29 @@ describe('InformerService', () => {
   });
 
   describe('setupInformer', () => {
+    it('uses both populated informer caches during a non-LLM deletion', async () => {
+      await setupInformer({}, logger);
+      expect(isInventoryComplete()).toBe(true);
+      mockInformerList.mockReturnValue([
+        { metadata: { name: 'not-ready', namespace: 'models' }, status: {} },
+      ]);
+      const client = mockMakeApiClient.mock.results[0].value;
+      client.listNamespacedCustomObject.mockClear();
+      client.listNamespacedCustomObject.mockRejectedValue(
+        new Error('unavailable'),
+      );
+      const deleteHandler = mockInformerOn.mock.calls.find(
+        (call: any[]) => call[0] === 'delete',
+      )?.[1];
+
+      await deleteHandler({
+        metadata: { name: 'deleted', namespace: 'models' },
+      });
+
+      expect(client.listNamespacedCustomObject).not.toHaveBeenCalled();
+      expect(isInventoryComplete()).toBe(true);
+    });
+
     it('should use loadFromOptions when url and serviceAccountToken are provided', async () => {
       const config: ReconcilerConfig = {
         url: 'https://k8s.example.com',

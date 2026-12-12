@@ -1006,6 +1006,8 @@ function registerInformerHandlers(
   client: k8s.CustomObjectsApi,
   config: ReconcilerConfig,
   isLLM: boolean = false,
+  llmInformer?: k8s.Informer<InferenceService> &
+    k8s.ObjectCache<InferenceService>,
 ): void {
   const logger = config.logger!;
   const kind = isLLM ? 'LLMInferenceService' : 'InferenceService';
@@ -1046,7 +1048,7 @@ function registerInformerHandlers(
       logger.debug(
         `Initiating delete processing for ${kind} ${obj.metadata.namespace}/${obj.metadata.name}`,
       );
-      await innerStart(client, config, isLLM ? informer : undefined);
+      await innerStart(client, config, llmInformer);
       logger.debug(
         `Delete processing completed for ${kind} ${obj.metadata.namespace}/${obj.metadata.name}`,
       );
@@ -1143,21 +1145,6 @@ export const setupInformer = async (
     listFn,
   );
 
-  registerInformerHandlers(config.informer, client, config);
-
-  // Start each informer independently so a missing CRD or startup
-  // failure for one does not prevent the other from running.
-  logger.info('Starting informer for InferenceServices...');
-  try {
-    await config.informer.start();
-    logger.info('Informer started.');
-  } catch (error) {
-    logger.error(
-      'Failed to start InferenceService informer — v1beta1 resources will not be discovered',
-      error as Error,
-    );
-  }
-
   // Informer for LLMInferenceService (serving.kserve.io/v1alpha2)
   const llmListFn: k8s.ListPromise<InferenceService> = () =>
     client.listClusterCustomObject(
@@ -1172,7 +1159,21 @@ export const setupInformer = async (
     llmListFn,
   );
 
-  registerInformerHandlers(llmInformer, client, config, true);
+  registerInformerHandlers(config.informer, client, config, false, llmInformer);
+  registerInformerHandlers(llmInformer, client, config, true, llmInformer);
+
+  // Construct both informers before either starts, so delete callbacks can
+  // reconcile against both caches. Start independently for optional CRDs.
+  logger.info('Starting informer for InferenceServices...');
+  try {
+    await config.informer.start();
+    logger.info('Informer started.');
+  } catch (error) {
+    logger.error(
+      'Failed to start InferenceService informer — v1beta1 resources will not be discovered',
+      error as Error,
+    );
+  }
 
   logger.info('Starting informer for LLMInferenceServices...');
   try {

@@ -161,6 +161,33 @@ describe('kserveKubeflowConnectorPlugin integration (RHIDP-17134)', () => {
     expect(mockSetupInformer).toHaveBeenCalledTimes(1);
   });
 
+  it('skips native ingestion options before selecting the real cluster', async () => {
+    await startConnector({
+      ...BASE_APP_CONFIG,
+      catalog: {
+        providers: {
+          modelCatalog: {
+            'kserve-kubeflow-connector': {
+              ingestion: {
+                burstInterval: { seconds: 5 },
+                restLength: { seconds: 30 },
+              },
+              production: {
+                name: 'production',
+                url: 'https://api.production.example',
+                serviceAccountToken: 'production-token',
+              },
+            },
+          },
+        },
+      },
+    });
+    const reconciler = reconcilerConfigFromSetup();
+    expect(reconciler.clusterName).toBe('production');
+    expect(reconciler.url).toBe('https://api.production.example');
+    expect(reconciler.serviceAccountToken).toBe('production-token');
+  });
+
   it('reads url, token, caData, and skipTLSVerify from kubernetes.clusterLocatorMethods via kubernetesPluginRef', async () => {
     const { server } = await startConnector(kubernetesPluginRefConfig());
     await request(server)
