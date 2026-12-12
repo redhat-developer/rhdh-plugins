@@ -342,37 +342,41 @@ export function ScaffolderTasksTable() {
             </List>
           </Flex>
         </Box>
-        <Flex direction="column" gap="1">
-          <Text id={statusLabelId} variant="body-small" weight="bold">
-            {t('scaffolder.tasks.columns.status')}
-          </Text>
-          <List
-            aria-labelledby={statusLabelId}
-            selectionMode="multiple"
-            selectedKeys={statuses}
-            onSelectionChange={keys =>
-              filter.onChange({
-                ownership,
-                statuses:
-                  keys === 'all'
-                    ? [...scaffolderTaskStatuses]
-                    : scaffolderTaskStatuses.filter(status => keys.has(status)),
-              })
-            }
-          >
-            {scaffolderTaskStatuses.map(status => (
-              <ListRow
-                key={status}
-                style={reserveCheckSpace}
-                id={status}
-                textValue={t(`scaffolder.tasks.status.${status}`)}
-                icon={severityIcons[statusSeverity[status]]}
-              >
-                {t(`scaffolder.tasks.status.${status}`)}
-              </ListRow>
-            ))}
-          </List>
-        </Flex>
+        <Box bg="neutral" p="3" style={{ borderRadius: 'var(--bui-radius-3)' }}>
+          <Flex direction="column" gap="1">
+            <Text id={statusLabelId} variant="body-small" weight="bold">
+              {t('scaffolder.tasks.columns.status')}
+            </Text>
+            <List
+              aria-labelledby={statusLabelId}
+              selectionMode="multiple"
+              selectedKeys={statuses}
+              onSelectionChange={keys =>
+                filter.onChange({
+                  ownership,
+                  statuses:
+                    keys === 'all'
+                      ? [...scaffolderTaskStatuses]
+                      : scaffolderTaskStatuses.filter(status =>
+                          keys.has(status),
+                        ),
+                })
+              }
+            >
+              {scaffolderTaskStatuses.map(status => (
+                <ListRow
+                  key={status}
+                  style={reserveCheckSpace}
+                  id={status}
+                  textValue={t(`scaffolder.tasks.status.${status}`)}
+                  icon={severityIcons[statusSeverity[status]]}
+                >
+                  {t(`scaffolder.tasks.status.${status}`)}
+                </ListRow>
+              ))}
+            </List>
+          </Flex>
+        </Box>
       </Flex>
       <Box style={{ flex: 1, minWidth: 0 }}>
         <Table
