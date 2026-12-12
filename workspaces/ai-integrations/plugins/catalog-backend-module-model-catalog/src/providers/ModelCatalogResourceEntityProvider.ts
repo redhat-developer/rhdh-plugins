@@ -13,23 +13,32 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { createHash } from 'node:crypto';
 import type {
   AuthService,
   DiscoveryService,
   LoggerService,
 } from '@backstage/backend-plugin-api';
-import type {
-  EntityIteratorResult,
-  IncrementalEntityProvider,
-} from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
+import {
+  AI_ASSET_CATEGORY_ANNOTATION,
+  AI_ASSET_SOURCE_ANNOTATION,
+  AI_ASSET_VERSION_ORIGINAL_ANNOTATION,
+  AI_SOURCE_REF_ANNOTATION,
+  buildVersionAnnotations,
+  validateAIAssetMetadata,
+  validateSourceLocation,
+  type AIAssetIncrementalEntityProvider,
+  type EntityIteratorResult,
+  type VersionSourceOptions,
+} from '@red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk';
 import type { DeferredEntity } from '@backstage/plugin-catalog-node';
 import {
   ANNOTATION_LOCATION,
   ANNOTATION_ORIGIN_LOCATION,
+  stringifyEntityRef,
   type Entity,
 } from '@backstage/catalog-model';
 import type { Config } from '@backstage/config';
-import { isError } from '@backstage/errors';
 
 import {
   fetchModelCatalogFromKey,
@@ -76,7 +85,7 @@ function errorStatus(error: unknown): number | undefined {
  * @public
  */
 export class ModelCatalogResourceEntityProvider
-  implements IncrementalEntityProvider<never, ModelCatalogBurstContext>
+  implements AIAssetIncrementalEntityProvider<never, ModelCatalogBurstContext>
 {
   private readonly name: string;
   private readonly logger: LoggerService;
@@ -151,11 +160,18 @@ export class ModelCatalogResourceEntityProvider
     );
 
     // The discovery docs say to resolve the URL each time, as it can change.
-    const url = await this.discovery.getBaseUrl(this.name);
-    const backendToken = await this.auth.getPluginRequestToken({
-      onBehalfOf: await this.auth.getOwnServiceCredentials(),
-      targetPluginId: this.name,
-    });
+    let url: string;
+    let backendToken: { token: string };
+    try {
+      url = await this.discovery.getBaseUrl(this.name);
+      backendToken = await this.auth.getPluginRequestToken({
+        onBehalfOf: await this.auth.getOwnServiceCredentials(),
+        targetPluginId: this.name,
+      });
+    } catch (error) {
+      this.logError('Failed to prepare model catalog connection', error);
+      throw new Error(`Model catalog connection setup for ${this.name} failed`);
+    }
 
     let catalogKeys: unknown;
     try {
@@ -189,13 +205,18 @@ export class ModelCatalogResourceEntityProvider
     }
     this.logger.debug(`Found ${catalogKeys.length} model catalogs`);
 
+    const source = this.buildSourceLocation();
+    const sourceRef = stringifyEntityRef(source);
+    // The bridge has no declared version or date format. Pass exactly the same
+    // source context to the SDK builder and validator.
+    const sourceOptions: VersionSourceOptions = {};
     const entityList: Entity[] = [];
     for (const key of catalogKeys as string[]) {
       let catalog;
       try {
         catalog = await fetchModelCatalogFromKey(url, key, backendToken);
       } catch (error) {
-        this.logError(`Failed to read model catalog '${key}'`, error);
+        this.logError('Failed to read a model catalog detail', error);
         throw new Error(
           `Model catalog detail read from ${this.name} failed; scan is incomplete`,
         );
@@ -203,35 +224,70 @@ export class ModelCatalogResourceEntityProvider
       try {
         entityList.push(...GenerateCatalogEntities(catalog, url, this.logger));
       } catch (error) {
-        this.logError(`Skipping unmappable model catalog '${key}'`, error);
+        this.logError('Skipping unmappable model catalog', error);
       }
     }
 
     for (const entity of entityList) {
+      // A missing bridge version must not inherit a copied source fallback or
+      // an original-version annotation from an unrelated source contract.
+      delete entity.metadata.annotations?.[
+        AI_ASSET_VERSION_ORIGINAL_ANNOTATION
+      ];
       entity.metadata.annotations = {
         ...entity.metadata.annotations,
         [ANNOTATION_LOCATION]: this.getProviderName(),
         [ANNOTATION_ORIGIN_LOCATION]: this.getProviderName(),
+        [AI_ASSET_CATEGORY_ANNOTATION]: 'model-server',
+        [AI_ASSET_SOURCE_ANNOTATION]: sourceRef,
+        ...buildVersionAnnotations(undefined, sourceOptions),
       };
+      validateAIAssetMetadata(entity, {
+        sourceOptions,
+        warn: message => this.logger.warn(message),
+      });
     }
     this.logger.debug(`Found ${entityList.length} entities`);
 
-    return entityList.map(entity => ({
+    return [...entityList, source].map(entity => ({
       entity,
       locationKey: this.getProviderName(),
     }));
   }
 
+  private buildSourceLocation(): Entity {
+    const hash = createHash('sha256')
+      .update(JSON.stringify(['model-catalog', this.config.id]), 'utf8')
+      .digest('hex')
+      .slice(0, 40);
+    const source: Entity = {
+      apiVersion: 'backstage.io/v1alpha1',
+      kind: 'Location',
+      metadata: {
+        name: `ai-source-${hash}`,
+        namespace: 'default',
+      },
+      spec: {},
+    };
+    source.metadata.annotations = {
+      [ANNOTATION_LOCATION]: `${this.getProviderName()}:${
+        source.metadata.name
+      }`,
+      [ANNOTATION_ORIGIN_LOCATION]: `${this.getProviderName()}:${
+        source.metadata.name
+      }`,
+      [AI_SOURCE_REF_ANNOTATION]: stringifyEntityRef(source),
+    };
+    validateSourceLocation(source);
+    return source;
+  }
+
   private logError(message: string, error: unknown): void {
-    if (isError(error)) {
-      // Ensure that we don't log any sensitive internal data:
-      this.logger.error(message, {
-        name: error.name,
-        message: error.message,
-        status: errorStatus(error),
-      });
-    } else {
-      this.logger.error(message);
-    }
+    // Remote error messages and source keys can include URLs, credentials or
+    // payload excerpts. Keep only a local error category and HTTP status.
+    this.logger.error(message, {
+      name: error instanceof TypeError ? 'TypeError' : 'Error',
+      status: errorStatus(error),
+    });
   }
 }

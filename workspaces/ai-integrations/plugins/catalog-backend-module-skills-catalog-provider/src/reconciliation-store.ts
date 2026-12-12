@@ -29,6 +29,7 @@
 
 import { resolvePackagePath } from '@backstage/backend-plugin-api';
 import type { Knex } from 'knex';
+import type { NativeSkillsView, PendingNativePage } from './native-state';
 
 import type { SkillSourceType } from '@red-hat-developer-hub/backstage-plugin-ai-skills-common';
 
@@ -132,6 +133,18 @@ export interface PendingAcknowledgment {
  * @public
  */
 export interface ReconciliationStore {
+  /** Persist a new immutable, provider-config-scoped source view before paging it. */
+  saveNativeView(view: NativeSkillsView): Promise<void>;
+  /** Read a source view by ID; undefined means the caller cannot safely resume it. */
+  getNativeView(id: string): Promise<NativeSkillsView | undefined>;
+  /** Remove obsolete views for this provider config after delivery of keepId is established. */
+  pruneNativeViews(keepId: string): Promise<void>;
+  /** Read the last unconfirmed source delivery range; this is not native checkpoint evidence. */
+  getPendingNativePage(): Promise<PendingNativePage | undefined>;
+  /** Persist the exact pending range before returning its page to the native engine. */
+  savePendingNativePage(page: PendingNativePage): Promise<void>;
+  /** Clear the pending source range after confirmed delivery without altering native state. */
+  clearPendingNativePage(): Promise<void>;
   /**
    * Ensures the database schema is created. Must be called once
    * before any other operations.
@@ -253,6 +266,51 @@ export class DatabaseReconciliationStore implements ReconciliationStore {
       ),
       tableName: 'skills_catalog_provider_migrations',
     });
+  }
+
+  async saveNativeView(view: NativeSkillsView): Promise<void> {
+    await this.knex('skills_provider_native_views').insert({
+      provider_id: this.providerId,
+      view_id: view.id,
+      view_json: JSON.stringify(view),
+    });
+  }
+
+  async getNativeView(id: string): Promise<NativeSkillsView | undefined> {
+    const row = await this.knex('skills_provider_native_views')
+      .where({ provider_id: this.providerId, view_id: id })
+      .first();
+    return row ? (JSON.parse(row.view_json) as NativeSkillsView) : undefined;
+  }
+
+  async pruneNativeViews(keepId: string): Promise<void> {
+    await this.knex('skills_provider_native_views')
+      .where({ provider_id: this.providerId })
+      .whereNot({ view_id: keepId })
+      .delete();
+  }
+
+  async getPendingNativePage(): Promise<PendingNativePage | undefined> {
+    const row = await this.knex('skills_provider_native_pending')
+      .where({ provider_id: this.providerId })
+      .first();
+    return row ? (JSON.parse(row.page_json) as PendingNativePage) : undefined;
+  }
+
+  async savePendingNativePage(page: PendingNativePage): Promise<void> {
+    await this.knex('skills_provider_native_pending')
+      .insert({
+        provider_id: this.providerId,
+        page_json: JSON.stringify(page),
+      })
+      .onConflict('provider_id')
+      .merge();
+  }
+
+  async clearPendingNativePage(): Promise<void> {
+    await this.knex('skills_provider_native_pending')
+      .where({ provider_id: this.providerId })
+      .delete();
   }
 
   async getCommittedState(

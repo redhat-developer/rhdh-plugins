@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { parseLocationRef } from '@backstage/catalog-model';
 import { mockServices } from '@backstage/backend-test-utils';
 import type { DeferredEntity } from '@backstage/plugin-catalog-node';
 import { ModelCatalog } from '@redhat-ai-dev/model-catalog-types';
@@ -129,7 +130,7 @@ describe('ModelCatalogResourceEntityProvider', () => {
     const result = await runBurst(providers[0]);
 
     expect(result.done).toBe(true);
-    expect(result.entities).toHaveLength(1);
+    expect(result.entities).toHaveLength(2);
     const [{ entity, locationKey }] = result.entities;
     expect(locationKey).toBe('ModelCatalogResourceEntityProvider:development');
     expect(entity.kind).toBe('AiModelServerAPI');
@@ -148,13 +149,14 @@ describe('ModelCatalogResourceEntityProvider', () => {
     });
   });
 
-  it('completes with an empty page for a genuine empty inventory', async () => {
+  it('completes with only its source Location for a genuine empty inventory', async () => {
     (fetchModelCatalogKeys as jest.Mock).mockResolvedValue([]);
     const { providers } = createProvider();
 
     const result = await runBurst(providers[0]);
 
-    expect(result).toEqual({ done: true, entities: [] });
+    expect(result.done).toBe(true);
+    expect(result.entities.map(item => item.entity.kind)).toEqual(['Location']);
     expect(fetchModelCatalogFromKey).not.toHaveBeenCalled();
   });
 
@@ -254,9 +256,11 @@ describe('ModelCatalogResourceEntityProvider', () => {
     const result = await runBurst(providers[0]);
 
     expect(result.done).toBe(true);
-    expect(result.entities.map(e => e.entity.metadata.name)).toEqual([
-      'test-model-server',
-    ]);
+    expect(
+      result.entities
+        .filter(e => e.entity.kind !== 'Location')
+        .map(e => e.entity.metadata.name),
+    ).toEqual(['test-model-server']);
   });
 
   it('isolates a mapper exception and emits a successfully mapped peer', async () => {
@@ -270,13 +274,174 @@ describe('ModelCatalogResourceEntityProvider', () => {
     const result = await runBurst(providers[0]);
 
     expect(result.done).toBe(true);
-    expect(result.entities.map(e => e.entity.metadata.name)).toEqual([
-      'test-model-server',
-    ]);
+    expect(
+      result.entities
+        .filter(e => e.entity.kind !== 'Location')
+        .map(e => e.entity.metadata.name),
+    ).toEqual(['test-model-server']);
     expect(logger.error).toHaveBeenCalledWith(
       expect.stringContaining('Skipping unmappable'),
       expect.objectContaining({ name: 'TypeError' }),
     );
+  });
+
+  it('emits a validated passive source even for a ready empty inventory', async () => {
+    (fetchModelCatalogKeys as jest.Mock).mockResolvedValue([]);
+    const { providers } = createProvider();
+
+    const result = await runBurst(providers[0]);
+
+    expect(result).toEqual({
+      done: true,
+      entities: [
+        {
+          locationKey: 'ModelCatalogResourceEntityProvider:development',
+          entity: {
+            apiVersion: 'backstage.io/v1alpha1',
+            kind: 'Location',
+            metadata: {
+              name: 'ai-source-0685408c9ea85b4a288bff3c941614b3f938f351',
+              namespace: 'default',
+              annotations: {
+                'backstage.io/managed-by-location':
+                  'ModelCatalogResourceEntityProvider:development:ai-source-0685408c9ea85b4a288bff3c941614b3f938f351',
+                'backstage.io/managed-by-origin-location':
+                  'ModelCatalogResourceEntityProvider:development:ai-source-0685408c9ea85b4a288bff3c941614b3f938f351',
+                'rhdh.io/ai-source-ref':
+                  'location:default/ai-source-0685408c9ea85b4a288bff3c941614b3f938f351',
+              },
+            },
+            spec: {},
+          },
+        },
+      ],
+    });
+    expect(fetchModelCatalogFromKey).not.toHaveBeenCalled();
+  });
+
+  it('correlates source metadata and replaces copied version annotations without renaming the asset', async () => {
+    (fetchModelCatalogKeys as jest.Mock).mockResolvedValue(['server']);
+    (fetchModelCatalogFromKey as jest.Mock).mockResolvedValue({
+      ...fakeCatalog,
+      modelServer: {
+        ...fakeCatalog.modelServer,
+        annotations: {
+          'rhdh.io/ai-asset-category': 'agent',
+          'rhdh.io/ai-asset-source': 'untrusted-source',
+          'rhdh.io/ai-asset-version': '9.9.9',
+          'rhdh.io/ai-asset-version-scheme': 'semver',
+          'rhdh.io/ai-asset-version-original': 'v9.9.9',
+          'example.com/original': 'preserved',
+        },
+      },
+    });
+    const { providers } = createProvider();
+
+    const result = await runBurst(providers[0]);
+    const asset = result.entities.find(
+      item => item.entity.kind === 'AiModelServerAPI',
+    )!.entity;
+    const sourcePage = result.entities.find(
+      item => item.entity.kind === 'Location',
+    );
+    expect(sourcePage).toBeDefined();
+    const source = sourcePage!.entity;
+
+    expect(asset.metadata.name).toBe('test-model-server');
+    expect(asset.metadata.annotations).toEqual(
+      expect.objectContaining({
+        'rhdh.io/ai-asset-category': 'model-server',
+        'rhdh.io/ai-asset-source':
+          source.metadata.annotations!['rhdh.io/ai-source-ref'],
+        'rhdh.io/ai-asset-version': '0.0.0-unknown',
+        'rhdh.io/ai-asset-version-scheme': 'unknown',
+        'example.com/original': 'preserved',
+      }),
+    );
+    expect(asset.metadata.annotations).not.toHaveProperty(
+      'rhdh.io/ai-asset-version-original',
+    );
+    expect(source.spec).toEqual({});
+    expect(source.metadata.annotations).not.toHaveProperty(
+      'rhdh.io/ai-asset-category',
+    );
+    expect(source.metadata.annotations).not.toHaveProperty(
+      'rhdh.io/ai-asset-version',
+    );
+  });
+
+  it('supplies parseable catalog management provenance on every emitted root', async () => {
+    (fetchModelCatalogKeys as jest.Mock).mockResolvedValue(['server']);
+    (fetchModelCatalogFromKey as jest.Mock).mockResolvedValue(fakeCatalog);
+    const { providers } = createProvider();
+
+    const result = await runBurst(providers[0]);
+
+    for (const { entity } of result.entities) {
+      for (const key of [
+        'backstage.io/managed-by-location',
+        'backstage.io/managed-by-origin-location',
+      ]) {
+        const ref = entity.metadata.annotations?.[key];
+        expect(ref).toBeDefined();
+        expect(() => parseLocationRef(ref!)).not.toThrow();
+      }
+    }
+  });
+
+  it('keeps source identities deterministic and distinct across configured instances', async () => {
+    (fetchModelCatalogKeys as jest.Mock).mockResolvedValue([]);
+    const { providers } = createProvider({
+      catalog: { providers: { modelCatalog: { development: {}, other: {} } } },
+    });
+    const first = await runBurst(providers[0]);
+    const again = await runBurst(providers[0]);
+    const second = await runBurst(providers[1]);
+
+    expect(again).toEqual(first);
+    expect(second.entities).toHaveLength(1);
+    expect(first.entities).toHaveLength(1);
+    expect(second.entities[0].entity.metadata.annotations).toEqual(
+      expect.objectContaining({
+        'rhdh.io/ai-source-ref':
+          'location:default/ai-source-d04ac7de87b6efda0967cbca0102a996d74405b1',
+      }),
+    );
+    expect(second.entities[0].entity.metadata.name).not.toBe(
+      first.entities[0].entity.metadata.name,
+    );
+  });
+
+  it('reports connection setup failure without exposing auth error details', async () => {
+    const { providers, logger, getPluginRequestToken } = createProvider();
+    getPluginRequestToken.mockRejectedValue(new Error('auth-secret-payload'));
+
+    await expect(providers[0].around(jest.fn())).rejects.not.toThrow(
+      'auth-secret-payload',
+    );
+
+    expect(
+      JSON.stringify((logger.error as jest.Mock).mock.calls),
+    ).not.toContain('auth-secret-payload');
+  });
+
+  it('keeps remote errors and detail keys out of diagnostics', async () => {
+    const secret = 'sensitive-secret';
+    (fetchModelCatalogKeys as jest.Mock).mockResolvedValue([
+      `https://user:${secret}@private.example/model`,
+    ]);
+    (fetchModelCatalogFromKey as jest.Mock).mockRejectedValue(
+      new Error(`Remote payload ${secret}`),
+    );
+    const { providers, logger } = createProvider();
+
+    await expect(providers[0].around(jest.fn())).rejects.toThrow(
+      'scan is incomplete',
+    );
+
+    expect(
+      JSON.stringify((logger.error as jest.Mock).mock.calls),
+    ).not.toContain(secret);
   });
 
   it('does not log the bearer token or response payloads', async () => {

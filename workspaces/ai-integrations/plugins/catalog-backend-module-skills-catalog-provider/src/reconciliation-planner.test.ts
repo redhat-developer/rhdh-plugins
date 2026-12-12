@@ -188,6 +188,22 @@ describe('calculateReconciliationPlan', () => {
       expect(plan.nextState.observedAt).toBe(t2);
     });
 
+    it('orders validated source timestamps by instant across different fractional precision', () => {
+      const plan = calculateReconciliationPlan({
+        previousState: {
+          ...emptyState(),
+          observedAt: '2026-12-11T10:00:00Z',
+          entities: [makeOwned('key-a', digestA)],
+        },
+        snapshotStatus: 'ready',
+        snapshotObservedAt: '2026-12-11T10:00:00.001Z',
+        mappedEntities: [makeMapped('key-a', digestB)],
+        externalOwnership: [],
+      });
+      expect(plan.upserts).toHaveLength(1);
+      expect(plan.nextState.observedAt).toBe('2026-12-11T10:00:00.001Z');
+    });
+
     it('upgrades legacy npx install annotations at the same digest and observation', () => {
       const previous = makeOwned(
         'original-key',

@@ -37,8 +37,8 @@ Each scan reads the connector's `/list` inventory (`{ uris: string[] }`)
 and every listed model catalog. The scan completes as one page.
 
 - **Genuine empty inventory.** A successful `/list` response with
-  `uris: []` completes the scan with no entities. Backstage then removes
-  previously ingested entities through its sweep.
+  `uris: []` completes with the configured passive source Location only.
+  Backstage then removes previously ingested assets through its sweep.
 - **Not ready or incomplete.** `/list` HTTP 404 (connector routes not
   registered yet) or 503 (connector inventory not yet complete) is logged as
   not ready. The scan is reported to Backstage as failed, so nothing is
@@ -52,8 +52,49 @@ and every listed model catalog. The scan completes as one page.
   mapped (for example, one with no `modelServer`) is logged and skipped. The
   remaining records are still ingested.
 
-Logs contain error names, messages and HTTP status codes only. They never
-contain tokens or response payloads.
+Provider diagnostics use local failure reasons, record positions and HTTP
+status without remote error messages, response bodies, bearer tokens, rejected
+remote values or detail keys.
+
+### Asset metadata and source navigation
+
+Each `AiModelServerAPI` keeps its existing kind, name, model mappings, links
+and annotation-driven spec overrides. SDK metadata is applied after source
+annotations so a remote value cannot replace the adopted category, source or
+version contract:
+
+- `rhdh.io/ai-asset-category: model-server`.
+- `rhdh.io/ai-asset-source`: the canonical full reference of the bridge's
+  passive source Location.
+- `rhdh.io/ai-asset-version: 0.0.0-unknown` and
+  `rhdh.io/ai-asset-version-scheme: unknown`. The consumed bridge type has no
+  declared version, so the SDK receives `undefined`. A route's version segment
+  or a copied annotation is not substituted for a declared version, and no
+  `rhdh.io/ai-asset-version-original` is retained.
+
+One Location is emitted for each configured bridge, including complete empty
+inventories. Its name is `ai-source-` followed by the first 40 lowercase SHA-256
+hex characters of UTF-8 `JSON.stringify(["model-catalog", configId])`; it uses
+the `default` namespace. Its `rhdh.io/ai-source-ref` equals its own canonical
+reference and every associated asset's source annotation. The Location has
+`spec: {}` without discovery targets, credentials, category or version metadata.
+Locations and assets use the same provider ownership key but remain separate
+catalog roots. Removing an instance removes its provider-owned roots according
+to the catalog host's orphan-provider policy.
+
+Register the shared SDK `AIAssetSourceRelationsProcessor` exactly once in the
+catalog host to persist asset `sourcedFrom` and inverse Location `sourceOf`
+relations. This provider does not register its own duplicate processor. If OGX
+already supplies the shared processor, reuse that registration. An
+ai-integrations-only host must supply it explicitly. Matching annotations alone
+do not create the connections.
+
+For visible links, use the shared AI Catalog source-relations card where that
+frontend is installed, or enable both `sourcedFrom` and `sourceOf` and their
+relation pair in the host's existing catalog graph. The ai-integrations
+development host uses that graph; its default filters must not hide the source
+relations. The same processor handles source changes and removes inverse edges
+when an asset is removed, while a configured Location remains.
 
 ### Configuration
 
@@ -111,6 +152,10 @@ positive. `backoff` must be a nonempty list of valid durations,
 `rejectRemovalsAbovePercentage` must be finite and nonnegative. Invalid
 settings fail backend startup. Each instance has its own overrides.
 
+The native empty/removal guards count the provider-wide entity set, including
+its passive Location. A Location-only scan is not an empty entity collection;
+these guards do not replace the producer completeness check.
+
 ### Migrating from the legacy `schedule`
 
 The legacy `schedule` block is deprecated, and its presence logs a warning.
@@ -124,4 +169,6 @@ The legacy `schedule` block is deprecated, and its presence logs a warning.
 
 The provider name and `locationKey` (`ModelCatalogResourceEntityProvider:<configId>`)
 are unchanged. During cutover, stop all old replicas before the native
-version starts.
+version starts. Native recovery stays with Backstage; no classic-provider
+fallback or automatic downgrade is supplied. Publication and dev-cluster
+rollout use the established maintenance pipeline outside RHIDP-19958.

@@ -46,6 +46,8 @@ import kserveKubeflowConnectorBackend from '@red-hat-developer-hub/backstage-plu
 import npxSkillConnectorBackend from '@red-hat-developer-hub/backstage-plugin-npx-skill-connector-backend';
 import skillImageConnectorBackend from '@red-hat-developer-hub/backstage-plugin-skill-image-connector-backend';
 
+import { aiSourceRelationsModule } from './aiSourceRelations';
+
 // Features are imported statically: the Backstage 1.57 CLI loader fails to
 // load workspace plugin sources through dynamic `import()` under Node 22.
 
@@ -69,6 +71,8 @@ backend.add(scaffolderEntityModel);
 // Native incremental ingestion (scheduling, migrations, marks and sweep) for
 // natively registered providers such as model-catalog. Install exactly once.
 backend.add(incrementalIngestionModule);
+// This host does not install OGX, which otherwise supplies this processor.
+backend.add(aiSourceRelationsModule);
 
 // See https://backstage.io/docs/features/software-catalog/configuration#subscribing-to-catalog-errors
 backend.add(catalogLogsModule);

@@ -15,6 +15,58 @@
  */
 import { SchedulerServiceTaskScheduleDefinitionConfig } from '@backstage/backend-plugin-api';
 
+interface NativeDuration {
+  years?: number;
+  months?: number;
+  weeks?: number;
+  days?: number;
+  hours?: number;
+  minutes?: number;
+  seconds?: number;
+  milliseconds?: number;
+}
+
+/**
+ * Backstage native incremental-ingestion options for one MCP-registry
+ * provider instance (design D18).
+ */
+interface NativeIngestionConfig {
+  /**
+   * Time between bursts. Default: 5 seconds; Backstage enforces a minimum of
+   * 5 seconds.
+   * @visibility backend
+   */
+  burstInterval?: NativeDuration;
+  /**
+   * Positive burst time budget. Default: 2 minutes.
+   * @visibility backend
+   */
+  burstLength?: NativeDuration;
+  /**
+   * Rest after a completed scan. Default: a legacy duration-based
+   * `schedule.frequency` when present, otherwise 30 minutes.
+   * @visibility backend
+   */
+  restLength?: NativeDuration;
+  /**
+   * Nonempty Backstage-owned error backoff sequence. Default (upstream
+   * module): 1 minute, 5 minutes, 30 minutes, 3 hours.
+   * @visibility backend
+   */
+  backoff?: NativeDuration[];
+  /**
+   * Reject a completed scan that has no entities. Default: false.
+   * @visibility backend
+   */
+  rejectEmptySourceCollections?: boolean;
+  /**
+   * Reject a completed scan that would remove more than this percentage of
+   * the enumerated entities. Default: unset; unset or 0 disables the guard.
+   * @visibility backend
+   */
+  rejectRemovalsAbovePercentage?: number;
+}
+
 /** Per-registry instance options under `catalog.providers.mcpRegistry.<id>`. */
 interface McpRegistryInstanceConfig {
   /** @visibility backend */
@@ -27,11 +79,17 @@ interface McpRegistryInstanceConfig {
   defaultOwner?: string;
   /** @visibility backend */
   defaultLifecycle?: string;
-  /** @visibility backend */
+  /**
+   * @deprecated Ignored by native ingestion; use burst budgets.
+   * @visibility backend
+   */
   pageLimit?: number;
   /** @visibility backend */
   pageSize?: number;
-  /** @visibility backend */
+  /**
+   * @deprecated Ignored; native scans reach natural exhaustion.
+   * @visibility backend
+   */
   maxEntries?: number;
   /**
    * When true, only ingest servers that declare at least one native
@@ -51,6 +109,8 @@ interface McpRegistryInstanceConfig {
   hostAllowList?: string[];
   /** @visibility backend */
   schedule?: SchedulerServiceTaskScheduleDefinitionConfig;
+  /** Backstage native ingestion options. @visibility backend */
+  ingestion?: NativeIngestionConfig;
 }
 
 export interface Config {

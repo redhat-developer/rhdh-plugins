@@ -4,6 +4,14 @@
 
 Defines how the model catalog entity provider emits a single `AiModelServerAPI` entity per model server. Synced from the archived change `ai-model-server-api-kind` (delivered in RHDH 2.1).
 
+RHIDP-19958 adds the native provider lifecycle and metadata/source behavior
+below. The generator still returns one asset per model server; the provider
+also emits its passive source Location. Existing generator mappings remain intact.
+
+> The RHIDP-19958 native additions are reconciliation drafts pending explicit
+> capability-owner acceptance under task 7.4 in PR #5918. They document tested
+> code in this branch, not completed canonical closeout or release shipment.
+
 ## Requirements
 
 ### Requirement: Single AiModelServerAPI entity per model server
@@ -223,3 +231,80 @@ The `ModelCatalog`, `ModelServer`, `Model`, and `API` interfaces from `@redhat-a
 
 - **WHEN** `kserve-kubeflow-connector-backend` produces a `ModelCatalog` object
 - **THEN** `GenerateCatalogEntities` consumes it without type errors or interface changes
+
+### Requirement: Native bridge inventory and trustworthy completion
+
+Each configured bridge SHALL register as
+`ModelCatalogResourceEntityProvider:<config.id>` through the upstream
+incremental-ingestion extension point. Backstage owns scheduling, cursor/mark
+persistence, page mutation and sweep; no classic scheduler or direct mutation
+path is retained. `around` SHALL invoke the burst with one successfully read
+batch and `next` SHALL return one complete page.
+
+The consumer SHALL authenticate to the receiving configured plugin ID, validate
+`/list` as `{ uris: string[] }`, and successfully read every detail key before
+completion. A failed transport/HTTP/JSON/detail read SHALL fail incomplete.
+Individually fetched records that cannot map SHALL be diagnosed and skipped.
+The KServe producer SHALL return 503 until trustworthy complete enumeration,
+including after collection failure; optional-kind absence is distinct from
+transient failure and workload readiness is distinct from inventory completeness.
+
+#### Scenario: Failed detail is not an omitted record
+
+- **WHEN** one listed detail request fails
+- **THEN** no complete page is returned and Backstage does not sweep that failed inventory
+
+#### Scenario: Genuine empty keeps the source
+
+- **WHEN** the completeness-qualified bridge successfully returns `uris: []`
+- **THEN** the provider completes with its passive Location and no assets
+- **AND** normal native sweep may remove absent assets
+
+### Requirement: SDK metadata and stored source connections
+
+After generator projection the provider SHALL write SDK category `model-server`,
+canonical source ref and `buildVersionAnnotations(undefined)` output, removing
+stale original-version metadata and validating with a provider-bound warning
+callback. It SHALL NOT infer a version from route keys or artifact digests.
+
+The passive Location SHALL use `spec: {}` without reader targets. Its name is
+`ai-source-` plus the first 40 lowercase SHA-256 hex characters of UTF-8
+`JSON.stringify(["model-catalog", config.id])`, in namespace `default`.
+Its `rhdh.io/ai-source-ref` SHALL equal its full ref and every associated asset's
+`rhdh.io/ai-asset-source`; separate Location validation SHALL succeed.
+The host SHALL register the shared SDK source processor once and expose both
+stored `sourcedFrom` / `sourceOf` directions through a configured source card
+or catalog graph. Management provenance and provider conflict ownership remain
+separate from those relations.
+
+#### Scenario: Bridge metadata cannot override adopted metadata
+
+- **WHEN** a bridge supplies stale category/version/source annotations
+- **THEN** SDK metadata replaces them after projection without changing asset identity or model/spec mappings
+- **AND** missing version emits `0.0.0-unknown`, scheme `unknown` and no original
+
+#### Scenario: Asset source changes and deletion update stored connections
+
+- **WHEN** the asset is processed with a changed canonical source and later removed
+- **THEN** old source edges are replaced by the new pair and later removed with the asset
+- **AND** the independently configured source Location remains
+
+### Requirement: Startup-consumed ingestion configuration
+
+The package schema and module SHALL consume all six backend-only native fields
+under each instance's reserved `ingestion` block. Defaults are a five-second
+burst interval, two-minute burst length and thirty-second rest length; omitted
+optional upstream backoff/removal guards keep upstream defaults. A duration
+legacy frequency maps to rest unless explicitly overridden. Invalid settings
+or unmigratable cron/manual frequency SHALL fail before registration. The
+connector and URL reader SHALL skip the reserved key while selecting clusters.
+
+#### Scenario: Native options reach registration
+
+- **WHEN** an instance specifies independent ingestion overrides
+- **THEN** all six fields reach its native registration and source settings remain separate
+
+#### Scenario: Reserved ingestion key rejects a legacy cluster
+
+- **WHEN** a cluster-shaped configuration occupies the reserved `ingestion` key
+- **THEN** startup fails with guidance to rename that cluster entry

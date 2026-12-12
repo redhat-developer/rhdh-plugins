@@ -1,14 +1,19 @@
 # RHDH AI Asset Annotation Specification
 
-> **Status: Draft companion document with scoped RHDH 2.2 implementation notes** | **Last updated: 2026-12-11**
+> **Status: RHDH 2.2 implementation companion; upstream migration remains planning** | **Last updated: 2026-12-11**
 >
 > **Epic:** RHIDP-15334 (Upstream Schema Alignment Readiness)
 > **Story:** RHIDP-15346 (Annotation specification document)
 
 > **Workspace scope:** This document retains historical schema-alignment
-> planning and now records the implemented RHDH 2.2 OGX annotation contract.
-> Full cross-workspace reconciliation remains RHIDP-19958 task 7.4; these scoped
-> corrections do not claim ai-integrations adoption or complete that closeout.
+> planning and records the RHDH 2.2 SDK/OGX and ai-integrations adoption contract
+> implemented under RHIDP-19956, RHIDP-20014, RHIDP-19957 and RHIDP-19958.
+> Implementation in a release branch does not assert publication or deployment.
+> OCI skills remain a nonshipping demo; its further QoS qualification is deferred.
+
+> **RHIDP-19958 reconciliation draft:** The cross-workspace additions remain
+> pending capability/Boost-owner acceptance under task 7.4 in PR #5918. The
+> tested implementation is described here without claiming that final closeout.
 
 ## Overview
 
@@ -71,94 +76,102 @@ metadata:
 
 ### 1.2 `rhdh.io/ai-asset-version`
 
-**Purpose:** Records the version of the AI asset as reported by the source
-registry. Used for display, sorting, and change detection.
+**Purpose:** A normalized display value derived from the actual source version.
+It is not an entity identity, unique revision, artifact digest or change token.
+Equal normalized values do not imply equal inputs. Sorting is defined only for
+compatible `semver` or explicitly interpreted `date` operands through the SDK's
+`compareVersions`; no cross-scheme or fallback-string ordering is implied.
 
-**SDK 2.x baseline:** The numbered helper rules below are historical.
-RHIDP-20014 implements the SDK 3 target table; see the
-[SDK migration guide](../plugins/ai-catalog-entity-provider-sdk/README.md#upgrading-from-sdk-2x-version-normalization).
-Full provider annotation reconciliation remains ai-integrations adoption task
-7.4; this note does not claim that every provider has migrated.
+Adopted providers call `buildVersionAnnotations(rawVersion, sourceOptions)` and
+`validateAIAssetMetadata` with the same options and a provider-bound warning
+callback. They do not prefill missing versions with artifact digests. The
+SDK 3 contract, including `normalizeAIAssetVersion`, is:
 
-**Current OGX implementation (RHIDP-19957):** The providers use
-`buildVersionAnnotations` with raw optional `serverVersion` / `agent.version`.
-They emit `rhdh.io/ai-asset-version-scheme` and, when source input exists, the
-conditional `rhdh.io/ai-asset-version-original`. Missing input emits version
-`0.0.0-unknown`, scheme `unknown` and no original annotation. See the
-[SDK version-annotation contract](../plugins/ai-catalog-entity-provider-sdk/README.md#version-annotations-target-contract)
-and [OGX configuration/migration guide](../plugins/ogx-entity-provider/README.md).
-The SDK 2.x rules below are historical, not current OGX behavior.
+| Classified scheme | Display version                                                     | Original annotation                        |
+| ----------------- | ------------------------------------------------------------------- | ------------------------------------------ |
+| `semver`          | Valid SemVer unchanged, except one leading lowercase `v` removed    | Only when the cleaned source token differs |
+| `semver-like`     | Two canonical numeric segments gain `.0`; otherwise `0.0.0-unknown` | When the cleaned source token differs      |
+| `date`            | `0.0.0-YYYYMMDD` for a real date in the explicitly declared format  | Cleaned source token                       |
+| `commit`          | `0.0.0-` plus the full 40-character lowercase hash                  | Cleaned source token                       |
+| `digest`          | `0.0.0-digest.` plus the first 12 lowercase hex characters          | Full algorithm-qualified source digest     |
+| `opaque`          | `0.0.0-unknown`                                                     | Meaningful cleaned source token            |
+| `unknown`         | `0.0.0-unknown`                                                     | Absent                                     |
 
-**Format:** Free-form string. The SDK 2.x helper
-`normalizeAIAssetVersion()` trims its string input, then applies the following
-rules in order:
+Surrounding whitespace is cleaned before classification. Dates are never
+guessed: `sourceOptions.dateFormat` must declare `YYYYMMDD`, `YYYY-MM-DD` or
+`YYYY-DD-MM`; malformed dates, short hashes and bare digests are opaque. The
+full rules and SDK 2→3 compatibility boundary are in the
+[SDK version contract](../plugins/ai-catalog-entity-provider-sdk/README.md#version-annotations-target-contract)
+and [migration guide](../plugins/ai-catalog-entity-provider-sdk/README.md#upgrading-from-sdk-2x-version-normalization).
 
-1. **SDK regex pass-through** — strings matching the helper's version regex
-   (e.g., `1.2.3`, `2.0.0-beta.1`) are returned unchanged after trimming.
-   This is not full SemVer validation: valid SemVer strings with build metadata
-   (`1.2.3+build.1`) or a hyphenated prerelease (`1.2.3-alpha-1`) fall through
-   to the fallback, as does a leading-`v` value such as `v1.2.3`.
-2. **Date-based** — `YYYYMMDD` or `YYYY-MM-DD` is normalized to
-   `0.0.0-YYYYMMDD` (compact form, dashes removed).
-3. **Commit hash** — 7–12 character lowercase hex is normalized to
-   `0.0.0-<hash>`.
-4. **Fallback** — anything else becomes `0.0.0-unknown` with a warning.
+| Provider        | Builder input                                             | Identity kept separate                                           |
+| --------------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
+| OGX model/agent | Raw optional `serverVersion` / configured agent `version` | Existing catalog names and provider keys                         |
+| Model-catalog   | `undefined` (bridge type declares no version)             | Existing `AiModelServerAPI` name and model projection            |
+| MCP registry    | Raw `serverDoc.version`                                   | Raw MCP version annotation and raw-version-derived entity name   |
+| NPX skills      | Actual `record.version` or `undefined`                    | Source tuple, verified `record.digest`, NPX URI and TechDocs URL |
+| OCI demo skills | Same base builder path                                    | OCI URI, manifest digest, source tuple and TechDocs URL          |
 
-These rules describe the SDK helper, not every provider's version handling.
-The skills `resolveVersion()` helper preserves supported SemVer values after
-removing one leading lowercase `v`, and otherwise uses a verified-artifact-digest
-fallback of `0.0.0+<12 hex>`. See the
-[observed-output matrix](../openspec/changes/ai-catalog-version-semantics/design.md#version-example-matrix)
-for helper-specific examples; the skills helper requires a valid artifact digest in `record.digest`
-for every call. Further ai-integrations annotation alignment remains future
-RHIDP-19958 work; the OGX implementation note above records the already adopted
-scheme/original contract.
-
-**Example:**
-
-```yaml
-metadata:
-  annotations:
-    rhdh.io/ai-asset-version: 1.3.0
-```
+The former skills `resolveVersion` display fallback (`0.0.0+<digest prefix>`)
+is replaced on adopted entity emission. The helper may remain for compatibility
+elsewhere; it is not the adopted provider's metadata contract. Artifact digest,
+observation revision and declared source version remain distinct.
 
 ### 1.3 `rhdh.io/ai-asset-source`
 
-**Purpose:** Identifies the AI asset's ingestion source. Adopted providers use
-the canonical reference of its passive source Location; legacy providers may
-still use a connector label or connector/registry-instance provenance string.
+**Purpose:** The canonical full reference of the asset's passive source Location.
+Each asset source equals both `stringifyEntityRef(location)` and that Location's
+`rhdh.io/ai-source-ref`. The Location has `spec: {}` without reader targets or
+AI asset category/version annotations, and is validated separately with
+`validateSourceLocation`.
 
-**OGX adoption contract (RHIDP-19957):** The source value is the canonical full
-entity reference of the passive source Location:
+| Source               | Location name / tuple                                              |
+| -------------------- | ------------------------------------------------------------------ |
+| OGX models           | `ai-source-ogx-models`, namespace `default`                        |
+| OGX agents           | `ai-source-ogx-agents`, namespace `default`                        |
+| Model-catalog bridge | `["model-catalog", configId]`, namespace `default`                 |
+| MCP registry         | `["mcp-registry", "mcpRegistry"]`, namespace `default`             |
+| Skills source        | `["skills", configId, sourceType, sourceId]`, configured namespace |
 
-| Assets           | `rhdh.io/ai-asset-source`               |
-| ---------------- | --------------------------------------- |
-| OGX model server | `location:default/ai-source-ogx-models` |
-| OGX agents       | `location:default/ai-source-ogx-agents` |
+For tuple-based sources, the name is `ai-source-` plus the first 40 lowercase
+SHA-256 hex characters of UTF-8 `JSON.stringify(tuple)` with no extra whitespace.
+This preserves source identity across native restarts without exposing credentials
+or changing asset identities. Successful empty scans retain configured Locations.
+Locations and assets are independent provider-owned roots; `locationKey` conflict
+ownership, management annotations and these source relations have distinct roles.
 
-The corresponding Location has `spec: {}` and a `rhdh.io/ai-source-ref`
-annotation equal to its own reference and the asset source value. It is a
-provenance record, not an instruction to read another catalog file. The target
-SDK validates asset metadata and passive source Locations separately.
+The catalog host registers the shared SDK `AIAssetSourceRelationsProcessor`
+exactly once. It emits persisted `sourcedFrom` (asset→Location) and `sourceOf`
+(Location→asset) from the asset processing result; source changes replace both
+old edges, and asset deletion removes the reverse edge without deleting the
+configured source. Matching annotations alone do not produce visible connections.
+The AI Catalog source-relations card or an existing catalog graph configured for
+both relation types/pair supplies navigation. OGX already registers the processor;
+an ai-integrations-only host supplies it once at host level, omitting that extra
+registration when OGX is installed. See the
+[ai-integrations host guide](../../ai-integrations/packages/backend/README.md).
 
-Earlier OGX releases emitted the bare `ogx` label. Legacy providers may still
-emit other nonempty provenance strings; target adoption requires a canonical
-Location reference. This OGX correction does not claim that all providers have
-migrated. The companion document's full cross-workspace reconciliation remains
-owned by RHIDP-19958 task 7.4.
+**Policy/filter migration:** Replace legacy labels such as `ogx` or connector
+provenance strings with the applicable canonical Location refs. To select both
+OGX sources, match both values. Old labels are not aliases. OCI remains a
+nonshipping demo; basic metadata/Location emission does not assert its deferred
+retention/release or product-shipping QoS.
 
-> **Policy and filter migration:** Conditions and saved provider filters that
-> match `ogx` must be updated to the applicable full reference above. To include
-> both OGX sources, match both values. The UI uses the complete annotation value
-> as its provider label and filter key; it does not treat the old label as an alias.
+### 1.4 Version scheme and conditional original
 
-Example for an OGX model-server entity:
+`rhdh.io/ai-asset-version-scheme` accompanies every adopted asset version.
+`rhdh.io/ai-asset-version-original` exists only when a meaningful cleaned source
+token differs from the display value. Missing input emits scheme `unknown` and
+no original. Providers replace the adopted metadata together and remove a stale
+original rather than allowing copied source annotations to override the builder.
+These annotations never rename entities or replace full artifact references.
 
-```yaml
-metadata:
-  annotations:
-    rhdh.io/ai-asset-source: location:default/ai-source-ogx-models
-```
+### 1.5 `rhdh.io/ai-source-ref`
+
+This marker belongs to passive source Locations and equals their own canonical
+full entity reference. A Location does not carry the AI asset annotation trio.
+It represents the provider's source, not an instruction to fetch catalog YAML,
+a parent/child deletion relationship or an independently swept source partition.
 
 ---
 
@@ -349,22 +362,12 @@ entities need no casing migration.
   transformations will be designed after upstream kinds stabilize.
 - **Mapping updates** — this document will be updated as upstream RFCs evolve
   and confidence levels change.
-- **Version fallback — SDK 2.x baseline; provider alignment pending.**
-  In the SDK 2.x baseline, `normalizeAIAssetVersion()` returned
-  `0.0.0-unknown` for unrecognized string inputs and did not accept a missing
-  value directly. SDK 3 now accepts `undefined` and returns `0.0.0-unknown`
-  with a warning, as described in the [migration guide](../plugins/ai-catalog-entity-provider-sdk/README.md#upgrading-from-sdk-2x-version-normalization).
-  The skills
-  `resolveVersion()` helper instead uses `0.0.0+<12 hex>` derived from the
-  verified artifact digest in `record.digest` when the declared version is
-  missing or unsupported. OCI uses the manifest digest; NPX uses its verified
-  artifact-byte digest. This field is not a hash of normalized record metadata.
-  These fallback forms differ in SemVer precedence and are not a single
-  shared fallback. See
-  [Decision 7](../openspec/changes/ai-catalog-version-semantics/design.md#decision-7-fallback-divergence-is-documented-not-reconciled);
-  alignment remains an RHIDP-18847 decision. The earlier
-  [#4531](https://github.com/redhat-developer/rhdh-plugins/issues/4531) SDK
-  fallback decision does not establish universal behavior across providers.
+- **Version fallback migration delivered in the coding changes.** SDK 3 and
+  adopted providers use the common display/scheme/conditional-original contract
+  above. Missing versions are unknown, not digest-derived declared versions.
+  Existing full artifact digest and URI references are preserved. Future source
+  changes require explicit version evidence; a normalized display value is never
+  evidence of source equality or ordering.
 
 ---
 

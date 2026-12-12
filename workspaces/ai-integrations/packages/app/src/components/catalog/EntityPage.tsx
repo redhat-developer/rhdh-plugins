@@ -66,6 +66,11 @@ import {
   RELATION_PROVIDES_API,
 } from '@backstage/catalog-model';
 
+import {
+  RELATION_SOURCED_FROM,
+  RELATION_SOURCE_OF,
+} from '@red-hat-developer-hub/backstage-plugin-ai-catalog-common';
+
 import { TechDocsAddons } from '@backstage/plugin-techdocs-react';
 import { ReportIssue } from '@backstage/plugin-techdocs-module-addons-contrib';
 
@@ -386,6 +391,8 @@ const systemPage = (
           RELATION_PROVIDES_API,
           RELATION_DEPENDENCY_OF,
           RELATION_DEPENDS_ON,
+          RELATION_SOURCED_FROM,
+          RELATION_SOURCE_OF,
         ]}
         unidirectional={false}
       />

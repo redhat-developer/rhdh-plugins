@@ -69,7 +69,6 @@ export async function fetchModelCatalogFromKey(
     tok = token?.token;
   }
   const url = `${baseUrl}/models/${modelCatalogKey}`;
-  console.log(`Fetching model catalog key ${url}`);
   const res = await fetch(url, {
     method: 'GET',
     headers: {

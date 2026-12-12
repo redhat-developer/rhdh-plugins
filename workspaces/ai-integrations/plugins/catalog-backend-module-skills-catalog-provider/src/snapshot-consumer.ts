@@ -39,7 +39,6 @@ import type {
 import {
   ANNOTATION_AI_ASSET_CATEGORY,
   ANNOTATION_AI_ASSET_SOURCE,
-  ANNOTATION_AI_ASSET_VERSION,
   ANNOTATION_NPX_SKILL_REF,
   ANNOTATION_OCI_SKILL_REF,
   MAX_RESPONSE_BYTES,
@@ -47,11 +46,14 @@ import {
   normalizeTags,
   parseNpxRef,
   parseOciRef,
-  resolveVersion,
   validateSnapshot,
   validateSnapshotSize,
 } from '@red-hat-developer-hub/backstage-plugin-ai-skills-common';
 
+import {
+  buildVersionAnnotations,
+  validateAIAssetMetadata,
+} from '@red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk';
 import type { MappedSkillEntity, SourceConsumerConfig } from './types';
 
 /**
@@ -182,6 +184,7 @@ export async function consumeSnapshot(
   defaultLifecycle: string,
   logger: LoggerService,
   signal?: AbortSignal,
+  sourceRef?: string,
 ): Promise<ConsumeResult> {
   const normalizedBaseUrl = connectorBaseUrl.replace(/\/+$/, '');
   const url = `${normalizedBaseUrl}/skills/${encodeURIComponent(
@@ -197,8 +200,8 @@ export async function consumeSnapshot(
         Accept: 'application/json',
       },
     });
-  } catch (error) {
-    const msg = `HTTP request failed for source ${source.sourceId}: ${error}`;
+  } catch {
+    const msg = `HTTP request failed for source ${source.sourceId}`;
     logger.error(msg);
     return { ok: false, entities: [], error: msg };
   }
@@ -225,7 +228,7 @@ export async function consumeSnapshot(
     const msg =
       error instanceof ResponseTooLargeError
         ? `Response for source ${source.sourceId} exceeds ${MAX_RESPONSE_BYTES} byte limit`
-        : `Failed to read response body for source ${source.sourceId}: ${error}`;
+        : `Failed to read response body for source ${source.sourceId}`;
     logger.error(msg);
     return { ok: false, entities: [], error: msg };
   }
@@ -233,8 +236,8 @@ export async function consumeSnapshot(
   let snapshot: SkillSnapshot;
   try {
     snapshot = JSON.parse(bodyText);
-  } catch (error) {
-    const msg = `Malformed JSON from source ${source.sourceId}: ${error}`;
+  } catch {
+    const msg = `Malformed JSON from source ${source.sourceId}`;
     logger.error(msg);
     return { ok: false, entities: [], error: msg };
   }
@@ -242,9 +245,7 @@ export async function consumeSnapshot(
   // Validate the complete snapshot
   const validation = validateSnapshot(snapshot);
   if (!validation.valid) {
-    const msg = `Invalid snapshot from source ${
-      source.sourceId
-    }: ${validation.errors.join('; ')}`;
+    const msg = `Invalid snapshot from source ${source.sourceId}: schema validation failed (${validation.errors.length} error(s))`;
     logger.error(msg);
     return { ok: false, entities: [], error: msg };
   }
@@ -261,17 +262,13 @@ export async function consumeSnapshot(
 
   // Validate source identity agreement with configuration
   if (snapshot.source.id !== source.sourceId) {
-    const msg =
-      `Source ID mismatch for ${source.sourceId}: ` +
-      `snapshot says '${snapshot.source.id}'`;
+    const msg = `Source ID mismatch for configured source ${source.sourceId}`;
     logger.error(msg);
     return { ok: false, entities: [], error: msg };
   }
 
   if (snapshot.source.type !== source.sourceType) {
-    const msg =
-      `Source type mismatch for ${source.sourceId}: ` +
-      `expected '${source.sourceType}', got '${snapshot.source.type}'`;
+    const msg = `Source type mismatch for configured source ${source.sourceId}`;
     logger.error(msg);
     return { ok: false, entities: [], error: msg };
   }
@@ -314,6 +311,7 @@ export async function consumeSnapshot(
     defaultLifecycle,
     logger,
     response.headers.get('X-Npx-Skill-Registry'),
+    sourceRef,
   );
 
   logger.info(
@@ -353,8 +351,8 @@ function validateSourceReferences(
         const npxRef = `${record.sourceUri}#${record.digest}`;
         parseNpxRef(npxRef);
       }
-    } catch (error) {
-      return `record key '${record.key}': ${error}`;
+    } catch {
+      return 'a record source reference does not match its URI/digest contract';
     }
   }
   return undefined;
@@ -396,6 +394,7 @@ function mapRecordsToEntities(
   defaultLifecycle: string,
   logger: LoggerService,
   registryHeader: string | null,
+  sourceRef?: string,
 ): MappedSkillEntity[] {
   const registry =
     registryHeader && URL.canParse(registryHeader)
@@ -424,10 +423,7 @@ function mapRecordsToEntities(
     const existingTuple = seenNames.get(catalogName);
     if (existingTuple) {
       logger.error(
-        `Identity hash collision: name '${catalogName}' maps to both ` +
-          `[${existingTuple.type}, ${existingTuple.id}, ${existingTuple.key}] ` +
-          `and [${tuple.type}, ${tuple.id}, ${tuple.key}]; ` +
-          `skipping second record`,
+        `Identity hash collision on catalog name '${catalogName}'; skipping second record`,
       );
       continue;
     }
@@ -444,10 +440,18 @@ function mapRecordsToEntities(
         defaultOwner,
         defaultLifecycle,
         registryBase,
+        sourceRef,
       );
+      if (sourceRef) {
+        validateAIAssetMetadata(entity, {
+          warn: message => logger.warn(message),
+        });
+      }
       mapped.push({ tuple, catalogName, digest: record.digest, entity });
-    } catch (error) {
-      logger.error(`Failed to build entity for key '${record.key}': ${error}`);
+    } catch {
+      logger.error(
+        `Failed to build entity for catalog name '${catalogName}'; record skipped`,
+      );
     }
   }
 
@@ -467,8 +471,9 @@ function buildEntity(
   defaultOwner: string,
   defaultLifecycle: string,
   registryBase: string | null,
+  sourceRef?: string,
 ): Entity {
-  const version = resolveVersion(record.version, record.digest);
+  const versionAnnotations = buildVersionAnnotations(record.version);
 
   // Use configured defaults when owner/lifecycle hints are absent,
   // blank, or invalid per design D5.
@@ -493,8 +498,9 @@ function buildEntity(
 
   // Required RHDH AI asset annotations
   annotations[ANNOTATION_AI_ASSET_CATEGORY] = 'skill';
-  annotations[ANNOTATION_AI_ASSET_VERSION] = version;
-  annotations[ANNOTATION_AI_ASSET_SOURCE] = `${sourceType}/${sourceId}`;
+  Object.assign(annotations, versionAnnotations);
+  annotations[ANNOTATION_AI_ASSET_SOURCE] =
+    sourceRef ?? `${sourceType}/${sourceId}`;
 
   // Source-type-specific reference annotations per design D5.
   // Source references are validated upfront by validateSourceReferences

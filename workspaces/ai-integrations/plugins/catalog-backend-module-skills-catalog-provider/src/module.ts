@@ -20,19 +20,14 @@ import {
 } from '@backstage/backend-plugin-api';
 import { CatalogClient } from '@backstage/catalog-client';
 import { InputError } from '@backstage/errors';
-import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
+import { incrementalIngestionProvidersExtensionPoint } from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
+import { resolveSkillsNativeOptions } from './ingestion';
 
 import { REQUEST_TIMEOUT_MS } from './request-timeout';
 import { SkillsCatalogProvider } from './SkillsCatalogProvider';
 import { readSkillsCatalogProviderConfigs } from './config';
 import { DatabaseReconciliationStore } from './reconciliation-store';
 import type { SkillsCatalogProviderConfig } from './types';
-
-/** Default polling frequency: 10 minutes. */
-const DEFAULT_FREQUENCY_SECONDS = 600;
-
-/** Default timeout: 10 minutes. */
-const DEFAULT_TIMEOUT_SECONDS = 600;
 
 /**
  * Backend module that registers the common skills catalog entity provider.
@@ -50,23 +45,14 @@ export const catalogModuleSkillsCatalogProvider = createBackendModule({
   register(env) {
     env.registerInit({
       deps: {
-        catalog: catalogProcessingExtensionPoint,
+        incremental: incrementalIngestionProvidersExtensionPoint,
         config: coreServices.rootConfig,
         discovery: coreServices.discovery,
         auth: coreServices.auth,
         logger: coreServices.logger,
-        scheduler: coreServices.scheduler,
         database: coreServices.database,
       },
-      async init({
-        catalog,
-        config,
-        discovery,
-        auth,
-        logger,
-        scheduler,
-        database,
-      }) {
+      async init({ incremental, config, discovery, auth, logger, database }) {
         const providerConfigs = readSkillsCatalogProviderConfigs(config);
         const knex = await database.getClient();
 
@@ -93,7 +79,11 @@ export const catalogModuleSkillsCatalogProvider = createBackendModule({
         // assignments across all provider instances per D8.
         validateNoDuplicateRetentionOwners(providerConfigs);
 
-        for (const providerConfig of providerConfigs) {
+        const registrations = providerConfigs.map(providerConfig => ({
+          providerConfig,
+          options: resolveSkillsNativeOptions(providerConfig, logger),
+        }));
+        for (const { providerConfig, options } of registrations) {
           // Create a provider-scoped store for data isolation
           const store = new DatabaseReconciliationStore(
             knex,
@@ -102,25 +92,16 @@ export const catalogModuleSkillsCatalogProvider = createBackendModule({
           );
           await store.initialize();
 
-          const taskRunner = providerConfig.schedule
-            ? scheduler.createScheduledTaskRunner(providerConfig.schedule)
-            : scheduler.createScheduledTaskRunner({
-                frequency: { seconds: DEFAULT_FREQUENCY_SECONDS },
-                timeout: { seconds: DEFAULT_TIMEOUT_SECONDS },
-                initialDelay: { seconds: 0 },
-              });
-
           const provider = new SkillsCatalogProvider(
             providerConfig,
             discovery,
             auth,
             logger,
-            taskRunner,
             store,
             catalogApi,
           );
 
-          catalog.addEntityProvider(provider);
+          incremental.addProvider({ provider, options });
         }
       },
     });

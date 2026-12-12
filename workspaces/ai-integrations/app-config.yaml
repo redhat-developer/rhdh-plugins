@@ -162,7 +162,7 @@ catalog:
           rejectEmptySourceCollections: false
           # Backstage-native: reject scans removing more than this percentage of
           # enumerated entities (unset or 0 disables the guard)
-          # rejectRemovalsAbovePercentage: 0
+          rejectRemovalsAbovePercentage: 0
         # Provider/source settings: cluster entries read by the connector
         cluster-1:
           name: my-k8s-cluster
@@ -188,12 +188,8 @@ catalog:
         defaultOwner: '${OWNER:-default-owner}'
         # Optional: default entity lifecycle (default: production)
         defaultLifecycle: '${LIFECYCLE:-production}'
-        # Optional: max pages fetched per sync (default: 10)
-        # pageLimit: 10
         # Optional: registry page size sent as ?limit= (omitted by default)
         # pageSize: 50
-        # Optional: max entries per complete traversal; soft-stops with end cursor (default: 5000)
-        # maxEntries: 5000
         # Optional: ingest only servers with at least one native remote (default: false)
         # remotesOnly: false
         # Optional: request only the latest version of each server via ?version=latest (default: false)
@@ -202,12 +198,25 @@ catalog:
         # hostAllowList:
         #   - registry.modelcontextprotocol.io
         #   - staging.registry.modelcontextprotocol.io
-        # Optional: sync schedule (defaults shown below)
-        # schedule:
-        #   frequency: { minutes: 30 }
-        #   timeout: { minutes: 3 }
-        #   # Optional: defer the first sync
-        #   # initialDelay: { seconds: 15 }
+        # Backstage-native ingestion options; source pageSize is independent.
+        # The old pageLimit/maxEntries traversal caps are retired.
+        ingestion:
+          # Backstage-native: time between bursts (minimum 5 seconds).
+          burstInterval: { seconds: 5 }
+          # Backstage-native: positive time budget per burst (adapter default).
+          burstLength: { minutes: 2 }
+          # Backstage-native: rest after natural registry exhaustion (adapter default).
+          restLength: { minutes: 30 }
+          # Backstage-native: error backoff sequence (upstream default).
+          backoff:
+            - { minutes: 1 }
+            - { minutes: 5 }
+            - { minutes: 30 }
+            - { hours: 3 }
+          # Backstage-native: reject an empty completed entity set (default false).
+          rejectEmptySourceCollections: false
+          # Backstage-native: removed/enumerated percentage; 0 disables (default).
+          rejectRemovalsAbovePercentage: 0
     skillsCatalogProvider:
       experimental:
         sources:
@@ -225,10 +234,24 @@ catalog:
         defaultOwner: team-skills
         defaultLifecycle: experimental
         namespace: default
-        schedule:
-          frequency: { minutes: 1 } # Testing; default is 10 minutes.
-          timeout: { minutes: 10 }
-          initialDelay: { seconds: 0 }
+        # Backstage-native ingestion for this shared NPX/OCI provider instance.
+        ingestion:
+          # Backstage-native: time between bursts (minimum 5 seconds).
+          burstInterval: { seconds: 5 }
+          # Backstage-native: positive time budget per burst (adapter default).
+          burstLength: { minutes: 9 }
+          # Backstage-native: testing override; adapter rest default is 10 minutes.
+          restLength: { minutes: 1 }
+          # Backstage-native: error backoff sequence (upstream default).
+          backoff:
+            - { minutes: 1 }
+            - { minutes: 5 }
+            - { minutes: 30 }
+            - { hours: 3 }
+          # Backstage-native: reject an empty completed entity set (default false).
+          rejectEmptySourceCollections: false
+          # Backstage-native: removed/enumerated percentage; 0 disables (default).
+          rejectRemovalsAbovePercentage: 0
 # Uncomment to enable skill image acquisition; optional tuning defaults are shown.
 skillImageConnector:
   fetchTimeoutMs: 30000 # 30 seconds per request, including body reading

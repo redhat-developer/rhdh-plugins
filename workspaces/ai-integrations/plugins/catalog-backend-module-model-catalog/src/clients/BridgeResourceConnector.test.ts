@@ -94,6 +94,15 @@ describe('fetchModelCatalogKeys', () => {
 });
 
 describe('fetchModelCatalogFromKey', () => {
+  it('does not print the connector URL or source key', async () => {
+    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      await fetchModelCatalogFromKey('fake-url', 'example-model');
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
+  });
   it('should fetch catalog successfully', async () => {
     const streamStream = new Stream();
     httpsMock.get = jest.fn().mockImplementation(cb => {

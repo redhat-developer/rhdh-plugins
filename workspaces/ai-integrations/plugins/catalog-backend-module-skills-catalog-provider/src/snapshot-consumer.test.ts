@@ -22,7 +22,6 @@ import {
   ociSource,
   npxSource,
   computeCatalogName,
-  resolveVersion,
 } from '@red-hat-developer-hub/backstage-plugin-ai-skills-common';
 import type { SkillSnapshot } from '@red-hat-developer-hub/backstage-plugin-ai-skills-common';
 
@@ -88,6 +87,30 @@ describe('consumeSnapshot', () => {
   const namespace = 'default';
   const defaultOwner = 'team-skills';
   const defaultLifecycle = 'production';
+
+  it.each(['transport', 'json', 'schema'] as const)(
+    'does not echo untrusted %s diagnostics or response contents',
+    async failure => {
+      const secret = 'not-for-logs-bearer-secret';
+      jest.clearAllMocks();
+      if (failure === 'transport')
+        mockFetch.mockRejectedValue(new Error(secret));
+      else if (failure === 'json') mockFetchResponse(secret);
+      else mockFetchResponse({ ...makeSnapshot(), schemaVersion: secret });
+      const result = await consumeSnapshot(
+        baseUrl,
+        token,
+        ociConsumer,
+        namespace,
+        defaultOwner,
+        defaultLifecycle,
+        logger,
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).not.toContain(secret);
+      expect(JSON.stringify(logger.error.mock.calls)).not.toContain(secret);
+    },
+  );
 
   it('maps a valid OCI ready snapshot to entities', async () => {
     const snapshot = makeSnapshot();
@@ -181,14 +204,10 @@ describe('consumeSnapshot', () => {
       result.entities[0].entity.metadata.annotations?.[
         'rhdh.io/ai-asset-version'
       ];
-    const expectedVersion = resolveVersion(
-      validOciRecordFull.version,
-      validOciRecordFull.digest,
-    );
-    expect(version).toBe(expectedVersion);
+    expect(version).toBe('1.0.0');
   });
 
-  it('resolves digest-based version when declared version is missing', async () => {
+  it('keeps version unknown when no declared source version exists', async () => {
     const snapshot = makeSnapshot({
       skills: [validOciRecordMinimal],
     });
@@ -210,7 +229,7 @@ describe('consumeSnapshot', () => {
         'rhdh.io/ai-asset-version'
       ];
     // Digest-based fallback
-    expect(version).toMatch(/^0\.0\.0\+/);
+    expect(version).toBe('0.0.0-unknown');
   });
 
   it('handles npx source entities with npx-skill-ref annotation', async () => {
@@ -392,7 +411,7 @@ describe('consumeSnapshot', () => {
     );
 
     expect(result.ok).toBe(false);
-    expect(result.error).toMatch(/ECONNREFUSED/);
+    expect(result.error).toMatch(/HTTP request failed/);
   });
 
   it('handles malformed JSON response', async () => {
@@ -970,9 +989,7 @@ describe('consumeSnapshot', () => {
       validOciRecordFull.sourceUri,
     );
     expect(annotations['rhdh.io/ai-asset-category']).toBe('skill');
-    expect(annotations['rhdh.io/ai-asset-version']).toBe(
-      resolveVersion(validOciRecordFull.version, validOciRecordFull.digest),
-    );
+    expect(annotations['rhdh.io/ai-asset-version']).toBe('1.0.0');
     expect(annotations['backstage.io/source-location']).toBeDefined();
   });
 });

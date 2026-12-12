@@ -37,6 +37,16 @@ If you would like to build with `docker`, add the `--user-docker` tag like so:
 npx --yes @red-hat-developer-hub/cli@latest plugin package --tag --tag "${PLUGIN_CONTAINER_TAG}" --use-docker
 ```
 
+## Native AI catalog providers
+
+Model-catalog, MCP registry and the shared NPX/OCI SkillsCatalogProvider use
+Backstage's incremental-ingestion module with the published AI entity-provider
+SDK. The [development backend guide](packages/backend/README.md) describes the
+required native module, exactly-once shared source processor, visible source
+navigation, automated recovery fixtures and existing deployment boundary.
+Package READMEs document per-instance `ingestion` options and legacy migration.
+NPX skills are the shipping path; OCI remains a working nonshipping demo.
+
 ## MCP Registry
 
 ### Official Live Deployments

@@ -1,22 +1,21 @@
 # Skills Catalog Provider
 
-A Backstage catalog backend module that polls OCI and npx skill connectors and produces `AiResource` entities with `spec.type: skill` in the RHDH catalog.
+This catalog backend module consumes authenticated NPX and OCI connector
+snapshots and emits `AiResource` entities with `spec.type: skill`, plus one passive
+source `Location` per configured source. NPX skills are the RHDH 2.2 shipping
+qualification path. OCI skills remain a nonshipping demo with working imports.
+The connectors remain source services.
 
-## Installation
+## Installation and host prerequisites
 
-From your Backstage root:
-
-```bash
-yarn --cwd packages/backend add \
-  @red-hat-developer-hub/backstage-plugin-catalog-backend-module-skills-catalog-provider
-```
-
-### Register module
-
-Add the module to your backend:
+Install this package and
+`@backstage/plugin-catalog-backend-module-incremental-ingestion` in the backend.
+Register the upstream incremental-ingestion module **once**, then this module:
 
 ```ts
-// packages/backend/src/index.ts
+backend.add(
+  import('@backstage/plugin-catalog-backend-module-incremental-ingestion'),
+);
 backend.add(
   import(
     '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-skills-catalog-provider'
@@ -24,210 +23,204 @@ backend.add(
 );
 ```
 
-## Configuration
+The host also registers the shared SDK `AIAssetSourceRelationsProcessor` once
+across its AI providers. OGX already supplies that registration in hosts that
+load it; an ai-integrations-only host registers it separately. Reuse the AI
+Catalog source-relations card, or enable `sourcedFrom` / `sourceOf` and their pair
+in the host's existing catalog graph. Matching annotations alone do not create
+stored relations or visible navigation. The development host provides this
+shared wiring; providers do not each add their own processor.
 
-Configure the provider in your `app-config.yaml`:
+## Configuration
 
 ```yaml
 catalog:
   providers:
     skillsCatalogProvider:
       production:
+        # Provider/source settings; these do not control Backstage burst pacing.
         sources:
-          - connectorPluginId: skill-image-connector
-            sourceId: quay-public
-            sourceType: oci
-          # - connectorPluginId: npx-skill-connector
-          #   sourceId: rhess-public
-          #   sourceType: npx
+          - connectorPluginId: npx-skill-connector
+            sourceId: rhess-public
+            sourceType: npx
+          # Optional OCI demo source; the same provider lifecycle consumes it.
+          # - connectorPluginId: skill-image-connector
+          #   sourceId: quay-public
+          #   sourceType: oci
+        # Provider setting: catalog namespace, default 'default'.
+        namespace: default
+        # Provider defaults for records without valid owner/lifecycle hints.
         defaultOwner: team-skills
         defaultLifecycle: production
-        # Optional: catalog namespace (default: default)
-        # namespace: default
-        # Optional: sync schedule (defaults shown below)
-        # schedule:
-        #   frequency: { seconds: 600 }
-        #   timeout: { seconds: 600 }
-        #   # Optional: defer the first sync
-        #   # initialDelay: { seconds: 0 }
+        ingestion:
+          # Backstage ingestion: adapter default 5s; upstream minimum is 5s.
+          burstInterval: { seconds: 5 }
+          # Backstage ingestion: positive burst budget; adapter default 9m.
+          burstLength: { minutes: 9 }
+          # Backstage ingestion: rest after completion; adapter default 10m.
+          restLength: { minutes: 10 }
+          # Backstage ingestion: upstream default error backoff sequence.
+          backoff:
+            [{ minutes: 1 }, { minutes: 5 }, { minutes: 30 }, { hours: 3 }]
+          # Backstage ingestion: upstream default false.
+          rejectEmptySourceCollections: false
+          # Backstage ingestion: omitted or 0 disables the removal guard.
+          rejectRemovalsAbovePercentage: 0
 ```
 
-### Configuration options
+All settings are backend-only and read at startup. Native options apply to the
+whole provider instance shared by NPX and OCI, with independent overrides between
+instances. Sources, `defaultOwner` and `defaultLifecycle` are required; namespace
+defaults to `default` and must be catalog-valid. A `(sourceType, sourceId)` tuple
+may have only one provider owner across all configs. Duplicate owners fail
+startup before any provider registration.
 
-| Option                        | Required | Default               | Description                                                                                                                                                                                            |
-| ----------------------------- | -------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `sources`                     | Yes      | —                     | Array of connector sources to poll. Each source is polled independently; a failure in one does not affect others.                                                                                      |
-| `sources[].connectorPluginId` | Yes      | —                     | Backstage plugin ID of the connector (e.g., `skill-image-connector`). Resolved through Backstage discovery to obtain the connector's base URL.                                                         |
-| `sources[].sourceId`          | Yes      | —                     | Source identifier passed to `GET /skills/:sourceId`. The `(sourceType, sourceId)` tuple must be globally unique across all provider instances; duplicate assignments cause an `InputError` at startup. |
-| `sources[].sourceType`        | Yes      | —                     | Expected source type: `oci` or `npx`. The provider rejects snapshots whose `source.type` does not match.                                                                                               |
-| `namespace`                   | No       | `default`             | Catalog namespace for all entities produced by this provider instance.                                                                                                                                 |
-| `defaultOwner`                | Yes      | —                     | Default catalog owner applied when the skill record lacks an `owner` hint or the hint is not a valid Backstage entity reference.                                                                       |
-| `defaultLifecycle`            | Yes      | —                     | Default catalog lifecycle applied when the skill record lacks a `lifecycle` hint or the hint is not a valid catalog string.                                                                            |
-| `schedule`                    | No       | 10m frequency/timeout | `SchedulerServiceTaskScheduleDefinition` controlling sync cadence. Defaults to ten-minute frequency, zero initial delay, and ten-minute timeout.                                                       |
+Explicit `ingestion.restLength` wins over a deprecated duration-based
+`schedule.frequency`; otherwise that frequency maps to native rest length, or
+the 10-minute default applies. Legacy `timeout`, `initialDelay` and `scope` are
+superseded. Cron/manual frequencies require explicit native rest length.
+Frequency is not an exact old cadence: rest begins after completion, while burst
+and backoff time also contribute. Invalid durations, empty backoff, nonboolean
+flags and negative/nonfinite removal thresholds reject startup. Removal
+thresholds above 100 are valid because upstream divides removals by the current
+enumerated count.
 
-## Entity kind and type
+Omitted optional native fields preserve upstream defaults. Guards count the
+provider-wide entity set, including passive Locations: a Location-only ready
+page is nonempty. They do not establish source completeness or create per-source
+sweep partitions. There is no SDK timing block or provider retry scheduler.
 
-Each ingested skill produces an `AiResource` entity with `spec.type: skill`.
+## Native snapshots, pages and failure safety
 
-## Annotations
+Backstage owns scheduling/backoff, cursors, marks, page mutations and
+mark-and-sweep. This provider implements `around(burst)` / `next(context, cursor)`
+and makes no direct catalog mutation. A configured source is read through
+Backstage discovery and a token targeted to its receiving connector plugin ID.
+Authenticated requests reject redirects. Each external operation has a
+30-second deadline, including body consumption.
 
-Each entity carries:
+Connectors expose bounded complete snapshots (1,000 records / 5 MiB). The
+provider persists source views and enumerates them in native pages of up to 100
+entities. This native pagination is separate from NPX index or Quay discovery
+pagination; the connector snapshot API is unchanged. A persisted cursor refers
+to an immutable view and offset, so a new burst/process resumes that view rather
+than replacing its contents at the old offset. Missing or incompatible durable
+state fails incomplete.
 
-- `backstage.io/source-location` — connector source URI
-- `backstage.io/managed-by-location` — connector source URI
-- `backstage.io/managed-by-origin-location` — connector source URI
-- `backstage.io/techdocs-ref` — TechDocs documentation URL for OCI and npx skill entities, constructed from the connector's discovery-resolved base URL and the record's verified digest (`url:<connectorBaseUrl>/skilldocs/<sourceId>/<digest>`).
-- `rhdh.io/npx-skill-registry` — registry base URL for a well-known npx index.
-- `rhdh.io/npx-skill-key` — original index entry name that Boost passes to `--skill`.
-- `rhdh.io/ai-asset-category` — always `skill`
-- `rhdh.io/ai-asset-version` — resolved skill version
-- `rhdh.io/ai-asset-source` — `<sourceType>/<sourceId>`
-- `rhdh.io/oci-skill-ref` — OCI image reference (OCI sources only)
-- `rhdh.io/npx-skill-ref` — npx package reference with digest (npx sources only)
+Ready observations contribute their full accepted set, including unchanged
+entities for marking. Partial observations contribute successful updates and
+retain prior absences. Failed, loading, invalid and stale observations retain
+committed ownership. All OCI URI/digest and NPX `sourceUri#digest` integrity
+checks remain; a bad source reference rejects the complete observation. Mapping
+and cross-source identity collision checks retain their existing behavior.
 
-## Behavior
+Healthy NPX updates continue when a peer is unavailable, including after a
+cursor reaches that peer: a later Backstage invocation refreshes source views at
+a page boundary. No whole-provider completion or absence sweep occurs while any
+registered source is incomplete. A source location key remains a conflict key,
+not an independent sweep partition. The normal retry is the next Backstage
+invocation; no provider retry loop is added. Earlier healthy pages may already
+be applied when a later read fails.
 
-### Source isolation
+A trusted complete empty observation removes prior assets through native sweep
+while keeping configured Locations, provided the entire instance is complete
+and native removal guards permit it. Marks accumulated before source updates
+can conservatively retain an old entity until a subsequent complete native
+scan; they never grant a source its own removal partition.
 
-Each configured source has its own location key for catalog mutations. A failure in one source does not affect others, and does not remove entities from sources that did not participate in the current sync.
+## Metadata, identity and source navigation
 
-### Delta mutation
+The SDK builds version annotations from the actual `record.version` or
+`undefined`, then validates the complete metadata. No date format is guessed.
+Missing versions become `0.0.0-unknown` with scheme `unknown` and no original;
+there is no digest-as-declared-version fallback. Meaningful decorated or opaque
+versions retain a conditional `rhdh.io/ai-asset-version-original` under the SDK
+rules. The full verified artifact digest remains in its OCI/NPX reference.
 
-When a source returns a ready snapshot, the provider computes a reconciliation plan against committed ownership state and applies a `type: 'delta'` mutation scoped to that source's location key. Only changed entities are upserted and only entities absent from the new snapshot are removed. Sources that return loading or failed status, or that encounter errors during polling, are skipped — their previously-committed entities remain in the catalog.
+Each asset receives category `skill` and canonical `rhdh.io/ai-asset-source`
+equal to its source Location's full entity ref. The Location has
+`rhdh.io/ai-source-ref` equal to that same ref, `spec: {}`, no targets and no AI
+asset category/version trio. It is validated separately. Its name is
+`ai-source-` plus the first 40 SHA-256 hex characters of UTF-8 JSON
+`["skills", configId, sourceType, sourceId]`, in the configured namespace.
+Names contain no endpoint credentials and distinguish complete source tuples.
 
-### Owner and lifecycle defaults
+Skill identity is unchanged: `AiResource` / configured namespace / the existing
+`skill-` tuple hash. Source URI provenance, `rhdh.io/oci-skill-ref`, NPX
+`sourceUri#digest`, NPX registry/key annotations and digest-based TechDocs URLs
+are preserved. Valid owner/lifecycle hints override configured defaults.
+Configuration-derived changes are applied even when content and observation
+repeat. A complete ready scan removes prior namespace identities; a partial
+migration retains them until complete qualification.
 
-Owner and lifecycle are resolved independently for each record. A valid `owner` or `lifecycle` hint from the source (for OCI skills, `metadata.owner` and `metadata.lifecycle` in the skill Markdown frontmatter) takes precedence; a missing, blank, or invalid hint uses `defaultOwner` or `defaultLifecycle` respectively.
+## Durable recovery and OCI demo compatibility
 
-When `defaultOwner` or `defaultLifecycle` changes, the next accepted `ready` or `partial` snapshot after a backend restart updates every existing entity whose effective `spec.owner` or `spec.lifecycle` changed, even if the skill digest and connector observation are unchanged. Fields resolved from a valid hint are unaffected. Subsequent identical refreshes emit no mutations, and `loading`, `failed`, or stale snapshots still preserve committed entities. Configuration is read at backend startup.
+Backstage's native marks precede mutation delivery and do not prove that a page
+was applied. The existing provider-scoped reconciliation database retains
+committed ownership and legacy pending work, and adds durable source views and
+an exact pending delivery range. A subsequent `next` in the same burst, or a
+successful return from the burst callback, confirms the preceding delivery.
+Interrupted ranges replay idempotently through native pages before newer source
+observations. Source state commits only after the corresponding complete view
+has been applied; incomplete instance commits retain absent ownership. No
+private upstream tables, exactly-once claim, or second native cursor store is
+used.
 
-### Error handling
+Compatible legacy pending additions recover through a source view before newer
+polling. Legacy removals retain old ownership until a qualified native complete
+scan. Pre-adoption state did not retain the original version token, so replay
+uses unknown version metadata rather than inventing a declared version from an
+old digest display fallback; a trusted fresh snapshot supplies the raw version.
+Legacy revision-only pending work never invents an OCI release authorization. A pending
+removal must be matched unambiguously to its originally committed full entity;
+its intended state must not contradict that removal, and pending upserts must
+appear in the intended state. Incompatible legacy work remains persisted and
+blocks polling/clearing only for that source. Healthy peers continue to advance;
+the adapter never guesses a namespace or discards the only legacy-root record.
 
-- **Per-source failures**: HTTP, authentication, or validation failures for one source are logged and do not stop other sources.
-- **Non-ready snapshots**: Sources returning `loading` or `failed` status are skipped; their previous entities are preserved.
-- **Partial snapshots**: Sources returning `partial` status trigger a `type: 'delta'` mutation with upserts only — no removals are emitted, so previously committed entities absent from the partial snapshot are retained.
-- **Source identity mismatch**: Snapshots whose `source.id` or `source.type` do not match configuration are rejected.
-- **Source-reference validation**: All records' OCI URIs and npx references are validated before mapping. A single malformed OCI URI, URI/digest mismatch, or invalid npx reference rejects the entire snapshot without additions, updates, or removals, preserving the source's previous catalog state.
+Existing OCI processed-visibility checks and per-revision reconcile ACKs remain
+where compatible. They run outside page enumeration and never block `burst`,
+NPX updates or OCI imports when deferred, failed or superseded (409). An ACK is
+created only after a complete ready view is delivered, and release still waits
+for expected processed TechDocs URLs/removals. Failed ACKs retain pending
+context; 409 discards the superseded context. Deferred ACKs do not delete
+connector content, and connector storage pressure remains a source failure.
 
-### Reconciliation planner
+OCI cross-view retained-digest accumulation, preserving superseded 409
+obligations, and the extensive OCI content-release/restart qualification matrix
+remain deferred until an OCI follow-up. A later per-revision ACK is not claimed
+to cover all earlier views. NPX shipping qualification includes durable native
+continuation/recovery; OCI qualification here is basic functioning imports.
 
-`calculateReconciliationPlan` is exported as a standalone pure function for computing deterministic upsert/removal deltas from a source's committed ownership state and a validated connector snapshot. It implements design D6's status table (ready, partial, loading, failed), stale/repeated observation detection, and cross-source identity collision diagnosis. Tasks 4.3 (durable persistence) and 4.4 (runtime integration) are now implemented; task 4.5 is marked implemented with passing automated lifecycle coverage and maintainer basic regression verification.
+## Migration and verification
 
-### Durable reconciliation state
+Establish a successful final old-release baseline, stop all old replicas and
+in-flight writes, then start the native-only module with stable provider names,
+source conflict keys and compatible upstream services. There is no classic
+fallback, mode toggle or qualified downgrade to pre-adoption binaries. Do not
+assume the first native scan can discover unmarked legacy roots. For an
+interrupted native scan that requires a new full traversal, use the upstream
+catalog API `POST /api/catalog/incremental/providers/<providerName>/start`
+with proper host authentication; never edit private native tables.
 
-The provider uses a `DatabaseReconciliationStore` backed by Backstage's database service to persist per-source committed ownership state, pending deltas, and pending acknowledgments. `ReconciliationStore` is the public interface; `PendingDelta` describes the pending delta record and `PendingAcknowledgment` describes the D8 reconciliation acknowledgment lifecycle. `DatabaseReconciliationStore` is the internal database-backed implementation scoped per provider config ID. The store provides four acknowledgment lifecycle methods: `commitStateAndSaveAcknowledgment`, `getPendingAcknowledgment`, `getAllPendingAcknowledgments`, and `clearPendingAcknowledgment`.
+The module initializes packaged migrations using
+`skills_catalog_provider_migrations`, separate from Catalog migration history,
+before registration. Existing compatible committed/pending rows are retained.
+Externally managed migrations must be applied first when database migrations
+are skipped. Callers supplying a `ReconciliationStore` initialize it before
+constructing/registering the provider; the constructor no longer accepts a
+scheduler runner and there is no `connect()` method.
 
-If replaying a pending delta or committing its recovered ownership fails, the
-provider retains that pending delta and skips fetching new snapshots for the
-affected source until recovery succeeds. Other sources continue independently.
-A loading or empty response cannot clear unresolved pending work.
-
-Catalog visibility verification is required, including for directly constructed
-providers. Supply a catalog client implementing `getEntitiesByRefs`; the backend
-module wires an authenticated `CatalogClient` automatically. There is no option
-to bypass processed entity checks.
-
-The database implementation is internal; consumers must implement the public
-`ReconciliationStore` interface when constructing a provider directly. The owner
-supplying the store must await `store.initialize()` before calling
-`provider.connect(connection)`. The backend module already performs this step;
-the provider does not initialize the supplied store.
-
-```ts
-await store.initialize();
-const provider = new SkillsCatalogProvider(
-  config,
-  discovery,
-  auth,
-  logger,
-  taskRunner,
-  store,
-  catalogApi, // implements CatalogApi.getEntitiesByRefs
-);
-await provider.connect(connection);
-```
-
-Before a ready OCI mutation, the pending delta stores the complete acknowledgment
-context: revision, connector plugin ID, committed retained digests, expected
-processed entity references and documentation URLs, and removal references.
-Ownership and that acknowledgment are then committed atomically. Recovery replays
-the exact persisted context before retrying acknowledgments and polling newer
-snapshots. Delayed catalog processing, stale documentation URLs, incomplete catalog
-responses, and delivery failures block newer polling for that source while other
-sources continue. Partial or stale snapshots never authorize release. Existing
-entities missing the TechDocs annotation are updated even when their digest and
-observation timestamp are unchanged.
-
-Snapshot acquisition gives discovery, authentication, and fetch/body consumption
-separate 30-second deadlines. Catalog visibility verification instead has one
-shared 30-second deadline covering authentication and its catalog queries.
-Acknowledgment delivery has a separate shared 30-second deadline covering
-discovery, authentication, and the POST. These shared phase budgets are intentional;
-individual steps do not each receive another 30 seconds. Scheduler cancellation
-also bounds these operations. Authenticated HTTP requests reject redirects rather
-than forwarding service credentials.
-
-Eligible ready OCI snapshots with revisions create acknowledgments even when
-entities are unchanged or the observation repeats. After catalog visibility is
-confirmed, the connector accepts repeated identical acknowledgments idempotently
-with 204. This intentionally permits steady-state acknowledgment traffic; it does
-not require another durable last-acknowledged-revision record. Recovery blocks,
-stale observations, deferred visibility, and failures can prevent new delivery.
-A successful catalog reconciliation summary describes the committed catalog work;
-an acknowledgment may remain pending, with a separate deferral log and durable
-retry state. Initial delivery and retry errors are logged by their respective
-callers once, without suppressing error propagation or source blocking.
-
-A nullable pending-delta acknowledgment column is added without deleting existing
-rows. Pending deltas from pre-release builds that contain a revision but lack the
-complete release/visibility context are preserved and block that source with a
-diagnostic for operator investigation. The provider cannot safely infer whether
-those observations were ready or partial; do not clear the database to bypass the
-check. Older deltas without revisions still recover without authorizing release.
-
-### Recovery verification
-
-Run from this package directory:
+Run this package's suites from the workspace with an explicit package filter:
 
 ```sh
-yarn test --watchAll=false --runInBand
+yarn test --watchAll=false --runInBand plugins/catalog-backend-module-skills-catalog-provider
 ```
 
-`reconciliation-store.test.ts` uses real file-backed SQLite to check connection
-reopening, provider/source isolation, and transaction rollback. The durable
-provider suite exercises restart during outage, failure after Catalog application,
-recovery before a newer empty snapshot, failed replay and ownership commit,
-idempotent retries, independent OCI/npx sources, partial retention, invalid
-responses, same-digest tag aliases, and tag movement without identity changes.
-The D8 acknowledgment lifecycle tests cover pending acknowledgment persistence
-after ready OCI reconciliation, successful retry delivery and cleanup,
-superseded revision (409) discard, acknowledgment retry failure with per-source
-polling isolation, and error propagation from transport and auth failures.
-Additional tests cover delayed processing while connector revisions advance,
-ready and partial crash replay, stale URLs, incomplete catalog responses,
-annotation upgrades, encoded source IDs, acknowledgment transaction rollback,
-request deadlines, and scheduler cancellation.
-Catalog mutation and connector HTTP boundaries use fixtures; SQLite persistence
-and provider mapping/reconciliation execute their production implementations.
-
-### Namespace changes and schema upgrades
-
-Removal plans persist the original full catalog entity reference, including its
-namespace. Changing the configured namespace therefore removes the old identity
-and upserts the new identity after a complete ready snapshot, even when the
-connector digest and observation timestamp have not changed. Partial snapshots
-may add the new identity but retain the old one until a ready snapshot authorizes
-cleanup. Loading, failed, and invalid responses retain previous ownership.
-
-Pending removals written before full entity references were recorded recover their
-original targets from committed ownership. If that identity cannot be recovered
-unambiguously, recovery preserves the pending work and blocks newer snapshots for
-that source instead of guessing the current namespace.
-
-Database initialization uses packaged Knex migrations with the dedicated
-`skills_catalog_provider_migrations` tracking table and its lock table; it does not
-use the Catalog plugin's migration history. The initial migration adopts existing
-compatible development tables without deleting committed or pending rows and
-rejects tables missing required columns. Backstage's database migrations skip
-setting is honored; externally managed deployments must apply this module's
-migrations before starting the provider. Shared test helpers live in `src/testUtils.ts`.
+Tests exercise real source mapping, planner decisions and file-backed SQLite
+reopen/replay, native pages, peer failure/partial/empty behavior, metadata and
+Locations, and basic OCI imports. The authenticated OCI extraction/TechDocs
+fixture remains. Development-host fixtures qualify the native engine and stored
+source relations. The established dynamic-plugin export/publication pipeline is
+reused; published-plugin installation/dev-cluster rollout checks are operational
+maintenance outside RHIDP-19958, with defects tracked as bugs or new Jiras.
