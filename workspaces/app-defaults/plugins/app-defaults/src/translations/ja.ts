@@ -40,6 +40,7 @@ export default createTranslationMessages({
     'scaffolder.tasks.columns.created': '作成日時',
     'scaffolder.tasks.columns.owner': '所有者',
     'scaffolder.tasks.columns.status': 'ステータス',
+    'scaffolder.tasks.filter.title': 'フィルター',
     'scaffolder.tasks.filter.label': 'タスクの所有者',
     'scaffolder.tasks.filter.owned': '自分のタスク',
     'scaffolder.tasks.filter.all': 'すべて',

@@ -59,6 +59,7 @@ export const appDefaultsTranslationRef: TranslationRef<
     readonly 'scaffolder.tasks.status.failed': 'Failed';
     readonly 'scaffolder.tasks.status.cancelled': 'Cancelled';
     readonly 'scaffolder.tasks.status.skipped': 'Skipped';
+    readonly 'scaffolder.tasks.filter.title': 'Filters';
     readonly 'scaffolder.tasks.filter.label': 'Task owner';
     readonly 'scaffolder.tasks.filter.owned': 'Owned';
     readonly 'scaffolder.tasks.filter.all': 'All';

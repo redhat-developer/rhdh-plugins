@@ -40,6 +40,7 @@ export default createTranslationMessages({
     'scaffolder.tasks.columns.created': 'Creata',
     'scaffolder.tasks.columns.owner': 'Proprietario',
     'scaffolder.tasks.columns.status': 'Stato',
+    'scaffolder.tasks.filter.title': 'Filtri',
     'scaffolder.tasks.filter.label': "Proprietario dell'attività",
     'scaffolder.tasks.filter.owned': 'Di mia proprietà',
     'scaffolder.tasks.filter.all': 'Tutte',

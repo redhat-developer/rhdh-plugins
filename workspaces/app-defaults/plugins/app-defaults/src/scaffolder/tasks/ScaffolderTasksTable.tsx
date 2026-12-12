@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useId, useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import {
   discoveryApiRef,
   fetchApiRef,
@@ -39,8 +39,7 @@ import {
   Cell,
   CellText,
   Flex,
-  List,
-  ListRow,
+  Select,
   Table,
   Text,
   useTable,
@@ -91,17 +90,6 @@ const statusSeverity: Record<ScaffolderTaskStatus, TextColorStatus> = {
   cancelled: 'warning',
   skipped: 'warning',
 };
-
-// A selected list row gets a leading check mark. Unselected rows reserve the
-// same space (check width plus the row gap) so labels stay aligned and do not
-// shift when the selection changes.
-const reserveCheckSpace = ({ isSelected }: { isSelected: boolean }) =>
-  isSelected
-    ? {}
-    : {
-        paddingInlineStart:
-          'calc(var(--bui-space-2) + 1rem + var(--bui-space-3))',
-      };
 
 function isTaskStatus(value: unknown): value is ScaffolderTaskStatus {
   return scaffolderTaskStatuses.includes(value as ScaffolderTaskStatus);
@@ -217,9 +205,6 @@ export function ScaffolderTasksTable() {
   const fresh =
     !isPending && polled?.queryKey === queryKey ? polled : undefined;
 
-  const ownerLabelId = useId();
-  const statusLabelId = useId();
-
   const columnConfig: ColumnConfig<ScaffolderTaskRow>[] = [
     {
       id: 'id',
@@ -302,85 +287,50 @@ export function ScaffolderTasksTable() {
 
   return (
     <Flex align="start" gap="6">
-      {/* The page content is the first neutral surface, so boxes inside the
-          filter column render one level darker and stand out from it. */}
-      <Flex
-        bg="neutral"
-        direction="column"
-        gap="4"
-        style={{ width: 240, flexShrink: 0 }}
-      >
-        <Box bg="neutral" p="3" style={{ borderRadius: 'var(--bui-radius-3)' }}>
-          <Flex direction="column" gap="1">
-            <Text id={ownerLabelId} variant="body-small" weight="bold">
-              {t('scaffolder.tasks.filter.label')}
-            </Text>
-            <List
-              aria-labelledby={ownerLabelId}
-              selectionMode="single"
-              disallowEmptySelection
-              selectedKeys={[ownership]}
-              onSelectionChange={keys => {
-                const [selected] = [...keys];
-                if (selected === 'owned' || selected === 'all') {
-                  filter.onChange({ ownership: selected, statuses });
-                }
-              }}
-            >
-              <ListRow
-                style={reserveCheckSpace}
-                id="owned"
-                icon={<OwnedTasksIcon />}
-                textValue={t('scaffolder.tasks.filter.owned')}
-              >
-                {t('scaffolder.tasks.filter.owned')}
-              </ListRow>
-              <ListRow
-                style={reserveCheckSpace}
-                id="all"
-                icon={<AllTasksIcon />}
-                textValue={t('scaffolder.tasks.filter.all')}
-              >
-                {t('scaffolder.tasks.filter.all')}
-              </ListRow>
-            </List>
-          </Flex>
-        </Box>
-        <Box bg="neutral" p="3" style={{ borderRadius: 'var(--bui-radius-3)' }}>
-          <Flex direction="column" gap="1">
-            <Text id={statusLabelId} variant="body-small" weight="bold">
-              {t('scaffolder.tasks.columns.status')}
-            </Text>
-            <List
-              aria-labelledby={statusLabelId}
-              selectionMode="multiple"
-              selectedKeys={statuses}
-              onSelectionChange={keys =>
-                filter.onChange({
-                  ownership,
-                  statuses:
-                    keys === 'all'
-                      ? [...scaffolderTaskStatuses]
-                      : scaffolderTaskStatuses.filter(status =>
-                          keys.has(status),
-                        ),
-                })
-              }
-            >
-              {scaffolderTaskStatuses.map(status => (
-                <ListRow
-                  key={status}
-                  style={reserveCheckSpace}
-                  id={status}
-                  textValue={t(`scaffolder.tasks.status.${status}`)}
-                  icon={statusIcons[status]}
-                >
-                  {t(`scaffolder.tasks.status.${status}`)}
-                </ListRow>
-              ))}
-            </List>
-          </Flex>
-        </Box>
+      <Flex direction="column" gap="4" style={{ width: 240, flexShrink: 0 }}>
+        <Text variant="title-x-small">
+          {t('scaffolder.tasks.filter.title')}
+        </Text>
+        <Select
+          label={t('scaffolder.tasks.filter.label')}
+          options={[
+            {
+              id: 'owned',
+              label: t('scaffolder.tasks.filter.owned'),
+              leadingIcon: <OwnedTasksIcon />,
+            },
+            {
+              id: 'all',
+              label: t('scaffolder.tasks.filter.all'),
+              leadingIcon: <AllTasksIcon />,
+            },
+          ]}
+          value={ownership}
+          onChange={selected => {
+            if (selected === 'owned' || selected === 'all') {
+              filter.onChange({ ownership: selected, statuses });
+            }
+          }}
+        />
+        <Select
+          label={t('scaffolder.tasks.columns.status')}
+          selectionMode="multiple"
+          placeholder={t('scaffolder.tasks.filter.allStatuses')}
+          options={scaffolderTaskStatuses.map(status => ({
+            id: status,
+            label: t(`scaffolder.tasks.status.${status}`),
+            leadingIcon: statusIcons[status],
+          }))}
+          value={statuses}
+          onChange={keys =>
+            filter.onChange({
+              ownership,
+              statuses: scaffolderTaskStatuses.filter(status =>
+                keys.includes(status),
+              ),
+            })
+          }
+        />
       </Flex>
       <Box style={{ flex: 1, minWidth: 0 }}>
         <Table

@@ -56,6 +56,7 @@ export const appDefaultsTranslationRef = createTranslationRef({
           status: 'Status',
         },
         filter: {
+          title: 'Filters',
           label: 'Task owner',
           owned: 'Owned',
           all: 'All',

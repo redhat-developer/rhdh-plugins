@@ -40,6 +40,7 @@ export default createTranslationMessages({
     'scaffolder.tasks.columns.created': 'Créée',
     'scaffolder.tasks.columns.owner': 'Propriétaire',
     'scaffolder.tasks.columns.status': 'Statut',
+    'scaffolder.tasks.filter.title': 'Filtres',
     'scaffolder.tasks.filter.label': 'Propriétaire de la tâche',
     'scaffolder.tasks.filter.owned': 'Les miennes',
     'scaffolder.tasks.filter.all': 'Toutes',
