@@ -87,6 +87,17 @@ const statusSeverity: Record<ScaffolderTaskStatus, TextColorStatus> = {
   skipped: 'warning',
 };
 
+// A selected list row gets a leading check mark. Unselected rows reserve the
+// same space (check width plus the row gap) so labels stay aligned and do not
+// shift when the selection changes.
+const reserveCheckSpace = ({ isSelected }: { isSelected: boolean }) =>
+  isSelected
+    ? {}
+    : {
+        paddingInlineStart:
+          'calc(var(--bui-space-2) + 1rem + var(--bui-space-3))',
+      };
+
 function isTaskStatus(value: unknown): value is ScaffolderTaskStatus {
   return scaffolderTaskStatuses.includes(value as ScaffolderTaskStatus);
 }
@@ -303,10 +314,18 @@ export function ScaffolderTasksTable() {
               }
             }}
           >
-            <ListRow id="owned" textValue={t('scaffolder.tasks.filter.owned')}>
+            <ListRow
+              style={reserveCheckSpace}
+              id="owned"
+              textValue={t('scaffolder.tasks.filter.owned')}
+            >
               {t('scaffolder.tasks.filter.owned')}
             </ListRow>
-            <ListRow id="all" textValue={t('scaffolder.tasks.filter.all')}>
+            <ListRow
+              style={reserveCheckSpace}
+              id="all"
+              textValue={t('scaffolder.tasks.filter.all')}
+            >
               {t('scaffolder.tasks.filter.all')}
             </ListRow>
           </List>
@@ -332,6 +351,7 @@ export function ScaffolderTasksTable() {
             {scaffolderTaskStatuses.map(status => (
               <ListRow
                 key={status}
+                style={reserveCheckSpace}
                 id={status}
                 textValue={t(`scaffolder.tasks.status.${status}`)}
                 icon={severityIcons[statusSeverity[status]]}
