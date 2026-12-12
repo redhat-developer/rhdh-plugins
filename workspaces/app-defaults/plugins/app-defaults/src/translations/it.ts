@@ -43,6 +43,8 @@ export default createTranslationMessages({
     'docs.emptyState.description':
       "Non sono ancora presenti entità documentate, oppure non disponi dell'autorizzazione per visualizzarle. La documentazione apparirà qui una volta che le entità con annotazioni TechDocs saranno registrate e avrai accesso.",
     'docs.emptyState.importButtonTitle': 'Registra un componente',
+    'catalogEntityTabs.dependencies': 'Dipendenze',
+    'catalogEntityTabs.systemDiagram': 'Diagramma di sistema',
     'learningPaths.title': 'Learning Path',
     'learningPaths.error.title': 'Impossibile estrarre i dati.',
     'learningPaths.error.unknownError': 'Errore sconosciuto',
