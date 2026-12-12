@@ -37,10 +37,10 @@ import {
   RiUser3Line,
 } from '@remixicon/react';
 import {
-  Box,
   Cell,
   CellText,
   Flex,
+  Grid,
   Select,
   Table,
   Text,
@@ -287,53 +287,55 @@ export function ScaffolderTasksTable() {
   ];
 
   return (
-    <Flex align="start" gap="6">
-      <Flex direction="column" gap="4" style={{ width: 240, flexShrink: 0 }}>
-        <Text variant="title-x-small">
-          {t('scaffolder.tasks.filter.title')}
-        </Text>
-        <Select
-          label={t('scaffolder.tasks.filter.label')}
-          options={[
-            {
-              id: 'owned',
-              label: t('scaffolder.tasks.filter.owned'),
-              leadingIcon: <RiUser3Line size={16} />,
-            },
-            {
-              id: 'all',
-              label: t('scaffolder.tasks.filter.all'),
-              leadingIcon: <RiGroup3Line size={16} />,
-            },
-          ]}
-          value={ownership}
-          onChange={selected => {
-            if (selected === 'owned' || selected === 'all') {
-              filter.onChange({ ownership: selected, statuses });
+    <Grid.Root columns="12" gap="6">
+      <Grid.Item colSpan={{ initial: '12', md: '2' }}>
+        <Flex direction="column" gap="4">
+          <Text variant="title-x-small">
+            {t('scaffolder.tasks.filter.title')}
+          </Text>
+          <Select
+            label={t('scaffolder.tasks.filter.label')}
+            options={[
+              {
+                id: 'owned',
+                label: t('scaffolder.tasks.filter.owned'),
+                leadingIcon: <RiUser3Line size={16} />,
+              },
+              {
+                id: 'all',
+                label: t('scaffolder.tasks.filter.all'),
+                leadingIcon: <RiGroup3Line size={16} />,
+              },
+            ]}
+            value={ownership}
+            onChange={selected => {
+              if (selected === 'owned' || selected === 'all') {
+                filter.onChange({ ownership: selected, statuses });
+              }
+            }}
+          />
+          <Select
+            label={t('scaffolder.tasks.columns.status')}
+            selectionMode="multiple"
+            placeholder={t('scaffolder.tasks.filter.allStatuses')}
+            options={scaffolderTaskStatuses.map(status => ({
+              id: status,
+              label: t(`scaffolder.tasks.status.${status}`),
+              leadingIcon: statusIcons[status],
+            }))}
+            value={statuses}
+            onChange={keys =>
+              filter.onChange({
+                ownership,
+                statuses: scaffolderTaskStatuses.filter(status =>
+                  keys.includes(status),
+                ),
+              })
             }
-          }}
-        />
-        <Select
-          label={t('scaffolder.tasks.columns.status')}
-          selectionMode="multiple"
-          placeholder={t('scaffolder.tasks.filter.allStatuses')}
-          options={scaffolderTaskStatuses.map(status => ({
-            id: status,
-            label: t(`scaffolder.tasks.status.${status}`),
-            leadingIcon: statusIcons[status],
-          }))}
-          value={statuses}
-          onChange={keys =>
-            filter.onChange({
-              ownership,
-              statuses: scaffolderTaskStatuses.filter(status =>
-                keys.includes(status),
-              ),
-            })
-          }
-        />
-      </Flex>
-      <Box style={{ flex: 1, minWidth: 0 }}>
+          />
+        </Flex>
+      </Grid.Item>
+      <Grid.Item colSpan={{ initial: '12', md: '10' }} style={{ minWidth: 0 }}>
         <Table
           {...tableProps}
           data={fresh?.tasks ?? tableProps.data}
@@ -345,7 +347,7 @@ export function ScaffolderTasksTable() {
           columnConfig={columnConfig}
           emptyState={<Text>{t('scaffolder.tasks.emptyState')}</Text>}
         />
-      </Box>
-    </Flex>
+      </Grid.Item>
+    </Grid.Root>
   );
 }
