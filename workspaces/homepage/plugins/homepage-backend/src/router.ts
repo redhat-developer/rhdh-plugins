@@ -30,7 +30,12 @@ export async function createRouter({
 
   router.get('/default-widgets', async (req, res) => {
     const credentials = await httpAuth.credentials(req, { allow: ['user'] });
-    const result = await defaultWidgets.getDefaultWidgets({ credentials });
+    const refs = req.query.widgetRef;
+    const widgetRefs = [refs].flat().filter(ref => typeof ref === 'string');
+    const result = await defaultWidgets.getDefaultWidgets({
+      credentials,
+      ...(widgetRefs.length > 0 && { widgetRefs }),
+    });
     res.json(result);
   });
 
