@@ -76,7 +76,7 @@ function renderTable(fetch: jest.Mock) {
 }
 
 function table() {
-  return within(screen.getByRole('grid'));
+  return within(screen.getByRole('grid', { name: /Table|tasks/i }));
 }
 
 function respondWith(tasks: object[]) {
@@ -135,7 +135,7 @@ describe('ScaffolderTasksTable', () => {
     await renderTable(fetch);
     await screen.findByRole('link', { name: 'task-1' });
 
-    await user.click(screen.getByRole('radio', { name: 'All' }));
+    await user.click(screen.getByRole('row', { name: 'All' }));
 
     await waitFor(() =>
       expect(requestedQueries(fetch).some(q => !('createdBy' in q))).toBe(true),
@@ -150,8 +150,7 @@ describe('ScaffolderTasksTable', () => {
     await renderTable(fetch);
     await screen.findByRole('link', { name: 'task-1' });
 
-    await user.click(screen.getByRole('button', { name: /Status/ }));
-    await user.click(await screen.findByRole('option', { name: 'Failed' }));
+    await user.click(screen.getByRole('row', { name: 'Failed' }));
 
     await waitFor(() =>
       expect(
