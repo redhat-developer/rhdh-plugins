@@ -631,17 +631,15 @@ export class SkillsCatalogProvider
           `Source ${ack.sourceId}: acknowledgment revision=${ack.revision} ` +
             `superseded (409), discarding`,
         );
-        // If clearing fails, rethrow so retryPendingAcknowledgments
-        // blocks this source's polling until the next run.
+        // If clearing fails, retain the acknowledgment for the next burst.
         await this.store.clearPendingAcknowledgment(
           ack.sourceType,
           ack.sourceId,
         );
         return true;
       }
-      // Transport/auth/server errors: retain for retry.
-      // Re-throw so retryPendingAcknowledgments can catch the error
-      // and block this source's polling until the next scheduled run.
+      // Transport/auth/server errors retain the acknowledgment for a later
+      // burst. The caller defers release without blocking source imports.
       throw error;
     }
   }
@@ -686,14 +684,13 @@ export class SkillsCatalogProvider
           const expectedUrl = ack.expectedEntityUrls[entityRefs[i]];
           if (actualUrl !== expectedUrl) {
             this.logger.debug(
-              `Visibility check: ${entityRefs[i]} has stale techdocs-ref ` +
-                `(expected=${expectedUrl}, actual=${actualUrl})`,
+              `Visibility check: ${entityRefs[i]} has stale techdocs-ref`,
             );
             return false;
           }
         }
-      } catch (error) {
-        this.logger.warn(`Visibility check: catalog query failed: ${error}`);
+      } catch {
+        this.logger.warn('Visibility check: catalog query failed');
         return false;
       }
     }
@@ -717,10 +714,8 @@ export class SkillsCatalogProvider
             return false;
           }
         }
-      } catch (error) {
-        this.logger.warn(
-          `Visibility check: catalog removal query failed: ${error}`,
-        );
+      } catch {
+        this.logger.warn('Visibility check: catalog removal query failed');
         return false;
       }
     }

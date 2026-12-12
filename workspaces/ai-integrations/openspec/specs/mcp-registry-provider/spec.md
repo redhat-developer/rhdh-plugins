@@ -1,7 +1,7 @@
 # MCP registry provider
 
 > **Reconciliation draft:** Explicit capability-owner acceptance remains pending
-> under RHIDP-19958 task 7.4 in PR #5918. This document describes tested code
+> under RHIDP-19958 task 7.4. This document describes tested code
 > in the branch; it does not claim completed canonical closeout or shipment.
 
 ## Purpose

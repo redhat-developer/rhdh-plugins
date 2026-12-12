@@ -41,6 +41,22 @@ function options(instance: object) {
 }
 
 describe('MCP native configuration', () => {
+  it('uses defaults for optional empty-string environment substitutions', () => {
+    const config = read({
+      apiVersion: '',
+      baseName: '',
+      defaultOwner: '',
+      defaultLifecycle: '',
+      remotesOnly: '',
+      latestVersion: '',
+    });
+    expect(config.apiVersion).toBe('v1');
+    expect(config.baseName).toBeUndefined();
+    expect(config.defaultOwner).toBeUndefined();
+    expect(config.defaultLifecycle).toBeUndefined();
+    expect(config.remotesOnly).toBe(false);
+    expect(config.latestVersion).toBe(false);
+  });
   it('is inactive when the reserved instance is absent', () => {
     expect(readMcpRegistryProviderConfig(new ConfigReader({}))).toBeUndefined();
     const warn = jest.fn();

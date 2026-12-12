@@ -9,7 +9,7 @@ below. The generator still returns one asset per model server; the provider
 also emits its passive source Location. Existing generator mappings remain intact.
 
 > The RHIDP-19958 native additions are reconciliation drafts pending explicit
-> capability-owner acceptance under task 7.4 in PR #5918. They document tested
+> capability-owner acceptance under RHIDP-19958 task 7.4. They document tested
 > code in this branch, not completed canonical closeout or release shipment.
 
 ## Requirements

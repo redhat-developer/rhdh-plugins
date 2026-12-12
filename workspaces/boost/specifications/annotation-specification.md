@@ -12,7 +12,7 @@
 > OCI skills remain a nonshipping demo; its further QoS qualification is deferred.
 
 > **RHIDP-19958 reconciliation draft:** The cross-workspace additions remain
-> pending capability/Boost-owner acceptance under task 7.4 in PR #5918. The
+> pending capability/Boost-owner acceptance under RHIDP-19958 task 7.4. The
 > tested implementation is described here without claiming that final closeout.
 
 ## Overview

@@ -35,6 +35,166 @@ describe('OCI release compatibility within shared native Skills ingestion', () =
     await f.close();
   });
 
+  it('does not accept a truncated visibility response as proof of removal', async () => {
+    const instance = f.provider(f.viewStore, [oci]);
+    await f.burst(instance);
+    await f.viewStore.clearPendingAcknowledgment('oci', oci.sourceId);
+    f.setRevision('revision-empty');
+    f.observations.set(
+      oci.sourceId,
+      snapshot(0, {
+        source: ociSource,
+        observedAt: '2026-12-11T11:00:00Z',
+      }),
+    );
+    await f.burst(instance);
+    const pending = await f.viewStore.getPendingAcknowledgment(
+      'oci',
+      oci.sourceId,
+    );
+    expect(pending?.expectedRemovals).toHaveLength(1);
+    f.setRevision(undefined);
+    f.catalogApi.getEntitiesByRefs.mockResolvedValue({ items: [] });
+    f.requests.mockClear();
+
+    await f.burst(instance);
+
+    expect(f.catalogApi.getEntitiesByRefs).toHaveBeenCalledWith(
+      { entityRefs: pending!.expectedRemovals },
+      expect.any(Object),
+    );
+    expect(
+      f.requests.mock.calls.some(([, init]) => init?.method === 'POST'),
+    ).toBe(false);
+    expect(
+      await f.viewStore.getPendingAcknowledgment('oci', oci.sourceId),
+    ).toEqual(pending);
+  });
+
+  it('does not acknowledge a stale ready observation', async () => {
+    const instance = f.provider(f.viewStore, [oci]);
+    await f.burst(instance);
+    await f.viewStore.clearPendingAcknowledgment('oci', oci.sourceId);
+    f.setRevision('stale-revision');
+    f.observations.set(
+      oci.sourceId,
+      snapshot(1, {
+        source: ociSource,
+        observedAt: '2026-12-11T09:00:00Z',
+        skills: [validOciRecordFull],
+      }),
+    );
+    f.requests.mockClear();
+
+    await expect(f.burst(instance)).rejects.toThrow(/incomplete/i);
+
+    expect(
+      (await f.viewStore.getCommittedState('oci', oci.sourceId)).observedAt,
+    ).toBe('2026-12-11T10:00:00Z');
+    expect(
+      await f.viewStore.getPendingAcknowledgment('oci', oci.sourceId),
+    ).toBeUndefined();
+    expect(
+      f.requests.mock.calls.some(([, init]) => init?.method === 'POST'),
+    ).toBe(false);
+  });
+
+  it('repairs a missing TechDocs annotation with unchanged digest and observation', async () => {
+    const instance = f.provider(f.viewStore, [oci]);
+    await f.burst(instance);
+    const state = await f.viewStore.getCommittedState('oci', oci.sourceId);
+    const expectedUrl =
+      state.entities[0].entity.metadata.annotations![
+        'backstage.io/techdocs-ref'
+      ];
+    const originalDigest = state.entities[0].digest;
+    delete state.entities[0].entity.metadata.annotations![
+      'backstage.io/techdocs-ref'
+    ];
+    await f.viewStore.commitStateAndClearPending('oci', oci.sourceId, state);
+    for (const entity of f.entities.values()) {
+      if (entity.kind === 'AiResource')
+        delete entity.metadata.annotations!['backstage.io/techdocs-ref'];
+    }
+
+    await f.burst(instance);
+
+    const repaired = await f.viewStore.getCommittedState('oci', oci.sourceId);
+    expect(repaired.observedAt).toBe(state.observedAt);
+    expect(repaired.entities[0].digest).toBe(originalDigest);
+    expect(
+      repaired.entities[0].entity.metadata.annotations![
+        'backstage.io/techdocs-ref'
+      ],
+    ).toBe(expectedUrl);
+    expect(
+      [...f.entities.values()].find(entity => entity.kind === 'AiResource')
+        ?.metadata.annotations?.['backstage.io/techdocs-ref'],
+    ).toBe(expectedUrl);
+  });
+
+  it('preserves a discovered connector base path in snapshots and TechDocs references', async () => {
+    f.discovery.getBaseUrl.mockResolvedValue(
+      'http://localhost/prefix/api/skill-image-connector',
+    );
+    await f.burst(f.provider(f.viewStore, [oci]));
+    expect(f.requests).toHaveBeenCalledWith(
+      `http://localhost/prefix/api/skill-image-connector/skills/${encodeURIComponent(
+        oci.sourceId,
+      )}`,
+      expect.any(Object),
+    );
+    const entity = [...f.entities.values()].find(
+      value => value.kind === 'AiResource',
+    );
+    expect(entity?.metadata.annotations?.['backstage.io/techdocs-ref']).toBe(
+      `url:http://localhost/prefix/api/skill-image-connector/skilldocs/${encodeURIComponent(
+        oci.sourceId,
+      )}/${encodeURIComponent(validOciRecordFull.digest)}`,
+    );
+  });
+
+  it('keeps failed catalog visibility checks pending without blocking imports or logging the payload', async () => {
+    const instance = f.provider(f.viewStore, [npx, oci]);
+    await f.burst(instance);
+    f.setRevision(undefined);
+    f.catalogApi.getEntitiesByRefs.mockRejectedValue(
+      new Error('TOP_SECRET_CATALOG_PAYLOAD'),
+    );
+    f.observations.set(
+      npx.sourceId,
+      snapshot(1, {
+        observedAt: '2026-12-11T11:00:00Z',
+        skills: [
+          {
+            ...validNpxRecordFull,
+            name: 'NPX advances despite catalog outage',
+          },
+        ],
+      }),
+    );
+    f.requests.mockClear();
+    f.logger.warn.mockClear();
+
+    expect((await f.burst(instance)).done).toBe(true);
+
+    expect(
+      await f.viewStore.getPendingAcknowledgment('oci', oci.sourceId),
+    ).toBeDefined();
+    expect(
+      [...f.entities.values()].some(
+        entity =>
+          entity.metadata.title === 'NPX advances despite catalog outage',
+      ),
+    ).toBe(true);
+    expect(
+      f.requests.mock.calls.some(([, init]) => init?.method === 'POST'),
+    ).toBe(false);
+    expect(JSON.stringify(f.logger.warn.mock.calls)).not.toContain(
+      'TOP_SECRET_CATALOG_PAYLOAD',
+    );
+  });
+
   it('records release context only after the complete OCI source page was applied', async () => {
     const instance = f.provider(f.viewStore, [oci]);
     await expect(f.burst(instance, undefined, Infinity, 1)).rejects.toThrow(

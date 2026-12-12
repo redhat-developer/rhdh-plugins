@@ -1,6 +1,6 @@
 # npx skill connector backend
 
-This demo connector discovers, retrieves, verifies, and normalizes public Agent
+This connector discovers, retrieves, verifies, and normalizes public Agent
 Skills v0.2 index sources for the AI skills catalog. On each scheduled refresh,
 discovered `skill-md` entries are fetched through the configured safe transport,
 verified against their index SHA-256 digest before decoding, and normalized using
@@ -66,9 +66,10 @@ catalog:
             sourceType: npx
         defaultOwner: team-skills
         defaultLifecycle: production
-        schedule:
-          frequency: { minutes: 10 }
-          timeout: { minutes: 10 }
+        ingestion:
+          burstInterval: { seconds: 5 }
+          burstLength: { minutes: 9 }
+          restLength: { minutes: 10 }
 ```
 
 The `connectorPluginId` must be `npx-skill-connector` (the plugin ID registered
@@ -76,6 +77,12 @@ by this backend plugin). The `sourceId` must match the `id` field of one of
 the configured npx sources. The provider resolves the connector's base URL
 through Backstage service discovery and obtains a service token targeted to
 `npx-skill-connector` for each snapshot request.
+
+The catalog host must also load Backstage's incremental-ingestion module once
+and register the shared source-relations processor once. See the
+[skills provider host prerequisites](../catalog-backend-module-skills-catalog-provider/README.md#installation-and-host-prerequisites)
+for that wiring and the complete native configuration. Source acquisition still
+uses `schedule`; catalog ingestion uses `ingestion` as shown above.
 
 The catalog Docs tab renders the digest-verified Markdown through the connector's
 authenticated `/skilldocs/:sourceId/:digest` route. A fresh build requires the
@@ -101,13 +108,16 @@ catalog:
             sourceType: npx
         defaultOwner: team-skills
         defaultLifecycle: production
-        schedule:
-          frequency: { minutes: 10 }
-          timeout: { minutes: 10 }
+        ingestion:
+          burstInterval: { seconds: 5 }
+          burstLength: { minutes: 9 }
+          restLength: { minutes: 10 }
 ```
 
 An HTTP or authentication failure for one source does not stop the other.
-Each source has independent acquisition, reconciliation, and catalog ownership.
+Each source has independent acquisition and reconciliation. Backstage completes
+and sweeps the whole provider scan only after all configured sources complete;
+source conflict keys do not create separate native sweep partitions.
 
 ## Public Agent Skills demo
 
@@ -118,6 +128,10 @@ To run the demo with Evil Martians' public Agent Skills v0.2 index:
 
    ```ts
    // packages/backend/src/index.ts
+   // Install the native module once per catalog host.
+   backend.add(
+     import('@backstage/plugin-catalog-backend-module-incremental-ingestion'),
+   );
    backend.add(
      import(
        '@red-hat-developer-hub/backstage-plugin-npx-skill-connector-backend'
@@ -152,10 +166,10 @@ To run the demo with Evil Martians' public Agent Skills v0.2 index:
                sourceType: npx
            defaultOwner: user:default/guest
            defaultLifecycle: experimental
-           schedule:
-             frequency: { minutes: 1 }
-             timeout: { minutes: 10 }
-             initialDelay: { seconds: 0 }
+           ingestion:
+             burstInterval: { seconds: 5 }
+             burstLength: { minutes: 9 }
+             restLength: { minutes: 1 }
    ```
 
 3. Start the backend with `yarn dev`. The connector snapshot will appear at

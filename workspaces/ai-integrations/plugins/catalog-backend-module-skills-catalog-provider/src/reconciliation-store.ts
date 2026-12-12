@@ -16,7 +16,7 @@
 
 /**
  * Durable reconciliation state store for source-scoped skill entity
- * ownership per design D6 tasks 4.3–4.4.
+ * ownership and native source views (adoption design D16).
  *
  * Persists per-source committed ownership state (identity tuples,
  * last-known-good entities, digests, observation times) and pending
@@ -25,6 +25,12 @@
  * writes before catalog mutation and atomic commit-and-clear after
  * successful mutation. Recovers pending mutations on startup/restart
  * before consuming newer snapshots.
+ *
+ * Backstage owns native cursors, marks and sweep. Its cursor references an
+ * immutable source view here; a mark is not evidence of catalog delivery or
+ * visibility. Committed source state, pending page ranges and OCI release
+ * acknowledgments therefore remain provider-owned. The legacy tables preserve
+ * upgrades with pending work; they are not a second native ingestion engine.
  */
 
 import { resolvePackagePath } from '@backstage/backend-plugin-api';

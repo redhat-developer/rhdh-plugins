@@ -92,10 +92,11 @@ export class McpRegistryEntityProvider
   ) {
     this.config = resolveMcpRegistryProviderConfig(config);
     for (const key of ['pageLimit', 'maxEntries'] as const) {
-      if (config[key] !== undefined)
+      if (config[key] !== undefined) {
         logger.warn(
           `MCP Registry ${key} is retired and ignored by native ingestion; use ingestion burst/rest settings instead. Scans reach natural source exhaustion.`,
         );
+      }
     }
     this.logger = logger.child({ target: PROVIDER_NAME });
     this.fetchApi = options?.fetchApi ?? fetch;
@@ -116,7 +117,9 @@ export class McpRegistryEntityProvider
           this.config.defaultOwner ?? null,
           this.config.defaultLifecycle ?? null,
           this.config.hostAllowList
-            ? [...new Set(this.config.hostAllowList)].sort()
+            ? [...new Set(this.config.hostAllowList)].sort((left, right) =>
+                left < right ? -1 : Number(left > right),
+              )
             : null,
         ]),
       )

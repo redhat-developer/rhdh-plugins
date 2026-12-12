@@ -97,12 +97,23 @@ export async function createNativeFixture() {
   const marks = new Set<string>();
   let savedCursor: SkillsNativeCursor | undefined;
   const logger = mockServices.logger.mock();
+  logger.child.mockReturnValue(logger);
   const auth = mockServices.auth.mock({
     getOwnServiceCredentials: jest
       .fn()
       .mockResolvedValue({ principal: { subject: 'plugin:catalog' } }),
     getPluginRequestToken: jest.fn().mockResolvedValue({ token: 'test-token' }),
   });
+  const discovery = mockServices.discovery.mock({
+    getBaseUrl: async id => `http://localhost/api/${id}`,
+  });
+  const catalogApi = {
+    getEntitiesByRefs: jest.fn(
+      async ({ entityRefs }: { entityRefs: string[] }) => ({
+        items: entityRefs.map(ref => entities.get(ref)),
+      }),
+    ),
+  };
   const originalFetch = global.fetch;
   let ackStatus = 503;
   let revision: string | undefined;
@@ -137,17 +148,11 @@ export async function createNativeFixture() {
         defaultLifecycle: 'production',
         ...overrides,
       },
-      mockServices.discovery.mock({
-        getBaseUrl: async id => `http://localhost/api/${id}`,
-      }),
+      discovery,
       auth,
       logger,
       store,
-      {
-        getEntitiesByRefs: async ({ entityRefs }) => ({
-          items: entityRefs.map(ref => entities.get(ref)),
-        }),
-      },
+      catalogApi,
     );
   }
   /** A bounded native callback: checkpoint, then delivery; no provider mutations. */
@@ -194,6 +199,8 @@ export async function createNativeFixture() {
     requests,
     logger,
     auth,
+    discovery,
+    catalogApi,
     provider,
     burst,
     get cursor() {

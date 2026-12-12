@@ -158,28 +158,31 @@ describe('single-page registry client', () => {
     ).rejects.toThrow(/hostAllowList/);
     expect(fetchApi).toHaveBeenCalledTimes(1);
   });
-  it('follows permitted relative redirects with the allowlist intact', async () => {
-    const first = new Response(null, {
-      status: 302,
-      headers: { Location: '/redirected' },
-    });
-    Object.defineProperty(first, 'url', { value: ENDPOINT.toString() });
-    const fetchApi = jest
-      .fn()
-      .mockResolvedValueOnce(first)
-      .mockResolvedValueOnce(
-        reply(
-          { servers: [], metadata: {} },
-          'https://registry.example.com/redirected',
-        ),
+  it.each([301, 302, 303, 307, 308])(
+    'follows permitted %s redirects with the allowlist intact',
+    async status => {
+      const first = new Response(null, {
+        status,
+        headers: { Location: '/redirected' },
+      });
+      Object.defineProperty(first, 'url', { value: ENDPOINT.toString() });
+      const fetchApi = jest
+        .fn()
+        .mockResolvedValueOnce(first)
+        .mockResolvedValueOnce(
+          reply(
+            { servers: [], metadata: {} },
+            'https://registry.example.com/redirected',
+          ),
+        );
+      expect(
+        await fetchRegistryPage(fetchApi, ENDPOINT, ['registry.example.com']),
+      ).toEqual({ servers: [], metadata: {} });
+      expect(fetchApi.mock.calls[1][0]).toBe(
+        'https://registry.example.com/redirected',
       );
-    expect(
-      await fetchRegistryPage(fetchApi, ENDPOINT, ['registry.example.com']),
-    ).toEqual({ servers: [], metadata: {} });
-    expect(fetchApi.mock.calls[1][0]).toBe(
-      'https://registry.example.com/redirected',
-    );
-  });
+    },
+  );
   it.each([undefined, 'file:///sensitive', 'http://[invalid'])(
     'rejects missing/unsafe redirect Location %s',
     async location => {
@@ -203,6 +206,26 @@ describe('single-page registry client', () => {
     await expect(fetchRegistryPage(fetchApi, ENDPOINT)).rejects.toThrow(
       /exceeded 10 redirects/,
     );
+    expect(fetchApi).toHaveBeenCalledTimes(11);
+  });
+  it('accepts a successful response after exactly ten allowed redirects', async () => {
+    const fetchApi = jest.fn();
+    for (let index = 0; index < 10; index++) {
+      fetchApi.mockResolvedValueOnce(
+        Object.defineProperty(
+          new Response(null, {
+            status: 302,
+            headers: { Location: `/redirect-${index}` },
+          }),
+          'url',
+          { value: ENDPOINT.toString() },
+        ),
+      );
+    }
+    fetchApi.mockResolvedValueOnce(reply({ servers: [], metadata: {} }));
+    await expect(
+      fetchRegistryPage(fetchApi, ENDPOINT, ['registry.example.com']),
+    ).resolves.toEqual({ servers: [], metadata: {} });
     expect(fetchApi).toHaveBeenCalledTimes(11);
   });
 });

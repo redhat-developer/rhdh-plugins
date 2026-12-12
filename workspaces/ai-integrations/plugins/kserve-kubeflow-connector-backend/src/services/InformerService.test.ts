@@ -1398,6 +1398,18 @@ describe('InformerService', () => {
       expect(getDiscoveryUris()).toEqual({ uris: [] });
     });
 
+    it('does not treat an empty informer cache as proof of a successful initial list', async () => {
+      // The Kubernetes client initializes its cache before the first list.
+      mockInformerList.mockReturnValue([]);
+      mockMakeApiClient.mockReturnValue(
+        apiClient(failingVersion('v1beta1', 503)),
+      );
+
+      await setupInformer({}, logger);
+
+      expect(isInventoryComplete()).toBe(false);
+    });
+
     it('reconciles ready services before reporting the initial inventory complete', async () => {
       mockInformerList.mockReturnValue([readyIS]);
 

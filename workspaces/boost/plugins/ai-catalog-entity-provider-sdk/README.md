@@ -13,10 +13,12 @@ categories (`agent`, `skill`, `mcp-server`, `ai-model`, `model-server`) plus
 retained `rule` compatibility. `skill-bundle` is excluded from the active
 vocabulary.
 
-Provider SDK helpers remain unregistered with live providers. Consuming providers
-own durable cursor persistence, first/full refresh, source-cursor recovery, and
-the choice to request deltas. Metadata/per-kind SDK design, incremental-sync
-design, and provider adoption remain deferred. See the
+That recovery baseline has since been extended with metadata helpers and native
+Backstage incremental-provider contracts. OGX in Boost and model-catalog, MCP
+registry and the shared skills provider in ai-integrations now consume them.
+Backstage owns native cursor persistence, scheduling, page mutations and sweep;
+connectors own source-specific acquisition and any required source state. The
+legacy delta helpers remain available for compatibility. See the historical
 [recovery manifest](../../specifications/RHIDP-18760-recovery-manifest.md).
 
 ## Installation
@@ -451,8 +453,8 @@ The host must install
 `@backstage/plugin-catalog-backend-module-incremental-ingestion`, which brings
 its own extension point, scheduler task and Knex migrations. Its dependency
 ranges must be compatible with the host's Backstage release. Adding the SDK
-does not install the module in a host. ai-integrations adoption implements/tests
-its own dependency and development-host wiring. Published-plugin rollout uses
+does not install the module in a host. ai-integrations adoption includes
+its own dependency and tested development-host wiring. Published-plugin rollout uses
 the existing maintenance pipeline outside the coding story.
 
 | Responsibility                                                     | Owner                     |
@@ -609,8 +611,8 @@ and [catalog module](../ogx-entity-provider/src/module.ts).
 
 Shared SDK and development-host fixtures verify repository integration, not an
 installed-plugin deployment. Boost task 3.4's source/development-host work is
-complete; ai-integrations still implements its own dependency/configuration and
-host fixtures under RHIDP-19958 task 7.3. Both reuse the existing export/publication
+complete; ai-integrations dependency/configuration and host fixtures are also
+implemented under RHIDP-19958 task 7.3. Both reuse the existing export/publication
 and dev-cluster maintenance pipeline for deployment validation outside those
 coding stories, with defects tracked as bugs or new Jiras. Hosts still need the
 compatible incremental-ingestion module installed once.
@@ -641,18 +643,18 @@ checked by `normalizeAIAssetVersion.test.ts`. The SDK now depends on
 the incremental ingestion module for SDK public type declarations. The OGX
 adopter separately uses that module at runtime.
 
-| Workspace       | Backstage | Native module     | Status                                                                                                                                                                                         |
-| --------------- | --------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Boost           | 1.57.4    | ^0.9.1 (runtime)  | Repository native integration complete ([Boost task 3.4](../../openspec/changes/ai-catalog-provider-adoption/tasks.md)); installed-plugin validation follows the existing maintenance pipeline |
-| ai-integrations | 1.57.4    | Not yet installed | Dependency/startup wiring and automated development-host fixtures in [ai-integrations adoption task 7.3](../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md)      |
+| Workspace       | Backstage | Native module    | Status                                                                                                                                                                                                                                                                              |
+| --------------- | --------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Boost           | 1.57.4    | ^0.9.1 (runtime) | Repository native integration complete ([Boost task 3.4](../../openspec/changes/ai-catalog-provider-adoption/tasks.md)); installed-plugin validation follows the existing maintenance pipeline                                                                                      |
+| ai-integrations | 1.57.4    | ^0.9.1 (runtime) | Repository dependency/startup wiring and automated development-host fixtures complete ([ai-integrations adoption task 7.3](../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md)); installed-plugin validation follows the existing maintenance pipeline |
 
 Matching Backstage versions and passing SDK test-host fixtures do not qualify
 either workspace's deployable production host. See the lifecycle
 [Decision 8 integration path](../../openspec/changes/ai-catalog-incremental-ingestion/design.md#decision-8-native-first-integration-with-per-workspace-compatibility-gates).
 
 Catalog architect and maintainer approvals for the native adoption path remain
-pending unless separate approval evidence is recorded. Companion
-`annotation-specification.md` reconciliation happens later in
+pending unless separate approval evidence is recorded. The companion
+`annotation-specification.md` reconciliation draft is prepared for owner review in
 [ai-integrations adoption task 7.4](../../../ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md).
 This SDK documentation does not wait for it.
 
@@ -662,7 +664,7 @@ Register `AIAssetSourceRelationsProcessor` exactly once with the host's catalog
 processing extension point. **When the OGX catalog module is installed, it
 already supplies this registration: do not register another copy at the host
 level or in another provider module.** Hosts without OGX need one shared
-registration; ai-integrations adoption task 7.3 implements/tests that composition.
+registration; ai-integrations adoption task 7.3 includes that tested composition.
 It emits `sourcedFrom` from each AI asset to its canonical
 `rhdh.io/ai-asset-source` Location, plus `sourceOf` in reverse. The constants
 `RELATION_SOURCED_FROM` and `RELATION_SOURCE_OF` are shared by the SDK and
