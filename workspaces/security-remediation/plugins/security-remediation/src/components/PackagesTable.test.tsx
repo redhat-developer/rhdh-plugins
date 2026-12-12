@@ -1,0 +1,144 @@
+/*
+ * Copyright Red Hat, Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import { fireEvent, render, screen } from '@testing-library/react';
+import type { SecurityRemediationPackage } from '@red-hat-developer-hub/backstage-plugin-security-remediation-common';
+
+import { PackagesTable } from './PackagesTable';
+
+const remediated: SecurityRemediationPackage = {
+  purl: 'pkg:maven/ch.qos.logback/logback-classic@1.2.11',
+  name: 'logback-classic',
+  version: '1.2.11',
+  ecosystem: 'maven',
+  licenses: ['EPL-1.0'],
+  verdict: 'remediated-available',
+  recommendedVersion: '1.2.11.rhlw-00001',
+  recommendedPurl: 'pkg:maven/ch.qos.logback/logback-classic@1.2.11.rhlw-00001',
+};
+
+const awaitingBuild: SecurityRemediationPackage = {
+  purl: 'pkg:maven/com.acme/legacy@1.0.0',
+  name: 'legacy',
+  version: '1.0.0',
+  ecosystem: 'maven',
+  licenses: [],
+  verdict: 'no-remediated-build',
+};
+
+const pythonAdvisory: SecurityRemediationPackage = {
+  purl: 'pkg:pypi/pypdf2@3.0.1',
+  name: 'PyPDF2',
+  version: '3.0.1',
+  ecosystem: 'pypi',
+  licenses: [],
+  verdict: 'no-remediated-build',
+  advisoryFixedVersions: ['3.0.1+rhlw.1'],
+};
+
+const withRemediations: SecurityRemediationPackage = {
+  ...remediated,
+  remediation: {
+    securityLevel: 'remediated',
+    repository: 'https://packages.redhat.com/lightwell/java/remediated',
+    builds: ['1.6.1.rhlw-00001', '1.2.12.rhlw-00005', '1.2.11.rhlw-00001'],
+  },
+};
+
+const withStaleRecommendation: SecurityRemediationPackage = {
+  ...withRemediations,
+  recommendedVersion: '1.9.0',
+};
+
+describe('PackagesTable', () => {
+  it('shows the remediated build next to the package', () => {
+    render(<PackagesTable packages={[remediated]} />);
+
+    expect(screen.getByText('logback-classic')).toBeInTheDocument();
+    expect(screen.getByText('Fix available')).toBeInTheDocument();
+    expect(screen.getByText('1.2.11.rhlw-00001')).toBeInTheDocument();
+    expect(screen.getByText('EPL-1.0')).toBeInTheDocument();
+  });
+
+  it('never presents a package without a remediated build as clean', () => {
+    render(<PackagesTable packages={[awaitingBuild]} />);
+
+    expect(screen.getByText('No confirmed build')).toBeInTheDocument();
+    expect(screen.queryByText('Clean')).not.toBeInTheDocument();
+  });
+
+  it('shows a TPA advisory fix without claiming a verified remediated build', () => {
+    render(<PackagesTable packages={[pythonAdvisory]} />);
+
+    expect(screen.getByText('Advisory fixed version')).toBeInTheDocument();
+    expect(screen.getByText('3.0.1+rhlw.1')).toBeInTheDocument();
+    expect(
+      screen.getByText('Not a confirmed remediated build'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('No confirmed build')).toBeInTheDocument();
+    expect(screen.queryByText('Fix available')).not.toBeInTheDocument();
+  });
+
+  it('expands to every available remediation', () => {
+    render(<PackagesTable packages={[withRemediations]} />);
+
+    expect(screen.queryByText('1.6.1.rhlw-00001')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '2 more' }));
+
+    expect(screen.getByText('1.6.1.rhlw-00001')).toBeInTheDocument();
+    expect(screen.getByText('1.2.12.rhlw-00005')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'hide' })).toBeInTheDocument();
+  });
+
+  it('prefers the newest Lightwell build when the recommendation is not one', () => {
+    render(<PackagesTable packages={[withStaleRecommendation]} />);
+
+    expect(screen.getByText('1.6.1.rhlw-00001')).toBeInTheDocument();
+    expect(screen.queryByText('1.9.0')).not.toBeInTheDocument();
+  });
+
+  it('copies a Maven dependency block for the primary remediation', async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(window.navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(<PackagesTable packages={[withRemediations]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Maven snippet' }));
+
+    expect(writeText).toHaveBeenCalledWith(
+      [
+        '<dependency>',
+        '  <groupId>ch.qos.logback</groupId>',
+        '  <artifactId>logback-classic</artifactId>',
+        '  <version>1.2.11.rhlw-00001</version>',
+        '</dependency>',
+      ].join('\n'),
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Copied' }),
+    ).toBeInTheDocument();
+  });
+
+  it('renders an empty state when the SBOM has no packages', () => {
+    render(<PackagesTable packages={[]} />);
+
+    expect(screen.getByText('Packages')).toBeInTheDocument();
+    expect(
+      screen.getByText('No packages match the current filter.'),
+    ).toBeInTheDocument();
+  });
+});
