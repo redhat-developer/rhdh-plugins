@@ -24,6 +24,8 @@ import {
 } from '@backstage/frontend-plugin-api';
 import {
   ScaffolderTasksTable,
+  TASKS_POLL_DURATION_MS,
+  TASKS_POLL_INITIAL_DELAYS_MS,
   TASKS_POLL_INTERVAL_MS,
 } from './ScaffolderTasksTable';
 
@@ -176,12 +178,71 @@ describe('ScaffolderTasksTable', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
 
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(TASKS_POLL_INTERVAL_MS);
+      await jest.advanceTimersByTimeAsync(TASKS_POLL_INITIAL_DELAYS_MS[0]);
     });
 
     expect(await table().findByText('Completed')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'task-2' })).toBeInTheDocument();
     expect(table().queryByText('Processing')).not.toBeInTheDocument();
     expect(requestedQueries(fetch)[1]).toEqual(requestedQueries(fetch)[0]);
+  });
+
+  it('refreshes faster at first, stops after a minute and follows the tab visibility', async () => {
+    jest.useFakeTimers();
+    const fetch = jest
+      .fn()
+      .mockImplementation(async () =>
+        respondWith([task('task-1', 'processing')]),
+      );
+    const advance = (ms: number) =>
+      act(async () => {
+        await jest.advanceTimersByTimeAsync(ms);
+      });
+    const setHidden = (hidden: boolean) =>
+      act(async () => {
+        Object.defineProperty(document, 'hidden', {
+          configurable: true,
+          value: hidden,
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+
+    try {
+      await renderTable(fetch);
+      await table().findByText('Processing');
+      expect(fetch).toHaveBeenCalledTimes(1);
+
+      await advance(TASKS_POLL_INITIAL_DELAYS_MS[0]);
+      expect(fetch).toHaveBeenCalledTimes(2);
+      await advance(TASKS_POLL_INITIAL_DELAYS_MS[1]);
+      expect(fetch).toHaveBeenCalledTimes(3);
+      await advance(TASKS_POLL_INTERVAL_MS - 1);
+      expect(fetch).toHaveBeenCalledTimes(3);
+      await advance(1);
+      expect(fetch).toHaveBeenCalledTimes(4);
+
+      // 2s, 5s, then every 5s up to and including 60s.
+      await advance(TASKS_POLL_DURATION_MS - 10000);
+      expect(fetch).toHaveBeenCalledTimes(14);
+      await advance(TASKS_POLL_DURATION_MS);
+      expect(fetch).toHaveBeenCalledTimes(14);
+
+      await setHidden(true);
+      await advance(TASKS_POLL_DURATION_MS);
+      expect(fetch).toHaveBeenCalledTimes(14);
+
+      await setHidden(false);
+      await advance(TASKS_POLL_INITIAL_DELAYS_MS[0]);
+      expect(fetch).toHaveBeenCalledTimes(15);
+
+      await setHidden(true);
+      await advance(TASKS_POLL_DURATION_MS);
+      expect(fetch).toHaveBeenCalledTimes(15);
+    } finally {
+      Object.defineProperty(document, 'hidden', {
+        configurable: true,
+        value: false,
+      });
+    }
   });
 });

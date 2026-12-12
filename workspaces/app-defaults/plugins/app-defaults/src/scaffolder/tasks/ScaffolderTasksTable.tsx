@@ -60,11 +60,26 @@ import {
 } from './fetchScaffolderTasks';
 
 /**
- * How often the visible page of tasks is refreshed in the background.
+ * Delays of the first background refreshes after the table was loaded, the
+ * query changed or the browser tab became active again.
+ *
+ * @internal
+ */
+export const TASKS_POLL_INITIAL_DELAYS_MS = [2000, 3000];
+
+/**
+ * How often the visible page of tasks is refreshed after the initial delays.
  *
  * @internal
  */
 export const TASKS_POLL_INTERVAL_MS = 5000;
+
+/**
+ * How long the background refresh keeps running before it stops.
+ *
+ * @internal
+ */
+export const TASKS_POLL_DURATION_MS = 60000;
 
 type TasksFilter = {
   ownership: ScaffolderTaskOwnership;
@@ -167,18 +182,20 @@ export function ScaffolderTasksTable() {
   // back to the first page and marks the table as loading, so the polled
   // result is kept here and shown in place of the table's data while it still
   // matches the current page, sorting and filter.
+  //
+  // The refresh starts with short delays, continues at a fixed interval and
+  // stops after a while. It starts over when the query changes or the browser
+  // tab becomes active again, and is paused while the tab is hidden.
   const [polled, setPolled] = useState<PolledPage>();
   useEffect(() => {
     if (isPending || pageSize === undefined) {
       return undefined;
     }
     const controller = new AbortController();
-    let inFlight = false;
-    const timer = setInterval(async () => {
-      if (inFlight || document.hidden) {
-        return;
-      }
-      inFlight = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let run = 0;
+
+    const poll = async () => {
       try {
         const result = await fetchScaffolderTasks(apis, {
           ownership,
@@ -192,14 +209,57 @@ export function ScaffolderTasksTable() {
           setPolled({ queryKey, ...result });
         }
       } catch {
-        // Keep showing the last known data; the next tick tries again.
-      } finally {
-        inFlight = false;
+        // Keep showing the last known data; the next refresh tries again.
       }
-    }, TASKS_POLL_INTERVAL_MS);
+    };
+
+    const stop = () => {
+      run += 1;
+      clearTimeout(timer);
+      timer = undefined;
+    };
+
+    const start = () => {
+      stop();
+      if (document.hidden) {
+        return;
+      }
+      const currentRun = run;
+      const startedAt = Date.now();
+      let step = 0;
+      const schedule = () => {
+        const delay =
+          TASKS_POLL_INITIAL_DELAYS_MS[step] ?? TASKS_POLL_INTERVAL_MS;
+        if (Date.now() - startedAt + delay > TASKS_POLL_DURATION_MS) {
+          return;
+        }
+        timer = setTimeout(async () => {
+          step += 1;
+          await poll();
+          if (currentRun === run && !controller.signal.aborted) {
+            schedule();
+          }
+        }, delay);
+      };
+      schedule();
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stop();
+      } else {
+        start();
+      }
+    };
+
+    start();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('focus', start);
     return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('focus', start);
       controller.abort();
-      clearInterval(timer);
+      stop();
     };
   }, [apis, isPending, ownership, statuses, sort, offset, pageSize, queryKey]);
 
