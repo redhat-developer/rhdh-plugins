@@ -27,6 +27,7 @@ import { SidebarItemBlueprint } from '@red-hat-developer-hub/backstage-plugin-ap
 
 import { dynamicPluginsInfoApi, extensionApi } from './apis';
 import { allRoutes, rootRouteRef } from './routes';
+import { extensionsTranslationRef } from './alpha/translations/ref';
 
 ClassNameGenerator.configure(componentName => {
   return componentName.startsWith('v5-')
@@ -40,7 +41,7 @@ ClassNameGenerator.configure(componentName => {
 export const extensionsPage = PageBlueprint.make({
   params: {
     path: '/extensions',
-    title: 'Extensions',
+    title: extensionsTranslationRef('page.title'),
     icon: <ExtensionsIcon fontSize="inherit" />,
     routeRef: rootRouteRef,
     loader: () =>

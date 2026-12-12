@@ -10,6 +10,7 @@ import { TranslationResource } from '@backstage/frontend-plugin-api';
 export const extensionsTranslationRef: TranslationRef<
   'plugin.extensions',
   {
+    readonly 'page.title': 'Extensions';
     readonly 'header.title': 'Extensions';
     readonly 'header.extensions': 'Extensions';
     readonly 'header.catalog': 'Catalog';
