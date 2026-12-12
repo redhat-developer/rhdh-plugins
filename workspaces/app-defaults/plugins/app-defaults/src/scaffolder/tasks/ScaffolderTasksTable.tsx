@@ -33,6 +33,8 @@ import {
   RiForbid2Line,
   RiHourglass2Line,
   RiLoader2Line,
+  RiGroup3Line,
+  RiUser3Line,
 } from '@remixicon/react';
 import {
   Box,
@@ -47,7 +49,6 @@ import {
   type SortDescriptor,
   type TextColorStatus,
 } from '@backstage/ui';
-import { AllTasksIcon, OwnedTasksIcon } from './icons';
 import { appDefaultsTranslationRef } from '../../translations/ref';
 import {
   fetchScaffolderTasks,
@@ -297,12 +298,12 @@ export function ScaffolderTasksTable() {
             {
               id: 'owned',
               label: t('scaffolder.tasks.filter.owned'),
-              leadingIcon: <OwnedTasksIcon />,
+              leadingIcon: <RiUser3Line size={16} />,
             },
             {
               id: 'all',
               label: t('scaffolder.tasks.filter.all'),
-              leadingIcon: <AllTasksIcon />,
+              leadingIcon: <RiGroup3Line size={16} />,
             },
           ]}
           value={ownership}
