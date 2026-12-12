@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactElement } from 'react';
 import {
   discoveryApiRef,
   fetchApiRef,
@@ -202,6 +202,8 @@ export function ScaffolderTasksTable() {
   const fresh =
     !isPending && polled?.queryKey === queryKey ? polled : undefined;
 
+  const ownerLabelId = useId();
+
   const columnConfig: ColumnConfig<ScaffolderTaskRow>[] = [
     {
       id: 'id',
@@ -230,7 +232,9 @@ export function ScaffolderTasksTable() {
       label: t('scaffolder.tasks.columns.created'),
       isSortable: true,
       cell: task => (
-        <CellText title={new Date(task.createdAt).toLocaleString()} />
+        <Cell>
+          <Text>{new Date(task.createdAt).toLocaleString()}</Text>
+        </Cell>
       ),
     },
     {
@@ -281,60 +285,65 @@ export function ScaffolderTasksTable() {
   ];
 
   return (
-    <Flex direction="column" gap="4">
-      <Flex align="end" gap="4">
-        <ToggleButtonGroup
-          aria-label={t('scaffolder.tasks.filter.label')}
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={[ownership]}
-          onSelectionChange={keys => {
-            const [selected] = [...keys];
-            if (selected === 'owned' || selected === 'all') {
-              filter.onChange({ ownership: selected, statuses });
-            }
-          }}
-        >
-          <ToggleButton id="owned">
-            {t('scaffolder.tasks.filter.owned')}
-          </ToggleButton>
-          <ToggleButton id="all">
-            {t('scaffolder.tasks.filter.all')}
-          </ToggleButton>
-        </ToggleButtonGroup>
-        <Box style={{ width: 280 }}>
-          <Select
-            aria-label={t('scaffolder.tasks.columns.status')}
-            selectionMode="multiple"
-            placeholder={t('scaffolder.tasks.filter.allStatuses')}
-            options={scaffolderTaskStatuses.map(status => ({
-              id: status,
-              label: t(`scaffolder.tasks.status.${status}`),
-              leadingIcon: severityIcons[statusSeverity[status]],
-            }))}
-            value={statuses}
-            onChange={keys =>
-              filter.onChange({
-                ownership,
-                statuses: scaffolderTaskStatuses.filter(status =>
-                  keys.includes(status),
-                ),
-              })
-            }
-          />
-        </Box>
+    <Flex align="start" gap="6">
+      <Flex direction="column" gap="4" style={{ width: 240, flexShrink: 0 }}>
+        <Flex direction="column" gap="1">
+          <Text id={ownerLabelId} variant="body-small" weight="bold">
+            {t('scaffolder.tasks.filter.label')}
+          </Text>
+          <ToggleButtonGroup
+            aria-labelledby={ownerLabelId}
+            selectionMode="single"
+            disallowEmptySelection
+            selectedKeys={[ownership]}
+            onSelectionChange={keys => {
+              const [selected] = [...keys];
+              if (selected === 'owned' || selected === 'all') {
+                filter.onChange({ ownership: selected, statuses });
+              }
+            }}
+          >
+            <ToggleButton id="owned">
+              {t('scaffolder.tasks.filter.owned')}
+            </ToggleButton>
+            <ToggleButton id="all">
+              {t('scaffolder.tasks.filter.all')}
+            </ToggleButton>
+          </ToggleButtonGroup>
+        </Flex>
+        <Select
+          label={t('scaffolder.tasks.columns.status')}
+          selectionMode="multiple"
+          placeholder={t('scaffolder.tasks.filter.allStatuses')}
+          options={scaffolderTaskStatuses.map(status => ({
+            id: status,
+            label: t(`scaffolder.tasks.status.${status}`),
+            leadingIcon: severityIcons[statusSeverity[status]],
+          }))}
+          value={statuses}
+          onChange={keys =>
+            filter.onChange({
+              ownership,
+              statuses: scaffolderTaskStatuses.filter(status =>
+                keys.includes(status),
+              ),
+            })
+          }
+        />
       </Flex>
-      <Table
-        {...tableProps}
-        data={fresh?.tasks ?? tableProps.data}
-        pagination={
-          fresh && pagination.type === 'page'
-            ? { ...pagination, totalCount: fresh.totalTasks }
-            : pagination
-        }
-        columnConfig={columnConfig}
-        emptyState={<Text>{t('scaffolder.tasks.emptyState')}</Text>}
-      />
+      <Box style={{ flex: 1, minWidth: 0 }}>
+        <Table
+          {...tableProps}
+          data={fresh?.tasks ?? tableProps.data}
+          pagination={
+            fresh && pagination.type === 'page'
+              ? { ...pagination, totalCount: fresh.totalTasks }
+              : pagination
+          }
+          columnConfig={columnConfig}
+          emptyState={<Text>{t('scaffolder.tasks.emptyState')}</Text>}
+        />
+      </Box>
     </Flex>
   );
 }
