@@ -135,7 +135,7 @@ describe('ScaffolderTasksTable', () => {
     await renderTable(fetch);
     await screen.findByRole('link', { name: 'task-1' });
 
-    await user.click(screen.getByRole('radio', { name: 'All' }));
+    await user.click(screen.getByRole('row', { name: 'All' }));
 
     await waitFor(() =>
       expect(requestedQueries(fetch).some(q => !('createdBy' in q))).toBe(true),
@@ -150,7 +150,7 @@ describe('ScaffolderTasksTable', () => {
     await renderTable(fetch);
     await screen.findByRole('link', { name: 'task-1' });
 
-    await user.click(screen.getByRole('checkbox', { name: 'Failed' }));
+    await user.click(screen.getByRole('row', { name: 'Failed' }));
 
     await waitFor(() =>
       expect(

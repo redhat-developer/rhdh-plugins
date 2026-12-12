@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactElement } from 'react';
 import {
   discoveryApiRef,
   fetchApiRef,
@@ -35,12 +35,10 @@ import {
 import {
   Box,
   Cell,
-  Checkbox,
-  CheckboxGroup,
   CellText,
   Flex,
-  Radio,
-  RadioGroup,
+  List,
+  ListRow,
   Table,
   Text,
   useTable,
@@ -203,6 +201,9 @@ export function ScaffolderTasksTable() {
   const fresh =
     !isPending && polled?.queryKey === queryKey ? polled : undefined;
 
+  const ownerLabelId = useId();
+  const statusLabelId = useId();
+
   const columnConfig: ColumnConfig<ScaffolderTaskRow>[] = [
     {
       id: 'id',
@@ -286,45 +287,60 @@ export function ScaffolderTasksTable() {
   return (
     <Flex align="start" gap="6">
       <Flex direction="column" gap="4" style={{ width: 240, flexShrink: 0 }}>
-        <RadioGroup
-          label={t('scaffolder.tasks.filter.label')}
-          value={ownership}
-          onChange={selected => {
-            if (selected === 'owned' || selected === 'all') {
-              filter.onChange({ ownership: selected, statuses });
+        <Flex direction="column" gap="1">
+          <Text id={ownerLabelId} variant="body-small" weight="bold">
+            {t('scaffolder.tasks.filter.label')}
+          </Text>
+          <List
+            aria-labelledby={ownerLabelId}
+            selectionMode="single"
+            disallowEmptySelection
+            selectedKeys={[ownership]}
+            onSelectionChange={keys => {
+              const [selected] = [...keys];
+              if (selected === 'owned' || selected === 'all') {
+                filter.onChange({ ownership: selected, statuses });
+              }
+            }}
+          >
+            <ListRow id="owned" textValue={t('scaffolder.tasks.filter.owned')}>
+              {t('scaffolder.tasks.filter.owned')}
+            </ListRow>
+            <ListRow id="all" textValue={t('scaffolder.tasks.filter.all')}>
+              {t('scaffolder.tasks.filter.all')}
+            </ListRow>
+          </List>
+        </Flex>
+        <Flex direction="column" gap="1">
+          <Text id={statusLabelId} variant="body-small" weight="bold">
+            {t('scaffolder.tasks.columns.status')}
+          </Text>
+          <List
+            aria-labelledby={statusLabelId}
+            selectionMode="multiple"
+            selectedKeys={statuses}
+            onSelectionChange={keys =>
+              filter.onChange({
+                ownership,
+                statuses:
+                  keys === 'all'
+                    ? [...scaffolderTaskStatuses]
+                    : scaffolderTaskStatuses.filter(status => keys.has(status)),
+              })
             }
-          }}
-        >
-          <Radio value="owned">{t('scaffolder.tasks.filter.owned')}</Radio>
-          <Radio value="all">{t('scaffolder.tasks.filter.all')}</Radio>
-        </RadioGroup>
-        <CheckboxGroup
-          label={t('scaffolder.tasks.columns.status')}
-          value={statuses}
-          onChange={selected =>
-            filter.onChange({
-              ownership,
-              statuses: scaffolderTaskStatuses.filter(status =>
-                selected.includes(status),
-              ),
-            })
-          }
-        >
-          {scaffolderTaskStatuses.map(status => (
-            <Checkbox key={status} value={status}>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 'var(--bui-space-1)',
-                }}
+          >
+            {scaffolderTaskStatuses.map(status => (
+              <ListRow
+                key={status}
+                id={status}
+                textValue={t(`scaffolder.tasks.status.${status}`)}
+                icon={severityIcons[statusSeverity[status]]}
               >
-                {severityIcons[statusSeverity[status]]}
                 {t(`scaffolder.tasks.status.${status}`)}
-              </span>
-            </Checkbox>
-          ))}
-        </CheckboxGroup>
+              </ListRow>
+            ))}
+          </List>
+        </Flex>
       </Flex>
       <Box style={{ flex: 1, minWidth: 0 }}>
         <Table
