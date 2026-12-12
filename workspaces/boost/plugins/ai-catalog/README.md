@@ -28,3 +28,14 @@ yarn start
 ```
 
 Navigate to [/ai-catalog](http://localhost:3000/ai-catalog) to see the AI Catalog page.
+
+### Source provenance navigation
+
+`entity-card:ai-catalog/source-relations` displays **Source** links on assets
+with `sourcedFrom` catalog relations and **Assets from this source** links on
+Locations with `sourceOf` relations. It attaches to entity pages through the
+normal NFS card extension and hides when no applicable relations exist. The
+catalog host must register the SDK's `AIAssetSourceRelationsProcessor` once;
+the OGX module does this for Boost. The card does not infer relationships from
+legacy source labels, classify Locations as AI assets, or change catalog access
+permissions. Custom graph views need the two relation types enabled explicitly.

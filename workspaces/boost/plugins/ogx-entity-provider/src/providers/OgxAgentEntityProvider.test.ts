@@ -14,357 +14,244 @@
  * limitations under the License.
  */
 
-import type {
-  SchedulerServiceTaskInvocationDefinition,
-  SchedulerServiceTaskRunner,
-} from '@backstage/backend-plugin-api';
 import { mockServices } from '@backstage/backend-test-utils';
-import type { EntityProviderConnection } from '@backstage/plugin-catalog-node';
-
+import type { Entity } from '@backstage/catalog-model';
 import {
   AI_ASSET_CATEGORY_ANNOTATION,
   AI_ASSET_SOURCE_ANNOTATION,
   AI_ASSET_VERSION_ANNOTATION,
+  AI_ASSET_VERSION_ORIGINAL_ANNOTATION,
+  AI_ASSET_VERSION_SCHEME_ANNOTATION,
+  AI_SOURCE_REF_ANNOTATION,
+  type EntityIteratorResult,
 } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk';
 
 import { OgxAgentEntityProvider } from './OgxAgentEntityProvider';
-import type { OgxEntityProviderConfig } from '../types';
+import type { OgxAgentConfig, OgxEntityProviderConfig } from '../types';
 
-class TaskRunnerMock implements SchedulerServiceTaskRunner {
-  private tasks: SchedulerServiceTaskInvocationDefinition[] = [];
+const BASE_URL = 'http://localhost:8321';
 
-  async run(task: SchedulerServiceTaskInvocationDefinition) {
-    this.tasks.push(task);
-  }
-
-  async runAll() {
-    const abortSignal = jest.fn() as unknown as AbortSignal;
-    for (const task of this.tasks) {
-      await task.fn(abortSignal);
-    }
-  }
+function childLogger() {
+  const child = {
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+    debug: jest.fn(),
+    child: jest.fn(),
+  };
+  const logger = {
+    ...mockServices.logger.mock(),
+    child: jest.fn().mockReturnValue(child),
+  };
+  return { logger, child };
 }
 
-const mockConnection: EntityProviderConnection = {
-  applyMutation: jest.fn(),
-  refresh: jest.fn(),
-} as unknown as EntityProviderConnection;
-
-describe('OgxAgentEntityProvider', () => {
-  let taskRunner: TaskRunnerMock;
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    taskRunner = new TaskRunnerMock();
+async function ingest(
+  agents: OgxAgentConfig[] | undefined,
+  logger = mockServices.logger.mock(),
+): Promise<EntityIteratorResult<never>> {
+  const config: OgxEntityProviderConfig = { baseUrl: BASE_URL, agents };
+  const provider = new OgxAgentEntityProvider({ config, logger });
+  let result: EntityIteratorResult<never> | undefined;
+  await provider.around(async context => {
+    result = await provider.next(context);
   });
+  if (!result) throw new Error('burst was not invoked');
+  return result;
+}
 
-  it('should return the correct provider name', () => {
-    const config: OgxEntityProviderConfig = {
-      baseUrl: 'http://localhost:8321',
-    };
+function agentsOf(result: EntityIteratorResult<never>): Entity[] {
+  return (result.entities ?? [])
+    .map(deferred => deferred.entity)
+    .filter(entity => entity.kind === 'AiResource');
+}
 
+function locationOf(result: EntityIteratorResult<never>): Entity | undefined {
+  return (result.entities ?? [])
+    .map(deferred => deferred.entity)
+    .find(entity => entity.kind === 'Location');
+}
+
+describe('OgxAgentEntityProvider (native)', () => {
+  it('returns the existing provider name', () => {
     const provider = new OgxAgentEntityProvider({
-      config,
+      config: { baseUrl: BASE_URL },
       logger: mockServices.logger.mock(),
-      taskRunner,
     });
-
     expect(provider.getProviderName()).toBe('ogx-agent-entity-provider');
   });
 
-  it('should emit AiResource entities for configured agents', async () => {
-    const config: OgxEntityProviderConfig = {
-      baseUrl: 'http://localhost:8321',
-      agents: [
-        {
-          id: 'code-assistant',
-          name: 'Code Assistant',
-          version: '1.2.3',
-          description: 'Helps with code',
-          model: 'meta-llama/Llama-3.1-8B-Instruct',
-          tools: ['resource:default/web-search-tool'],
-          createdBy: 'user:default/admin',
-          lifecycleStage: 'published',
-        },
-      ],
-    };
+  it('completes a single config-backed page with agents and the passive Location', async () => {
+    const result = await ingest([
+      {
+        id: 'code-assistant',
+        name: 'Code Assistant',
+        version: '1.2.3',
+        description: 'Helps with code',
+        model: 'meta-llama/Llama-3.1-8B-Instruct',
+        tools: ['resource:default/web-search-tool'],
+        createdBy: 'user:default/admin',
+        lifecycleStage: 'published',
+      },
+    ]);
 
-    const provider = new OgxAgentEntityProvider({
-      config,
-      logger: mockServices.logger.mock(),
-      taskRunner,
-    });
+    expect(result.done).toBe(true);
+    expect(result.cursor).toBeUndefined();
+    expect(result.entities).toHaveLength(2);
+    for (const deferred of result.entities ?? []) {
+      expect(deferred.locationKey).toBe('ogx-agent-entity-provider');
+    }
 
-    await provider.connect(mockConnection);
-    await taskRunner.runAll();
-
-    expect(mockConnection.applyMutation).toHaveBeenCalledTimes(1);
-
-    const mutation = (mockConnection.applyMutation as jest.Mock).mock
-      .calls[0][0];
-    expect(mutation.type).toBe('full');
-    expect(mutation.entities).toHaveLength(1);
-
-    const entity = mutation.entities[0].entity;
-    expect(entity.kind).toBe('AiResource');
-    expect(entity.spec.type).toBe('agent');
-    expect(entity.spec.lifecycle).toBe('production');
-    expect(entity.spec.owner).toBe('user:default/admin');
-    expect(entity.spec.instructions).toBe('Helps with code');
+    const [entity] = agentsOf(result);
+    expect(entity.metadata.name).toBe('ogx-agent-code-assistant');
+    expect(entity.metadata.namespace).toBeUndefined();
     expect(entity.metadata.title).toBe('Code Assistant');
-    expect(entity.metadata.annotations[AI_ASSET_VERSION_ANNOTATION]).toBe(
-      '1.2.3',
-    );
-    expect(entity.spec.model).toBe('meta-llama/Llama-3.1-8B-Instruct');
-    expect(entity.spec.tools).toEqual(['resource:default/web-search-tool']);
-    expect(
-      entity.metadata.annotations['ai-catalog.rhdh.com/model'],
-    ).toBeUndefined();
-    expect(entity.metadata.annotations[AI_ASSET_CATEGORY_ANNOTATION]).toBe(
-      'agent',
-    );
-    expect(entity.metadata.annotations[AI_ASSET_SOURCE_ANNOTATION]).toBe('ogx');
     expect(entity.metadata.labels).toBeUndefined();
-  });
-
-  it('uses unknown when an agent does not provide an owner', async () => {
-    const config: OgxEntityProviderConfig = {
-      baseUrl: 'http://localhost:8321',
-      agents: [{ id: 'ownerless-agent', name: 'Ownerless Agent' }],
-    };
-
-    const provider = new OgxAgentEntityProvider({
-      config,
-      logger: mockServices.logger.mock(),
-      taskRunner,
+    expect(entity.spec).toEqual({
+      type: 'agent',
+      lifecycle: 'production',
+      owner: 'user:default/admin',
+      model: 'meta-llama/Llama-3.1-8B-Instruct',
+      tools: ['resource:default/web-search-tool'],
+      instructions: 'Helps with code',
+    });
+    expect(entity.metadata.annotations).toEqual({
+      'backstage.io/managed-by-location':
+        'ogx-agent-entity-provider:ogx-agent-code-assistant',
+      'backstage.io/managed-by-origin-location':
+        'ogx-agent-entity-provider:ogx-agent-code-assistant',
+      [AI_ASSET_CATEGORY_ANNOTATION]: 'agent',
+      [AI_ASSET_SOURCE_ANNOTATION]: 'location:default/ai-source-ogx-agents',
+      [AI_ASSET_VERSION_ANNOTATION]: '1.2.3',
+      [AI_ASSET_VERSION_SCHEME_ANNOTATION]: 'semver',
     });
 
-    await provider.connect(mockConnection);
-    await taskRunner.runAll();
-
-    const mutation = (mockConnection.applyMutation as jest.Mock).mock
-      .calls[0][0];
-    expect(mutation.entities[0].entity.spec.owner).toBe('unknown');
-  });
-
-  it('should include all three required AI asset annotations', async () => {
-    const config: OgxEntityProviderConfig = {
-      baseUrl: 'http://localhost:8321',
-      agents: [
-        {
-          id: 'annotated-agent',
-          name: 'Annotated Agent',
-          version: '1.2.3',
-        },
-      ],
-    };
-
-    const provider = new OgxAgentEntityProvider({
-      config,
-      logger: mockServices.logger.mock(),
-      taskRunner,
+    const location = locationOf(result);
+    expect(location?.metadata).toMatchObject({
+      name: 'ai-source-ogx-agents',
+      namespace: 'default',
     });
-
-    await provider.connect(mockConnection);
-    await taskRunner.runAll();
-
-    const mutation = (mockConnection.applyMutation as jest.Mock).mock
-      .calls[0][0];
-    const entity = mutation.entities[0].entity;
-
-    expect(entity.metadata.annotations[AI_ASSET_CATEGORY_ANNOTATION]).toBe(
-      'agent',
+    expect(location?.spec).toEqual({});
+    expect(location?.metadata.annotations?.[AI_SOURCE_REF_ANNOTATION]).toBe(
+      entity.metadata.annotations?.[AI_ASSET_SOURCE_ANNOTATION],
     );
-    expect(entity.metadata.annotations[AI_ASSET_SOURCE_ANNOTATION]).toBe('ogx');
-    expect(entity.metadata.annotations[AI_ASSET_VERSION_ANNOTATION]).toBe(
-      '1.2.3',
-    );
+    expect(JSON.stringify(location)).not.toContain(BASE_URL);
   });
 
-  it('should normalize version when no explicit version is set', async () => {
-    const config: OgxEntityProviderConfig = {
-      baseUrl: 'http://localhost:8321',
-      agents: [
-        {
-          id: 'no-version-agent',
-          name: 'No Version',
-        },
-      ],
-    };
-
-    const provider = new OgxAgentEntityProvider({
-      config,
-      logger: mockServices.logger.mock(),
-      taskRunner,
-    });
-
-    await provider.connect(mockConnection);
-    await taskRunner.runAll();
-
-    const mutation = (mockConnection.applyMutation as jest.Mock).mock
-      .calls[0][0];
-    const entity = mutation.entities[0].entity;
-
-    expect(entity.metadata.annotations[AI_ASSET_VERSION_ANNOTATION]).toBe(
-      '0.0.0-unknown',
-    );
-  });
-
-  it('should emit empty entities when no agents configured', async () => {
-    const config: OgxEntityProviderConfig = {
-      baseUrl: 'http://localhost:8321',
-    };
-
-    const provider = new OgxAgentEntityProvider({
-      config,
-      logger: mockServices.logger.mock(),
-      taskRunner,
-    });
-
-    await provider.connect(mockConnection);
-    await taskRunner.runAll();
-
-    const mutation = (mockConnection.applyMutation as jest.Mock).mock
-      .calls[0][0];
-    expect(mutation.entities).toHaveLength(0);
-  });
-
-  it('should include handoffs for handoff targets', async () => {
-    const config: OgxEntityProviderConfig = {
-      baseUrl: 'http://localhost:8321',
-      agents: [
-        {
-          id: 'orchestrator',
-          name: 'Orchestrator',
-          handoffs: ['code-assistant'],
-        },
-      ],
-    };
-
-    const provider = new OgxAgentEntityProvider({
-      config,
-      logger: mockServices.logger.mock(),
-      taskRunner,
-    });
-
-    await provider.connect(mockConnection);
-    await taskRunner.runAll();
-
-    const mutation = (mockConnection.applyMutation as jest.Mock).mock
-      .calls[0][0];
-    const entity = mutation.entities[0].entity;
-
-    expect(entity.spec.handoffs).toEqual([
-      'airesource:default/ogx-agent-code-assistant',
+  it('builds version metadata from the raw agent version without a synthetic fallback', async () => {
+    const result = await ingest([
+      { id: 'prefixed', name: 'Prefixed', version: 'v2.0.0' },
+      { id: 'missing', name: 'Missing' },
+      { id: 'commitish', name: 'Commitish', version: 'abc1234' },
     ]);
+    const byName = Object.fromEntries(
+      agentsOf(result).map(e => [e.metadata.name, e.metadata.annotations!]),
+    );
+    expect(byName['ogx-agent-prefixed']).toMatchObject({
+      [AI_ASSET_VERSION_ANNOTATION]: '2.0.0',
+      [AI_ASSET_VERSION_SCHEME_ANNOTATION]: 'semver',
+      [AI_ASSET_VERSION_ORIGINAL_ANNOTATION]: 'v2.0.0',
+    });
+    expect(byName['ogx-agent-missing']).toMatchObject({
+      [AI_ASSET_VERSION_ANNOTATION]: '0.0.0-unknown',
+      [AI_ASSET_VERSION_SCHEME_ANNOTATION]: 'unknown',
+    });
+    expect(byName['ogx-agent-missing']).not.toHaveProperty(
+      AI_ASSET_VERSION_ORIGINAL_ANNOTATION,
+    );
+    expect(byName['ogx-agent-commitish']).toMatchObject({
+      [AI_ASSET_VERSION_SCHEME_ANNOTATION]: 'opaque',
+      [AI_ASSET_VERSION_ORIGINAL_ANNOTATION]: 'abc1234',
+    });
   });
 
-  it('should prefer instructions over description for spec.instructions', async () => {
-    const config: OgxEntityProviderConfig = {
-      baseUrl: 'http://localhost:8321',
-      agents: [
-        {
-          id: 'router',
-          name: 'Router',
-          description: 'Routes requests',
-          instructions:
-            'You are a triage agent. Route to the appropriate specialist.',
-        },
-      ],
-    };
+  it.each([
+    ['absent', undefined],
+    ['empty', []],
+  ])(
+    'treats %s agent configuration as a valid empty enumeration',
+    async (_name, agents) => {
+      const result = await ingest(agents);
+      expect(result.done).toBe(true);
+      expect(agentsOf(result)).toHaveLength(0);
+      expect(result.entities).toHaveLength(1);
+      expect(locationOf(result)?.metadata.name).toBe('ai-source-ogx-agents');
+    },
+  );
 
-    const provider = new OgxAgentEntityProvider({
-      config,
-      logger: mockServices.logger.mock(),
-      taskRunner,
-    });
+  it('omits every agent whose ID sanitizes to a colliding name, independent of order', async () => {
+    const long = 'a'.repeat(70);
+    const colliding: OgxAgentConfig[] = [
+      { id: `${long}-one`, name: 'One' },
+      { id: `${long}-two`, name: 'Two' },
+      { id: 'Router', name: 'Router upper' },
+      { id: 'router', name: 'Router lower' },
+    ];
+    const peer: OgxAgentConfig = { id: 'helper', name: 'Helper' };
 
-    await provider.connect(mockConnection);
-    await taskRunner.runAll();
+    const { logger, child } = childLogger();
+    const forward = await ingest([...colliding, peer], logger);
+    const reverse = await ingest([peer, ...colliding].reverse());
 
-    const mutation = (mockConnection.applyMutation as jest.Mock).mock
-      .calls[0][0];
-    const entity = mutation.entities[0].entity;
-
-    expect(entity.spec.instructions).toBe(
-      'You are a triage agent. Route to the appropriate specialist.',
-    );
-    expect(entity.metadata.description).toBe('Routes requests');
-  });
-
-  it('should include handoffDescription and enableRAG on entity spec', async () => {
-    const config: OgxEntityProviderConfig = {
-      baseUrl: 'http://localhost:8321',
-      agents: [
-        {
-          id: 'legal',
-          name: 'Legal',
-          handoffDescription: 'Handles legal and compliance questions',
-          enableRAG: true,
-        },
-        {
-          id: 'support',
-          name: 'Support',
-          enableRAG: false,
-        },
-      ],
-    };
-
-    const provider = new OgxAgentEntityProvider({
-      config,
-      logger: mockServices.logger.mock(),
-      taskRunner,
-    });
-
-    await provider.connect(mockConnection);
-    await taskRunner.runAll();
-
-    const mutation = (mockConnection.applyMutation as jest.Mock).mock
-      .calls[0][0];
-
-    const legal = mutation.entities[0].entity;
-    expect(legal.spec.handoffDescription).toBe(
-      'Handles legal and compliance questions',
-    );
-    expect(legal.spec.enableRAG).toBe(true);
-
-    const support = mutation.entities[1].entity;
-    expect(support.spec.handoffDescription).toBeUndefined();
-    expect(support.spec.enableRAG).toBe(false);
-  });
-
-  it('should map lifecycle stages correctly', async () => {
-    const config: OgxEntityProviderConfig = {
-      baseUrl: 'http://localhost:8321',
-      agents: [
-        { id: 'draft', name: 'Draft', lifecycleStage: 'draft' },
-        { id: 'pending', name: 'Pending', lifecycleStage: 'pending' },
-        { id: 'published', name: 'Published', lifecycleStage: 'published' },
-        { id: 'archived', name: 'Archived', lifecycleStage: 'archived' },
-      ],
-    };
-
-    const provider = new OgxAgentEntityProvider({
-      config,
-      logger: mockServices.logger.mock(),
-      taskRunner,
-    });
-
-    await provider.connect(mockConnection);
-    await taskRunner.runAll();
-
-    const mutation = (mockConnection.applyMutation as jest.Mock).mock
-      .calls[0][0];
-
-    const lifecycles = mutation.entities.map(
-      (e: { entity: { spec: { lifecycle: string } } }) =>
-        e.entity.spec.lifecycle,
-    );
-    expect(lifecycles).toEqual([
-      'experimental',
-      'experimental',
-      'production',
-      'deprecated',
+    const names = (result: EntityIteratorResult<never>) =>
+      (result.entities ?? []).map(d => d.entity.metadata.name).sort();
+    expect(names(forward)).toEqual([
+      'ai-source-ogx-agents',
+      'ogx-agent-helper',
     ]);
+    expect(names(reverse)).toEqual(names(forward));
+
+    const warnings = child.warn.mock.calls.map(call => String(call[0]));
+    expect(warnings).toHaveLength(2);
+    expect(warnings.join('\n')).toContain(`"${long}-one"`);
+    expect(warnings.join('\n')).toContain(`"${long}-two"`);
+    expect(warnings.join('\n')).toContain('"Router", "router"');
+  });
+
+  it('maps handoffs, instructions, RAG and lifecycle stages', async () => {
+    const result = await ingest([
+      {
+        id: 'router',
+        name: 'Router',
+        description: 'Routes requests',
+        handoffs: ['legal', 'support'],
+        lifecycleStage: 'draft',
+      },
+      {
+        id: 'legal',
+        name: 'Legal',
+        instructions: 'Answer legal questions',
+        description: 'Legal desk',
+        handoffDescription: 'Legal questions',
+        enableRAG: true,
+        lifecycleStage: 'archived',
+      },
+      { id: 'support', name: 'Support', enableRAG: false },
+    ]);
+    const byName = Object.fromEntries(
+      agentsOf(result).map(e => [e.metadata.name, e]),
+    );
+    expect(byName['ogx-agent-router'].spec).toMatchObject({
+      handoffs: [
+        'airesource:default/ogx-agent-legal',
+        'airesource:default/ogx-agent-support',
+      ],
+      instructions: 'Routes requests',
+      lifecycle: 'experimental',
+      owner: 'unknown',
+    });
+    expect(byName['ogx-agent-legal'].spec).toMatchObject({
+      instructions: 'Answer legal questions',
+      handoffDescription: 'Legal questions',
+      enableRAG: true,
+      lifecycle: 'deprecated',
+    });
+    expect(byName['ogx-agent-support'].spec).toMatchObject({
+      instructions: 'OGX agent: Support',
+      enableRAG: false,
+    });
+    expect(byName['ogx-agent-support'].spec).not.toHaveProperty(
+      'handoffDescription',
+    );
   });
 });

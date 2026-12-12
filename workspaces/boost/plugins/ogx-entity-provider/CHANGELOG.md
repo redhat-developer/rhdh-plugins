@@ -1,5 +1,66 @@
 # @red-hat-developer-hub/backstage-plugin-llamastack-entity-provider
 
+## 2.0.0
+
+### Major Changes
+
+- fc39655: Adopt Backstage native incremental ingestion for OGX models and agents. The host
+  must load `@backstage/plugin-catalog-backend-module-incremental-ingestion` exactly
+  once alongside OGX; an npm dependency alone does not activate that backend module.
+  Only native providers are supplied, with no classic fallback or mode toggle.
+
+  **Breaking migration:**
+  - Refresh keys now set native rest lengths; total cadence includes ingestion
+    time and backoff. Negative/nonfinite refresh seconds fail startup; zero remains
+    supported. Scheduler task IDs change from `<providerName>:refresh` to
+    `<providerName>`; stop old-release writers before activation.
+  - `rhdh.io/ai-asset-source` changes from `ogx` to
+    `location:default/ai-source-ogx-models` or
+    `location:default/ai-source-ogx-agents`. Update annotation-based policies and
+    saved provider filters. Both passive Locations are emitted; asset names,
+    namespaces, provider names and conflict keys remain unchanged.
+  - Version metadata adds `rhdh.io/ai-asset-version-scheme` and conditional
+    `rhdh.io/ai-asset-version-original`, using optional raw `serverVersion` /
+    `agent.version`. Missing input emits `0.0.0-unknown`, scheme `unknown` and
+    no original-version annotation.
+
+  Add optional `modelIngestion` / `agentIngestion` burst, backoff and removal-guard
+  settings. Failed model reads no longer complete a scan; malformed models and
+  colliding sanitized agent IDs are isolated. The module supplies the shared
+  source-relations processor once per host.
+
+  See the package README for configuration defaults, host/export prerequisites,
+  annotation/filter migration and the stop/start upgrade procedure. Downgrading
+  to pre-adoption binaries is not a qualified recovery path.
+
+### Patch Changes
+
+- Updated dependencies [fc39655]
+  - @red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk@3.1.0
+  - @red-hat-developer-hub/backstage-plugin-ai-catalog-connector-utils@1.3.0
+
+## 1.3.0
+
+### Minor Changes
+
+- 6cbdb4f: Adopt the major entity-provider SDK release. The `rhdh.io/ai-asset-version`
+  annotation now follows the SDK target normalization table: for example agent
+  version or `serverVersion` `v0.2.1` becomes `0.2.1`, `2.1` becomes `2.1.0`,
+  and 7–12 character hex or undeclared dates become `0.0.0-unknown`. Entity names
+  and missing-version output (`0.0.0-unknown`) are unchanged.
+
+  This minor release records the annotation changes caused by the SDK major
+  dependency update; it does not implement the separate provider-adoption work.
+
+  Stored annotation values can change after upgrading. Re-ingest affected entities
+  through the provider's normal scheduled refresh to update those values; no
+  catalog deletion, identity migration or manual state reset is required.
+
+### Patch Changes
+
+- Updated dependencies [6cbdb4f]
+  - @red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk@3.0.0
+
 ## 1.2.3
 
 ### Patch Changes

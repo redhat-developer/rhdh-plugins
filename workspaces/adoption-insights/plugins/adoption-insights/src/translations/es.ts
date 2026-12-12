@@ -64,6 +64,20 @@ const adoptionInsightsTranslationEs = createTranslationMessages({
     'header.dateRange.title': 'Rango de fechas',
     'header.dateRange.today': 'Hoy',
     'header.title': 'Adoption Insights',
+    'homepage.topCatalogEntities.empty':
+      'Aún no hay datos de uso de entidades del catálogo',
+    'homepage.topCatalogEntities.emptyDescription':
+      'Cuando se vean entidades del catálogo en su organización, las más populares aparecerán aquí.',
+    'homepage.topCatalogEntities.error':
+      'No se pudieron cargar los datos de entidades del catálogo',
+    'homepage.topCatalogEntities.errorDescription':
+      'Algo salió mal al cargar el uso de entidades del catálogo. Compruebe su conexión e inténtelo de nuevo.',
+    'homepage.topCatalogEntities.permissionDenied':
+      'No tiene permiso para ver los datos de Adoption Insights.',
+    'homepage.topCatalogEntities.title': 'Entidades de catálogo principales',
+    'homepage.topCatalogEntities.trendTooltip':
+      'Tendencia calculada en función de los últimos 28 días',
+    'homepage.topCatalogEntities.views': 'vistas',
     'homepage.topPlugins.empty': 'Aún no hay datos de uso de plugins',
     'homepage.topPlugins.emptyDescription':
       'Cuando se usen plugins en su organización, los más populares aparecerán aquí.',
@@ -75,7 +89,21 @@ const adoptionInsightsTranslationEs = createTranslationMessages({
     'homepage.topPlugins.title': 'Plugins principales',
     'homepage.topPlugins.trendTooltip':
       'Tendencia calculada en función de los últimos 28 días',
+    'homepage.noChange': 'Sin cambios',
     'homepage.topPlugins.visits': 'visitas',
+    'homepage.topTemplates.empty': 'Aún no hay datos de uso de plantillas',
+    'homepage.topTemplates.emptyDescription':
+      'Cuando se usen plantillas de software en su organización, las más populares aparecerán aquí. Este es el uso de toda la organización, no su historial personal.',
+    'homepage.topTemplates.error':
+      'No se pudieron cargar los datos de plantillas',
+    'homepage.topTemplates.errorDescription':
+      'Algo salió mal al cargar el uso de plantillas. Compruebe su conexión e inténtelo de nuevo.',
+    'homepage.topTemplates.permissionDenied':
+      'No tiene permiso para ver los datos de Adoption Insights.',
+    'homepage.topTemplates.title': 'Plantillas principales',
+    'homepage.topTemplates.trendTooltip':
+      'Tendencia calculada en función de los últimos 28 días',
+    'homepage.topTemplates.uses': 'usos',
     'page.title': 'Adoption Insights',
     'permission.description':
       'Para ver el complemento "Adoption Insights", comuníquese con su administrador para que le otorgue permisos a adoption-insights.events.read.',

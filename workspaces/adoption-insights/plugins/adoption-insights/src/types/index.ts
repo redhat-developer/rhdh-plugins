@@ -70,6 +70,10 @@ export type CatalogEntities = {
   namespace: string;
   last_used: string;
   count: number;
+  /** Catalog-page visits per date bucket. Null when the entity has no visits. */
+  trend?: TrendData[] | null;
+  /** Percent change from the first date bucket to the last. Null when there are no visits. */
+  trend_percentage?: number | string | null;
 };
 
 export type CatalogEntitiesResponse = {
@@ -84,6 +88,10 @@ export type Templates = {
   count: number;
   runs?: number;
   minutes?: number;
+  /** Create-click counts per date bucket. Null when there are no Create clicks. */
+  trend?: TrendData[] | null;
+  /** Percent change from the first date bucket to the last. Null when there are no Create clicks. */
+  trend_percentage?: number | string | null;
 };
 
 export type TemplatesResponse = {

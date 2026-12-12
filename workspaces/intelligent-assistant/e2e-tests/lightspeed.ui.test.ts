@@ -60,7 +60,7 @@ test.describe('Intelligent assistant UI', () => {
 
   test.describe('Chatbot Display Modes', () => {
     test.beforeEach(async () => {
-      await sharedPage.goto('/catalog');
+      await sharedPage.goto('/');
     });
 
     test('should display chatbot in overlay mode with backstage page visible', async () => {

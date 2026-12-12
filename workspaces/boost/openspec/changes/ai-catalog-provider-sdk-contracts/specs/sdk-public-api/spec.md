@@ -31,15 +31,24 @@ The SDK SHALL preserve the v2.0.1 public entry-point exports, including
 `AIAssetValidator`, `normalizeAIAssetVersion`, `AI_ASSET_CATEGORY_ANNOTATION`,
 `AI_ASSET_VERSION_ANNOTATION` and `AI_ASSET_SOURCE_ANNOTATION`.
 
-Add `AIAssetVersionScheme`, `VersionSourceOptions`, `AIAssetVersionInput`,
+Add `AIAssetVersionScheme`, `AIAssetVersionDateFormat`,
+`AIAssetVersionDigestAlgorithm`, `VersionSourceOptions`, `AIAssetVersionInput`,
 `AIAssetMetadataValidationOptions`, `classifyVersionScheme`,
 `buildVersionAnnotations`, `compareVersions`, `validateAIAssetMetadata`, `validateSourceLocation`,
 `AIAssetIncrementalEntityProvider`, `EntityIteratorResult`, and
-`SourceChangeStateStore`. Re-export the existing `AI_ASSET_SPEC_TYPES` from
+`SourceChangeStateStore`, `SourceChangeStateKey` and `SourceChangeState`.
+Export `AI_ASSET_VERSION_SCHEME_ANNOTATION`,
+`AI_ASSET_VERSION_ORIGINAL_ANNOTATION` and `AI_SOURCE_REF_ANNOTATION` for the
+target metadata/source contracts. Re-export the existing `AI_ASSET_SPEC_TYPES` from
 ai-catalog-common; do not invent a second taxonomy or a nonexistent common
 AIAssetCategory export. Internal schemas, regex constants and diagnostic
 utilities remain unexported. No completeScan, refresh, PacingPolicy or ScanSignal
 export is required by this contract.
+
+The December 11 additive source-navigation surface also exports
+`AIAssetSourceRelationsProcessor` and re-exports `RELATION_SOURCED_FROM` and
+`RELATION_SOURCE_OF` from `ai-catalog-common`. Importing these values does not
+register the processor; the adopting host registers it once explicitly.
 
 `validateAIAssetMetadata` is a separate opt-in target metadata API. Existing
 `validateAIAssetEntity` and `AIAssetValidator` asset validation defaults remain
@@ -97,6 +106,15 @@ fixtures in that major-release migration. Proposed returned-union expansions
 require exhaustive-consumer compile fixtures and an assessment of any resulting
 incompatibility; the string-union representation is not evidence of a minor change.
 These are release/review rules, separate from the executable fixture below.
+
+RHIDP-19956 implements task 3.4's contextual/redacted diagnostics on legacy
+and target validators. This diagnostic-text revision supersedes the older
+entity-model message examples; it preserves accepted/rejected inputs, thrown
+`Error` type and public signatures. The current minor release includes that
+documented diagnostic revision; the major-release rule still applies to
+normalization outputs, validation acceptance and implementer contracts. Exact
+message text is not a structured error API. In-repository callers do not match
+the previous strings; uninspected downstream consumers are not certified.
 
 #### Scenario: Independent helper preserves legacy callers
 

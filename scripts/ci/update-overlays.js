@@ -406,6 +406,21 @@ async function runUpdate({
       if (lastRun.status !== 'completed') continue;
       if (!['success', 'cancelled'].includes(lastRun.conclusion))
         throw noPrError();
+      // A completed run whose update job was skipped is a deterministic
+      // no-op: it can no longer produce this release's PR. Only a newer
+      // dispatch or the scheduled discovery can, so stop instead of polling
+      // the rest of the window.
+      const jobs = await github.paginate(
+        github.rest.actions.listJobsForWorkflowRun,
+        { ...overlays, run_id: dispatch.workflow_run_id, per_page: 100 },
+      );
+      if (
+        jobs.find(job => job.name === 'Update Branches / Update')
+          ?.conclusion === 'skipped'
+      )
+        throw new Error(
+          `the overlays update was skipped in ${dispatch.html_url}, so no PR can come from it; a later discovery run picks this release up`,
+        );
       // A newer workspace update can supersede this dispatch. Keep this
       // release's follow-up alive until that update can be reconciled.
       if (!reportedCompletion) {

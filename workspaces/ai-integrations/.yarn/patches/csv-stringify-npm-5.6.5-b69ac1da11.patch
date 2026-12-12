@@ -1,0 +1,14 @@
+diff --git a/package.json b/package.json
+index d2335a536571c4b0812af4c0d8b38e1b471de2fa..90c8063c29f07ae0b61d8564c7bd5f63e88b298b 100644
+--- a/package.json
++++ b/package.json
+@@ -49,6 +49,9 @@
+     "/lib"
+   ],
+   "main": "./lib",
++  "browser": {
++    "./lib/sync.js": "./lib/browser/sync.js"
++  },
+   "mocha": {
+     "throw-deprecation": true,
+     "require": [

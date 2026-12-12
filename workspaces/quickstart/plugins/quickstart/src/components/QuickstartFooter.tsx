@@ -35,7 +35,7 @@ export const QuickstartFooter = ({
   const safeProgress = Number.isFinite(progress) ? progress : 0;
   const progressLabel =
     safeProgress > 0
-      ? t('footer.progress' as any, { progress: safeProgress.toString() })
+      ? t('footer.progress', { progress: safeProgress.toString() })
       : t('footer.notStarted');
 
   return (

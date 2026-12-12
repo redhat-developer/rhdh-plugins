@@ -1,5 +1,15 @@
 # Proposal: AI Catalog Provider SDK Contracts
 
+Implementation-status note (December 9, 2026): this proposal retains the
+docs-only planning scope accepted at
+`9bdd4ec0ce40b57948195b1278b5c03081bd823c`. The later coding story
+[RHIDP-19956](https://redhat.atlassian.net/browse/RHIDP-19956) authorizes SDK
+implementation, whose current-release delivery and approved task 2.4 deferral
+to RHIDP-20014 are tracked in
+[tasks.md](tasks.md#tasks-ai-catalog-provider-sdk-contracts). RHIDP-20014 has
+since delivered task 2.4 as a major SDK release. This note does not
+change accepted contracts or claim runtime qualification.
+
 ## Why
 
 [RHIDP-18847](https://redhat.atlassian.net/browse/RHIDP-18847) defines SDK
@@ -28,6 +38,10 @@ incremental-ingestion lifecycle.
 - Retain existing legacy helper/interface APIs, identify actual breaking
   behavior changes, and document consumer migration and conformance evidence.
 - Keep point-in-time OGX readiness evidence in this change's design.
+- Add the December 11 `AIAssetSourceRelationsProcessor` and common relation
+  constant re-exports under RHIDP-19957. The opt-in processor is registered
+  once by the host and leaves legacy validation and SDK import side effects
+  unchanged; concrete adoption owns host wiring and source navigation.
 
 ## Capabilities
 
@@ -46,11 +60,30 @@ incremental-ingestion lifecycle.
 
 None. No implemented provider specification is changed by this planning PR.
 
+## RHIDP-18848 Planning Revision
+
+The later [minimum safety contract](../ai-catalog-ingestion-safety/proposal.md#sibling-planning-contract-revisions)
+revises this change's per-entity isolation, complete ownership scope/source
+Locations, and separate source-token state requirements, corresponding design
+text, and future task 3.5. Individual record rejection follows normal catalog
+outcomes; complete valid enumeration permits legitimate removals, including all
+assets. Failed/incomplete collection reads cannot authorize sweeping.
+Additional platform guards remain optional, source-specific acknowledgment
+protocols conditional, and no universal SDK replay or last-good store is added.
+
 ## Canonical Touchpoints
 
-Change type: **docs-only** planning.
+Change type: **SDK implementation**, following the docs-only planning baseline
+accepted at `9bdd4ec0ce40b57948195b1278b5c03081bd823c`. RHIDP-19956
+delivers the current-release code/tests/documentation; task 2.4 was
+explicitly deferred to RHIDP-20014, which delivers the major normalizer
+migration.
 
-- Product PRDs and ADRs under `specifications/`: **None** modified.
+- Product PRDs and ADRs under `specifications/`: **None** modified. The companion
+  [annotation specification](../../../specifications/annotation-specification.md)
+  receives SDK 2.x historical-baseline notes and a migration link only; its
+  full provider annotation reconciliation remains ai-integrations adoption
+  task 7.4.
 - Long-lived specifications under `openspec/specs/`: **None** modified.
 - Sibling change contracts are consumed as inputs, not silently overwritten:
   [metadata/provenance](../ai-catalog-metadata-provenance/design.md),
@@ -64,15 +97,22 @@ Change type: **docs-only** planning.
 
 ## Non-Goals
 
-- Production code, workspace upgrades, publication or coding Jira creation.
+- Workspace upgrades, package publication or coding Jira creation. Production
+  SDK code is now authorized by RHIDP-19956; the original planning story did
+  not deliver it.
 - Apply/archive or promotion of temporary conformance gaps to canonical specs.
-- Detailed recovery/replay/deletion policy, owned by RHIDP-18848.
+- Defining a separate recovery/replay/deletion policy: consume the RHIDP-18848
+  minimum above, with normal per-record outcomes and optional extra guards;
+  do not introduce a universal SDK replay, acknowledgment, or last-good store.
 - Concrete adoption/rollback profiles, owned by RHIDP-18849/RHIDP-18850.
 - Template, configuration or build scaffolding.
 
 ## Impact
 
-All edits are change-local OpenSpec planning. Future code/test/code-documentation
-tasks remain unchecked and provisional for 1:1 coding stories under RHIDP-18842
-after prerequisite contracts are accepted. Merging this PR alone does not
-authorize immediate code generation or establish runtime/architect approval.
+The accepted planning revision introduced unchecked code/test/documentation
+tasks. RHIDP-19956 now delivers 34 tasks in this execution change under
+RHIDP-18842, with implementation evidence in tasks.md; task 2.4 stayed
+unchecked for RHIDP-20014, which has since delivered and checked it. Shared SDK
+fixtures do not establish deployable production-host
+qualification or runtime/architect approval. No canonical-spec promotion is
+included.

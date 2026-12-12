@@ -14,7 +14,15 @@
  * limitations under the License.
  */
 
-import { useCallback, useMemo } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from 'react';
 import ReactFlow, {
   Background,
   BackgroundVariant,
@@ -23,32 +31,50 @@ import ReactFlow, {
   Position,
   useEdgesState,
   useNodesState,
+  type Connection,
+  type Edge,
   type Node,
+  type NodeChange,
   type NodeProps,
 } from 'reactflow';
 
-import { Button } from '@backstage/ui';
+import { Button, Menu, MenuItem, MenuTrigger } from '@backstage/ui';
 
-import AddIcon from '@mui/icons-material/Add';
-import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+import {
+  RiAddLine,
+  RiArrowDownSLine,
+  RiErrorWarningLine,
+} from '@remixicon/react';
 
 import { useTranslation } from '../../hooks/useTranslation';
+import quietActionStyles from './builderQuietAction.module.css';
+import { createStep, withConfiguredFlag } from './steps';
+import { getStepTypeCatalogEntry, STEP_TYPE_CATALOG } from './stepTypeCatalog';
+import { StepTypeIcon } from './StepTypeIcon';
+import type { WorkflowBuilderStep, WorkflowBuilderStepType } from './types';
 import styles from './WorkflowBuilderCanvas.module.css';
 
 import 'reactflow/dist/style.css';
 
-/** Prototype step card width (~176×73 rectangle). */
+/** Step card width (~176×73 rectangle). */
 const STEP_WIDTH = 176;
 
-const StepNode = ({
-  data,
-  selected,
-}: NodeProps<{ label: string; showStartBadge?: boolean }>) => {
+type StepNodeData = {
+  label: string;
+  stepType: WorkflowBuilderStepType;
+  showStartBadge?: boolean;
+  showEndBadge?: boolean;
+  needsSetup?: boolean;
+};
+
+const StepNode = ({ data, selected }: NodeProps<StepNodeData>) => {
   const { t } = useTranslation();
+  const catalog = getStepTypeCatalogEntry(data.stepType);
 
   return (
     <div
       data-testid="builder-step-node"
+      data-step-type={data.stepType}
       data-selected={selected ? 'true' : undefined}
       className={[
         styles.stepNode,
@@ -56,20 +82,32 @@ const StepNode = ({
       ]
         .filter(Boolean)
         .join(' ')}
+      style={
+        {
+          ['--step-type-color' as string]: catalog.color,
+        } as CSSProperties
+      }
     >
       <div className={styles.badgeRow}>
-        <span className={`${styles.badge} ${styles.needsSetupBadge}`}>
-          <ErrorOutlineIcon className={styles.badgeIcon} fontSize="inherit" />
-          {t('builder.canvas.needsSetup')}
-        </span>
+        {data.needsSetup ? (
+          <span className={`${styles.badge} ${styles.needsSetupBadge}`}>
+            <RiErrorWarningLine className={styles.badgeIcon} size="1em" />
+            {t('builder.canvas.needsSetup')}
+          </span>
+        ) : null}
         {data.showStartBadge ? (
           <span className={`${styles.badge} ${styles.startBadge}`}>
             {t('builder.canvas.startBadge')}
           </span>
         ) : null}
+        {data.showEndBadge ? (
+          <span className={`${styles.badge} ${styles.endBadge}`}>
+            {t('builder.canvas.endBadge')}
+          </span>
+        ) : null}
       </div>
       <div className={styles.stepLabel}>{data.label}</div>
-      <div className={styles.stepType}>{t('builder.canvas.operation')}</div>
+      <div className={styles.stepType}>{t(catalog.canvasLabelKey)}</div>
       <Handle
         type="target"
         position={Position.Top}
@@ -86,54 +124,192 @@ const StepNode = ({
 
 const nodeTypes = { step: StepNode };
 
-const createStartNode = (label: string): Node => ({
-  id: 'start',
-  type: 'step',
-  position: { x: 120, y: 100 },
-  data: { label, showStartBadge: true },
-  draggable: true,
-  style: { width: STEP_WIDTH },
-});
+const stepsToNodes = (
+  steps: WorkflowBuilderStep[],
+  selectedStepId: string | null,
+): Node<StepNodeData>[] => {
+  const startId = steps.find(step => step.isStart)?.id ?? steps[0]?.id ?? null;
+  return steps.map((step, index) => ({
+    id: step.id,
+    type: 'step',
+    position: {
+      x: 80 + (index % 3) * (STEP_WIDTH + 48),
+      y: 80 + Math.floor(index / 3) * 120,
+    },
+    selected: step.id === selectedStepId,
+    data: {
+      label: step.name,
+      stepType: step.type,
+      showStartBadge: Boolean(step.isStart) || step.id === startId,
+      showEndBadge: Boolean(step.end),
+      needsSetup: !step.configured,
+    },
+  }));
+};
+
+const stepsToEdges = (
+  steps: WorkflowBuilderStep[],
+  otherwiseLabel: string,
+): Edge[] => {
+  const edges: Edge[] = [];
+  for (const step of steps) {
+    if (step.type === 'switch') {
+      for (const condition of step.switchConditions ?? []) {
+        if (condition.transitionStepId) {
+          edges.push({
+            id: `${step.id}-${condition.id}-${condition.transitionStepId}`,
+            source: step.id,
+            target: condition.transitionStepId,
+            label: condition.expression.trim() || undefined,
+          });
+        }
+      }
+      if (step.switchDefaultTransitionStepId) {
+        edges.push({
+          id: `${step.id}-default-${step.switchDefaultTransitionStepId}`,
+          source: step.id,
+          target: step.switchDefaultTransitionStepId,
+          label: otherwiseLabel,
+        });
+      }
+    } else if (!step.end && step.transitionStepId) {
+      edges.push({
+        id: `${step.id}-${step.transitionStepId}`,
+        source: step.id,
+        target: step.transitionStepId,
+      });
+    }
+  }
+  return edges;
+};
+
+export type WorkflowBuilderCanvasProps = {
+  steps: WorkflowBuilderStep[];
+  onStepsChange: (steps: WorkflowBuilderStep[]) => void;
+  selectedStepId: string | null;
+  onSelectedStepIdChange: (stepId: string | null) => void;
+};
 
 /**
- * React Flow canvas with BUI Add-step control (Button used as-is).
+ * React Flow canvas with typed Add-step menu (SW 0.8 types).
  */
-export const WorkflowBuilderCanvas = () => {
+export const WorkflowBuilderCanvas = ({
+  steps,
+  onStepsChange,
+  selectedStepId,
+  onSelectedStepIdChange,
+}: WorkflowBuilderCanvasProps) => {
   const { t } = useTranslation();
-  const [nodes, setNodes, onNodesChange] = useNodesState([
-    createStartNode(t('builder.canvas.startLabel')),
-  ]);
-  const [edges, , onEdgesChange] = useEdgesState([]);
+  const otherwiseLabel = t('builder.canvas.otherwise');
+  const stepsRef = useRef(steps);
+  stepsRef.current = steps;
+  const [nodes, setNodes, onNodesChange] = useNodesState(
+    stepsToNodes(steps, selectedStepId),
+  );
+  const [edges, setEdges, onEdgesChange] = useEdgesState(
+    stepsToEdges(steps, otherwiseLabel),
+  );
 
-  const onAddStep = useCallback(() => {
+  // Rebuild graph + selection, but keep drag positions across edits/selection.
+  useEffect(() => {
     setNodes(current => {
-      const offset = current.length * 24;
-      return [
-        ...current,
-        {
-          id: `step-${window.crypto.randomUUID()}`,
-          type: 'step',
-          position: { x: 120 + offset, y: 100 + offset + 110 },
-          data: {
-            label: t('builder.canvas.stepLabel').replace(
-              '{{count}}',
-              String(current.length),
-            ),
-            showStartBadge: false,
-          },
-          draggable: true,
-          style: { width: STEP_WIDTH },
-        },
-      ];
+      const byId = new Map(current.map(node => [node.id, node]));
+      return stepsToNodes(steps, selectedStepId).map(node => {
+        const prev = byId.get(node.id);
+        return prev ? { ...node, position: prev.position } : node;
+      });
     });
-  }, [setNodes, t]);
+    setEdges(stepsToEdges(steps, otherwiseLabel));
+  }, [otherwiseLabel, selectedStepId, setEdges, setNodes, steps]);
+
+  // Add step only places a new node — no auto edge. Connect via
+  // drag handles or Next Step Link.
+  const onAddStepOfType = useCallback(
+    (type: WorkflowBuilderStepType) => {
+      const currentSteps = stepsRef.current;
+      const existingLabels = new Set(currentSteps.map(step => step.name));
+      let n = currentSteps.length + 1;
+      while (
+        existingLabels.has(
+          t('builder.canvas.stepLabel').replace('{{count}}', String(n)),
+        )
+      ) {
+        n += 1;
+      }
+      const label = t('builder.canvas.stepLabel').replace(
+        '{{count}}',
+        String(n),
+      );
+      const next = createStep(type, label);
+      const nextSteps = [...currentSteps, next];
+      stepsRef.current = nextSteps;
+      onStepsChange(nextSteps);
+      onSelectedStepIdChange(next.id);
+    },
+    [onSelectedStepIdChange, onStepsChange, t],
+  );
+
+  const onConnect = useCallback(
+    (connection: Connection) => {
+      if (!connection.source || !connection.target) {
+        return;
+      }
+      const sourceId = connection.source;
+      const targetId = connection.target;
+      const nextSteps = stepsRef.current.map(step => {
+        if (step.id !== sourceId) {
+          return step;
+        }
+        // Switch edges are drawn from conditions / Otherwise only.
+        if (step.type === 'switch') {
+          return withConfiguredFlag({
+            ...step,
+            end: false,
+            switchDefaultTransitionStepId: targetId,
+          });
+        }
+        return withConfiguredFlag({
+          ...step,
+          end: false,
+          transitionStepId: targetId,
+        });
+      });
+      stepsRef.current = nextSteps;
+      onStepsChange(nextSteps);
+    },
+    [onStepsChange],
+  );
+
+  const handleNodeClick = useCallback(
+    (_event: MouseEvent, node: Node) => {
+      onSelectedStepIdChange(node.id);
+    },
+    [onSelectedStepIdChange],
+  );
+
+  const handlePaneClick = useCallback(() => {
+    onSelectedStepIdChange(null);
+  }, [onSelectedStepIdChange]);
+
+  // Selection is owned by selectedStepId; ignore RF select changes so they
+  // cannot fight the controlled `selected` flag on nodes.
+  const handleNodesChange = useCallback(
+    (changes: NodeChange[]) => {
+      onNodesChange(changes.filter(change => change.type !== 'select'));
+    },
+    [onNodesChange],
+  );
 
   const defaultEdgeOptions = useMemo(() => ({ type: 'smoothstep' }), []);
+  // Hide the graph until the first fitView completes so the starter step does
+  // not paint at its layout origin (top-left) and then animate into place.
+  const [viewReady, setViewReady] = useState(false);
 
   const onInit = useCallback(
     (instance: { fitView: (opts?: object) => void }) => {
       requestAnimationFrame(() => {
-        instance.fitView({ padding: 0.35, maxZoom: 1 });
+        instance.fitView({ padding: 0.35, maxZoom: 1, duration: 0 });
+        setViewReady(true);
       });
     },
     [],
@@ -141,22 +317,52 @@ export const WorkflowBuilderCanvas = () => {
 
   return (
     <div className={styles.canvas} data-testid="workflow-builder-canvas">
-      <div style={{ position: 'absolute', top: 12, left: 12, zIndex: 5 }}>
-        <Button
-          variant="secondary"
-          size="small"
-          iconStart={<AddIcon fontSize="small" />}
-          onClick={onAddStep}
-          data-testid="builder-add-step"
-        >
-          {t('builder.canvas.addStep')}
-        </Button>
+      <div className={styles.addStepWrap}>
+        <MenuTrigger>
+          <Button
+            variant="secondary"
+            size="small"
+            className={`${quietActionStyles.quietAction} ${quietActionStyles.quietActionFilled}`}
+            iconStart={<RiAddLine size={16} />}
+            iconEnd={<RiArrowDownSLine size={16} />}
+            data-testid="builder-add-step"
+          >
+            {t('builder.canvas.addStep')}
+          </Button>
+          <Menu
+            className={styles.addStepMenu}
+            data-testid="builder-add-step-menu"
+          >
+            {STEP_TYPE_CATALOG.map(entry => (
+              <MenuItem
+                key={entry.id}
+                id={entry.id}
+                textValue={t(entry.labelKey)}
+                onAction={() => onAddStepOfType(entry.id)}
+                data-testid={`builder-add-step-${entry.id}`}
+                iconStart={
+                  <StepTypeIcon
+                    shape={entry.icon}
+                    color={entry.color}
+                    label={t(entry.labelKey)}
+                    size={14}
+                  />
+                }
+              >
+                {t(entry.labelKey)}
+              </MenuItem>
+            ))}
+          </Menu>
+        </MenuTrigger>
       </div>
       <ReactFlow
         nodes={nodes}
         edges={edges}
-        onNodesChange={onNodesChange}
+        onNodesChange={handleNodesChange}
         onEdgesChange={onEdgesChange}
+        onConnect={onConnect}
+        onNodeClick={handleNodeClick}
+        onPaneClick={handlePaneClick}
         onInit={onInit}
         nodeTypes={nodeTypes}
         defaultEdgeOptions={defaultEdgeOptions}
@@ -166,6 +372,7 @@ export const WorkflowBuilderCanvas = () => {
         elementsSelectable
         selectNodesOnDrag={false}
         proOptions={{ hideAttribution: true }}
+        className={viewReady ? undefined : styles.canvasPending}
       >
         <Background
           variant={BackgroundVariant.Dots}

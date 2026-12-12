@@ -42,6 +42,10 @@ interface TemplateMetrics {
   last_used: string | null;
   runs: number;
   minutes: number;
+  /** Create-click counts per date bucket. Null when there are no Create clicks. */
+  trend: DateCount[] | null;
+  /** Percent change from the first date bucket to the last. Null when there are no Create clicks. */
+  trend_percentage: number | string | null;
 }
 
 interface TimeSavedRow {
@@ -66,6 +70,10 @@ interface CatalogEntityCount {
   namespace: string;
   last_used: string; // ISO 8601 format (e.g., 2025-03-02T16:25:32.819Z);
   count: number;
+  /** Catalog-page visits per date bucket. Null when the entity has no visits. */
+  trend: DateCount[] | null;
+  /** Percent change from the first date bucket to the last. Null when there are no visits. */
+  trend_percentage: number | string | null;
 }
 
 export type ResponseData<T> = {

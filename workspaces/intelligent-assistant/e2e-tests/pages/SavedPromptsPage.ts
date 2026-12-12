@@ -149,7 +149,8 @@ export class SavedPromptsPage {
   }
 
   async openOverlayWithPrompts(prompts: SavedPromptMock[]): Promise<void> {
-    await this.page.goto('/catalog');
+    // Catalog is mounted at `/` (app-config page:catalog path), not `/catalog`.
+    await this.page.goto('/');
     await loginAsGuest(this.page);
     await this.resetChatbotOverlay();
 

@@ -43,8 +43,6 @@ app:
 
 The Adoption Insights Backend plugin has support for the permission framework. The frontend NFS page uses an `if` predicate on `adoption-insights.events.read` so unauthorized users do not see the page or navigation entry.
 
-The notification preference routes require a signed-in user but do not require `adoption-insights.events.read`.
-
 - When [RBAC permission](https://github.com/backstage/community-plugins/tree/main/workspaces/rbac/plugins/rbac-backend#installation) framework is enabled, for non-admin users to access Adoption Insights backend API, the role associated with your user should have the following permission policies associated with it. Add the following in your permission policies configuration file named `rbac-policy.csv`:
 
   ```CSV
@@ -133,7 +131,7 @@ The analytics module batches events on the client and sends them as a JSON array
 | `limit`      | integer             | No       | Limit the number of rows returned (default: `3`).                                                                                                                  |
 | `sort_by`    | `clicks` or `runs`  | No       | Rank `top_templates` by clicks on the wizard's final Create button (default) or created task runs.                                                                 |
 | `kind`       | string              | No       | Filter the entities by kind.                                                                                                                                       |
-| `grouping`   | string              | No       | Group API endpoint `(active_users,top_plugins and top_searches)` response by `hourly`, `daily`, `weekly`, and `monthly`.                                           |
+| `grouping`   | string              | No       | Bucket size for `active_users`, `top_plugins`, `top_searches`, `top_catalog_entities`, and the `top_templates` trend: `hourly`, `daily`, `weekly`, or `monthly`.   |
 | `format`     | string              | No       | Response format, either `json` (default) or `csv`.                                                                                                                 |
 
 ### Top templates
@@ -148,7 +146,12 @@ The analytics module batches events on the client and sends them as a JSON array
       "count": 5,
       "last_used": "2025-03-20T10:00:00Z",
       "runs": 3,
-      "minutes": 135.5
+      "minutes": 135.5,
+      "trend": [
+        { "date": "2025-03-01", "count": 2 },
+        { "date": "2025-03-20", "count": 3 }
+      ],
+      "trend_percentage": 50
     }
   ]
 }
@@ -158,9 +161,37 @@ Omitting `sort_by` or setting `sort_by=clicks` keeps the existing ranking: `limi
 
 Set `sort_by=runs` to select the templates with the most Scaffolder tasks created in the date range. The `count` and `last_used` fields always describe matching final Create button clicks. A task creation event with no matching `Create` click can appear in the runs ranking with `count: 0` and `last_used: null`.
 
+`trend` is the Create-click counts for each date bucket, the same `{ date, count }` series `top_plugins` returns for visits. `trend_percentage` compares the earliest and latest buckets in that series. One bucket, or equal first and last buckets, is `0`. A template with no Create clicks has `trend: null` and `trend_percentage: null`. The bucket size follows `grouping` when it is set, otherwise the range length.
+
 `runs` includes task creation events without an estimate. `minutes` sums the estimates stored on those events; a run without an estimate adds zero minutes. Templates with clicks but no task runs return zero for both new fields. Editing the template annotation later does not change minutes already stored for earlier runs.
 
 For example, `GET /api/adoption-insights/events?type=top_templates&start_date=2025-03-01&end_date=2025-03-31&timezone=UTC&sort_by=runs&limit=3` returns the three most-run templates. Both sort modes also support `format=csv`.
+
+### Top catalog entities
+
+`GET /api/adoption-insights/events?type=top_catalog_entities&start_date=2025-03-01&end_date=2025-03-31&timezone=UTC&limit=3` returns the catalog entities with the most catalog-page visits. Each row also includes `trend`, the visit counts per date bucket, and `trend_percentage`, the change from the first bucket to the last.
+
+```json
+{
+  "data": [
+    {
+      "plugin_id": "catalog",
+      "kind": "component",
+      "name": "artist-lookup",
+      "namespace": "team-a",
+      "count": 5,
+      "last_used": "2025-03-20T10:00:00Z",
+      "trend": [
+        { "date": "2025-03-01", "count": 2 },
+        { "date": "2025-03-20", "count": 3 }
+      ],
+      "trend_percentage": 50
+    }
+  ]
+}
+```
+
+One date bucket, or equal first and last buckets, returns `trend_percentage: 0`. An entity with no catalog visits is not in the result. `kind` still limits the ranking. `grouping` chooses the bucket size; when it is omitted, the range length chooses it. The response stays `{ data }`. `format=csv` includes the new fields.
 
 ### Estimated time saved
 
@@ -173,33 +204,6 @@ For example, `GET /api/adoption-insights/events?type=top_templates&start_date=20
 The query requires `adoption-insights.events.read` and also supports `format=csv`. It counts `scaffolder` analytics events with action `create` and subject `Task has been created`, which are emitted when a task is created rather than when it completes. `runs` includes events with no estimate; those events add zero minutes and are excluded from `runs_with_estimate`.
 
 For new Scaffolder create events, the backend reads the Template's `backstage.io/time-saved` annotation from the catalog as the signed-in user. The annotation is an ISO 8601 duration such as `PT8H` or `PT15M`. A missing or invalid annotation, or a failed catalog lookup, leaves the event's value empty. The submitted event value is not used for these events. The backend stores the signed-in user's entity ref as `user_ref` for every newly accepted analytics event. Historical Scaffolder create events stored minutes when an estimate was present, but those values came from the client rather than a catalog lookup. Historical rows are not changed when a template's annotation changes.
-
-### Notification preference
-
-Signed-in users can read and update their own time-saved notification preference. `GET /api/adoption-insights/notification-preference` returns the saved frequency, or `{"frequency":"off"}` when the user has no row. GET does not create a row.
-
-```http
-GET /api/adoption-insights/notification-preference
-```
-
-```json
-{ "frequency": "off" }
-```
-
-`PUT /api/adoption-insights/notification-preference` accepts one frequency: `off`, `daily`, `weekly`, or `monthly`. It reads the user from the caller's credentials. Choosing `off` updates and retains the stored row.
-
-```http
-PUT /api/adoption-insights/notification-preference
-Content-Type: application/json
-
-{"frequency":"monthly"}
-```
-
-```json
-{ "frequency": "monthly" }
-```
-
-Invalid requests return HTTP 400 with `message: "Invalid notification preference"`, `errors` for field-level problems, and `formErrors` for object-level problems such as extra keys. Successful and validation-rejected PUTs produce a `notification-preference-update` audit event. These routes remain available while notification sending is not enabled.
 
 ## Example Request
 

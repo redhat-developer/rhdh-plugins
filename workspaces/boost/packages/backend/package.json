@@ -29,6 +29,7 @@
     "@backstage/plugin-auth-backend-module-guest-provider": "^0.2.25",
     "@backstage/plugin-catalog-backend": "^4.0.6",
     "@backstage/plugin-catalog-backend-module-ai-model": "^0.1.6",
+    "@backstage/plugin-catalog-backend-module-incremental-ingestion": "^0.9.1",
     "@backstage/plugin-catalog-backend-module-logs": "^0.1.28",
     "@backstage/plugin-catalog-backend-module-scaffolder-entity-model": "^0.2.26",
     "@backstage/plugin-permission-backend": "^0.7.18",

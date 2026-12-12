@@ -1,0 +1,20 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: konflux
+  title: RHDH Konflux plugin
+  description: Shows Konflux applications, components, pipeline runs, and releases across clusters and namespaces in one view.
+  tags: [integration]
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-plugins
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/konflux/
+    rhdh.redhat.com/ownership-status: provisional
+  links:
+    - url: https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/konflux
+      title: Workspace and documentation
+      icon: github
+spec:
+  type: backstage-plugin
+  lifecycle: experimental
+  owner: group:default/rhdh-plugin-team
+  system: rhdh-plugins

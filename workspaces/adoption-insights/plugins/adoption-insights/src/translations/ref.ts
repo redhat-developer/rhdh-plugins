@@ -142,6 +142,20 @@ export const adoptionInsightsMessages = {
       'To view "Adoption Insights" plugin, contact your administrator to give the adoption-insights.events.read permissions.',
   },
   homepage: {
+    noChange: 'No change',
+    topCatalogEntities: {
+      title: 'Top catalog entities',
+      empty: 'No catalog entity usage data yet',
+      emptyDescription:
+        'Once catalog entities are viewed in your organization, the most popular ones will appear here.',
+      error: "Couldn't load catalog entity data",
+      errorDescription:
+        'Something went wrong while loading catalog entity usage. Check your connection and try again.',
+      permissionDenied:
+        'You do not have permission to view adoption insights data.',
+      trendTooltip: 'Trend calculated based on the last 28 days',
+      views: 'views',
+    },
     topPlugins: {
       title: 'Top Plugins',
       empty: 'No plugin usage data yet',
@@ -154,6 +168,19 @@ export const adoptionInsightsMessages = {
         'You do not have permission to view adoption insights data.',
       trendTooltip: 'Trend calculated based on the last 28 days',
       visits: 'visits',
+    },
+    topTemplates: {
+      title: 'Top templates',
+      empty: 'No template usage data yet',
+      emptyDescription:
+        'Once software templates are used in your organization, the most popular ones will appear here. This is org-wide usage, not your personal history.',
+      error: "Couldn't load template data",
+      errorDescription:
+        'Something went wrong while loading template usage. Check your connection and try again.',
+      permissionDenied:
+        'You do not have permission to view adoption insights data.',
+      trendTooltip: 'Trend calculated based on the last 28 days',
+      uses: 'uses',
     },
   },
 };

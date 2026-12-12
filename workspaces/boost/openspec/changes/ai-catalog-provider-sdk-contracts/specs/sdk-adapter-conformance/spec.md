@@ -92,8 +92,11 @@ or tighten its defaults for existing providers in the same catalog.
 
 Provider emission/validation MUST isolate an invalid entity from valid peers.
 The catalog processor validates one entity per call, not an invented batch API.
-Emission isolation alone MUST NOT turn skipped/invalid records into proof of
-authoritative absence; completion/removal policy remains RHIDP-18848.
+Individually rejected records follow normal Backstage outcomes: omission from
+a completed native/full scan can remove a prior entry, while admitted-entity
+processing errors may retain prior processed output. No SDK last-good store or
+provider-wide completion veto is required. Failed/incomplete collection reads
+remain distinct and cannot authorize sweeping under RHIDP-18848.
 
 #### Scenario: Validation failure does not prevent valid peers
 
@@ -115,3 +118,22 @@ architect approval is invented to close a pending decision.
 - **GIVEN** the current OGX provider binary and configuration
 - **WHEN** its readiness documentation changes
 - **THEN** its emitted catalog entities and provider identity are unchanged
+
+### Requirement: Source relation conformance
+
+The SDK SHALL export `AIAssetSourceRelationsProcessor` and the shared
+`sourcedFrom` / `sourceOf` constants. Adopting hosts SHALL register it once. It
+SHALL emit both source relations from an AI asset with a canonical source
+Location reference, without tightening legacy validation or changing the entity.
+
+#### Scenario: Stored source relations follow the asset
+
+- **WHEN** catalog processing accepts an annotated AI asset and its source Location
+- **THEN** the asset has `sourcedFrom` to the Location and the Location has `sourceOf` to the asset
+- **AND** a later source change replaces both directions
+- **AND** asset deletion removes its reverse relation while retaining the configured source
+
+#### Scenario: Legacy and source records are not reinterpreted
+
+- **WHEN** the processor receives a legacy source label, an ordinary entity or a Location
+- **THEN** it emits no source relations and returns the entity unchanged

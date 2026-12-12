@@ -235,6 +235,47 @@ const aiCatalogPlugin: OverridableFrontendPlugin<
         type?: EntityCardType;
       };
     }>;
+    'entity-card:ai-catalog/source-relations': OverridableExtensionDefinition<{
+      kind: 'entity-card';
+      name: 'source-relations';
+      config: {
+        filter: string | FilterPredicate | undefined;
+        type: 'content' | 'info' | undefined;
+      };
+      configInput: {
+        filter?: string | FilterPredicate | undefined;
+        type?: 'content' | 'info' | undefined;
+      };
+      output:
+        | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
+        | ExtensionDataRef<
+            (entity: Entity) => boolean,
+            'catalog.entity-filter-function',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<
+            string,
+            'catalog.entity-filter-expression',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<
+            EntityCardType,
+            'catalog.entity-card-type',
+            {
+              optional: true;
+            }
+          >;
+      inputs: {};
+      params: {
+        loader: () => Promise<JSX.Element>;
+        filter?: string | FilterPredicate | ((entity: Entity) => boolean);
+        type?: EntityCardType;
+      };
+    }>;
     'entity-card:ai-catalog/usage': OverridableExtensionDefinition<{
       kind: 'entity-card';
       name: 'usage';
@@ -431,6 +472,8 @@ export const aiCatalogTranslationRef: TranslationRef<
     readonly 'catalog.filter.tag': string;
     readonly 'catalog.filter.clearAll': string;
     readonly 'catalog.card.assetDetailsTitle': string;
+    readonly 'catalog.card.sourceTitle': string;
+    readonly 'catalog.card.sourceAssetsTitle': string;
     readonly 'catalog.card.descriptionLabel': string;
     readonly 'catalog.card.viewDetails': string;
     readonly 'catalog.card.tagsLabel': string;
