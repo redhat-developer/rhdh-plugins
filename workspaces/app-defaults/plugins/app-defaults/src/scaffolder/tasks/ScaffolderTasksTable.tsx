@@ -23,6 +23,7 @@ import {
   useRouteRef,
   useTranslationRef,
 } from '@backstage/frontend-plugin-api';
+import { Link } from '@backstage/core-components';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import scaffolderPlugin from '@backstage/plugin-scaffolder/alpha';
 import {
@@ -103,6 +104,7 @@ export function ScaffolderTasksTable() {
     mode: 'offset',
     initialSort: { column: 'created_at', direction: 'descending' },
     initialFilter: 'owned',
+    paginationOptions: { pageSize: 10 },
     getData: async params => {
       const { tasks, totalTasks } = await fetchScaffolderTasks(apis, {
         ownership: params.filter ?? 'owned',
@@ -170,7 +172,9 @@ export function ScaffolderTasksTable() {
       label: t('scaffolder.tasks.columns.taskId'),
       isRowHeader: true,
       cell: task => (
-        <CellText title={task.id} href={`${tasksPath}/${task.id}`} />
+        <Cell>
+          <Link to={`${tasksPath}/${task.id}`}>{task.id}</Link>
+        </Cell>
       ),
     },
     {

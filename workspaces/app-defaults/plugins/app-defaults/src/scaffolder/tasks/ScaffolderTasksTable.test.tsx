@@ -102,6 +102,7 @@ describe('ScaffolderTasksTable', () => {
     expect(screen.getByText('completed')).toBeInTheDocument();
     expect(requestedQueries(fetch)[0]).toMatchObject({
       createdBy: 'user:default/guest',
+      limit: '10',
       offset: '0',
       order: 'desc:created_at',
     });
