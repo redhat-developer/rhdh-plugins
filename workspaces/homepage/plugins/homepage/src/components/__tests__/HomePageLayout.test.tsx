@@ -38,7 +38,9 @@ jest.mock('../Header', () => ({
 jest.mock('../CustomizableGridLayout', () => ({
   CustomizableGridLayout: ({
     homepageCards,
+    pickerOnlyCards,
   }: {
+    pickerOnlyCards: { name?: string }[];
     homepageCards: {
       name?: string;
       breakpointLayouts?: { xl?: { h?: number } };
@@ -46,6 +48,7 @@ jest.mock('../CustomizableGridLayout', () => ({
   }) => (
     <div
       data-testid="customizable-grid"
+      data-picker-only-names={pickerOnlyCards.map(card => card.name).join(',')}
       data-card-names={homepageCards.map(card => card.name).join(',')}
       data-first-xl-h={String(homepageCards[0]?.breakpointLayouts?.xl?.h ?? '')}
     />
@@ -165,6 +168,45 @@ describe('HomePageLayout', () => {
     expect(screen.getByTestId('customizable-grid')).toHaveAttribute(
       'data-card-names',
       'quickaccess-card',
+    );
+  });
+
+  it('offers unconfigured registrations while excluding hidden defaults', () => {
+    mockUseDefaultWidgets.mockReturnValue({
+      defaultWidgets: [{ id: 'qa', ref: 'quickaccess-card' }],
+      unconfiguredRefs: ['third-party-widget'],
+      loading: false,
+      error: undefined,
+    });
+
+    renderLayout(true, [widget('third-party-widget'), ...widgets]);
+
+    const grid = screen.getByTestId('customizable-grid');
+    expect(grid).toHaveAttribute('data-card-names', 'quickaccess-card');
+    expect(grid).toHaveAttribute(
+      'data-picker-only-names',
+      'third-party-widget',
+    );
+    expect(mockUseDefaultWidgets).toHaveBeenCalledWith([
+      'third-party-widget',
+      'quickaccess-card',
+      'rhdh-entity-section',
+    ]);
+  });
+
+  it('shows the customizable grid when only picker widgets are eligible', () => {
+    mockUseDefaultWidgets.mockReturnValue({
+      defaultWidgets: [],
+      unconfiguredRefs: ['third-party-widget'],
+      loading: false,
+      error: undefined,
+    });
+
+    renderLayout(true, [widget('third-party-widget')]);
+
+    expect(screen.getByTestId('customizable-grid')).toHaveAttribute(
+      'data-picker-only-names',
+      'third-party-widget',
     );
   });
 

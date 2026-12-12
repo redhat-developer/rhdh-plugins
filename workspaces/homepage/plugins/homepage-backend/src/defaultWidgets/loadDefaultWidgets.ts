@@ -102,3 +102,18 @@ export function collectReferencedPermissions(
   nodes.forEach(walk);
   return out;
 }
+
+/** Collects refs from all configured leaves, including those in hidden groups. */
+export function collectConfiguredWidgetRefs(
+  nodes: DefaultWidgetNode[],
+): Set<string> {
+  const refs = new Set<string>();
+  const walk = (node: DefaultWidgetNode) => {
+    if (node.ref !== undefined) {
+      refs.add(node.ref);
+    }
+    node.children?.forEach(walk);
+  };
+  nodes.forEach(walk);
+  return refs;
+}

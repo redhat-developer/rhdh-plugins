@@ -30,7 +30,7 @@ export type {
  * @public
  */
 export interface DefaultWidgetsApi {
-  getDefaultWidgets(): Promise<DefaultWidgetsResponse>;
+  getDefaultWidgets(widgetRefs?: string[]): Promise<DefaultWidgetsResponse>;
 }
 
 /**
@@ -52,9 +52,15 @@ export class DefaultWidgetsApiClient implements DefaultWidgetsApi {
     this.fetchApi = options.fetchApi;
   }
 
-  async getDefaultWidgets(): Promise<DefaultWidgetsResponse> {
+  async getDefaultWidgets(
+    widgetRefs: string[] = [],
+  ): Promise<DefaultWidgetsResponse> {
     const baseUrl = await this.discoveryApi.getBaseUrl('homepage');
-    const response = await this.fetchApi.fetch(`${baseUrl}/default-widgets`);
+    const url = new URL(`${baseUrl}/default-widgets`);
+    for (const ref of widgetRefs) {
+      url.searchParams.append('widgetRef', ref);
+    }
+    const response = await this.fetchApi.fetch(url.toString());
     if (!response.ok) {
       throw new Error(
         `Failed to fetch default cards, status ${response.status}: ${response.statusText}`,
