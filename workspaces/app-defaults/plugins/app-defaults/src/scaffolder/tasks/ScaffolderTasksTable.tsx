@@ -29,8 +29,10 @@ import scaffolderPlugin from '@backstage/plugin-scaffolder/alpha';
 import {
   RiAlertLine,
   RiCheckLine,
-  RiErrorWarningLine,
-  RiInformationLine,
+  RiCloseCircleLine,
+  RiForbid2Line,
+  RiHourglass2Line,
+  RiLoader2Line,
 } from '@remixicon/react';
 import {
   Box,
@@ -71,14 +73,16 @@ type TasksFilter = {
 
 const initialFilter: TasksFilter = { ownership: 'owned', statuses: [] };
 
-// Same icon per severity as the Backstage UI Alert.
-const severityIcons: Record<TextColorStatus, ReactElement> = {
-  success: <RiCheckLine size={16} aria-hidden="true" />,
-  warning: <RiErrorWarningLine size={16} aria-hidden="true" />,
-  danger: <RiAlertLine size={16} aria-hidden="true" />,
-  info: <RiInformationLine size={16} aria-hidden="true" />,
+const statusIcons: Record<ScaffolderTaskStatus, ReactElement> = {
+  open: <RiHourglass2Line size={16} aria-hidden="true" />,
+  processing: <RiLoader2Line size={16} aria-hidden="true" />,
+  completed: <RiCheckLine size={16} aria-hidden="true" />,
+  failed: <RiAlertLine size={16} aria-hidden="true" />,
+  cancelled: <RiCloseCircleLine size={16} aria-hidden="true" />,
+  skipped: <RiForbid2Line size={16} aria-hidden="true" />,
 };
 
+// Text colour of each status in the table.
 const statusSeverity: Record<ScaffolderTaskStatus, TextColorStatus> = {
   open: 'info',
   processing: 'info',
@@ -287,7 +291,7 @@ export function ScaffolderTasksTable() {
                 gap: 'var(--bui-space-1)',
               }}
             >
-              {severityIcons[severity]}
+              {statusIcons[task.status]}
               {t(`scaffolder.tasks.status.${task.status}`)}
             </Text>
           </Cell>
@@ -369,7 +373,7 @@ export function ScaffolderTasksTable() {
                   style={reserveCheckSpace}
                   id={status}
                   textValue={t(`scaffolder.tasks.status.${status}`)}
-                  icon={severityIcons[statusSeverity[status]]}
+                  icon={statusIcons[status]}
                 >
                   {t(`scaffolder.tasks.status.${status}`)}
                 </ListRow>
