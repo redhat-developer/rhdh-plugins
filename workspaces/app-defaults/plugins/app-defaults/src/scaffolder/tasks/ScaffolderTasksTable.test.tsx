@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderInTestApp, TestApiProvider } from '@backstage/test-utils';
 import {
@@ -75,6 +75,10 @@ function renderTable(fetch: jest.Mock) {
   );
 }
 
+function table() {
+  return within(screen.getByRole('grid'));
+}
+
 function respondWith(tasks: object[]) {
   return { ok: true, json: async () => ({ tasks, totalTasks: tasks.length }) };
 }
@@ -99,7 +103,7 @@ describe('ScaffolderTasksTable', () => {
     const link = await screen.findByRole('link', { name: 'task-1' });
     expect(link).toHaveAttribute('href', '/create/tasks/task-1');
     expect(screen.getByText('template:default/example')).toBeInTheDocument();
-    expect(screen.getByText('completed')).toBeInTheDocument();
+    expect(table().getByText('Completed')).toBeInTheDocument();
     expect(requestedQueries(fetch)[0]).toMatchObject({
       createdBy: 'user:default/guest',
       limit: '10',
@@ -138,6 +142,26 @@ describe('ScaffolderTasksTable', () => {
     );
   });
 
+  it('filters by status on the server', async () => {
+    const user = userEvent.setup();
+    const fetch = jest
+      .fn()
+      .mockResolvedValue(respondWith([task('task-1', 'completed')]));
+    await renderTable(fetch);
+    await screen.findByRole('link', { name: 'task-1' });
+
+    await user.click(screen.getByRole('button', { name: /Status/ }));
+    await user.click(await screen.findByRole('option', { name: 'Failed' }));
+
+    await waitFor(() =>
+      expect(
+        fetch.mock.calls.some(([url]) =>
+          new URL(url).searchParams.getAll('status').includes('failed'),
+        ),
+      ).toBe(true),
+    );
+  });
+
   it('refreshes the visible page in the background', async () => {
     jest.useFakeTimers();
     const fetch = jest
@@ -147,16 +171,16 @@ describe('ScaffolderTasksTable', () => {
         respondWith([task('task-2', 'open'), task('task-1', 'completed')]),
       );
     await renderTable(fetch);
-    await screen.findByText('processing');
+    await table().findByText('Processing');
     expect(fetch).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       await jest.advanceTimersByTimeAsync(TASKS_POLL_INTERVAL_MS);
     });
 
-    expect(await screen.findByText('completed')).toBeInTheDocument();
+    expect(await table().findByText('Completed')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'task-2' })).toBeInTheDocument();
-    expect(screen.queryByText('processing')).not.toBeInTheDocument();
+    expect(table().queryByText('Processing')).not.toBeInTheDocument();
     expect(requestedQueries(fetch)[1]).toEqual(requestedQueries(fetch)[0]);
   });
 });

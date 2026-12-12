@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import {
   discoveryApiRef,
   fetchApiRef,
@@ -27,9 +27,17 @@ import { Link } from '@backstage/core-components';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import scaffolderPlugin from '@backstage/plugin-scaffolder/alpha';
 import {
+  RiAlertLine,
+  RiCheckLine,
+  RiErrorWarningLine,
+  RiInformationLine,
+} from '@remixicon/react';
+import {
+  Box,
   Cell,
   CellText,
   Flex,
+  Select,
   Table,
   Text,
   ToggleButton,
@@ -38,14 +46,15 @@ import {
   type ColumnConfig,
   type SortDescriptor,
   type TextColorStatus,
-  type TextColors,
 } from '@backstage/ui';
 import { appDefaultsTranslationRef } from '../../translations/ref';
 import {
   fetchScaffolderTasks,
+  scaffolderTaskStatuses,
   type ScaffolderTaskOrderField,
   type ScaffolderTaskOwnership,
   type ScaffolderTaskRow,
+  type ScaffolderTaskStatus,
 } from './fetchScaffolderTasks';
 
 /**
@@ -55,11 +64,33 @@ import {
  */
 export const TASKS_POLL_INTERVAL_MS = 5000;
 
-const statusColors: Record<string, TextColors | TextColorStatus> = {
+type TasksFilter = {
+  ownership: ScaffolderTaskOwnership;
+  statuses: ScaffolderTaskStatus[];
+};
+
+const initialFilter: TasksFilter = { ownership: 'owned', statuses: [] };
+
+// Same icon per severity as the Backstage UI Alert.
+const severityIcons: Record<TextColorStatus, ReactElement> = {
+  success: <RiCheckLine size={16} aria-hidden="true" />,
+  warning: <RiErrorWarningLine size={16} aria-hidden="true" />,
+  danger: <RiAlertLine size={16} aria-hidden="true" />,
+  info: <RiInformationLine size={16} aria-hidden="true" />,
+};
+
+const statusSeverity: Record<ScaffolderTaskStatus, TextColorStatus> = {
+  open: 'info',
+  processing: 'info',
   completed: 'success',
   failed: 'danger',
-  processing: 'info',
+  cancelled: 'warning',
+  skipped: 'warning',
 };
+
+function isTaskStatus(value: unknown): value is ScaffolderTaskStatus {
+  return scaffolderTaskStatuses.includes(value as ScaffolderTaskStatus);
+}
 
 function toOrder(sort: SortDescriptor | null) {
   if (!sort) {
@@ -97,17 +128,15 @@ export function ScaffolderTasksTable() {
   const rootLink = useRouteRef(scaffolderPlugin.routes.root);
   const tasksPath = `${rootLink?.() ?? '/create'}/tasks`;
 
-  const { tableProps, filter } = useTable<
-    ScaffolderTaskRow,
-    ScaffolderTaskOwnership
-  >({
+  const { tableProps, filter } = useTable<ScaffolderTaskRow, TasksFilter>({
     mode: 'offset',
     initialSort: { column: 'created_at', direction: 'descending' },
-    initialFilter: 'owned',
+    initialFilter,
     paginationOptions: { pageSize: 10 },
     getData: async params => {
       const { tasks, totalTasks } = await fetchScaffolderTasks(apis, {
-        ownership: params.filter ?? 'owned',
+        ownership: (params.filter ?? initialFilter).ownership,
+        statuses: (params.filter ?? initialFilter).statuses,
         limit: params.pageSize,
         offset: params.offset,
         order: toOrder(params.sort),
@@ -117,12 +146,18 @@ export function ScaffolderTasksTable() {
     },
   });
 
-  const ownership = filter.value ?? 'owned';
+  const { ownership, statuses } = filter.value ?? initialFilter;
   const sort = tableProps.sort?.descriptor ?? null;
   const { pagination, isPending } = tableProps;
   const offset = pagination.type === 'page' ? pagination.offset ?? 0 : 0;
   const pageSize = pagination.type === 'page' ? pagination.pageSize : undefined;
-  const queryKey = JSON.stringify([ownership, sort, offset, pageSize]);
+  const queryKey = JSON.stringify([
+    ownership,
+    statuses,
+    sort,
+    offset,
+    pageSize,
+  ]);
 
   // Background refresh of the visible page. `useTable`'s own reload jumps
   // back to the first page and marks the table as loading, so the polled
@@ -143,6 +178,7 @@ export function ScaffolderTasksTable() {
       try {
         const result = await fetchScaffolderTasks(apis, {
           ownership,
+          statuses,
           limit: pageSize,
           offset,
           order: toOrder(sort),
@@ -161,7 +197,7 @@ export function ScaffolderTasksTable() {
       controller.abort();
       clearInterval(timer);
     };
-  }, [apis, isPending, ownership, sort, offset, pageSize, queryKey]);
+  }, [apis, isPending, ownership, statuses, sort, offset, pageSize, queryKey]);
 
   const fresh =
     !isPending && polled?.queryKey === queryKey ? polled : undefined;
@@ -220,35 +256,74 @@ export function ScaffolderTasksTable() {
       id: 'status',
       label: t('scaffolder.tasks.columns.status'),
       isSortable: true,
-      cell: task => (
-        <Cell>
-          <Text color={statusColors[task.status] ?? 'secondary'}>
-            {task.status}
-          </Text>
-        </Cell>
-      ),
+      cell: task => {
+        if (!isTaskStatus(task.status)) {
+          return <CellText title={task.status} color="secondary" />;
+        }
+        const severity = statusSeverity[task.status];
+        return (
+          <Cell>
+            <Text
+              color={severity}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 'var(--bui-space-1)',
+              }}
+            >
+              {severityIcons[severity]}
+              {t(`scaffolder.tasks.status.${task.status}`)}
+            </Text>
+          </Cell>
+        );
+      },
     },
   ];
 
   return (
     <Flex direction="column" gap="4">
-      <ToggleButtonGroup
-        aria-label={t('scaffolder.tasks.filter.label')}
-        selectionMode="single"
-        disallowEmptySelection
-        selectedKeys={[ownership]}
-        onSelectionChange={keys => {
-          const [selected] = [...keys];
-          if (selected === 'owned' || selected === 'all') {
-            filter.onChange(selected);
-          }
-        }}
-      >
-        <ToggleButton id="owned">
-          {t('scaffolder.tasks.filter.owned')}
-        </ToggleButton>
-        <ToggleButton id="all">{t('scaffolder.tasks.filter.all')}</ToggleButton>
-      </ToggleButtonGroup>
+      <Flex align="end" gap="4">
+        <ToggleButtonGroup
+          aria-label={t('scaffolder.tasks.filter.label')}
+          selectionMode="single"
+          disallowEmptySelection
+          selectedKeys={[ownership]}
+          onSelectionChange={keys => {
+            const [selected] = [...keys];
+            if (selected === 'owned' || selected === 'all') {
+              filter.onChange({ ownership: selected, statuses });
+            }
+          }}
+        >
+          <ToggleButton id="owned">
+            {t('scaffolder.tasks.filter.owned')}
+          </ToggleButton>
+          <ToggleButton id="all">
+            {t('scaffolder.tasks.filter.all')}
+          </ToggleButton>
+        </ToggleButtonGroup>
+        <Box style={{ width: 280 }}>
+          <Select
+            aria-label={t('scaffolder.tasks.columns.status')}
+            selectionMode="multiple"
+            placeholder={t('scaffolder.tasks.filter.allStatuses')}
+            options={scaffolderTaskStatuses.map(status => ({
+              id: status,
+              label: t(`scaffolder.tasks.status.${status}`),
+              leadingIcon: severityIcons[statusSeverity[status]],
+            }))}
+            value={statuses}
+            onChange={keys =>
+              filter.onChange({
+                ownership,
+                statuses: scaffolderTaskStatuses.filter(status =>
+                  keys.includes(status),
+                ),
+              })
+            }
+          />
+        </Box>
+      </Flex>
       <Table
         {...tableProps}
         data={fresh?.tasks ?? tableProps.data}

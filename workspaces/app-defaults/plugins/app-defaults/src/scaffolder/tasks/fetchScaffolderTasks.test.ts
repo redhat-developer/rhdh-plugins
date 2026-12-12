@@ -80,6 +80,23 @@ describe('fetchScaffolderTasks', () => {
     expect(apis.identityApi.getBackstageIdentity).not.toHaveBeenCalled();
   });
 
+  it('passes every selected status to the backend', async () => {
+    const { apis, fetch } = createApis({
+      ok: true,
+      json: async () => ({ tasks: [], totalTasks: 0 }),
+    });
+
+    await fetchScaffolderTasks(apis, {
+      ownership: 'all',
+      statuses: ['failed', 'cancelled'],
+      limit: 10,
+      offset: 0,
+    });
+
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.searchParams.getAll('status')).toEqual(['failed', 'cancelled']);
+  });
+
   it('throws when the backend responds with an error', async () => {
     const { apis } = createApis({
       ok: false,

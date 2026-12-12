@@ -53,9 +53,16 @@ export const appDefaultsTranslationRef: TranslationRef<
     readonly 'scaffolder.tasks.columns.created': 'Created';
     readonly 'scaffolder.tasks.columns.owner': 'Owner';
     readonly 'scaffolder.tasks.columns.status': 'Status';
+    readonly 'scaffolder.tasks.status.open': 'Open';
+    readonly 'scaffolder.tasks.status.processing': 'Processing';
+    readonly 'scaffolder.tasks.status.completed': 'Completed';
+    readonly 'scaffolder.tasks.status.failed': 'Failed';
+    readonly 'scaffolder.tasks.status.cancelled': 'Cancelled';
+    readonly 'scaffolder.tasks.status.skipped': 'Skipped';
     readonly 'scaffolder.tasks.filter.label': 'Task owner';
     readonly 'scaffolder.tasks.filter.owned': 'Owned';
     readonly 'scaffolder.tasks.filter.all': 'All';
+    readonly 'scaffolder.tasks.filter.allStatuses': 'All statuses';
     readonly 'apiDocs.emptyState.title': 'No APIs available';
     readonly 'apiDocs.emptyState.description': 'There are no APIs yet, or you do not have permission to view any. They will appear here once they are registered and you have access.';
     readonly 'apiDocs.emptyState.importButtonTitle': 'Register an API';

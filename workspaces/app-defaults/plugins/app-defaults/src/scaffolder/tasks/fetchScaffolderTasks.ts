@@ -36,6 +36,27 @@ export type ScaffolderTaskOrderField = 'created_at' | 'status' | 'created_by';
 export type ScaffolderTaskOwnership = 'owned' | 'all';
 
 /**
+ * All task statuses, in the order a task usually moves through them.
+ *
+ * @internal
+ */
+export const scaffolderTaskStatuses = [
+  'open',
+  'processing',
+  'completed',
+  'failed',
+  'cancelled',
+  'skipped',
+] as const;
+
+/**
+ * The statuses a scaffolder task can have.
+ *
+ * @internal
+ */
+export type ScaffolderTaskStatus = (typeof scaffolderTaskStatuses)[number];
+
+/**
  * A task as returned by the scaffolder backend task list.
  *
  * @internal
@@ -56,6 +77,8 @@ export type ScaffolderTaskRow = {
  */
 export type FetchScaffolderTasksRequest = {
   ownership: ScaffolderTaskOwnership;
+  /** Only list tasks in one of these statuses; empty or omitted lists all. */
+  statuses?: readonly ScaffolderTaskStatus[];
   limit: number;
   offset: number;
   order?: { field: ScaffolderTaskOrderField; direction: 'asc' | 'desc' };
@@ -81,6 +104,9 @@ export async function fetchScaffolderTasks(
   if (request.ownership === 'owned') {
     const { userEntityRef } = await apis.identityApi.getBackstageIdentity();
     query.set('createdBy', userEntityRef);
+  }
+  for (const status of request.statuses ?? []) {
+    query.append('status', status);
   }
   query.set('limit', String(request.limit));
   query.set('offset', String(request.offset));
