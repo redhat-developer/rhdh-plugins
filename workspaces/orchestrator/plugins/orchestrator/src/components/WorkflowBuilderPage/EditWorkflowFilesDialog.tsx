@@ -85,10 +85,33 @@ export const EditWorkflowFilesDialog = ({
 
   const activeFileName = getBuilderFileName(activeFile, workflowId);
   const sourceContent = files[activeFile];
-  const emptyOutputPlaceholder =
-    activeFile === 'outputSchemaJson' && !draftContent.trim()
-      ? t('builder.files.emptyOutputSchema')
-      : undefined;
+  const fileAlert = useMemo(() => {
+    if (activeFile === 'inputSchemaJson') {
+      return {
+        status: 'info' as const,
+        title: t('builder.files.inputSchemaAlertTitle'),
+        description: t('builder.files.inputSchemaAlertDescription'),
+        testId: 'builder-files-input-schema-alert',
+        className: styles.schemaFileAlert,
+      };
+    }
+    if (activeFile === 'outputSchemaJson') {
+      return {
+        status: 'info' as const,
+        title: t('builder.files.outputSchemaAlertTitle'),
+        description: t('builder.files.outputSchemaAlertDescription'),
+        testId: 'builder-files-output-schema-alert',
+        className: styles.schemaFileAlert,
+      };
+    }
+    return {
+      status: 'warning' as const,
+      title: t('builder.files.starterWarning'),
+      description: undefined as string | undefined,
+      testId: 'builder-files-starter-warning',
+      className: inlineAlertStyles.inlineAlert,
+    };
+  }, [activeFile, t]);
 
   useEffect(() => {
     setDraftContent(sourceContent);
@@ -196,11 +219,12 @@ export const EditWorkflowFilesDialog = ({
 
           <div className={styles.previewColumn}>
             <Alert
-              status="warning"
+              status={fileAlert.status}
               icon
-              title={t('builder.files.starterWarning')}
-              className={inlineAlertStyles.inlineAlert}
-              data-testid="builder-files-starter-warning"
+              title={fileAlert.title}
+              description={fileAlert.description}
+              className={fileAlert.className}
+              data-testid={fileAlert.testId}
             />
             <div className={styles.previewBox}>
               <div className={styles.previewToolbar}>
@@ -252,7 +276,6 @@ export const EditWorkflowFilesDialog = ({
                 )}
                 rows={18}
                 value={draftContent}
-                placeholder={emptyOutputPlaceholder}
                 onChange={event => setDraftContent(event.target.value)}
                 spellCheck={false}
               />
