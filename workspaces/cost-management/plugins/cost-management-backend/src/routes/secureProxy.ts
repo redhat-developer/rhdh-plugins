@@ -297,23 +297,6 @@ function injectRbacFilters(targetUrl: URL, access: AccessResult): void {
 }
 
 /**
- * Decide exact filter values for one dimension (cluster or project):
- * - no RBAC ceiling → keep what the UI sent
- * - UI sent nothing → use the full RBAC ceiling
- * - both → intersection (UI may narrow, never widen)
- *
- * @internal Visible for testing
- */
-export function resolveExactFilterValues(
-  clientValues: string[],
-  rbacCeiling: string[],
-): string[] {
-  if (rbacCeiling.length === 0) return clientValues;
-  if (clientValues.length === 0) return rbacCeiling;
-  return clientValues.filter(v => rbacCeiling.includes(v));
-}
-
-/**
  * Server-side proxy that keeps the SSO token on the backend and enforces
  * RBAC before forwarding requests to the Cost Management API.
  *
@@ -367,56 +350,31 @@ export const secureProxy: (options: RouterOptions) => RequestHandler =
           .json({ error: 'Invalid proxy path: traversal not allowed' });
       }
 
-      // Same strip set as before — exact keys are decided below, not passed through.
-      const rbacControlledKeys = new Set([
-        'filter[exact:cluster]',
-        'filter[exact:project]',
-      ]);
+      // Strip client filter[exact:…] only when RBAC injects a ceiling;
+      // otherwise full-access users keep OpenShift Cost UI exact filters.
+      const hasRbacCeiling =
+        access.clusterFilters.length > 0 || access.projectFilters.length > 0;
+      const rbacControlledKeys = new Set(
+        hasRbacCeiling
+          ? ['filter[exact:cluster]', 'filter[exact:project]']
+          : [],
+      );
 
-      // Parse all params (empty strip set) so we can read UI exact filters.
-      const allParams = parseClientQueryParams(req.originalUrl, new Set());
-      if (!allParams) {
+      const clientParams = parseClientQueryParams(
+        req.originalUrl,
+        rbacControlledKeys,
+      );
+      if (!clientParams) {
         return res
           .status(400)
           .json({ error: 'Malformed percent-encoding in query string' });
       }
 
-      const clientClusters = allParams
-        .filter(p => p.key === 'filter[exact:cluster]')
-        .map(p => p.value);
-      const clientProjects = allParams
-        .filter(p => p.key === 'filter[exact:project]')
-        .map(p => p.value);
-
-      // Old code always injected access.*Filters. Now resolve per dimension so
-      // OpenShift Cost "exact" works for full-access and scoped users.
-      const clusters = resolveExactFilterValues(
-        clientClusters,
-        access.clusterFilters,
-      );
-      const projects = resolveExactFilterValues(
-        clientProjects,
-        access.projectFilters,
-      );
-      // UI exact value outside the ceiling → empty result (do not fall back).
-      if (
-        (clientClusters.length > 0 && clusters.length === 0) ||
-        (clientProjects.length > 0 && projects.length === 0)
-      ) {
-        return res.status(200).json({ data: [], meta: { count: 0 } });
+      for (const { key, value } of clientParams) {
+        targetUrl.searchParams.append(key, value);
       }
 
-      for (const { key, value } of allParams) {
-        if (!rbacControlledKeys.has(key)) {
-          targetUrl.searchParams.append(key, value);
-        }
-      }
-
-      injectRbacFilters(targetUrl, {
-        ...access,
-        clusterFilters: clusters,
-        projectFilters: projects,
-      });
+      injectRbacFilters(targetUrl, access);
 
       emitAuditLog(options, {
         actor,

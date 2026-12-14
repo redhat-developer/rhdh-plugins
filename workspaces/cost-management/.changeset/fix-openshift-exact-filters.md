@@ -1,5 +1,7 @@
 ---
+'@red-hat-developer-hub/plugin-cost-management': patch
 '@red-hat-developer-hub/plugin-cost-management-backend': patch
+'@red-hat-developer-hub/plugin-cost-management-common': patch
 ---
 
-Fix OpenShift Cost exact project/cluster filters for full-access and RBAC-scoped users. The proxy intersects client `filter[exact:…]` values with the RBAC ceiling per dimension so UI exact filtering can narrow without bypassing access.
+Fix OpenShift Cost exact project/cluster filters for full-access users (RHINENG-31598). The proxy no longer strips client `filter[exact:…]` params when there is no RBAC ceiling to inject.
