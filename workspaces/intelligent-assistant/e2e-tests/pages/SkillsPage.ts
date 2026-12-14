@@ -89,6 +89,18 @@ export class SkillsPage {
     await failed;
   }
 
+  async expectMenuTitle(): Promise<void> {
+    await expect(
+      this.page.getByText(this.t['skills.title'], { exact: true }),
+    ).toBeVisible();
+  }
+
+  async expectCatalogError(): Promise<void> {
+    await expect(
+      this.skillsMenu().getByText(this.t['skills.error']),
+    ).toBeVisible();
+  }
+
   async selectSkill(name: string): Promise<void> {
     await this.skillName(name).click();
   }

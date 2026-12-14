@@ -37,6 +37,7 @@ test.describe('Intelligent assistant skills slash command', () => {
 
   test('inserts a skill from the mocked catalog without sending', async ({}, testInfo) => {
     await skills.openCatalog();
+    await skills.expectMenuTitle();
     await runAccessibilityTests(sharedPage, testInfo);
     await skills.selectSkill('web_search');
     await skills.expectInserted('/web_search ');
@@ -50,6 +51,7 @@ test.describe('Intelligent assistant skills slash command', () => {
 
   test('can still send a chat message when the skills catalog fails', async () => {
     await skills.openFailedCatalog();
+    await skills.expectCatalogError();
     await skills.sendText('hello');
     await skills.expectUserMessage('/hello');
   });
