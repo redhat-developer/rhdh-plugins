@@ -1,5 +1,7 @@
 # @red-hat-developer-hub/backstage-plugin-intelligent-assistant-common
 
+## 5.6.0
+
 ## 5.5.0
 
 ### Minor Changes
