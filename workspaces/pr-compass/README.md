@@ -30,14 +30,24 @@ The workspace includes a dev app (`packages/app`) and dev backend (`packages/bac
 # Install dependencies
 yarn install
 
-# Start the dev app and backend with fixture data
-BACKSTAGE_ENV=fixtures yarn start
+# Start the dev app and backend
+yarn start
 # Frontend: http://localhost:3000
 # Backend: http://localhost:7007
 
 # Run tests
 yarn test:all
 ```
+
+### Fixture data
+
+You can run the dev app and backend with fixture data:
+
+```bash
+BACKSTAGE_ENV=fixtures yarn start
+```
+
+`BACKSTAGE_ENV=fixtures` layers [`app-config.fixtures.yaml`](./app-config.fixtures.yaml) on top of the default config to use the fixture provider. Sign in as the guest user, no GitHub account or token is needed. The fixtures cover both `github.com` and the `github.example.test` enterprise host — see the [frontend fixture setup](plugins/pr-compass/README.md#local-development) for what to exercise.
 
 ### Sign in with GitHub
 
@@ -47,8 +57,8 @@ The app signs in with the guest user by default. To sign in with your GitHub acc
 2. Export the credentials before starting the backend:
 
    ```bash
-   export AUTH_GITHUB_CLIENT_ID=<client-id>
-   export AUTH_GITHUB_CLIENT_SECRET=<client-secret>
+   export GITHUB_CLIENT_ID=<client-id>
+   export GITHUB_CLIENT_SECRET=<client-secret>
    ```
 
 3. Add a catalog location for your GitHub user entity in `app-config.local.yaml` — the `usernameMatchingUserEntityName` resolver requires a matching catalog user:
@@ -67,3 +77,5 @@ The app signs in with the guest user by default. To sign in with your GitHub acc
    ```csv
    g, user:default/<github-login>, role:default/pr-compass-reader
    ```
+
+   Alternatively, add the user to the `group:development/guests` group in [`examples/org.yaml`](./examples/org.yaml) that already holds the reader role.
