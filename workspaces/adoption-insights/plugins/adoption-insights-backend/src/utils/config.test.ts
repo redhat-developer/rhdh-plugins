@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 import { mockServices } from '@backstage/backend-test-utils';
-import { getConfigurationOptions, getMaxEventsPerRequest } from './config';
+import {
+  getConfigurationOptions,
+  getMaxEventsPerRequest,
+  isTimeSavedNotificationsEnabled,
+} from './config';
 
 describe('getConfigurationOptions', () => {
   it('should return the default values', () => {
@@ -38,6 +42,26 @@ describe('getConfigurationOptions', () => {
       batchSize: 3,
       debug: false,
     });
+  });
+});
+
+describe('isTimeSavedNotificationsEnabled', () => {
+  it('is disabled when the setting is absent', () => {
+    expect(
+      isTimeSavedNotificationsEnabled(mockServices.rootConfig({ data: {} })),
+    ).toBe(false);
+  });
+
+  it.each([true, false])('returns the configured value %s', enabled => {
+    const config = mockServices.rootConfig({
+      data: {
+        app: {
+          analytics: { adoptionInsights: { notifications: { enabled } } },
+        },
+      },
+    });
+
+    expect(isTimeSavedNotificationsEnabled(config)).toBe(enabled);
   });
 });
 

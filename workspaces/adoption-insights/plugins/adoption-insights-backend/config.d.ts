@@ -49,6 +49,20 @@ export interface Config {
          * @visibility backend
          */
         maxEventsPerRequest?: number;
+        /**
+         * Scheduled time-saved summary notifications.
+         */
+        notifications?: {
+          /**
+           * Enables the daily job that sends each user an in-app summary of
+           * their Scaffolder runs and estimated time saved for the previous
+           * day, week, and month. Users turn each summary on or off in the
+           * built-in notification settings.
+           * default false
+           * @visibility backend
+           */
+          enabled?: boolean;
+        };
       };
     };
   };

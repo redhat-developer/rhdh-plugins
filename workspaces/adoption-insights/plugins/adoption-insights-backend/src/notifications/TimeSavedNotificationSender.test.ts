@@ -1,0 +1,390 @@
+/*
+ * Copyright Red Hat, Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { mockServices } from '@backstage/backend-test-utils';
+import { NotificationService } from '@backstage/plugin-notifications-node';
+import {
+  SummaryPeriod,
+  TimeSavedFrequency,
+  UserTimeSavedTotal,
+} from '../types/notification';
+import {
+  MAX_CONSECUTIVE_SEND_FAILURES,
+  TimeSavedNotificationSender,
+} from './TimeSavedNotificationSender';
+
+// Wednesday: daily = 2026-12-08, weekly = 2026-11-30..2026-12-07,
+// monthly = November 2026.
+const NOW = new Date('2026-12-09T01:00:00.000Z');
+
+type ListOptions = {
+  frequency: TimeSavedFrequency;
+  period: SummaryPeriod;
+  afterUserRef?: string;
+  limit: number;
+};
+
+/**
+ * In-memory store that pages through fixed totals per frequency and drops
+ * users once they are marked sent, like the database query does.
+ */
+class FakeStore {
+  readonly sent = new Map<string, string>();
+  readonly listCalls: ListOptions[] = [];
+  listError?: (options: ListOptions) => Error | undefined;
+  markError?: Error;
+
+  constructor(
+    private readonly totals: Partial<
+      Record<TimeSavedFrequency, UserTimeSavedTotal[]>
+    >,
+  ) {}
+
+  listDueTotals = jest.fn(async (options: ListOptions) => {
+    this.listCalls.push(options);
+    const error = this.listError?.(options);
+    if (error) {
+      throw error;
+    }
+    return (this.totals[options.frequency] ?? [])
+      .filter(
+        user =>
+          this.sent.get(`${options.frequency}:${user.userRef}`) !==
+          options.period.end,
+      )
+      .filter(
+        user => !options.afterUserRef || user.userRef > options.afterUserRef,
+      )
+      .sort((a, b) => a.userRef.localeCompare(b.userRef))
+      .slice(0, options.limit);
+  });
+
+  markSent = jest.fn(
+    async (options: {
+      userRef: string;
+      frequency: TimeSavedFrequency;
+      periodEnd: string;
+      sentAt: string;
+    }) => {
+      if (this.markError) {
+        throw this.markError;
+      }
+      this.sent.set(
+        `${options.frequency}:${options.userRef}`,
+        options.periodEnd,
+      );
+    },
+  );
+}
+
+const total = (userRef: string, runs = 2, minutes = 30) => ({
+  userRef,
+  runs,
+  minutes,
+});
+
+describe('TimeSavedNotificationSender', () => {
+  const logger = mockServices.logger.mock();
+  let send: jest.Mock;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    send = jest.fn().mockResolvedValue(undefined);
+  });
+
+  const createSender = (store: FakeStore, pageSize?: number) =>
+    new TimeSavedNotificationSender({
+      store,
+      notifications: { send } as unknown as NotificationService,
+      logger,
+      pageSize,
+    });
+
+  const recipients = () =>
+    send.mock.calls.map(
+      ([options]) => `${options.payload.topic}:${options.recipients.entityRef}`,
+    );
+
+  it('sends one notification per due user and frequency, then records it', async () => {
+    const store = new FakeStore({
+      daily: [total('user:default/alice', 3, 45)],
+      weekly: [total('user:default/alice'), total('user:default/bob')],
+      monthly: [total('user:default/bob', 12, 200)],
+    });
+
+    const result = await createSender(store).run({ now: NOW });
+
+    expect(result).toEqual({ sent: 4, failed: 0, stoppedEarly: false });
+    expect(recipients()).toEqual([
+      'daily-time-saved-summary:user:default/alice',
+      'weekly-time-saved-summary:user:default/alice',
+      'weekly-time-saved-summary:user:default/bob',
+      'monthly-time-saved-summary:user:default/bob',
+    ]);
+    expect(send).toHaveBeenCalledWith({
+      recipients: { type: 'entity', entityRef: 'user:default/bob' },
+      payload: expect.objectContaining({
+        title: 'Your monthly time-saved summary',
+        description:
+          'You completed 12 self-service actions last month, saving an estimated 3 hours 20 minutes of time.',
+        scope: 'adoption-insights:time-saved:monthly:2026-11-01',
+      }),
+    });
+    expect(store.markSent).toHaveBeenCalledWith({
+      userRef: 'user:default/alice',
+      frequency: 'daily',
+      periodEnd: '2026-12-09T00:00:00.000Z',
+      sentAt: expect.any(String),
+    });
+    expect(store.listCalls.map(call => [call.frequency, call.period])).toEqual([
+      [
+        'daily',
+        {
+          start: '2026-12-08T00:00:00.000Z',
+          end: '2026-12-09T00:00:00.000Z',
+        },
+      ],
+      [
+        'weekly',
+        {
+          start: '2026-11-30T00:00:00.000Z',
+          end: '2026-12-07T00:00:00.000Z',
+        },
+      ],
+      [
+        'monthly',
+        {
+          start: '2026-11-01T00:00:00.000Z',
+          end: '2026-12-01T00:00:00.000Z',
+        },
+      ],
+    ]);
+  });
+
+  it('does not send the same period again on a later run', async () => {
+    const store = new FakeStore({ weekly: [total('user:default/alice')] });
+    const sender = createSender(store);
+
+    await sender.run({ now: NOW });
+    const second = await sender.run({
+      now: new Date('2026-12-10T01:00:00.000Z'),
+    });
+
+    expect(second.sent).toBe(0);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips totals that round to less than one minute', async () => {
+    const store = new FakeStore({
+      daily: [total('user:default/alice', 1, 0.2)],
+    });
+
+    const result = await createSender(store).run({ now: NOW });
+
+    expect(result.sent).toBe(0);
+    expect(send).not.toHaveBeenCalled();
+    expect(store.markSent).not.toHaveBeenCalled();
+  });
+
+  it('pages through users until a short page', async () => {
+    const store = new FakeStore({
+      daily: [
+        total('user:default/a'),
+        total('user:default/b'),
+        total('user:default/c'),
+        total('user:default/d'),
+        total('user:default/e'),
+      ],
+    });
+
+    const result = await createSender(store, 2).run({ now: NOW });
+
+    expect(result.sent).toBe(5);
+    const dailyCalls = store.listCalls.filter(c => c.frequency === 'daily');
+    expect(dailyCalls.map(c => c.afterUserRef)).toEqual([
+      undefined,
+      'user:default/b',
+      'user:default/d',
+    ]);
+  });
+
+  it('keeps a user due when the send fails and continues with the next user', async () => {
+    const store = new FakeStore({
+      daily: [total('user:default/alice'), total('user:default/bob')],
+    });
+    send.mockRejectedValueOnce(new Error('rejected'));
+
+    const result = await createSender(store).run({ now: NOW });
+
+    expect(result).toEqual({ sent: 1, failed: 1, stoppedEarly: false });
+    expect(store.markSent).toHaveBeenCalledTimes(1);
+    expect(store.markSent).toHaveBeenCalledWith(
+      expect.objectContaining({ userRef: 'user:default/bob' }),
+    );
+    expect(logger.warn).toHaveBeenCalledWith(
+      'Failed to send time-saved notification',
+      {
+        userRef: 'user:default/alice',
+        frequency: 'daily',
+        error: 'rejected',
+      },
+    );
+  });
+
+  it('stops the run when the notifications service keeps failing', async () => {
+    const store = new FakeStore({
+      daily: [
+        total('user:default/a'),
+        total('user:default/b'),
+        total('user:default/c'),
+        total('user:default/d'),
+      ],
+      weekly: [total('user:default/a')],
+    });
+    send.mockRejectedValue(new Error('unavailable'));
+
+    const result = await createSender(store).run({ now: NOW });
+
+    expect(result).toEqual({
+      sent: 0,
+      failed: MAX_CONSECUTIVE_SEND_FAILURES,
+      stoppedEarly: true,
+    });
+    expect(send).toHaveBeenCalledTimes(MAX_CONSECUTIVE_SEND_FAILURES);
+    expect(store.listCalls.map(c => c.frequency)).toEqual(['daily']);
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.stringContaining('appears to be unavailable'),
+    );
+  });
+
+  it('resets the failure count after a successful send', async () => {
+    const store = new FakeStore({
+      daily: [
+        total('user:default/a'),
+        total('user:default/b'),
+        total('user:default/c'),
+        total('user:default/d'),
+        total('user:default/e'),
+      ],
+    });
+    send
+      .mockRejectedValueOnce(new Error('x'))
+      .mockRejectedValueOnce(new Error('x'))
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('x'))
+      .mockRejectedValueOnce(new Error('x'));
+
+    const result = await createSender(store).run({ now: NOW });
+
+    expect(result).toEqual({ sent: 1, failed: 4, stoppedEarly: false });
+  });
+
+  it('continues with other frequencies when reading totals fails', async () => {
+    const store = new FakeStore({
+      daily: [total('user:default/alice')],
+      monthly: [total('user:default/alice')],
+    });
+    store.listError = options =>
+      options.frequency === 'daily' ? new Error('db down') : undefined;
+
+    const result = await createSender(store).run({ now: NOW });
+
+    expect(result).toEqual({ sent: 1, failed: 0, stoppedEarly: false });
+    expect(recipients()).toEqual([
+      'monthly-time-saved-summary:user:default/alice',
+    ]);
+    expect(logger.error).toHaveBeenCalledWith(
+      'Failed to read time-saved totals',
+      { frequency: 'daily', error: 'db down' },
+    );
+  });
+
+  it('logs and continues when recording a send fails', async () => {
+    const store = new FakeStore({
+      daily: [total('user:default/alice'), total('user:default/bob')],
+    });
+    store.markError = new Error('write failed');
+
+    const result = await createSender(store).run({ now: NOW });
+
+    expect(result).toEqual({ sent: 2, failed: 0, stoppedEarly: false });
+    expect(logger.error).toHaveBeenCalledWith(
+      'Sent a time-saved notification but failed to record it',
+      {
+        userRef: 'user:default/alice',
+        frequency: 'daily',
+        error: 'write failed',
+      },
+    );
+  });
+
+  it('sends the same scope again when the previous send was not recorded', async () => {
+    const store = new FakeStore({ weekly: [total('user:default/alice')] });
+    store.markError = new Error('write failed');
+    const sender = createSender(store);
+
+    await sender.run({ now: NOW });
+    await sender.run({ now: new Date('2026-12-10T01:00:00.000Z') });
+
+    expect(send).toHaveBeenCalledTimes(2);
+    const [first, second] = send.mock.calls.map(
+      ([options]) => options.payload.scope,
+    );
+    expect(first).toBe('adoption-insights:time-saved:weekly:2026-11-30');
+    expect(second).toBe(first);
+  });
+
+  it('stops when the task is aborted', async () => {
+    const store = new FakeStore({ daily: [total('user:default/alice')] });
+    const controller = new AbortController();
+    controller.abort();
+
+    const result = await createSender(store).run({
+      now: NOW,
+      signal: controller.signal,
+    });
+
+    expect(result).toEqual({ sent: 0, failed: 0, stoppedEarly: true });
+    expect(store.listDueTotals).not.toHaveBeenCalled();
+  });
+
+  it('stops between users when aborted mid-run', async () => {
+    const store = new FakeStore({
+      daily: [total('user:default/alice'), total('user:default/bob')],
+    });
+    const controller = new AbortController();
+    send.mockImplementationOnce(async () => controller.abort());
+
+    const result = await createSender(store).run({
+      now: NOW,
+      signal: controller.signal,
+    });
+
+    expect(result).toEqual({ sent: 1, failed: 0, stoppedEarly: true });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('never rejects', async () => {
+    const store = new FakeStore({});
+    store.listError = () => new Error('everything is broken');
+
+    await expect(createSender(store).run({ now: NOW })).resolves.toEqual({
+      sent: 0,
+      failed: 0,
+      stoppedEarly: false,
+    });
+  });
+});

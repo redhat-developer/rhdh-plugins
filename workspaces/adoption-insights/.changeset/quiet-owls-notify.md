@@ -1,0 +1,5 @@
+---
+'@red-hat-developer-hub/backstage-plugin-adoption-insights-backend': minor
+---
+
+Send opt-in estimated time-saved summaries as in-app notifications. When `app.analytics.adoptionInsights.notifications.enabled` is true, a daily scheduled job sends each user with Scaffolder runs a summary of their own run count and estimated time saved for the previous day, Monday-to-Sunday week, and calendar month (UTC), for example "You completed 12 self-service actions last week, saving an estimated 3 hours 20 minutes of time." Each frequency is a separate topic (`daily-time-saved-summary`, `weekly-time-saved-summary`, `monthly-time-saved-summary`) that users turn on or off in the built-in notification settings. These topics are on by default, so turn them off in `notifications.defaultSettings` to keep the summaries opt-in. Nothing is sent when the total is under one minute. Only one backend instance runs the job at a time, failed sends are logged and retried on later runs, and a summary sent again for the same period updates the existing notification. Adds a `time_saved_notifications` table and depends on `@backstage/plugin-notifications-node`.

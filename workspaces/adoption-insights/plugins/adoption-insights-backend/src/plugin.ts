@@ -19,13 +19,17 @@ import {
 } from '@backstage/backend-plugin-api';
 import { adoptionInsightsEventsReadPermission } from '@red-hat-developer-hub/backstage-plugin-adoption-insights-common';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
+import { notificationService } from '@backstage/plugin-notifications-node';
 import { createRouter } from './router';
 import { migrate } from './database/migration';
 import { DatabaseFactory } from './database/DatabaseFactory';
 import { EventBatchProcessor } from './domain/EventBatchProcessor';
 import EventApiController from './controllers/EventApiController';
 import { schedulePartition } from './database/partition';
+import { TimeSavedNotificationStore } from './database/TimeSavedNotificationStore';
 import { getConfigurationOptions } from './utils/config';
+import { TimeSavedNotificationSender } from './notifications/TimeSavedNotificationSender';
+import { scheduleTimeSavedNotifications } from './notifications/scheduleTimeSavedNotifications';
 
 /**
  * adoptionInsightsPlugin backend plugin
@@ -49,6 +53,7 @@ export const adoptionInsightsPlugin = createBackendPlugin({
         permissions: coreServices.permissions,
         permissionsRegistry: coreServices.permissionsRegistry,
         catalog: catalogServiceRef,
+        notifications: notificationService,
       },
       async init({
         auditor,
@@ -63,6 +68,7 @@ export const adoptionInsightsPlugin = createBackendPlugin({
         permissions,
         permissionsRegistry,
         catalog,
+        notifications,
       }) {
         // Register plugin permission
         permissionsRegistry.addPermissions([
@@ -92,6 +98,26 @@ export const adoptionInsightsPlugin = createBackendPlugin({
         // Schedule partition creation
         if (db.isPartitionSupported()) {
           schedulePartition(client, { logger, scheduler });
+        }
+
+        // Schedule time-saved notifications after migrating, because the job
+        // reads the time_saved_notifications table. A scheduling failure must
+        // not stop Adoption Insights from starting.
+        try {
+          await scheduleTimeSavedNotifications({
+            config,
+            scheduler,
+            logger,
+            sender: new TimeSavedNotificationSender({
+              store: new TimeSavedNotificationStore(client),
+              notifications,
+              logger,
+            }),
+          });
+        } catch (error) {
+          logger.error('Failed to schedule time-saved notifications', {
+            error: error instanceof Error ? error.message : String(error),
+          });
         }
 
         httpRouter.use(

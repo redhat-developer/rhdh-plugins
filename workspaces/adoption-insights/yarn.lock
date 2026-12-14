@@ -3285,6 +3285,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@backstage/plugin-notifications-node@npm:^0.2.32":
+  version: 0.2.32
+  resolution: "@backstage/plugin-notifications-node@npm:0.2.32"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/plugin-notifications-common": "npm:^0.2.6"
+  checksum: 10c0/ce6e5f0c75e8af22784b229d2385397afcd2cdad729769ac19a610b1eb6b459366f55f20935f2a58378680831cf7acb56f3d899972c0202134958d76aedf386b
+  languageName: node
+  linkType: hard
+
 "@backstage/plugin-notifications@npm:^0.6.2":
   version: 0.6.3
   resolution: "@backstage/plugin-notifications@npm:0.6.3"
@@ -9182,6 +9192,7 @@ __metadata:
     "@backstage/core-plugin-api": "npm:^1.13.0"
     "@backstage/errors": "npm:^1.4.0"
     "@backstage/plugin-catalog-node": "npm:^3.0.0"
+    "@backstage/plugin-notifications-node": "npm:^0.2.32"
     "@backstage/plugin-permission-common": "npm:^0.9.13"
     "@red-hat-developer-hub/backstage-plugin-adoption-insights-common": "workspace:^"
     "@types/express": "npm:^4.17.6"

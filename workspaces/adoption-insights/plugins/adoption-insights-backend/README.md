@@ -37,6 +37,63 @@ app:
       debug: false # Optional: Enable debug mode to log every event in the browser console (default: false)
       licensedUsers: 100 # Administrators can set this value to see the user adoption metrics.
       maxEventsPerRequest: 100 # Optional: Positive integer maximum number of events accepted in a single POST /events request (default: 100)
+      notifications:
+        enabled: false # Optional: Send time-saved summary notifications (default: false)
+```
+
+## Time-saved summary notifications
+
+When `app.analytics.adoptionInsights.notifications.enabled` is `true`, a daily job sends each user an in-app summary of their own Scaffolder runs and estimated time saved, for example:
+
+> You completed 12 self-service actions last week, saving an estimated 3 hours 20 minutes of time.
+
+Each frequency is a separate notification topic from the origin `plugin:adoption-insights`, and users turn each one on or off in the built-in notification settings:
+
+| Topic ID                     | Period covered (UTC)               | First sent             |
+| ---------------------------- | ---------------------------------- | ---------------------- |
+| `daily-time-saved-summary`   | The previous day                   | Every day              |
+| `weekly-time-saved-summary`  | The previous Monday-to-Sunday week | Mondays                |
+| `monthly-time-saved-summary` | The previous calendar month        | The 1st of every month |
+
+The job counts the same Scaffolder task creation events as `type=time_saved` and sends a summary only when the user's total rounds to at least one minute. It runs at 01:00 in the backend's local time zone, and only one backend instance runs it at a time. The summaries require the notifications backend, and the signals backend for live updates. If the notifications backend fails or is not installed, the job logs the failure and retries the affected users on the next run. A summary sent again for the same period updates the existing notification instead of creating a second one. A summary already sent for a period is not sent again.
+
+The job cannot read users' notification settings. It sends every summary, and the notifications backend drops the ones a user has turned off. Users can turn on more than one frequency.
+
+### Keep the summaries opt-in
+
+Built-in notification topics are on by default. To make the summaries opt-in, turn the three topics off in `notifications.defaultSettings` **before** you enable the job. Otherwise every user who runs templates receives all three summaries on the first run. Topics listed here appear in each user's notification settings before any summary arrives.
+
+```yaml
+notifications:
+  defaultSettings:
+    channels:
+      - id: Web
+        origins:
+          - id: plugin:adoption-insights
+            topics:
+              - id: daily-time-saved-summary
+                enabled: false
+              - id: weekly-time-saved-summary
+                enabled: false
+              - id: monthly-time-saved-summary
+                enabled: false
+```
+
+Backstage replaces configuration arrays instead of merging them. If you already configure `notifications.defaultSettings.channels`, add these entries to your existing list.
+
+### Keep the summaries out of email
+
+The job sends in-app notifications only, but notification processors such as the email processor receive every notification, and the in-app setting does not control them. If you use the email processor, exclude the three topics:
+
+```yaml
+notifications:
+  processors:
+    email:
+      filter:
+        excludedTopics:
+          - daily-time-saved-summary
+          - weekly-time-saved-summary
+          - monthly-time-saved-summary
 ```
 
 #### Permission Framework Support
