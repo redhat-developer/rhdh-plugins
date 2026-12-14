@@ -129,20 +129,14 @@ const searchDevModule = createFrontendModule({
 const devSidebarContent = NavContentBlueprint.make({
   params: {
     component: ({ navItems }) => {
-      const items = navItems.rest();
+      const menu = navItems.withComponent(item => (
+        <SidebarItem icon={() => item.icon} text={item.title} to={item.href} />
+      ));
+
       return (
         <Sidebar>
           <SidebarGroup label="Menu">
-            <SidebarScrollWrapper>
-              {items.map((item, index) => (
-                <SidebarItem
-                  key={`${item.href}-${index}`}
-                  icon={() => item.icon}
-                  to={item.href}
-                  text={item.title}
-                />
-              ))}
-            </SidebarScrollWrapper>
+            <SidebarScrollWrapper>{menu.rest()}</SidebarScrollWrapper>
           </SidebarGroup>
           <SidebarSpace />
           <SidebarLanguageSwitcher />
