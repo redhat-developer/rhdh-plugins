@@ -2,7 +2,7 @@
 # Manual changes might be lost - proceed with caution!
 
 __metadata:
-  version: 10
+  version: 8
   cacheKey: 10c0
 
 "@0no-co/graphql.web@npm:^1.0.13":
@@ -1670,23 +1670,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-rbac-common@npm:^1.29.0":
-  version: 1.29.0
-  resolution: "@backstage-community/plugin-rbac-common@npm:1.29.0"
+"@backstage-community/plugin-rbac-common@npm:^2.1.1, @backstage-community/plugin-rbac-common@npm:^2.3.0":
+  version: 2.3.0
+  resolution: "@backstage-community/plugin-rbac-common@npm:2.3.0"
   peerDependencies:
-    "@backstage/errors": ^1.3.1
-    "@backstage/plugin-permission-common": ^0.9.9
-  checksum: 10c0/0503a0eeae5a91e301f461f04d271ba23256f8bbc2b468f343a8672e90f01270642239a6d82786efcf978f0de9be917e06c4fec49687f490d19c68043c797d1b
-  languageName: node
-  linkType: hard
-
-"@backstage-community/plugin-rbac-common@npm:^2.1.1":
-  version: 2.1.1
-  resolution: "@backstage-community/plugin-rbac-common@npm:2.1.1"
-  peerDependencies:
-    "@backstage/errors": ^1.3.1
-    "@backstage/plugin-permission-common": ^0.9.10
-  checksum: 10c0/531263896c0e428bd0d73c8aec9d9099deb500ae2e3b641ca515d1c5bc5b31c2db809931f431fc5dcb09b056a6476a0488cd14309a5ea19aa0a04b78fe6c3b4c
+    "@backstage/errors": ^1.3.2
+    "@backstage/plugin-permission-common": ^0.9.12
+  checksum: 10c0/71ddad4058d17db0f394cc57274c9243eacfdbb235d4c1cf4c64bb2c6fd4e8d524ff1139508f7a7e96032ac568bb09dde128c291394b23aa0c9496b21dc0b181
   languageName: node
   linkType: hard
 
@@ -9995,7 +9985,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@red-hat-developer-hub/backstage-plugin-orchestrator-backend@workspace:plugins/orchestrator-backend"
   dependencies:
-    "@backstage-community/plugin-rbac-common": "npm:^1.29.0"
+    "@backstage-community/plugin-rbac-common": "npm:^2.3.0"
     "@backstage/backend-defaults": "npm:^0.19.1"
     "@backstage/backend-plugin-api": "npm:^1.12.0"
     "@backstage/backend-test-utils": "npm:^1.12.0"
@@ -10032,7 +10022,7 @@ __metadata:
     supertest: "npm:^7.2.2"
     zod: "npm:^4.3.6"
   peerDependencies:
-    "@backstage-community/plugin-rbac-common": ^1.28.0
+    "@backstage-community/plugin-rbac-common": ^2.0.0
   languageName: unknown
   linkType: soft
 
@@ -31143,27 +31133,27 @@ __metadata:
 
 "resolve@patch:resolve@npm%3A^1.1.7#optional!builtin<compat/resolve>, resolve@patch:resolve@npm%3A^1.17.0#optional!builtin<compat/resolve>, resolve@patch:resolve@npm%3A^1.19.0#optional!builtin<compat/resolve>, resolve@patch:resolve@npm%3A^1.20.0#optional!builtin<compat/resolve>, resolve@patch:resolve@npm%3A^1.22.1#optional!builtin<compat/resolve>, resolve@patch:resolve@npm%3A^1.22.4#optional!builtin<compat/resolve>, resolve@patch:resolve@npm%3A~1.22.1#optional!builtin<compat/resolve>, resolve@patch:resolve@npm%3A~1.22.2#optional!builtin<compat/resolve>":
   version: 1.22.11
-  resolution: "resolve@patch:resolve@npm%3A1.22.11#optional!builtin<compat/resolve>::version=1.22.11&hash=9bd1a5"
+  resolution: "resolve@patch:resolve@npm%3A1.22.11#optional!builtin<compat/resolve>::version=1.22.11&hash=c3c19d"
   dependencies:
     is-core-module: "npm:^2.16.1"
     path-parse: "npm:^1.0.7"
     supports-preserve-symlinks-flag: "npm:^1.0.0"
   bin:
     resolve: bin/resolve
-  checksum: 10c0/55f7a298977b1aacf6dbec6dcfc81100ba98675bced193b57d3ac58ced65acc40c3a38927853cea86b7f75edb3c20e1f099a09d48b0d8ceccc25d466993eec47
+  checksum: 10c0/ee5b182f2e37cb1165465e58c6abc797fec0a80b5ba3231607beb4677db0c9291ac010c47cf092b6daa2b7f518d69a0e21888e7e2b633f68d501a874212a8c63
   languageName: node
   linkType: hard
 
 "resolve@patch:resolve@npm%3A^2.0.0-next.5#optional!builtin<compat/resolve>":
   version: 2.0.0-next.5
-  resolution: "resolve@patch:resolve@npm%3A2.0.0-next.5#optional!builtin<compat/resolve>::version=2.0.0-next.5&hash=9bd1a5"
+  resolution: "resolve@patch:resolve@npm%3A2.0.0-next.5#optional!builtin<compat/resolve>::version=2.0.0-next.5&hash=c3c19d"
   dependencies:
     is-core-module: "npm:^2.13.0"
     path-parse: "npm:^1.0.7"
     supports-preserve-symlinks-flag: "npm:^1.0.0"
   bin:
     resolve: bin/resolve
-  checksum: 10c0/9f2cb75a47ee17edca53b3a4e96883e82fe92dadc323a19868621b897da5136f7dd3189b7bac4d4e7715bb3b2fd5c1e8c5145ebccc7e0368b1546206f9644c12
+  checksum: 10c0/78ad6edb8309a2bfb720c2c1898f7907a37f858866ce11a5974643af1203a6a6e05b2fa9c53d8064a673a447b83d42569260c306d43628bff5bb101969708355
   languageName: node
   linkType: hard
 
