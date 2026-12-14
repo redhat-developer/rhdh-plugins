@@ -53,7 +53,7 @@ const defaultProps = {
 };
 
 describe('<EntityCard />', () => {
-  it('renders title, description, and tags', () => {
+  it('renders title, description, and tags', async () => {
     render(
       <MemoryRouter>
         <EntityCard {...defaultProps} />
@@ -63,8 +63,9 @@ describe('<EntityCard />', () => {
     expect(
       screen.getByText('red-hat-developer-hub-homepage'),
     ).toBeInTheDocument();
+    // MarkdownContent loads its renderer lazily.
     expect(
-      screen.getByText('This is a description of the test service.'),
+      await screen.findByText('This is a description of the test service.'),
     ).toBeInTheDocument();
     expect(screen.getByTestId('tag-list')).toHaveTextContent(
       'Kind: Component, Tags: api, rhdh',
