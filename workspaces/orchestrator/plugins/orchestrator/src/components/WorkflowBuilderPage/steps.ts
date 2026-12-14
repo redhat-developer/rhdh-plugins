@@ -570,7 +570,7 @@ export const setParallelBranchTarget = (
   targetId: string | undefined,
 ): WorkflowBuilderStep[] => {
   const parallel = steps.find(step => step.id === stepId);
-  if (!parallel || parallel.type !== 'parallel') {
+  if (parallel?.type !== 'parallel') {
     return steps;
   }
   const branch = (parallel.parallelBranches ?? []).find(b => b.id === branchId);
@@ -609,7 +609,7 @@ export const setSwitchConditionTarget = (
   targetId: string | undefined,
 ): WorkflowBuilderStep[] => {
   const switchStep = steps.find(step => step.id === stepId);
-  if (!switchStep || switchStep.type !== 'switch') {
+  if (switchStep?.type !== 'switch') {
     return steps;
   }
   const condition = (switchStep.switchConditions ?? []).find(
@@ -649,7 +649,7 @@ export const setSwitchDefaultTarget = (
   targetId: string | undefined,
 ): WorkflowBuilderStep[] => {
   const switchStep = steps.find(step => step.id === stepId);
-  if (!switchStep || switchStep.type !== 'switch') {
+  if (switchStep?.type !== 'switch') {
     return steps;
   }
   const previousTarget = switchStep.switchDefaultTransitionStepId;

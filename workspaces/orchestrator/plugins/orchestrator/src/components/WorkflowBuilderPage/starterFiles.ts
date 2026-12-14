@@ -98,7 +98,7 @@ export const createStarterWorkflowFiles = (
   ) {
     return buildWorkflowFiles({
       identity: identityOrArgs,
-      steps: stepsArg !== undefined ? stepsArg : [createDefaultStartStep()],
+      steps: stepsArg ?? [createDefaultStartStep()],
       catalog: DEFAULT_BUILDER_CATALOG,
     });
   }
@@ -106,7 +106,7 @@ export const createStarterWorkflowFiles = (
   const args = identityOrArgs as CreateStarterWorkflowFilesArgs;
   return buildWorkflowFiles({
     identity: args.identity ?? DEFAULT_BUILDER_IDENTITY,
-    steps: args.steps !== undefined ? args.steps : [createDefaultStartStep()],
+    steps: args.steps ?? [createDefaultStartStep()],
     catalog: args.catalog ?? DEFAULT_BUILDER_CATALOG,
     functions: args.functions ?? [],
     questions: args.questions ?? [],
