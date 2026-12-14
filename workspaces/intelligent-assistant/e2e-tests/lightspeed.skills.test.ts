@@ -14,101 +14,43 @@
  * limitations under the License.
  */
 
-import { expect, test, type Page, type Response } from '@playwright/test';
-
+import { test, type Page } from '@playwright/test';
+import { E2E_SKILLS } from './fixtures/responses';
 import { SkillsPage } from './pages/SkillsPage';
-import { waitForChatMessageLoadingHidden } from './pages/LightspeedPage';
 import { runAccessibilityTests } from './utils/accessibility';
-import {
-  bootstrapLightspeedE2ePage,
-  type LightspeedE2eBootstrap,
-} from './utils/lightspeedE2eSetup';
-import type { SkillCatalogEntry } from './utils/devMode';
+import { mockSkills } from './utils/devMode';
+import { bootstrapLightspeedE2ePage } from './utils/lightspeedE2eSetup';
 import type { LightspeedMessages } from './utils/translations';
 
-const catalog: SkillCatalogEntry[] = [
-  { name: 'web_search', description: 'Search the web for information' },
-  { name: 'code_interpreter', description: 'Execute and interpret code' },
-];
-
-const skillsRequest =
-  (status = 200) =>
-  (response: Response) =>
-    response.url().includes('/api/intelligent-assistant/v1/skills') &&
-    response.status() === status;
-
 test.describe('Intelligent assistant skills slash command', () => {
-  test.describe('live composer wiring', () => {
-    let sharedPage: Page;
-    let translations: LightspeedMessages;
-    let skills: SkillsPage;
+  let sharedPage: Page;
+  let translations: LightspeedMessages;
+  let skills: SkillsPage;
 
-    test.beforeAll(async ({ browser }) => {
-      const boot = await bootstrapLightspeedE2ePage(browser, {
-        skills: catalog,
-      });
-      sharedPage = boot.page;
-      translations = boot.translations;
-      skills = new SkillsPage(sharedPage, translations);
-    });
-
-    test.afterAll(async () => {
-      await sharedPage?.context().close();
-    });
-
-    test('inserts a skill from the mocked catalog without sending', async ({}, testInfo) => {
-      const loaded = sharedPage.waitForResponse(skillsRequest());
-      await skills.typeSlash();
-      await loaded;
-
-      await expect(skills.skillName('web_search')).toBeVisible();
-      await runAccessibilityTests(sharedPage, testInfo);
-      await skills.skillName('web_search').click();
-
-      await skills.expectDraft('/web_search ');
-      await expect(skills.skillsMenu()).toBeHidden();
-      await expect(
-        sharedPage.locator('.pf-chatbot__message--user'),
-      ).toHaveCount(0);
-    });
-
-    test('inserts the keyboard-highlighted skill on Enter', async () => {
-      await skills.typeSlash();
-      const input = skills.messageInput();
-      await expect(input).toHaveAttribute('aria-activedescendant', /.+/);
-      await input.press('ArrowDown');
-      await input.press('Enter');
-
-      await skills.expectDraft('/code_interpreter ');
-      await expect(
-        sharedPage.locator('.pf-chatbot__message--user'),
-      ).toHaveCount(0);
-    });
+  test.beforeAll(async ({ browser }) => {
+    const boot = await bootstrapLightspeedE2ePage(browser);
+    sharedPage = boot.page;
+    translations = boot.translations;
+    skills = new SkillsPage(sharedPage, translations);
+    await mockSkills(sharedPage, E2E_SKILLS);
   });
 
-  test('can still send a chat message when the skills catalog fails', async ({
-    browser,
-  }) => {
-    let boot: LightspeedE2eBootstrap | undefined;
-    try {
-      boot = await bootstrapLightspeedE2ePage(browser, {
-        skills: { status: 500 },
-      });
-      const skills = new SkillsPage(boot.page, boot.translations);
-      const failed = boot.page.waitForResponse(skillsRequest(500));
-      await skills.typeSlash();
-      await failed;
+  test('inserts a skill from the mocked catalog without sending', async ({}, testInfo) => {
+    await skills.openCatalog();
+    await runAccessibilityTests(sharedPage, testInfo);
+    await skills.selectSkill('web_search');
+    await skills.expectInserted('/web_search ');
+  });
 
-      await expect(skills.messageInput()).toBeEnabled();
-      await skills.messageInput().pressSequentially('hello');
-      await skills.messageInput().press('Enter');
+  test('inserts the keyboard-highlighted skill on Enter', async () => {
+    await skills.typeSlash();
+    await skills.selectSkillWithKeyboard();
+    await skills.expectInserted('/code_interpreter ');
+  });
 
-      await expect(
-        boot.page.locator('.pf-chatbot__message--user'),
-      ).toContainText('/hello');
-      await waitForChatMessageLoadingHidden(boot.page);
-    } finally {
-      await boot?.page.context().close();
-    }
+  test('can still send a chat message when the skills catalog fails', async () => {
+    await skills.openFailedCatalog();
+    await skills.sendText('hello');
+    await skills.expectUserMessage('/hello');
   });
 });

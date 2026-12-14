@@ -16,8 +16,13 @@
 
 import { expect, type Locator, type Page } from '@playwright/test';
 
+import { mockSkills } from '../utils/devMode';
+import { waitForChatbotVisible } from '../utils/testHelper';
 import type { LightspeedMessages } from '../utils/translations';
-import { expectChatInputValue } from './LightspeedPage';
+import {
+  expectChatInputValue,
+  waitForChatMessageLoadingHidden,
+} from './LightspeedPage';
 
 /**
  * Slash-command skills menu in the live chat composer.
@@ -44,6 +49,18 @@ export class SkillsPage {
     return this.skillsMenu().getByText(`/${name}`, { exact: true });
   }
 
+  private userMessages(): Locator {
+    return this.page.locator('.pf-chatbot__message--user');
+  }
+
+  private waitForSkills(status = 200) {
+    return this.page.waitForResponse(
+      response =>
+        response.url().includes('/api/intelligent-assistant/v1/skills') &&
+        response.status() === status,
+    );
+  }
+
   async typeSlash(): Promise<void> {
     const input = this.messageInput();
     await input.click();
@@ -52,7 +69,51 @@ export class SkillsPage {
     await expect(this.skillsMenu()).toBeVisible();
   }
 
-  async expectDraft(value: string): Promise<void> {
+  /** First slash after a fresh catalog mock. Later slashes reuse the query cache. */
+  async openCatalog(): Promise<void> {
+    const loaded = this.waitForSkills();
+    await this.typeSlash();
+    await loaded;
+  }
+
+  /**
+   * Re-register a failing catalog and reload.
+   * React Query keeps a successful catalog for 5 minutes.
+   */
+  async openFailedCatalog(): Promise<void> {
+    await mockSkills(this.page, { status: 500 });
+    await this.page.reload();
+    await waitForChatbotVisible(this.page);
+    const failed = this.waitForSkills(500);
+    await this.typeSlash();
+    await failed;
+  }
+
+  async selectSkill(name: string): Promise<void> {
+    await this.skillName(name).click();
+  }
+
+  async selectSkillWithKeyboard(): Promise<void> {
+    const input = this.messageInput();
+    await expect(input).toHaveAttribute('aria-activedescendant', /.+/);
+    await input.press('ArrowDown');
+    await input.press('Enter');
+  }
+
+  async sendText(text: string): Promise<void> {
+    const input = this.messageInput();
+    await input.pressSequentially(text);
+    await input.press('Enter');
+  }
+
+  async expectInserted(value: string): Promise<void> {
     await expectChatInputValue(this.page, this.t, value);
+    await expect(this.skillsMenu()).toBeHidden();
+    await expect(this.userMessages()).toHaveCount(0);
+  }
+
+  async expectUserMessage(text: string): Promise<void> {
+    await expect(this.userMessages()).toContainText(text);
+    await waitForChatMessageLoadingHidden(this.page);
   }
 }

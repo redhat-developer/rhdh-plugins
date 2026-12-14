@@ -26,6 +26,7 @@ import {
   modelBaseUrl,
   type McpServersListMock,
   type SavedPromptMock,
+  type SkillCatalogMock,
 } from '../fixtures/responses';
 
 let mcpServersMockState: McpServersListMock;
@@ -610,28 +611,18 @@ export async function withNotebookTabSeededConversation(
   };
 }
 
-export type SkillCatalogEntry = {
-  name: string;
-  description: string;
-};
-
-/** Mock `GET /v1/skills`. Pass an HTTP status to simulate catalog failure. */
+/** Mock `GET /v1/skills`. Pass `{ status }` to simulate a catalog failure. */
 export async function mockSkills(
   page: Page,
-  catalog: SkillCatalogEntry[] | { status: number },
+  catalog: SkillCatalogMock[] | { status: number },
 ) {
   const routeGlob = `${modelBaseUrl}/v1/skills`;
   await page.unroute(routeGlob);
   await page.route(routeGlob, async route => {
-    if (route.request().method() !== 'GET') {
-      await route.continue();
-      return;
-    }
-    if (!Array.isArray(catalog)) {
+    if ('status' in catalog) {
       await route.fulfill({
         status: catalog.status,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: 'unavailable' }),
+        json: { error: 'unavailable' },
       });
       return;
     }

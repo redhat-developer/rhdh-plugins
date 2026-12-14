@@ -28,8 +28,6 @@ import {
   mockQuery,
   mockSavedPrompts,
   mockShields,
-  mockSkills,
-  type SkillCatalogEntry,
 } from './devMode';
 import {
   installIaPermissionsMock,
@@ -50,11 +48,6 @@ export type LightspeedE2eBootstrap = {
 export type BootstrapLightspeedE2eOptions = {
   /** When false, stay on catalog after guest login (overlay/FAB tests). Default true. */
   openFullscreenChat?: boolean;
-  /**
-   * Mock `GET /v1/skills` before navigation.
-   * An array is a successful catalog; `{ status }` is an HTTP failure.
-   */
-  skills?: SkillCatalogEntry[] | { status: number };
 };
 
 async function waitForLoggedInShell(page: Page) {
@@ -156,16 +149,13 @@ export async function bootstrapLightspeedE2ePage(
   browser: Browser,
   options: BootstrapLightspeedE2eOptions = {},
 ): Promise<LightspeedE2eBootstrap> {
-  const { openFullscreenChat = true, skills } = options;
+  const { openFullscreenChat = true } = options;
   const context = await browser.newContext();
   const page = await context.newPage();
   const locale = await page.evaluate(() => globalThis.navigator.language);
   const translations = getTranslations(locale);
 
   await setupLightspeedApiMocks(page);
-  if (skills) {
-    await mockSkills(page, skills);
-  }
 
   await page.goto('/');
   await loginAsGuest(page);
