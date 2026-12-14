@@ -108,6 +108,10 @@ export type Techdocs = {
   kind: string;
   namespace: string;
   name: string;
+  /** TechDocs page views per date bucket. Null when the docs page has no views. */
+  trend?: { date: string; count: number }[] | null;
+  /** Percent change from the first date bucket to the last. Null when there are no views. */
+  trend_percentage?: number | string | null;
 };
 
 export type TechdocsResponse = {

@@ -58,3 +58,14 @@ export type {
   CatalogAccessMetadata,
   CatalogMetadataAccessResult,
 } from './catalogBackedPopularContent';
+export { CatalogBackedPopularContentCard } from './CatalogBackedPopularContentCard';
+export type {
+  CatalogBackedPopularContentCardLabels,
+  CatalogBackedPopularContentCardShellProps,
+} from './CatalogBackedPopularContentCard';
+export { useCatalogBackedPopularContentCard } from './useCatalogBackedPopularContentCard';
+export type {
+  CatalogBackedPopularContentCardProps,
+  UseCatalogBackedPopularContentCardOptions,
+  UseCatalogBackedPopularContentCardResult,
+} from './useCatalogBackedPopularContentCard';

@@ -61,6 +61,10 @@ export interface TechDocsCount {
   namespace: string;
   count: number;
   last_used: string;
+  /** TechDocs page views per date bucket. Null when the docs page has no views. */
+  trend: DateCount[] | null;
+  /** Percent change from the first date bucket to the last. Null when there are no views. */
+  trend_percentage: number | string | null;
 }
 
 interface CatalogEntityCount {

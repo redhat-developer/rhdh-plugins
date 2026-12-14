@@ -76,7 +76,7 @@ describe('adoption-insights NFS exports', () => {
       homePageCardsSource.match(
         /HomePageWidgetBlueprint\.make\(\{[\s\S]*?if:\s*adoptionInsightsAccess/g,
       ),
-    ).toHaveLength(3);
+    ).toHaveLength(4);
 
     const accessSource = readFileSync(
       resolve(__dirname, 'permissions/adoptionInsightsAccess.ts'),
@@ -128,6 +128,14 @@ describe('adoption-insights NFS wiring', () => {
     expect(
       plugin.getExtension(
         'home-page-widget:adoption-insights/top-catalog-entities-card',
+      ),
+    ).toBeDefined();
+  });
+
+  it('registers the Top TechDocs homepage widget', () => {
+    expect(
+      plugin.getExtension(
+        'home-page-widget:adoption-insights/top-techdocs-card',
       ),
     ).toBeDefined();
   });
