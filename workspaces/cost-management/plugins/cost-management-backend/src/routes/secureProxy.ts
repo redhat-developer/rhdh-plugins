@@ -277,8 +277,8 @@ export function parseClientQueryParams(
     try {
       // URLSearchParams encodes spaces as '+'; decodeURIComponent alone
       // leaves those as literal plus signs.
-      const decodedKey = decodeURIComponent(rawKey.replace(/\+/g, ' '));
-      const decodedVal = decodeURIComponent(rawVal.replace(/\+/g, ' '));
+      const decodedKey = decodeURIComponent(rawKey.replaceAll('+', ' '));
+      const decodedVal = decodeURIComponent(rawVal.replaceAll('+', ' '));
       if (!rbacControlledKeys.has(decodedKey)) {
         result.push({ key: decodedKey, value: decodedVal });
       }
