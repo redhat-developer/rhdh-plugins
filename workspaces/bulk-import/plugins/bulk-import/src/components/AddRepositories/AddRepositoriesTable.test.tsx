@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
-import { identityApiRef } from '@backstage/core-plugin-api';
-import { TestApiProvider } from '@backstage/test-utils';
+import { configApiRef, identityApiRef } from '@backstage/core-plugin-api';
+import { MockConfigApi, TestApiProvider } from '@backstage/test-utils';
+import type { JsonObject } from '@backstage/types';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
@@ -24,6 +25,23 @@ import { useFormikContext } from 'formik';
 import { mockGetRepositories } from '../../mocks/mockData';
 import { ApprovalTool, RepositorySelection } from '../../types';
 import { AddRepositoriesTable } from './AddRepositoriesTable';
+
+const githubIntegrationAndAuthConfig = {
+  integrations: {
+    github: [{ host: 'github.com', token: 'test-token' }],
+  },
+  auth: {
+    environment: 'development',
+    providers: {
+      github: {
+        development: {
+          clientId: 'test-client-id',
+          clientSecret: 'test-client-secret',
+        },
+      },
+    },
+  },
+};
 
 // Mock all the dependencies
 jest.mock('formik', () => ({
@@ -47,6 +65,12 @@ jest.mock('../../hooks', () => ({
         'addRepositories.selectedLabel': 'Selected',
         'addRepositories.selectedRepositories': 'repositories',
         'addRepositories.selectedProjects': 'projects',
+        'errors.noAuthProvidersConfigured':
+          'SCM integrations are configured, but auth providers are missing.',
+        'errors.addAuthProvidersToConfig':
+          'Add the matching auth.providers entries.',
+        'status.missingConfigurations': 'Missing configurations',
+        'common.documentation': 'Documentation',
       };
       return translations[key] || key;
     },
@@ -70,6 +94,13 @@ jest.mock('./RepositoriesTable', () => ({
 jest.mock('./ApprovalTool', () => ({
   __esModule: true,
   default: () => <div data-testid="approval-tool">Approval Tool</div>,
+}));
+
+jest.mock('@backstage/core-components', () => ({
+  ...jest.requireActual('@backstage/core-components'),
+  CodeSnippet: ({ text }: { text: string }) => (
+    <pre data-testid="code-snippet">{text}</pre>
+  ),
 }));
 
 describe('AddRepositoriesTable', () => {
@@ -104,10 +135,18 @@ describe('AddRepositoriesTable', () => {
     (useFormikContext as jest.Mock).mockReturnValue(mockFormikContext);
   });
 
-  const renderComponent = (props = {}) => {
+  const renderComponent = (
+    props = {},
+    config: JsonObject = githubIntegrationAndAuthConfig,
+  ) => {
     return render(
       <QueryClientProvider client={queryClient}>
-        <TestApiProvider apis={[[identityApiRef, mockIdentityApi]]}>
+        <TestApiProvider
+          apis={[
+            [identityApiRef, mockIdentityApi],
+            [configApiRef, new MockConfigApi(config)],
+          ]}
+        >
           <AddRepositoriesTable {...props} />
         </TestApiProvider>
       </QueryClientProvider>,
@@ -123,6 +162,50 @@ describe('AddRepositoriesTable', () => {
     renderComponent();
 
     expect(screen.getByTestId('approval-tool')).toBeInTheDocument();
+  });
+
+  it('should keep approval tool and show embedded missing-auth guidance', () => {
+    const { useNumberOfApprovalTools } = require('../../hooks');
+    useNumberOfApprovalTools.mockReturnValue({
+      numberOfApprovalTools: 2,
+    });
+
+    (useFormikContext as jest.Mock).mockReturnValue({
+      ...mockFormikContext,
+      values: {
+        ...mockFormikContext.values,
+        approvalTool: ApprovalTool.Gitlab,
+      },
+    });
+
+    renderComponent(
+      {},
+      {
+        integrations: {
+          github: [{ host: 'github.com', token: 'test-token' }],
+          gitlab: [{ host: 'gitlab.com', token: 'test-token' }],
+        },
+        auth: {
+          environment: 'development',
+          providers: {
+            github: {
+              development: {
+                clientId: 'test-client-id',
+                clientSecret: 'test-client-secret',
+              },
+            },
+          },
+        },
+      },
+    );
+
+    expect(screen.getByTestId('approval-tool')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('missing-configuration-page'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Missing configurations')).toBeInTheDocument();
+    expect(screen.getByTestId('code-snippet').textContent).toContain('gitlab:');
+    expect(screen.queryByTestId('repositories-table')).not.toBeInTheDocument();
   });
 
   it('should show projects label when approval tool is gitlab', () => {

@@ -380,6 +380,9 @@ describe('AddRepositoriesForm', () => {
     expect(screen.getByTestId('code-snippet').textContent).not.toContain(
       'github:',
     );
+    // Mixed SCM setups must keep the approval-tool selector mounted so the
+    // user can switch back to a working provider.
+    expect(screen.getByTestId('approval-tool')).toBeInTheDocument();
     expect(
       screen.queryByTestId('add-repository-footer'),
     ).not.toBeInTheDocument();

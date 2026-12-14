@@ -17,6 +17,8 @@
 import { useEffect, useState } from 'react';
 import { useDebounce } from 'react-use';
 
+import { configApiRef, useApi } from '@backstage/core-plugin-api';
+
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import { useFormikContext } from 'formik';
@@ -27,12 +29,19 @@ import {
   AddRepositoriesFormValues,
   ApprovalTool as ApprovalToolEnum,
 } from '../../types';
+import {
+  getBulkImportScmConfigStatus,
+  getMissingAuthProvidersSnippet,
+  isApprovalToolMissingAuth,
+} from '../../utils/scmConfig';
 import { AddRepositoriesTableToolbar } from './AddRepositoriesTableToolbar';
 import ApprovalTool from './ApprovalTool';
+import { MissingConfigurationPage } from './MissingConfigurationPage';
 import { RepositoriesTable } from './RepositoriesTable';
 
 export const AddRepositoriesTable = ({ title }: { title?: string }) => {
   const { t } = useTranslation();
+  const configApi = useApi(configApiRef);
   const { values, setFieldValue } =
     useFormikContext<AddRepositoriesFormValues>();
   const [isApprovalToolGitlab, setIsApprovalToolGitlab] = useState(false);
@@ -54,6 +63,11 @@ export const AddRepositoriesTable = ({ title }: { title?: string }) => {
   );
 
   const { numberOfApprovalTools } = useNumberOfApprovalTools();
+  const scmConfig = getBulkImportScmConfigStatus(configApi);
+  const selectedToolMissingAuth = isApprovalToolMissingAuth(
+    scmConfig,
+    values.approvalTool,
+  );
 
   return (
     <Box sx={{ width: '100%' }}>
@@ -64,19 +78,31 @@ export const AddRepositoriesTable = ({ title }: { title?: string }) => {
             setFieldValue={setFieldValue}
           />
         )}
-        <AddRepositoriesTableToolbar
-          title={
-            title ||
-            `${t('addRepositories.selectedLabel')} ${isApprovalToolGitlab ? t('addRepositories.selectedProjects') : t('addRepositories.selectedRepositories')}`
-          }
-          setSearchString={setSearchInput}
-        />
-        <RepositoriesTable
-          searchString={searchString}
-          page={page}
-          isApprovalToolGitlab={isApprovalToolGitlab}
-          setPage={setPage}
-        />
+        {selectedToolMissingAuth ? (
+          <MissingConfigurationPage
+            embedded
+            description={t('errors.noAuthProvidersConfigured')}
+            resolution={t('errors.addAuthProvidersToConfig')}
+            snippet={getMissingAuthProvidersSnippet(scmConfig)}
+            docsUrl="https://backstage.io/docs/auth/"
+          />
+        ) : (
+          <>
+            <AddRepositoriesTableToolbar
+              title={
+                title ||
+                `${t('addRepositories.selectedLabel')} ${isApprovalToolGitlab ? t('addRepositories.selectedProjects') : t('addRepositories.selectedRepositories')}`
+              }
+              setSearchString={setSearchInput}
+            />
+            <RepositoriesTable
+              searchString={searchString}
+              page={page}
+              isApprovalToolGitlab={isApprovalToolGitlab}
+              setPage={setPage}
+            />
+          </>
+        )}
       </Paper>
     </Box>
   );
