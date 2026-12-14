@@ -14,10 +14,7 @@
  * limitations under the License.
  */
 
-import {
-  filterResourceTypesResponse,
-  resolveExactFilterValues,
-} from './secureProxy';
+import { resolveExactFilterValues } from './secureProxy';
 
 describe('resolveExactFilterValues', () => {
   it('full-access: passes client exact values through when ceiling is empty', () => {
@@ -50,51 +47,5 @@ describe('resolveExactFilterValues', () => {
 
   it('cluster-scoped with empty project ceiling: keeps client project exact', () => {
     expect(resolveExactFilterValues(['news-site'], [])).toEqual(['news-site']);
-  });
-});
-
-describe('filterResourceTypesResponse', () => {
-  it('keeps only authorized projects for openshift-projects', () => {
-    const body = {
-      data: [{ value: 'weather' }, { value: 'other' }, { value: 'news-site' }],
-    };
-
-    expect(
-      filterResourceTypesResponse('resource-types/openshift-projects/', body, {
-        clusterFilters: ['Openshift on Azure'],
-        projectFilters: ['weather', 'news-site'],
-      }),
-    ).toEqual({
-      data: [{ value: 'weather' }, { value: 'news-site' }],
-    });
-  });
-
-  it('keeps only authorized clusters for openshift-clusters', () => {
-    const body = {
-      data: [
-        { value: 'uuid-1', cluster_alias: 'Openshift on Azure' },
-        { value: 'uuid-2', cluster_alias: 'demolab' },
-      ],
-    };
-
-    expect(
-      filterResourceTypesResponse('resource-types/openshift-clusters/', body, {
-        clusterFilters: ['Openshift on Azure'],
-        projectFilters: [],
-      }),
-    ).toEqual({
-      data: [{ value: 'uuid-1', cluster_alias: 'Openshift on Azure' }],
-    });
-  });
-
-  it('does not filter projects when project ceiling is empty', () => {
-    const body = { data: [{ value: 'weather' }, { value: 'other' }] };
-
-    expect(
-      filterResourceTypesResponse('resource-types/openshift-projects/', body, {
-        clusterFilters: ['Openshift on Azure'],
-        projectFilters: [],
-      }),
-    ).toEqual(body);
   });
 });

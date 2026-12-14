@@ -314,50 +314,6 @@ export function resolveExactFilterValues(
 }
 
 /**
- * resource-types APIs reject filter[exact:…]. For scoped users, drop those
- * query params and filter the JSON response to authorized names instead.
- *
- * @internal Visible for testing
- */
-export function filterResourceTypesResponse(
-  proxyPath: string,
-  body: { data?: Array<Record<string, string>> },
-  access: Pick<AccessResult, 'clusterFilters' | 'projectFilters'>,
-): { data?: Array<Record<string, string>> } {
-  if (!Array.isArray(body?.data)) {
-    return body;
-  }
-
-  if (proxyPath.includes('openshift-projects')) {
-    if (access.projectFilters.length === 0) {
-      return body;
-    }
-    const allowed = new Set(access.projectFilters);
-    return {
-      ...body,
-      data: body.data.filter(item => item.value && allowed.has(item.value)),
-    };
-  }
-
-  if (proxyPath.includes('openshift-clusters')) {
-    if (access.clusterFilters.length === 0) {
-      return body;
-    }
-    const allowed = new Set(access.clusterFilters);
-    return {
-      ...body,
-      data: body.data.filter(
-        item =>
-          (item.cluster_alias && allowed.has(item.cluster_alias)) ||
-          (item.value && allowed.has(item.value)),
-      ),
-    };
-  }
-
-  return body;
-}
-
-/**
  * Server-side proxy that keeps the SSO token on the backend and enforces
  * RBAC before forwarding requests to the Cost Management API.
  *
@@ -456,15 +412,11 @@ export const secureProxy: (options: RouterOptions) => RequestHandler =
         }
       }
 
-      // resource-types rejects filter[exact:…]; enforce ceiling on the response.
-      const isResourceTypes = proxyPath.startsWith('resource-types/');
-      if (!isResourceTypes) {
-        injectRbacFilters(targetUrl, {
-          ...access,
-          clusterFilters: clusters,
-          projectFilters: projects,
-        });
-      }
+      injectRbacFilters(targetUrl, {
+        ...access,
+        clusterFilters: clusters,
+        projectFilters: projects,
+      });
 
       emitAuditLog(options, {
         actor,
@@ -490,11 +442,7 @@ export const secureProxy: (options: RouterOptions) => RequestHandler =
       res.status(upstreamResponse.status);
 
       if (contentType.includes('application/json')) {
-        const body = await upstreamResponse.json();
-        if (isResourceTypes) {
-          return res.json(filterResourceTypesResponse(proxyPath, body, access));
-        }
-        return res.json(body);
+        return res.json(await upstreamResponse.json());
       }
 
       res.set('Content-Type', contentType);
