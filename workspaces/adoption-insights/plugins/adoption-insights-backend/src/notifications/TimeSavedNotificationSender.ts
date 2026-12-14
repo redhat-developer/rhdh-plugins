@@ -14,8 +14,12 @@
  * limitations under the License.
  */
 
+import { setTimeout as sleep } from 'node:timers/promises';
 import { LoggerService } from '@backstage/backend-plugin-api';
-import { NotificationService } from '@backstage/plugin-notifications-node';
+import {
+  NotificationSendOptions,
+  NotificationService,
+} from '@backstage/plugin-notifications-node';
 import { TimeSavedNotificationStore } from '../database/TimeSavedNotificationStore';
 import {
   SummaryPeriod,
@@ -30,7 +34,7 @@ import { getSummaryPeriod } from './summaryPeriods';
 export type TimeSavedNotificationRunResult = {
   /** Notifications accepted by the notifications service. */
   sent: number;
-  /** Sends that failed. Those users are retried on the next run. */
+  /** Sends that still failed after every retry. Those users stay due. */
   failed: number;
   /** True when the run stopped before every due user was processed. */
   stoppedEarly: boolean;
@@ -39,8 +43,19 @@ export type TimeSavedNotificationRunResult = {
 const DEFAULT_PAGE_SIZE = 100;
 
 /**
- * After this many failed sends in a row, the notifications service is treated
- * as unavailable and the run stops, instead of logging one warning per user.
+ * Waits before each retry of a failed send: three retries over about 20
+ * seconds, enough to ride out a short restart of the notifications backend.
+ * A retry sends the same scope, so if an earlier attempt reached the backend
+ * after all, the retry updates that notification instead of adding a second.
+ */
+export const DEFAULT_SEND_RETRY_DELAYS_MS: readonly number[] = [
+  1_000, 5_000, 15_000,
+];
+
+/**
+ * After this many users in a row whose send still failed after every retry,
+ * the notifications service is treated as unavailable and the run stops,
+ * instead of logging one warning per user.
  */
 export const MAX_CONSECUTIVE_SEND_FAILURES = 3;
 
@@ -62,8 +77,10 @@ type RunState = {
  * notifications backend drops the ones a user has turned off in their
  * notification settings.
  *
- * `run()` never rejects. Failures are logged, and users who were not sent a
- * summary stay due and are picked up by a later run.
+ * `run()` never rejects. A failed send is retried a few times with a backoff
+ * and then logged. Users who were not sent a summary stay due, so later runs
+ * retry them while their period is still the latest finished one. The next
+ * run already covers the next day, so daily summaries are best effort.
  */
 export class TimeSavedNotificationSender {
   private readonly store: Pick<
@@ -73,17 +90,21 @@ export class TimeSavedNotificationSender {
   private readonly notifications: NotificationService;
   private readonly logger: LoggerService;
   private readonly pageSize: number;
+  private readonly retryDelaysMs: readonly number[];
 
   constructor(options: {
     store: Pick<TimeSavedNotificationStore, 'listDueTotals' | 'markSent'>;
     notifications: NotificationService;
     logger: LoggerService;
     pageSize?: number;
+    /** Waits before each retry of a failed send; its length is the retry count. */
+    retryDelaysMs?: readonly number[];
   }) {
     this.store = options.store;
     this.notifications = options.notifications;
     this.logger = options.logger;
     this.pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
+    this.retryDelaysMs = options.retryDelaysMs ?? DEFAULT_SEND_RETRY_DELAYS_MS;
   }
 
   async run(
@@ -140,7 +161,7 @@ export class TimeSavedNotificationSender {
           limit: this.pageSize,
         });
       } catch (error) {
-        // Skip this frequency; its users stay due for the next run.
+        // Skip this frequency; its users stay due.
         this.logger.error('Failed to read time-saved totals', {
           frequency,
           error: errorMessage(error),
@@ -178,11 +199,15 @@ export class TimeSavedNotificationSender {
     }
 
     try {
-      await this.notifications.send({
-        recipients: { type: 'entity', entityRef: user.userRef },
-        payload,
-      });
+      await this.sendWithRetries(
+        { recipients: { type: 'entity', entityRef: user.userRef }, payload },
+        { userRef: user.userRef, frequency },
+        state.signal,
+      );
     } catch (error) {
+      if (error instanceof RunStopped) {
+        throw error;
+      }
       state.result.failed++;
       state.consecutiveFailures++;
       this.logger.warn('Failed to send time-saved notification', {
@@ -192,7 +217,7 @@ export class TimeSavedNotificationSender {
       });
       if (state.consecutiveFailures >= MAX_CONSECUTIVE_SEND_FAILURES) {
         this.logger.error(
-          `Stopping the time-saved notification run after ${state.consecutiveFailures} failed sends in a row; the notifications service appears to be unavailable. Remaining users stay due.`,
+          `Stopping the time-saved notification run after ${state.consecutiveFailures} failed sends in a row; the notifications service appears to be unavailable. Unsent summaries are retried on later runs while their period is still the latest finished one, so unsent daily summaries are skipped.`,
         );
         throw new RunStopped();
       }
@@ -219,10 +244,52 @@ export class TimeSavedNotificationSender {
     }
   }
 
+  /**
+   * Sends the notification, retrying once after each delay in
+   * `retryDelaysMs`. Rejects with the last error when the retries run out,
+   * or with `RunStopped` when the run is aborted during a wait.
+   */
+  private async sendWithRetries(
+    options: NotificationSendOptions,
+    logContext: { userRef: string; frequency: TimeSavedFrequency },
+    signal?: AbortSignal,
+  ): Promise<void> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await this.notifications.send(options);
+        return;
+      } catch (error) {
+        const delayMs = this.retryDelaysMs[attempt];
+        if (delayMs === undefined) {
+          throw error;
+        }
+        this.logger.debug('Retrying time-saved notification send', {
+          ...logContext,
+          attempt: attempt + 1,
+          delayMs,
+          error: errorMessage(error),
+        });
+        await this.waitBeforeRetry(delayMs, signal);
+      }
+    }
+  }
+
+  private async waitBeforeRetry(
+    delayMs: number,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    try {
+      await sleep(delayMs, undefined, { signal });
+    } catch {
+      // The wait only rejects when the run is aborted, handled just below.
+    }
+    this.throwIfAborted(signal);
+  }
+
   private throwIfAborted(signal?: AbortSignal): void {
     if (signal?.aborted) {
       this.logger.warn(
-        'Time-saved notification run was aborted; remaining users stay due',
+        'Time-saved notification run was aborted before every due user was processed',
       );
       throw new RunStopped();
     }

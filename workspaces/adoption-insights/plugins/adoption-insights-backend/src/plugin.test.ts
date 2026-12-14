@@ -188,7 +188,13 @@ describe('time-saved notifications', () => {
   });
 
   it('keeps serving requests when the notifications service is down', async () => {
-    const send = jest.fn().mockRejectedValue(new Error('unavailable'));
+    // Abort on the first failure, as the scheduler's timeout would, so the
+    // test does not wait out the retry backoff.
+    const controller = new AbortController();
+    const send = jest.fn().mockImplementation(async () => {
+      controller.abort();
+      throw new Error('unavailable');
+    });
     const { server, knex, scheduleTask } = await startWithNotifications({
       enabled: true,
       send,
@@ -205,7 +211,7 @@ describe('time-saved notifications', () => {
     });
 
     await expect(
-      scheduledTask(scheduleTask)!.fn(new AbortController().signal),
+      scheduledTask(scheduleTask)!.fn(controller.signal),
     ).resolves.toBeUndefined();
 
     expect(send).toHaveBeenCalled();

@@ -105,12 +105,18 @@ describe('TimeSavedNotificationSender', () => {
     send = jest.fn().mockResolvedValue(undefined);
   });
 
-  const createSender = (store: FakeStore, pageSize?: number) =>
+  // Retries are off unless a test is about them, so one rejected send is one
+  // failed user.
+  const createSender = (
+    store: FakeStore,
+    options: { pageSize?: number; retryDelaysMs?: readonly number[] } = {},
+  ) =>
     new TimeSavedNotificationSender({
       store,
       notifications: { send } as unknown as NotificationService,
       logger,
-      pageSize,
+      pageSize: options.pageSize,
+      retryDelaysMs: options.retryDelaysMs ?? [],
     });
 
   const recipients = () =>
@@ -210,7 +216,9 @@ describe('TimeSavedNotificationSender', () => {
       ],
     });
 
-    const result = await createSender(store, 2).run({ now: NOW });
+    const result = await createSender(store, { pageSize: 2 }).run({
+      now: NOW,
+    });
 
     expect(result.sent).toBe(5);
     const dailyCalls = store.listCalls.filter(c => c.frequency === 'daily');
@@ -385,6 +393,98 @@ describe('TimeSavedNotificationSender', () => {
       sent: 0,
       failed: 0,
       stoppedEarly: false,
+    });
+  });
+
+  describe('send retries', () => {
+    it('retries a failed send with the same payload and records it once a retry succeeds', async () => {
+      const store = new FakeStore({ daily: [total('user:default/alice')] });
+      send
+        .mockRejectedValueOnce(new Error('blip'))
+        .mockRejectedValueOnce(new Error('blip'));
+
+      const result = await createSender(store, {
+        retryDelaysMs: [0, 0],
+      }).run({ now: NOW });
+
+      expect(result).toEqual({ sent: 1, failed: 0, stoppedEarly: false });
+      expect(send).toHaveBeenCalledTimes(3);
+      const [first, ...retries] = send.mock.calls.map(([options]) => options);
+      for (const retry of retries) {
+        expect(retry).toEqual(first);
+      }
+      expect(store.markSent).toHaveBeenCalledTimes(1);
+      expect(logger.warn).not.toHaveBeenCalled();
+    });
+
+    it('counts a send as failed only after every retry fails', async () => {
+      const store = new FakeStore({
+        daily: [total('user:default/alice'), total('user:default/bob')],
+      });
+      send
+        .mockRejectedValueOnce(new Error('first'))
+        .mockRejectedValueOnce(new Error('second'))
+        .mockRejectedValueOnce(new Error('last'));
+
+      const result = await createSender(store, {
+        retryDelaysMs: [0, 0],
+      }).run({ now: NOW });
+
+      expect(result).toEqual({ sent: 1, failed: 1, stoppedEarly: false });
+      // Three attempts for alice, then one for bob.
+      expect(send).toHaveBeenCalledTimes(4);
+      expect(store.markSent).toHaveBeenCalledTimes(1);
+      expect(store.markSent).toHaveBeenCalledWith(
+        expect.objectContaining({ userRef: 'user:default/bob' }),
+      );
+      expect(logger.warn).toHaveBeenCalledWith(
+        'Failed to send time-saved notification',
+        { userRef: 'user:default/alice', frequency: 'daily', error: 'last' },
+      );
+    });
+
+    it('stops the run after failed users in a row, not failed attempts', async () => {
+      const store = new FakeStore({
+        daily: [
+          total('user:default/a'),
+          total('user:default/b'),
+          total('user:default/c'),
+          total('user:default/d'),
+        ],
+      });
+      send.mockRejectedValue(new Error('unavailable'));
+
+      const result = await createSender(store, { retryDelaysMs: [0] }).run({
+        now: NOW,
+      });
+
+      expect(result).toEqual({
+        sent: 0,
+        failed: MAX_CONSECUTIVE_SEND_FAILURES,
+        stoppedEarly: true,
+      });
+      expect(send).toHaveBeenCalledTimes(MAX_CONSECUTIVE_SEND_FAILURES * 2);
+    });
+
+    it('stops without waiting out the backoff when the task is aborted', async () => {
+      const store = new FakeStore({
+        daily: [total('user:default/alice'), total('user:default/bob')],
+      });
+      const controller = new AbortController();
+      send.mockImplementationOnce(async () => {
+        controller.abort();
+        throw new Error('unavailable');
+      });
+
+      // A one-minute backoff would exceed the test timeout if the abort did
+      // not end the wait.
+      const result = await createSender(store, {
+        retryDelaysMs: [60_000],
+      }).run({ now: NOW, signal: controller.signal });
+
+      expect(result).toEqual({ sent: 0, failed: 0, stoppedEarly: true });
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(store.markSent).not.toHaveBeenCalled();
     });
   });
 });
