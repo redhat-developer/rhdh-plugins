@@ -1,5 +1,13 @@
 # @red-hat-developer-hub/backstage-plugin-orchestrator-form-react
 
+## 2.15.1
+
+### Patch Changes
+
+- 93adb26: Updated dependency `prettier` to `3.10.2`.
+- Updated dependencies [93adb26]
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-form-api@2.14.1
+
 ## 2.15.0
 
 ### Minor Changes
