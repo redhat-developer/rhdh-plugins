@@ -16,7 +16,7 @@
     "clean": "backstage-cli package clean"
   },
   "dependencies": {
-    "@backstage-community/plugin-rbac": "^1.54.0",
+    "@backstage-community/plugin-rbac": "^2.7.0",
     "@backstage/cli": "^0.36.7",
     "@backstage/core-components": "^0.18.15",
     "@backstage/core-plugin-api": "^1.12.11",

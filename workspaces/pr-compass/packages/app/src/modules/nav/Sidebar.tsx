@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { Administration } from '@backstage-community/plugin-rbac';
+import { Administration } from '@backstage-community/plugin-rbac/legacy';
 import {
   Sidebar,
   SidebarDivider,

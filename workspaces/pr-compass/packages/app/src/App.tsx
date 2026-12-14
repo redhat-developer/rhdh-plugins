@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import rbacPlugin from '@backstage-community/plugin-rbac/alpha';
+import rbacPlugin from '@backstage-community/plugin-rbac';
 import { createApp } from '@backstage/frontend-defaults';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import userSettingsPlugin from '@backstage/plugin-user-settings/alpha';
