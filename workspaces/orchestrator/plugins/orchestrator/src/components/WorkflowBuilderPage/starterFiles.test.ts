@@ -94,6 +94,16 @@ describe('createStarterWorkflowFiles', () => {
     );
   });
 
+  it('preserves an explicit empty canvas instead of reinjecting Start', () => {
+    const files = createStarterWorkflowFiles({
+      identity: DEFAULT_BUILDER_IDENTITY,
+      steps: [],
+    });
+
+    expect(files.workflowYaml).toContain('states: []');
+    expect(files.workflowYaml).not.toMatch(/start:\s*"/);
+  });
+
   it('falls back to the default id when workflowId is empty', () => {
     const files = createStarterWorkflowFiles({
       ...DEFAULT_BUILDER_IDENTITY,

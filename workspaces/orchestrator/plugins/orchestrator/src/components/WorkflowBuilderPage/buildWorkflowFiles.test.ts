@@ -1177,17 +1177,18 @@ describe('buildWorkflowFiles', () => {
       end: true,
       actions: [{ id: 'a0', name: 'action', functionRefName: 'function1' }],
     };
+    // Canvas fan-out stubs (empty End Operations) — not real author steps.
     const branch1: WorkflowBuilderStep = {
       ...createStep('operation', 'Branch 1'),
       id: 'b1',
       end: true,
-      actions: [{ id: 'a1', name: 'action', functionRefName: 'function1' }],
+      actions: [],
     };
     const branch2: WorkflowBuilderStep = {
       ...createStep('operation', 'Branch 2'),
       id: 'b2',
       end: true,
-      actions: [{ id: 'a2', name: 'action', functionRefName: 'function1' }],
+      actions: [],
     };
     const parallel: WorkflowBuilderStep = {
       ...createStep('parallel', 'Fan out'),

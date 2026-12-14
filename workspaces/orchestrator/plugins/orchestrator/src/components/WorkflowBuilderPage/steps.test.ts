@@ -29,7 +29,11 @@ import {
   isStepConfigured,
   removeStep,
   rewriteFunctionRefsInSteps,
+  setParallelBranchTarget,
+  setSwitchConditionTarget,
+  setSwitchDefaultTarget,
   stepsForWorkflowStates,
+  uniqueStepNameAmong,
 } from './steps';
 
 const branchLabels = {
@@ -98,6 +102,322 @@ describe('removeStep', () => {
     expect(next).toHaveLength(1);
     expect(next[0].id).toBe('s2');
     expect(next[0].isStart).toBe(true);
+  });
+
+  it('removes auto-created Parallel branch stubs with the Parallel step', () => {
+    const withBranches = addParallelBranchInWorkflow(
+      [{ ...createStep('parallel', 'Fan'), id: 'p1', isStart: true }],
+      'p1',
+      branchLabels,
+    );
+    expect(withBranches).toHaveLength(3);
+
+    const next = removeStep(withBranches, 'p1');
+
+    expect(next).toEqual([]);
+  });
+
+  it('keeps a real Parallel Connected-to step when Parallel is deleted', () => {
+    const real = {
+      ...createStep('operation', 'Do Work'),
+      id: 'work',
+      end: true,
+      actions: [createDefaultAction('run')],
+    };
+    real.actions = [
+      {
+        ...real.actions![0],
+        functionRefName: 'fn1',
+      },
+    ];
+    const parallel = {
+      ...createStep('parallel', 'Fan'),
+      id: 'p1',
+      isStart: true,
+      parallelBranches: [
+        {
+          ...createDefaultBranch('branch1'),
+          transitionStepId: 'work',
+        },
+      ],
+    };
+
+    const next = removeStep([parallel, real], 'p1');
+
+    expect(next).toHaveLength(1);
+    expect(next[0].id).toBe('work');
+    expect(next[0].isStart).toBe(true);
+  });
+
+  it('after rewiring Branch 1 → real step, delete Parallel leaves no stub', () => {
+    const seeded = addParallelBranchInWorkflow(
+      [{ ...createStep('parallel', 'Fan'), id: 'p1', isStart: true }],
+      'p1',
+      branchLabels,
+    );
+    const parallel = seeded.find(step => step.id === 'p1')!;
+    const branch1Id = parallel.parallelBranches![0].id;
+    const stub1Id = parallel.parallelBranches![0].transitionStepId!;
+    const stub2Id = parallel.parallelBranches![1].transitionStepId!;
+    const real = {
+      ...createStep('operation', 'Step 4'),
+      id: 'work',
+      end: true,
+      actions: [{ ...createDefaultAction('run'), functionRefName: 'fn1' }],
+    };
+
+    const rewired = setParallelBranchTarget(
+      [...seeded, real],
+      'p1',
+      branch1Id,
+      'work',
+    );
+    expect(rewired.find(step => step.id === stub1Id)).toBeUndefined();
+
+    const afterDelete = removeStep(rewired, 'p1');
+    expect(afterDelete.map(step => step.id).sort()).toEqual(['work']);
+    expect(afterDelete.find(step => step.id === stub2Id)).toBeUndefined();
+  });
+});
+
+describe('setParallelBranchTarget / setSwitch*Target', () => {
+  it('rewiring Branch 1 → real step drops the old auto stub', () => {
+    const seeded = addParallelBranchInWorkflow(
+      [{ ...createStep('parallel', 'Fan'), id: 'p1', isStart: true }],
+      'p1',
+      branchLabels,
+    );
+    const parallel = seeded.find(step => step.id === 'p1')!;
+    const branch1Id = parallel.parallelBranches![0].id;
+    const stub1Id = parallel.parallelBranches![0].transitionStepId!;
+    const stub2Id = parallel.parallelBranches![1].transitionStepId!;
+    const real = {
+      ...createStep('operation', 'Step 4'),
+      id: 'work',
+      end: true,
+      actions: [{ ...createDefaultAction('run'), functionRefName: 'fn1' }],
+    };
+
+    const next = setParallelBranchTarget(
+      [...seeded, real],
+      'p1',
+      branch1Id,
+      'work',
+    );
+
+    expect(next.find(step => step.id === stub1Id)).toBeUndefined();
+    expect(next.find(step => step.id === stub2Id)).toBeDefined();
+    expect(next.find(step => step.id === 'work')).toBeDefined();
+    expect(
+      next.find(step => step.id === 'p1')?.parallelBranches?.[0]
+        .transitionStepId,
+    ).toBe('work');
+  });
+
+  it('rewiring Branch 1 away from a real step keeps that real step', () => {
+    const real = {
+      ...createStep('operation', 'Step 4'),
+      id: 'work',
+      end: true,
+      actions: [{ ...createDefaultAction('run'), functionRefName: 'fn1' }],
+    };
+    const stub = {
+      ...createStep('operation', 'Branch 2'),
+      id: 'stub2',
+      end: true,
+      actions: [createDefaultAction()],
+    };
+    const parallel = {
+      ...createStep('parallel', 'Fan'),
+      id: 'p1',
+      isStart: true,
+      parallelBranches: [
+        {
+          ...createDefaultBranch('branch1'),
+          id: 'b1',
+          transitionStepId: 'work',
+        },
+        {
+          ...createDefaultBranch('branch2'),
+          id: 'b2',
+          transitionStepId: 'stub2',
+        },
+      ],
+    };
+
+    const next = setParallelBranchTarget(
+      [parallel, real, stub],
+      'p1',
+      'b1',
+      'stub2',
+    );
+
+    expect(next.find(step => step.id === 'work')).toBeDefined();
+    expect(
+      next.find(step => step.id === 'p1')?.parallelBranches?.[0]
+        .transitionStepId,
+    ).toBe('stub2');
+  });
+
+  it('rewiring a Switch condition → real step drops the old When-true stub', () => {
+    const switched = changeStepTypeInWorkflow(
+      [{ ...createStep('operation', 'Choose'), id: 's1', isStart: true }],
+      's1',
+      'switch',
+      branchLabels,
+    );
+    const switchStep = switched.find(step => step.id === 's1')!;
+    const conditionId = switchStep.switchConditions![0].id;
+    const whenTrueId = switchStep.switchConditions![0].transitionStepId!;
+    const otherwiseId = switchStep.switchDefaultTransitionStepId!;
+    const real = {
+      ...createStep('operation', 'Do Work'),
+      id: 'work',
+      end: true,
+      actions: [{ ...createDefaultAction('run'), functionRefName: 'fn1' }],
+    };
+
+    const next = setSwitchConditionTarget(
+      [...switched, real],
+      's1',
+      conditionId,
+      'work',
+    );
+
+    expect(next.find(step => step.id === whenTrueId)).toBeUndefined();
+    expect(next.find(step => step.id === otherwiseId)).toBeDefined();
+    expect(next.find(step => step.id === 'work')).toBeDefined();
+    expect(
+      next.find(step => step.id === 's1')?.switchConditions?.[0]
+        .transitionStepId,
+    ).toBe('work');
+  });
+
+  it('rewiring Switch Otherwise → real step drops the old Otherwise stub', () => {
+    const switched = changeStepTypeInWorkflow(
+      [{ ...createStep('operation', 'Choose'), id: 's1', isStart: true }],
+      's1',
+      'switch',
+      branchLabels,
+    );
+    const switchStep = switched.find(step => step.id === 's1')!;
+    const whenTrueId = switchStep.switchConditions![0].transitionStepId!;
+    const otherwiseId = switchStep.switchDefaultTransitionStepId!;
+    const real = {
+      ...createStep('operation', 'Fallback'),
+      id: 'work',
+      end: true,
+      actions: [{ ...createDefaultAction('run'), functionRefName: 'fn1' }],
+    };
+
+    const next = setSwitchDefaultTarget([...switched, real], 's1', 'work');
+
+    expect(next.find(step => step.id === otherwiseId)).toBeUndefined();
+    expect(next.find(step => step.id === whenTrueId)).toBeDefined();
+    expect(next.find(step => step.id === 'work')).toBeDefined();
+    expect(
+      next.find(step => step.id === 's1')?.switchDefaultTransitionStepId,
+    ).toBe('work');
+  });
+
+  it('rewiring Switch condition away from a real step keeps that real step', () => {
+    const real = {
+      ...createStep('operation', 'Do Work'),
+      id: 'work',
+      end: true,
+      actions: [{ ...createDefaultAction('run'), functionRefName: 'fn1' }],
+    };
+    const stub = {
+      ...createStep('operation', 'Otherwise'),
+      id: 'otherwise',
+      end: true,
+      actions: [createDefaultAction()],
+    };
+    const switchStep = {
+      ...createStep('switch', 'Choose'),
+      id: 's1',
+      isStart: true,
+      switchConditions: [
+        {
+          id: 'c1',
+          source: 'custom' as const,
+          expression: 'true',
+          transitionStepId: 'work',
+        },
+      ],
+      switchDefaultTransitionStepId: 'otherwise',
+    };
+
+    const next = setSwitchConditionTarget(
+      [switchStep, real, stub],
+      's1',
+      'c1',
+      'otherwise',
+    );
+
+    expect(next.find(step => step.id === 'work')).toBeDefined();
+    expect(
+      next.find(step => step.id === 's1')?.switchConditions?.[0]
+        .transitionStepId,
+    ).toBe('otherwise');
+  });
+});
+
+describe('uniqueStepNameAmong + Parallel/Switch stub naming', () => {
+  it('keeps the desired name when free, else appends 2, 3, …', () => {
+    expect(uniqueStepNameAmong('Branch 1', [])).toBe('Branch 1');
+    expect(uniqueStepNameAmong('Branch 1', ['Branch 1'])).toBe('Branch 1 2');
+    expect(uniqueStepNameAmong('Branch 1', ['Branch 1', 'Branch 1 2'])).toBe(
+      'Branch 1 3',
+    );
+  });
+
+  it('second Parallel seeds Branch 1 2 / Branch 2 2 instead of duplicates', () => {
+    const first = addParallelBranchInWorkflow(
+      [{ ...createStep('parallel', 'Fan'), id: 'p1', isStart: true }],
+      'p1',
+      branchLabels,
+    );
+    expect(first.map(step => step.name).sort()).toEqual([
+      'Branch 1',
+      'Branch 2',
+      'Fan',
+    ]);
+
+    const second = addParallelBranchInWorkflow(
+      [...first, { ...createStep('parallel', 'Fan 2'), id: 'p2' }],
+      'p2',
+      branchLabels,
+    );
+    const names = second.map(step => step.name).sort();
+    expect(names).toEqual([
+      'Branch 1',
+      'Branch 1 2',
+      'Branch 2',
+      'Branch 2 2',
+      'Fan',
+      'Fan 2',
+    ]);
+  });
+
+  it('second Switch seeds When true 2 / Otherwise 2 instead of duplicates', () => {
+    const first = changeStepTypeInWorkflow(
+      [{ ...createStep('operation', 'Choose'), id: 's1', isStart: true }],
+      's1',
+      'switch',
+      branchLabels,
+    );
+    const second = changeStepTypeInWorkflow(
+      [...first, { ...createStep('operation', 'Choose 2'), id: 's2' }],
+      's2',
+      'switch',
+      branchLabels,
+    );
+    const names = second.map(step => step.name).sort();
+    expect(names).toContain('When true');
+    expect(names).toContain('When true 2');
+    expect(names).toContain('Otherwise');
+    expect(names).toContain('Otherwise 2');
   });
 });
 
@@ -438,7 +758,7 @@ describe('addParallelBranchInWorkflow', () => {
 });
 
 describe('stepsForWorkflowStates', () => {
-  it('excludes parallel Connected-to children unless they are real SW targets', () => {
+  it('excludes Parallel branch stubs but keeps real Connected-to steps', () => {
     const withBranches = addParallelBranchInWorkflow(
       [{ ...createStep('parallel', 'Fan'), id: 'p1', isStart: true }],
       'p1',
@@ -467,6 +787,39 @@ describe('stepsForWorkflowStates', () => {
         .map(s => s.id)
         .sort(),
     ).toEqual(['after', 'p1']);
+
+    // Real author step only reached via Parallel Connected-to — keep it.
+    const doWork = {
+      ...createStep('operation', 'Do Work'),
+      id: 'work',
+      end: true,
+      actions: [
+        {
+          ...createDefaultAction('run'),
+          functionRefName: 'fn1',
+        },
+      ],
+    };
+    const withRealBranch = [
+      {
+        ...createStep('parallel', 'Fan'),
+        id: 'p1',
+        isStart: true,
+        end: true,
+        parallelBranches: [
+          {
+            ...createDefaultBranch('branch1'),
+            transitionStepId: 'work',
+          },
+        ],
+      },
+      doWork,
+    ];
+    expect(
+      stepsForWorkflowStates(withRealBranch)
+        .map(s => s.id)
+        .sort(),
+    ).toEqual(['p1', 'work']);
 
     // Shared step: also a linear next → keep even if parallel Connected-to
     const b1 = withBranches.find(s => s.name === 'Branch 1')!;

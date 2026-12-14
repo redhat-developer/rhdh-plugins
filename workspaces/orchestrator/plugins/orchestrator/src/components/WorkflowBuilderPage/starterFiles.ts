@@ -88,6 +88,8 @@ export const createStarterWorkflowFiles = (
   stepsArg?: WorkflowBuilderStep[],
 ): WorkflowBuilderFiles => {
   // Back-compat: createStarterWorkflowFiles(identity, steps?)
+  // Preserve an explicit empty canvas (`[]`); only default Start when steps
+  // are omitted (undefined).
   if (
     identityOrArgs &&
     typeof identityOrArgs === 'object' &&
@@ -96,7 +98,7 @@ export const createStarterWorkflowFiles = (
   ) {
     return buildWorkflowFiles({
       identity: identityOrArgs,
-      steps: stepsArg?.length ? stepsArg : [createDefaultStartStep()],
+      steps: stepsArg !== undefined ? stepsArg : [createDefaultStartStep()],
       catalog: DEFAULT_BUILDER_CATALOG,
     });
   }
@@ -104,7 +106,7 @@ export const createStarterWorkflowFiles = (
   const args = identityOrArgs as CreateStarterWorkflowFilesArgs;
   return buildWorkflowFiles({
     identity: args.identity ?? DEFAULT_BUILDER_IDENTITY,
-    steps: args.steps?.length ? args.steps : [createDefaultStartStep()],
+    steps: args.steps !== undefined ? args.steps : [createDefaultStartStep()],
     catalog: args.catalog ?? DEFAULT_BUILDER_CATALOG,
     functions: args.functions ?? [],
     questions: args.questions ?? [],

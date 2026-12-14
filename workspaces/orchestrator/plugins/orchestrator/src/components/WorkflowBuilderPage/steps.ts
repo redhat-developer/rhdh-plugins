@@ -396,9 +396,23 @@ export const collectSwTransitionTargets = (
 };
 
 /**
- * Steps that should appear under `states:` in sw.yaml. Drops canvas-only
- * parallel branch children (auto Branch 1/2 stubs or any step that is only
- * reached via parallel Connected-to and never via a real SW transition).
+ * Auto-created Switch/Parallel branch ends from createEndOperation — empty
+ * End Operations with no wired action. Real user steps must not be deleted
+ * just because a type change dropped their inbound link.
+ */
+const isAutoCreatedBranchStub = (step: WorkflowBuilderStep): boolean =>
+  step.type === 'operation' &&
+  Boolean(step.end) &&
+  !(step.actions ?? []).some(
+    action => (action.functionRefName ?? '').trim() !== '',
+  );
+
+/**
+ * Steps that should appear under `states:` in sw.yaml.
+ * Drops auto-created Parallel Branch 1/2 stubs that exist only for canvas
+ * fan-out. Real author steps wired via Parallel Connected-to are kept so they
+ * do not silently vanish from YAML (branch actions still come from
+ * `functionRefName`; Connected-to remains canvas-only for transitions).
  */
 export const stepsForWorkflowStates = (
   steps: WorkflowBuilderStep[],
@@ -421,7 +435,10 @@ export const stepsForWorkflowStates = (
     if (step.isStart || swTargets.has(step.id)) {
       return true;
     }
-    return !parallelCanvasTargets.has(step.id);
+    if (!parallelCanvasTargets.has(step.id)) {
+      return true;
+    }
+    return !isAutoCreatedBranchStub(step);
   });
 };
 
@@ -474,28 +491,55 @@ export const isCanvasConnectAllowed = (
   return true;
 };
 
+/**
+ * Prototype-style unique canvas step name: keep `desired` when free, else
+ * `desired 2`, `desired 3`, … so a second Parallel does not reuse "Branch 1".
+ */
+export const uniqueStepNameAmong = (
+  desired: string,
+  taken: Iterable<string>,
+): string => {
+  const used = new Set(
+    [...taken].map(name => name.trim()).filter(name => name !== ''),
+  );
+  const base = desired.trim() || 'State';
+  if (!used.has(base)) {
+    return base;
+  }
+  let n = 2;
+  let candidate = `${base} ${n}`;
+  while (used.has(candidate)) {
+    n += 1;
+    candidate = `${base} ${n}`;
+  }
+  return candidate;
+};
+
+const takenStepNames = (
+  steps: WorkflowBuilderStep[],
+  extra: string[] = [],
+): string[] => [...steps.map(step => step.name), ...extra];
+
 const createEndOperation = (name: string): WorkflowBuilderStep =>
   withConfiguredFlag({
     ...createStep('operation', name),
     end: true,
   });
 
-/**
- * Auto-created Switch/Parallel branch ends from createEndOperation — empty
- * End Operations with no wired action. Real user steps must not be deleted
- * just because a type change dropped their inbound link.
- */
-const isAutoCreatedBranchStub = (step: WorkflowBuilderStep): boolean =>
-  step.type === 'operation' &&
-  Boolean(step.end) &&
-  !(step.actions ?? []).some(
-    action => (action.functionRefName ?? '').trim() !== '',
+/** Create an End Operation with a name unique among `steps` (+ optional reserved). */
+const createUniqueEndOperation = (
+  steps: WorkflowBuilderStep[],
+  desiredName: string,
+  reserved: string[] = [],
+): WorkflowBuilderStep =>
+  createEndOperation(
+    uniqueStepNameAmong(desiredName, takenStepNames(steps, reserved)),
   );
 
 /**
- * Drop unreferenced auto-created branch stubs after a type change (avoids
- * leftover "When true" / "Branch N" End nodes). Keeps any former target that
- * is still linked elsewhere or looks like a real user step.
+ * Drop unreferenced auto-created branch stubs after a type change or Connected-to
+ * rewire (avoids leftover "When true" / "Branch N" End nodes). Keeps any former
+ * target that is still linked elsewhere or looks like a real user step.
  */
 const dropUnreferencedFormerTargets = (
   steps: WorkflowBuilderStep[],
@@ -513,6 +557,118 @@ const dropUnreferencedFormerTargets = (
     }
     return !isAutoCreatedBranchStub(step);
   });
+};
+
+/**
+ * Rewire one Parallel branch Connected-to and drop the previous auto stub when
+ * nothing else references it (real steps like Step 4 are never removed).
+ */
+export const setParallelBranchTarget = (
+  steps: WorkflowBuilderStep[],
+  stepId: string,
+  branchId: string,
+  targetId: string | undefined,
+): WorkflowBuilderStep[] => {
+  const parallel = steps.find(step => step.id === stepId);
+  if (!parallel || parallel.type !== 'parallel') {
+    return steps;
+  }
+  const branch = (parallel.parallelBranches ?? []).find(b => b.id === branchId);
+  if (!branch) {
+    return steps;
+  }
+  const previousTarget = branch.transitionStepId;
+  if (previousTarget === targetId) {
+    return steps;
+  }
+  const updated = steps.map(step =>
+    step.id !== stepId
+      ? step
+      : withConfiguredFlag({
+          ...step,
+          end: targetId ? false : step.end,
+          parallelBranches: (step.parallelBranches ?? []).map(b =>
+            b.id === branchId ? { ...b, transitionStepId: targetId } : b,
+          ),
+        }),
+  );
+  return dropUnreferencedFormerTargets(
+    updated,
+    previousTarget ? [previousTarget] : [],
+  );
+};
+
+/**
+ * Rewire one Switch condition Connected-to and drop the previous auto stub when
+ * unreferenced.
+ */
+export const setSwitchConditionTarget = (
+  steps: WorkflowBuilderStep[],
+  stepId: string,
+  conditionId: string,
+  targetId: string | undefined,
+): WorkflowBuilderStep[] => {
+  const switchStep = steps.find(step => step.id === stepId);
+  if (!switchStep || switchStep.type !== 'switch') {
+    return steps;
+  }
+  const condition = (switchStep.switchConditions ?? []).find(
+    c => c.id === conditionId,
+  );
+  if (!condition) {
+    return steps;
+  }
+  const previousTarget = condition.transitionStepId;
+  if (previousTarget === targetId) {
+    return steps;
+  }
+  const updated = steps.map(step =>
+    step.id !== stepId
+      ? step
+      : withConfiguredFlag({
+          ...step,
+          end: targetId ? false : step.end,
+          switchConditions: (step.switchConditions ?? []).map(c =>
+            c.id === conditionId ? { ...c, transitionStepId: targetId } : c,
+          ),
+        }),
+  );
+  return dropUnreferencedFormerTargets(
+    updated,
+    previousTarget ? [previousTarget] : [],
+  );
+};
+
+/**
+ * Rewire Switch Otherwise Connected-to and drop the previous auto stub when
+ * unreferenced.
+ */
+export const setSwitchDefaultTarget = (
+  steps: WorkflowBuilderStep[],
+  stepId: string,
+  targetId: string | undefined,
+): WorkflowBuilderStep[] => {
+  const switchStep = steps.find(step => step.id === stepId);
+  if (!switchStep || switchStep.type !== 'switch') {
+    return steps;
+  }
+  const previousTarget = switchStep.switchDefaultTransitionStepId;
+  if (previousTarget === targetId) {
+    return steps;
+  }
+  const updated = steps.map(step =>
+    step.id !== stepId
+      ? step
+      : withConfiguredFlag({
+          ...step,
+          switchDefaultTransitionStepId: targetId,
+          end: !targetId,
+        }),
+  );
+  return dropUnreferencedFormerTargets(
+    updated,
+    previousTarget ? [previousTarget] : [],
+  );
 };
 
 /**
@@ -544,12 +700,20 @@ export const changeStepTypeInWorkflow = (
     let whenTrueId = priorTargets[0];
     let otherwiseId = priorTargets[1];
     if (!whenTrueId) {
-      const child = createEndOperation(labels.whenTrueStepName);
+      const child = createUniqueEndOperation(
+        nextSteps,
+        labels.whenTrueStepName,
+        created.map(step => step.name),
+      );
       created.push(child);
       whenTrueId = child.id;
     }
     if (!otherwiseId) {
-      const child = createEndOperation(labels.otherwiseStepName);
+      const child = createUniqueEndOperation(
+        nextSteps,
+        labels.otherwiseStepName,
+        created.map(step => step.name),
+      );
       created.push(child);
       otherwiseId = child.id;
     }
@@ -571,12 +735,20 @@ export const changeStepTypeInWorkflow = (
     let branch1Id = priorTargets[0];
     let branch2Id = priorTargets[1];
     if (!branch1Id) {
-      const child = createEndOperation(labels.branch1StepName);
+      const child = createUniqueEndOperation(
+        nextSteps,
+        labels.branch1StepName,
+        created.map(step => step.name),
+      );
       created.push(child);
       branch1Id = child.id;
     }
     if (!branch2Id) {
-      const child = createEndOperation(labels.branch2StepName);
+      const child = createUniqueEndOperation(
+        nextSteps,
+        labels.branch2StepName,
+        created.map(step => step.name),
+      );
       created.push(child);
       branch2Id = child.id;
     }
@@ -625,8 +797,10 @@ export const addParallelBranchInWorkflow = (
   const existing = current.parallelBranches ?? [];
 
   if (existing.length === 0) {
-    const child1 = createEndOperation(labels.branch1StepName);
-    const child2 = createEndOperation(labels.branch2StepName);
+    const child1 = createUniqueEndOperation(steps, labels.branch1StepName);
+    const child2 = createUniqueEndOperation(steps, labels.branch2StepName, [
+      child1.name,
+    ]);
     const branch1 = createDefaultBranch(labels.branch1Name);
     branch1.transitionStepId = child1.id;
     const branch2 = createDefaultBranch(labels.branch2Name);
@@ -641,7 +815,10 @@ export const addParallelBranchInWorkflow = (
   }
 
   const n = existing.length + 1;
-  const child = createEndOperation(branchLabel(labels.branchNStepName, n));
+  const child = createUniqueEndOperation(
+    steps,
+    branchLabel(labels.branchNStepName, n),
+  );
   const branch = createDefaultBranch(branchLabel(labels.branchNName, n));
   branch.transitionStepId = child.id;
   const next = [...steps];
@@ -944,8 +1121,9 @@ const clearStepId = (
 
 /**
  * Remove a step and clear any transitions / error-handler / branch links that
- * pointed at it. If the deleted step was Start, the first remaining step becomes
- * Start.
+ * pointed at it. Also drops auto-created Switch/Parallel branch stubs that were
+ * only linked from the deleted step (avoids orphan Branch 1/2 / When true nodes).
+ * If the deleted step was Start, the first remaining step becomes Start.
  */
 export const removeStep = (
   steps: WorkflowBuilderStep[],
@@ -956,8 +1134,26 @@ export const removeStep = (
     return steps;
   }
 
+  const stubChildrenToRemove = new Set<string>();
+  if (removed.type === 'parallel' || removed.type === 'switch') {
+    const linkedFromOthers = new Set(
+      steps
+        .filter(step => step.id !== stepId)
+        .flatMap(step => collectOutgoingTargets(step)),
+    );
+    for (const targetId of collectOutgoingTargets(removed)) {
+      if (linkedFromOthers.has(targetId)) {
+        continue;
+      }
+      const target = steps.find(step => step.id === targetId);
+      if (target && isAutoCreatedBranchStub(target)) {
+        stubChildrenToRemove.add(targetId);
+      }
+    }
+  }
+
   const remaining = steps
-    .filter(step => step.id !== stepId)
+    .filter(step => step.id !== stepId && !stubChildrenToRemove.has(step.id))
     .map(step =>
       withConfiguredFlag({
         ...step,

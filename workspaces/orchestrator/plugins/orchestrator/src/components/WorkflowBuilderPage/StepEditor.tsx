@@ -66,6 +66,9 @@ import {
   createDefaultSwitchCondition,
   getStepSetupMessageKeys,
   newId,
+  setParallelBranchTarget,
+  setSwitchConditionTarget,
+  setSwitchDefaultTarget,
   withConfiguredFlag,
   type BranchAutoCreateLabels,
 } from './steps';
@@ -1463,20 +1466,14 @@ export const StepEditor = ({
                       size="small"
                       selectedKey={condition.transitionStepId ?? ''}
                       onSelectionChange={key =>
-                        update({
-                          switchConditions: (
-                            stepRef.current.switchConditions ?? []
-                          ).map(c =>
-                            c.id === condition.id
-                              ? {
-                                  ...c,
-                                  transitionStepId: key
-                                    ? String(key)
-                                    : undefined,
-                                }
-                              : c,
+                        onStepsChange(
+                          setSwitchConditionTarget(
+                            steps,
+                            step.id,
+                            condition.id,
+                            key ? String(key) : undefined,
                           ),
-                        })
+                        )
                       }
                       options={connectedToOptions}
                     />
@@ -1489,12 +1486,13 @@ export const StepEditor = ({
                 size="small"
                 selectedKey={step.switchDefaultTransitionStepId ?? ''}
                 onSelectionChange={key =>
-                  update({
-                    switchDefaultTransitionStepId: key
-                      ? String(key)
-                      : undefined,
-                    end: !key,
-                  })
+                  onStepsChange(
+                    setSwitchDefaultTarget(
+                      steps,
+                      step.id,
+                      key ? String(key) : undefined,
+                    ),
+                  )
                 }
                 options={connectedToOptions}
                 data-testid="builder-switch-otherwise"
@@ -1911,21 +1909,16 @@ export const StepEditor = ({
                           onSelectionChange={key => {
                             // Per-branch canvas fan-out only. SW 0.8 join next is
                             // Next Step Link on the Parallel step — see helper.
-                            const transitionStepId = key
-                              ? String(key)
-                              : undefined;
-                            update({
-                              end: transitionStepId
-                                ? false
-                                : stepRef.current.end,
-                              parallelBranches: (
-                                stepRef.current.parallelBranches ?? []
-                              ).map(b =>
-                                b.id === branch.id
-                                  ? { ...b, transitionStepId }
-                                  : b,
+                            // Rewire via steps helper so the previous auto stub
+                            // is dropped when nothing else references it.
+                            onStepsChange(
+                              setParallelBranchTarget(
+                                steps,
+                                step.id,
+                                branch.id,
+                                key ? String(key) : undefined,
                               ),
-                            });
+                            );
                           }}
                           options={connectedToOptions}
                         />
