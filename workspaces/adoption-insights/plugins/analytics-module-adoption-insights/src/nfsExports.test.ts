@@ -22,6 +22,6 @@ describe('analytics-module-adoption-insights NFS exports', () => {
   });
 
   it('should have the correct plugin id', () => {
-    expect(plugin.id).toBe('analytics-module-adoption-insights');
+    expect(plugin.pluginId).toBe('analytics-module-adoption-insights');
   });
 });

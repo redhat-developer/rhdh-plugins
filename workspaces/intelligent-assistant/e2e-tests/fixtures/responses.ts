@@ -419,6 +419,17 @@ export const E2E_SAVED_PROMPT_DEPLOY_CHECKLIST: SavedPromptMock = {
   updated_at: '2026-03-10T12:00:00.000Z',
 };
 
+export type SkillCatalogMock = {
+  name: string;
+  description: string;
+};
+
+/** Skills catalog returned by the mocked `GET /v1/skills` route. */
+export const E2E_SKILLS: SkillCatalogMock[] = [
+  { name: 'web_search', description: 'Search the web for information' },
+  { name: 'code_interpreter', description: 'Execute and interpret code' },
+];
+
 /** Created via settings form in saved-prompts e2e. */
 export const E2E_SAVED_PROMPT_RELEASE_NOTES = {
   name: 'Release notes helper',

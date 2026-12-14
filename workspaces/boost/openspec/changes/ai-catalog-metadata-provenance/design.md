@@ -239,6 +239,38 @@ names, field-level access rules, or a frontend display feature.
 connection secrets. Optional links provide useful service context without
 turning provenance metadata into another ingestion request.
 
+### December 11 correction: navigable source relations
+
+The maintainer requires a visible, bidirectional connection, beyond matching
+annotation values. Use the common `sourcedFrom` / `sourceOf` relation pair:
+AI asset → source Location, and source Location → AI asset. A shared SDK
+`AIAssetSourceRelationsProcessor` emits both directions from each asset's
+`rhdh.io/ai-asset-source` during `postProcessEntity`. Register it once per catalog
+host; the OGX module registers it for Boost. Canonical full Location references
+and recognized AI category metadata opt in; legacy connector labels, ordinary
+entities and Locations are ignored. The processor performs no cross-entity
+lookup or version validation and leaves the entity unchanged. Providers still
+validate and publish matching passive source Locations.
+
+Backstage owns the emitted relation lifecycle: asset source changes replace both
+old edges, and asset removal removes its reverse edge from the Location. Source
+records and assets remain independently owned roots. These relations do not
+introduce discovery, mutation ownership, parent/child processing, cascading
+deletes or another synchronization path.
+
+The AI Catalog frontend contributes `entity-card:ai-catalog/source-relations`:
+assets show a **Source** link; Locations show **Assets from this source** links.
+It uses catalog relations and routed entity references, without source-label
+parsing or a provider-specific UI. Unrelated entities and empty relation sets
+omit the card. Custom graph views may include the two relation types; upstream
+graph defaults are not assumed to recognize custom provenance relations.
+
+Implementation plan: add common relation constants and shared SDK processor;
+register only that processor alongside OGX's native providers; add the NFS card;
+prove both OGX kinds' persisted links and source-change/deletion cleanup using
+real catalog/SQLite tests, plus legacy no-op and routed UI tests. Keep the
+existing native-only ingestion and remaining host-qualification gate intact.
+
 ### Decision 4: Location entity generation contract
 
 > **Status: Maintainer direction accepted; implementation remains future work.**
@@ -381,7 +413,8 @@ Targetless processing was also checked against Boost's installed
 
 This combines documented Backstage capabilities into our source-record design;
 it is not a claim that upstream documents this exact AI correlation convention.
-No automatic parent/child relations arise from matching annotations. Assets and
+Matching annotations alone do not create catalog relations. The December 11
+maintainer correction below requires an explicit source relation processor. Assets and
 source Locations emitted directly by the provider are independently owned roots;
 this contract does not claim generic refresh/delete operations control provider
 retrieval or cascade from the source Location to its sibling assets.
@@ -468,9 +501,9 @@ and presentation are not stakeholder-approved by that acceptance.
 | Should source Locations appear as AI assets?                                                   | Keep source Locations outside AI asset classification; use them as provenance records reachable through the source reference.                                                   |
 | How should source provenance appear on an asset?                                               | Consider a link to the referenced source Location and a readable source title, with an optional safe service link; avoid provider-specific parsing of source-reference strings. |
 
-These are review recommendations, not implemented UI requirements. Presentation
-and filtering changes require frontend agreement and their own implementation
-scope. No badge category is invented for Locations.
+The December 11 maintainer correction above adopts source navigation only.
+Other presentation/filtering recommendations still require frontend agreement.
+No badge category is invented for Locations.
 
 ## Risks
 

@@ -35,16 +35,20 @@ const skill: Entity = {
 };
 
 describe('entity field accessors', () => {
-  it('reads the provider facet from the source annotation', () => {
+  it.each([
+    'ogx',
+    'location:default/ai-source-ogx-models',
+    'location:default/ai-source-ogx-agents',
+  ])('reads the complete source %s as the provider facet', source => {
     expect(
       getProvider({
         ...skill,
         metadata: {
           ...skill.metadata,
-          annotations: { 'rhdh.io/ai-asset-source': 'ogx' },
+          annotations: { 'rhdh.io/ai-asset-source': source },
         },
       }),
-    ).toBe('ogx');
+    ).toBe(source);
   });
 
   it('reads typed fields and ignores non-string values', () => {

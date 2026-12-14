@@ -233,3 +233,13 @@ Fixes to one file can introduce new drift elsewhere — re-run the audit after r
 Source: [independent Fullsend report](https://github.com/redhat-developer/rhdh-plugins/pull/5869#issuecomment-7528844734). The timestamp, audited revision and finding counts above are the actual published result.
 
 Source workflow: https://github.com/redhat-developer/rhdh-plugins/actions/runs/48155465724. W1 accepted: the current acceptance-criteria evidence table now states both workspaces are Backstage 1.57.4 / catalog-node 3.x, retaining separate native-module host/runtime qualification. Dated checked items and historical baseline observations remain unchanged. Independent re-audit follows the evidence correction.
+
+## December 10 local scope reconciliation — PR #5897
+
+The maintainer withdrew the parallel classic-provider fallback. Boost task 1.9
+and ai-integrations task 7.5 are retired without completion marks or renumbering.
+Current handoffs preserve required Skills source state and native recovery.
+Both workspace type checks pass; Boost OpenSpec passes 21/21 and the
+ai-integrations adoption change passes 1/1. Changed Markdown links and active
+task IDs were checked. Earlier independent audit snapshots do not certify this
+scope revision; no new independent audit or runtime qualification is claimed.

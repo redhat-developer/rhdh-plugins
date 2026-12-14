@@ -16,7 +16,11 @@
 
 import type { Entity } from '@backstage/catalog-model';
 import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
-import { isAiAsset } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-common';
+import {
+  RELATION_SOURCED_FROM,
+  RELATION_SOURCE_OF,
+  isAiAsset,
+} from '@red-hat-developer-hub/backstage-plugin-ai-catalog-common';
 
 import { getSpecField } from '../utils/entityFields';
 
@@ -56,7 +60,26 @@ export const usageCard = EntityCardBlueprint.make({
   },
 });
 
+export const sourceRelationsCard = EntityCardBlueprint.make({
+  name: 'source-relations',
+  params: {
+    filter: (entity: Entity) =>
+      (entity.relations ?? []).some(
+        r =>
+          r.type ===
+          (entity.kind.toLowerCase() === 'location'
+            ? RELATION_SOURCE_OF
+            : RELATION_SOURCED_FROM),
+      ),
+    loader: () =>
+      import('../components/catalog/entity/SourceRelationsCard').then(m => (
+        <m.SourceRelationsCard />
+      )),
+  },
+});
+
 export const entityCardExtensions = [
+  sourceRelationsCard,
   assetDetailsCard,
   agentInstructionsCard,
   usageCard,

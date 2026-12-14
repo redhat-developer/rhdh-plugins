@@ -189,7 +189,6 @@ export const AddFunctionDialog = ({
           />
           <TextField
             label={t('builder.functions.operation')}
-            description={t('builder.functions.operationHelper')}
             value={operation}
             onChange={setOperation}
             size="small"

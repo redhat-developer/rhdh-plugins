@@ -2,7 +2,8 @@
 
 ## Canonical Touchpoints
 
-Change type: **docs-only** planning for RHIDP-18850. Runtime behavior, package
+Change type: **docs-only** planning for RHIDP-18850, with the December 11
+RHIDP-19958 preparation below. ai-integrations runtime behavior, package
 configuration, shared SDK contracts and canonical `openspec/specs/` are unchanged.
 Task 7.4 names future ai-integrations canonical destinations, subject to its
 maintainer's confirmation after code delivery. No promotion occurs here.
@@ -31,8 +32,11 @@ ai-integrations lockfile resolves `catalog-node` 3.0.0, `backend-plugin-api`
 1.12.0, `backend-defaults` 0.19.1 and `catalog-backend` 4.0.6, within the
 declared ranges of the incremental-ingestion candidate recorded in the
 [native lifecycle design](../../../../boost/openspec/changes/ai-catalog-incremental-ingestion/design.md).
-Neither workspace yet depends on the incremental-ingestion module, so native
-host/module qualification remains implementation work (task 7.3).
+Boost now adopts the incremental-ingestion module in RHIDP-19957;
+ai-integrations dependency/configuration wiring and automated development-host
+integration remain implementation work under RHIDP-19958 (task 7.3). Boost tests
+do not replace those fixtures. Published-plugin rollout validation uses the
+existing maintenance pipeline outside this coding story.
 
 Consume the merged planning contracts in Boost without copying their definitions:
 
@@ -53,6 +57,21 @@ No TypeScript, runtime migration, release publication, coding Jira creation,
 new generic retry/replay engine, connector-to-provider conversion, canonical
 promotion or OCI skills shipping commitment is included. Full OCI QoS
 qualification is not claimed; deferred OCI obligations are explicit in D16.
+
+## Implementation and deployment boundary — December 11 correction
+
+The providers already use the project's dynamic-plugin release/export pipeline.
+RHIDP-19958 updates their code, dependencies, configuration/startup wiring,
+automated native-integration/recovery fixtures and documentation. Tasks 6.10 and
+7.3 cover that development-host integration and handoff, not a second packaging
+pipeline or a separately commissioned deployed-RHDH qualification project.
+Publishing the updated versions, updating the dev cluster's configuration and
+smoke-testing the installed plugins are normal release/cluster maintenance
+outside RHIDP-19958, as for OGX under RHIDP-19957. These operational steps do not
+block coding-story completion or require another implementation PR. Issues found
+there become bugs or new Jiras. Runtime prerequisites, quiescent cutover guidance
+and source/recovery safety tests remain required; no deployment success is claimed
+by development fixtures or by this scope correction.
 
 ## Decisions
 
@@ -166,7 +185,7 @@ The native API has time-based bursts, not an exact pages-per-burst option.
 page-count guarantee with a migration warning; document its replacement by
 `burstLength`/`burstInterval`, rather than promising an equivalent count or
 adding provider pacing. Existing schedule frequency maps to native rest length;
-host packaging qualifies the full options and timeout relationship.
+development-host fixtures verify the full options and timeout relationship.
 
 Keep `remotesOnly`, `latestVersion`, `hostAllowList`, raw MCP annotations and
 version-derived names. Validate the list envelope; individual mapping rejection
@@ -306,14 +325,14 @@ The following OCI-specific obligations from the earlier pilot profile are
 **deferred**, not dropped. They are not shared/SDK or NPX shipping
 requirements, and full OCI qualification is not claimed:
 
-| Deferred OCI obligation                                                                   | Disposition for 2.2                                                                     | Replacement ownership                                                          |
-| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Accumulating retained digests/expected URLs across all prior applied views and coalescing | Deferred; existing per-revision ACK context may be kept where compatible                | Future OCI change if OCI is promoted from demo; `oci-npx-skills-registry-demo` |
-| ACK 409 preserving unfulfilled retention obligations                                      | Deferred; existing 409 discard-and-repoll behavior is retained as is                    | Same future OCI change                                                         |
-| Visibility-gated release after native completion as a release prerequisite                | Retained only where compatible (existing visibility check); not a shipping gate         | Task 6.5 (compatibility); future OCI change for full QoS                       |
-| OCI v1→v2→v3 retention, restart retention and failed-ACK qualification matrix             | Deferred; replaced by a basic OCI catalog-import regression                             | Task 6.8 (basic regression); future OCI change for the full matrix             |
-| OCI metadata/Location conformance beyond compatible demo imports                          | Deferred; same builder/recipe used where compatible, explicit exception otherwise       | Tasks 6.3/6.4 (compatibility); future OCI change                               |
-| OCI-lab-only hosting and rollback fixtures                                                | Replaced by NPX shipping deployment/recovery qualification plus OCI demo-import fixture | Tasks 6.10 and 7.1–7.5                                                         |
+| Deferred OCI obligation                                                                   | Disposition for 2.2                                                                                  | Replacement ownership                                                          |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Accumulating retained digests/expected URLs across all prior applied views and coalescing | Deferred; existing per-revision ACK context may be kept where compatible                             | Future OCI change if OCI is promoted from demo; `oci-npx-skills-registry-demo` |
+| ACK 409 preserving unfulfilled retention obligations                                      | Deferred; existing 409 discard-and-repoll behavior is retained as is                                 | Same future OCI change                                                         |
+| Visibility-gated release after native completion as a release prerequisite                | Retained only where compatible (existing visibility check); not a shipping gate                      | Task 6.5 (compatibility); future OCI change for full QoS                       |
+| OCI v1→v2→v3 retention, restart retention and failed-ACK qualification matrix             | Deferred; replaced by a basic OCI catalog-import regression                                          | Task 6.8 (basic regression); future OCI change for the full matrix             |
+| OCI metadata/Location conformance beyond compatible demo imports                          | Deferred; same builder/recipe used where compatible, explicit exception otherwise                    | Tasks 6.3/6.4 (compatibility); future OCI change                               |
+| OCI-lab-only hosting and rollback fixtures                                                | Replaced by NPX development-host recovery fixtures and rollout guidance plus OCI demo-import fixture | Tasks 6.10 and 7.1–7.5                                                         |
 
 **Rationale:** The provider is shared, so the platform-owned native lifecycle
 must work for every source type it consumes. NPX has no content-release
@@ -358,11 +377,134 @@ Tuples are `["model-catalog", configId]`, `["mcp-registry", "mcpRegistry"]` for
 the one supported reserved registry instance, and
 `["skills", configId, sourceType, sourceId]`. Skills uses its configured namespace;
 the other profiles use `default`. This separates configs without embedding
-URLs/credentials and remains stable through rollback.
+URLs/credentials and remains stable across native restarts.
 Location names do not rename existing assets.
 
 **Rationale:** Use the accepted shared builder and preserve raw identity inputs
 instead of maintaining a divergent provider display fallback.
+
+### D18: Startup configuration for native ingestion and catalog source relations
+
+**December 11 maintainer direction (RHIDP-19957 → RHIDP-19958):** carry the
+locally tested Boost configuration and visible-source contract into this
+workspace's future coding tasks. This edit changes OpenSpecs only; no
+ai-integrations TypeScript, runtime config or canonical capability changes.
+
+#### Native configuration surface
+
+Add an optional backend-only `ingestion` block at the existing provider-instance
+paths, preserving their identity/cardinality:
+
+- `catalog.providers.modelCatalog.<configId>.ingestion`
+- `catalog.providers.mcpRegistry.mcpRegistry.ingestion` (the one reserved instance)
+- `catalog.providers.skillsCatalogProvider.<configId>.ingestion` (shared by NPX/OCI)
+
+Each block exposes the upstream `IncrementalEntityProviderOptions` fields
+`burstInterval`, `burstLength`, `restLength`, `backoff`,
+`rejectEmptySourceCollections`, and `rejectRemovalsAbovePercentage`.
+Declare the fields in the owning package's `config.d.ts`, parse them from the
+same instance at startup, and pass the effective options to its native
+`addProvider` call. Declaring types or supplying YAML examples alone is not
+implementation. Use Backstage duration/config helpers rather than a new timing
+framework. Model-catalog must treat `ingestion` as a reserved config key, not a
+cluster/backend entry. Do not broaden MCP to multiple instances.
+
+Future package READMEs and workspace `app-config.yaml` examples must show every
+field with its effective default and identify field ownership immediately above
+it: Backstage-native ingestion, provider/source-specific settings, or an SDK
+metadata input. API page sizes, source selection, credentials, version inputs
+and required Skills state remain distinct from native pacing. There is no new
+SDK-specific global timing/retry config block. Examples are instructions for
+RHIDP-19958, not configuration changes delivered by this planning edit.
+
+| Profile               | Default `burstInterval` | Default `burstLength` | Default `restLength` when no duration-based legacy frequency exists |
+| --------------------- | ----------------------- | --------------------- | ------------------------------------------------------------------- |
+| Model-catalog         | `{ seconds: 5 }`        | `{ minutes: 2 }`      | `{ seconds: 30 }`                                                   |
+| MCP-registry          | `{ seconds: 5 }`        | `{ minutes: 2 }`      | `{ minutes: 30 }`                                                   |
+| SkillsCatalogProvider | `{ seconds: 5 }`        | `{ minutes: 9 }`      | `{ minutes: 10 }`                                                   |
+
+These are adapter defaults selected for adoption, not upstream defaults for
+required timing fields. Rest defaults retain current provider polling intervals;
+burst defaults retain the 3/3/10-minute scheduler timeouts with the upstream
+one-minute margin. The reference native scheduler enforces a five-second
+minimum burst interval; forwarding a smaller value does not bypass that floor. Existing cadence is not promised: rest follows a completed
+scan and native burst/backoff time also contributes.
+
+An explicit `ingestion.restLength` takes precedence. Otherwise map an existing
+duration-based `schedule.frequency` to restLength; when absent use the table.
+Warn that legacy `schedule` is deprecated. Its `timeout`, `initialDelay` and
+`scope` are superseded by native registration and are not a second scheduler.
+An unsupported cron/manual frequency without explicit native restLength fails
+startup with migration guidance; never silently invent a duration or retain the
+classic scheduler. Other explicit native fields override adapter defaults.
+Omitted optional upstream fields must not be passed as `undefined` overrides.
+
+The reference incremental module 0.9.1 supplies omitted `backoff` as
+`[{ minutes: 1 }, { minutes: 5 }, { minutes: 30 }, { hours: 3 }]`; empty-source
+rejection defaults off and an unset/0 removal-percentage threshold disables that
+guard. Preserve these defaults or qualify/document any changed resolved module
+behavior in task 7.3. Duration components must be finite/nonnegative, burstLength
+positive, backoff nonempty with valid durations, boolean fields boolean, and
+removal threshold finite/nonnegative. Do not cap the latter at 100: the reference
+engine uses removed/currently-enumerated count, whose percentage may exceed 100.
+Invalid settings fail before provider/task registration. Overrides remain
+independent between instances and provider types.
+
+The optional native guards operate on the provider-wide enumerated entity set,
+including passive Locations, not per-source asset counts. A Location-only
+successful page is not an empty entity collection. These guards do not replace
+source completeness checks, skills whole-provider completion, or the required
+ready-empty behavior when guards are disabled. Backstage owns scheduling,
+backoff, persistence, mutations and sweep; normal recovery waits for its next
+scheduled attempt. No extra provider retry/lock/replica protocol is introduced.
+
+#### Actual source connections, in addition to annotations
+
+Consume the shared SDK `AIAssetSourceRelationsProcessor` and common
+`RELATION_SOURCED_FROM` / `RELATION_SOURCE_OF` constants delivered by Boost.
+The ai-integrations catalog host must register this processor **exactly once**
+whether one or all adopting provider plugins are loaded, and whether OGX is
+present or absent. Task 7.3 implements/tests the reusable development-host integration and
+composition; do not blindly register duplicate copies in every provider module
+or depend on OGX being installed. Provider registrations remain native-only.
+
+The processor emits `sourcedFrom` from each asset to the canonical Location in
+`rhdh.io/ai-asset-source`, plus inverse `sourceOf` from Location to asset. Both
+edges originate in the asset's processing result. Matching annotations alone
+are insufficient. Assets and Locations remain independent provider-owned roots;
+these are provenance relations, not managed-by replacements, runtime dependency
+relations, discovery targets, parent/child processing or cascading deletes.
+No synchronous catalog lookup or source-side asset inventory query is added.
+Backstage updates both directions on source changes and removes the reverse
+edge on asset deletion; a temporarily absent Location can remain an unresolved
+target until processed.
+
+Require stored relations for model-catalog, MCP and NPX skills. Keep source
+annotation/self-reference equality and the deterministic D17 Location recipe.
+For OCI demo imports, emit the same relations whenever canonical source metadata
+is adopted; D16's explicit metadata exceptions remain and no extra OCI QoS or
+shipping qualification is introduced. Legacy connector-label annotations,
+ordinary entities and Locations must not be reinterpreted as AI asset sources.
+
+The Boost AI Catalog frontend's `source-relations` card provides **Source** links
+on assets and **Assets from this source** links on Locations when that frontend
+is installed. Test visible navigation in the development host: reuse that card
+where the AI Catalog frontend is installed, or configure the host's existing
+Backstage graph with `sourcedFrom` / `sourceOf` in its allowed relations and
+relation-pair configuration. In particular, the ai-integrations development app
+uses existing catalog graph cards; their defaults must not silently hide these
+custom relations. Task 7.3 owns that host wiring and a visible-link/graph fixture,
+with its prerequisites documented under 7.4. Reuse the shared frontend or existing
+upstream graph rather than adding another source-card implementation. This
+planning edit changes no frontend source code.
+
+Tests under 4.8/5.8/6.8 and shared host task 7.3 must cover option omission,
+independent nondefault overrides reaching native registration, startup rejection,
+legacy schedule migration and source/provider setting separation. Real catalog
+fixtures must prove both relation directions for the three shipping kinds,
+replacement after source changes, removal after asset deletion, configured
+source retention and one processor registration in supported host compositions.
+Keep basic OCI import working through the shared native lifecycle.
 
 ## Risks / Trade-offs
 
@@ -380,15 +522,26 @@ instead of maintaining a divergent provider display fallback.
 - **Risk:** saved native marks precede mutation delivery → qualify supported
   recovery before adoption; never infer delivery from cursor presence.
 - **Risk:** independently versioned dynamic plugins use an incompatible host →
-  verify ai-integrations resolved dependencies, the native module, options,
-  passive Locations and rollback packaging on its 1.57.4 baseline before
-  activation; matching version strings alone are not qualification.
+  verify resolved dependencies, native options, passive Locations and module
+  wiring in this workspace's 1.57.4 development-host fixtures. Document runtime
+  prerequisites; published-plugin/dev-cluster validation follows the existing
+  maintenance pipeline outside RHIDP-19958, with defects tracked separately.
+
+## Native-only scope correction — December 10
+
+The separately deployable classic fallback was an OpenSpec backup plan, not a
+feature requirement. It is withdrawn with task 7.5; task order is metadata/
+adapters → 7.1 → 7.3 → 7.2 → 7.4. No classic implementation, alternate artifact
+or mode toggle is carried. Preserve the final old-release baseline, quiescent
+cutover, stable identities, producer completeness, required NPX source state,
+MCP complete traversal and supported native restart/recovery. Do not promise
+that pre-adoption binaries can safely resume native state after downgrade.
 
 ## Migration Plan
 
 This PR changes planning ownership and adoption profiles only. No live catalog/store/config
 migration occurs. [Tasks](tasks.md) specify later runtime qualification and
-rollback work; [acceptance checks](acceptance-checklist.md) verify planning.
+native recovery work; [acceptance checks](acceptance-checklist.md) verify planning.
 The previous review history remains append-only in the Boost journal, with
 provenance recorded in this change's own journal. The relocation preserved prior
 profiles; subsequent maintainer grill-me refined completeness, healthy-source
@@ -413,14 +566,16 @@ unchanged.
    accepted limitations (D6/D7/D11). RHIDP-18850 defines the ai-integrations
    profiles with accepted safe limitations (D12–D17). The model-catalog bridge
    version gap is an accepted limitation in D12. MCP and skills source
-   guarantees are accepted at the inventory evidence level with later
-   deployment qualification gates.
-3. **Detailed rollout and qualification:** D6–D11 define the OGX profiles;
-   D12–D17 define the ai-integrations profiles. Concrete deployment
-   environments and runtime qualification remain implementation work.
-4. **ai-integrations native-module qualification:** both workspaces now
-   declare Backstage 1.57.4, so the earlier prerequisite upgrade is complete.
-   The resolved ai-integrations dependencies match the candidate module's
-   declared ranges (see Context), but neither workspace depends on the module
-   yet. Host/module runtime qualification remains implementation work under
-   task 7.3, not a specification decision.
+   guarantees are accepted at the inventory evidence level with provider-specific
+   implementation fixtures; installed-plugin findings use the normal bug/Jira flow.
+3. **Rollout ownership — settled December 11:** D6–D11 define the OGX profiles;
+   D12–D18 define the ai-integrations profiles. Code, configuration, automated
+   development-host fixtures and guidance belong to the coding stories. Concrete
+   publication/dev-cluster rollout uses the existing maintenance pipeline outside
+   them, not an additional coding PR or completion gate.
+4. **ai-integrations native-module integration:** both workspaces declare
+   Backstage 1.57.4, so the prerequisite upgrade is complete. Resolved
+   ai-integrations dependencies match the candidate module's ranges (see Context).
+   Boost now installs it; ai-integrations dependency/startup wiring and automated
+   host fixtures remain task 7.3 implementation work. Deployed-plugin validation
+   follows the operational boundary above.

@@ -42,6 +42,7 @@ import { useEntityMetadataMap } from '../../hooks/useEntityMetadataMap';
 import EmptyChartState from '../Common/EmptyChartState';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useTranslation } from '../../hooks/useTranslation';
+import { translateDynamic } from '../../utils/translateDynamic';
 
 const Templates = () => {
   const [page, setPage] = useState(0);
@@ -104,8 +105,10 @@ const Templates = () => {
     <CardWrapper
       title={
         rowsPerPage >= (templates.data?.length ?? 0)
-          ? t('templates.allTitle' as any, {})
-          : t('templates.topNTitle' as any, { count: rowsPerPage.toString() })
+          ? translateDynamic(t, 'templates.allTitle')
+          : translateDynamic(t, 'templates.topNTitle', {
+              count: rowsPerPage.toString(),
+            })
       }
     >
       <Box sx={{ width: '100%' }}>
@@ -124,7 +127,7 @@ const Templates = () => {
                       `1px solid ${theme.palette.grey[300]}`,
                   }}
                 >
-                  {t(header.titleKey as any, {})}
+                  {translateDynamic(t, header.titleKey)}
                 </TableCell>
               ))}
             </TableRow>

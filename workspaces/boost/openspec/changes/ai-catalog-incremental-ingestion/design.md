@@ -42,7 +42,14 @@ The restored entity-provider SDK
 the baseline interfaces; this design assesses their fitness for the lifecycle
 model.
 
-**Current provider ingestion strategies (from RHIDP-18843 inventory):**
+**Historical provider ingestion strategies (RHIDP-18843 inventory baseline):**
+
+These rows describe the pre-adoption baseline, not current OGX behavior.
+RHIDP-19957 / PR #5897 replaces both OGX full-mutation providers with native
+incremental providers. Backstage owns their marks, scheduling and sweep;
+the model provider has no last-good cache. See the
+[OGX package README](../../../plugins/ogx-entity-provider/README.md) for the
+implemented behavior and outstanding RHDH host qualification.
 
 | Provider                             | Mutation type | Scheduling            | Pagination               | Durable state           |
 | ------------------------------------ | ------------- | --------------------- | ------------------------ | ----------------------- |

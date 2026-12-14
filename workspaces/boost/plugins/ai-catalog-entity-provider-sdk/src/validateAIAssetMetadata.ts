@@ -57,7 +57,7 @@ export interface AIAssetMetadataValidationOptions {
 const CANONICAL_LOCATION_REF_RE = /^location:([^:/]+)\/([^:/]+)$/;
 
 /** @internal */
-function isCanonicalLocationRef(value: string): boolean {
+export function isCanonicalLocationRef(value: string): boolean {
   const match = CANONICAL_LOCATION_REF_RE.exec(value);
   if (!match) {
     return false;

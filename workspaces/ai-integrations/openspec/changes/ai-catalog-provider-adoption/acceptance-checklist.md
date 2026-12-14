@@ -34,9 +34,9 @@ remains historical in the Boost journal/checklist.
 - [x] AC-5 Verify metadata/version/source annotation compliance for all three
       providers, including source annotation migration, version input sources,
       and passive Location emission (D17).
-- [x] AC-6 Verify cutover/rollback for all three providers, including identity
+- [x] AC-6 Verify native cutover/recovery for all three providers, including identity
       preservation, durable-state continuity for skills, fresh MCP traversal,
-      and retained metadata/Locations on rollback.
+      and retained metadata/Locations across native restart.
 - [x] AC-7 Verify failed-read versus valid-empty safety for all three providers
       against the RHIDP-18848 minimum contract.
 - [x] AC-8 Verify all new implementation tasks have unique x.y IDs, remain
@@ -209,3 +209,50 @@ capability/Boost-owner review boundary. A 6.2 Skills persistence remains
 required. **All 33 tasks remain unchecked**; none was added or renumbered. This
 ownership edit used targeted local checks; `audit.md` is intentionally not
 refreshed and no independent audit result is claimed.
+
+## December 10 native-only scope correction (RHIDP-19957 / RHIDP-19958)
+
+The earlier 33-task counts and audit snapshots are historical. The current
+checklist has 32 active tasks; 7.5 is retired rather than completed. The profile
+now has **9 requirements / 35 scenarios** after retiring one classic-fallback
+scenario; the earlier 36-scenario counts record their historical snapshots. No classic
+fallback implementation or packaging is required. Updated native cutover and
+restart scenarios retain completeness, committed/pending/source-view state,
+mark-before-delivery recovery and the NPX/OCI shipping distinction. No runtime
+ai-integrations implementation is claimed by this scope correction. The
+subsequent [December 10 Fullsend audit](audit.md) records the independent
+artifact-coherence result and does not qualify runtime behavior.
+
+## December 11 startup configuration and visible-source correction
+
+RHIDP-19957 manual browser/debugger testing confirmed the Boost implementation.
+RHIDP-19958 retains all ai-integrations TypeScript/config/host implementation;
+this correction only amends this workspace's OpenSpecs. D18 and existing task
+IDs now require all six startup-consumed native options, explicit per-provider
+defaults and legacy frequency migration, schema/backend visibility, independent
+overrides, ownership comments and native guard semantics. The shared SDK
+processor must supply actual bidirectional source relations, once per host,
+with source-change/delete cleanup and documentation of the shared frontend card.
+
+Current profile: **10 requirements / 41 scenarios**. All **32 active coding
+tasks remain unchecked**; 7.5 remains retired. No task is added or renumbered.
+NPX shipping and the functional OCI demo exception are unchanged. Earlier
+checklists/audits describe their recorded snapshots; they do not certify D18.
+Fresh Fullsend review/audit results will be recorded separately in audit.md.
+
+## December 11 coding-story versus deployment-maintenance boundary
+
+The maintainer confirmed that integration tests mean TypeScript test files in
+`rhdh-plugins`. Provider code, compatible dependencies, startup configuration,
+automated development-host integration/recovery and source-navigation fixtures,
+and documentation remain in the owning coding story. Existing publication/export
+and dev-cluster configuration/smoke testing are operational maintenance outside
+RHIDP-19957/RHIDP-19958, not another implementation PR or a story-completion
+gate. Defects found there are filed as bugs or new Jiras. This supersedes earlier
+references to a separate deployed-RHDH qualification gate; it does not claim any
+new deployment outcome or weaken runtime module/safety requirements.
+
+ai-integrations tasks 6.10/7.2/7.3 retain their future TypeScript fixtures and
+configuration/host wiring in RHIDP-19958. All 32 active tasks remain unchecked;
+retired ID 7.5 stays retired. The profile remains 10 requirements / 41 scenarios.
+No ai-integrations runtime code or deployment is delivered by this correction.

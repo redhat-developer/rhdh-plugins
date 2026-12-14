@@ -58,6 +58,14 @@ const intelligentAssistantTranslationIt = createTranslationMessages({
       'I tipi di file supportati sono: .txt, .yaml e .json. La dimensione massima del file è di 25 MB.',
     'chatbox.header.title': 'Assistente intelligente del Developer Hub',
     'chatbox.message.placeholder': 'Inserisci un prompt.',
+    'skills.title': 'Competenze',
+    'skills.loading': 'Caricamento delle competenze...',
+    'skills.noMatch': 'Nessuna competenza corrispondente trovata.',
+    'skills.empty': 'Nessuna competenza disponibile.',
+    'skills.error':
+      'Impossibile caricare le competenze. Puoi continuare a chattare.',
+    'skills.permissionDenied':
+      'Non hai i permessi per accedere alle competenze. Puoi continuare a chattare.',
     'chatbox.provider.other': 'Altro',
     'chatbox.search.placeholder': 'Cerca',
     'chatbox.welcome.description': 'Come posso aiutarti oggi?',

@@ -1,5 +1,7 @@
 # @red-hat-developer-hub/backstage-plugin-boost-connector-utils
 
+## 1.3.0
+
 ## 1.2.2
 
 ### Patch Changes

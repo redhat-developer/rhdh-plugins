@@ -1,0 +1,79 @@
+[
+  {
+    "provider": "ogx-model-entity-provider",
+    "entity": {
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "AiModelServerAPI",
+      "metadata": {
+        "name": "ogx-model-server",
+        "namespace": "default",
+        "annotations": {
+          "backstage.io/managed-by-location": "ogx-model-entity-provider:ogx-model-server",
+          "backstage.io/managed-by-origin-location": "ogx-model-entity-provider:ogx-model-server",
+          "rhdh.io/ai-asset-category": "model-server",
+          "rhdh.io/ai-asset-source": "ogx",
+          "rhdh.io/ai-asset-version": "0.0.0-unknown"
+        }
+      },
+      "spec": {
+        "type": "ai-model-server",
+        "lifecycle": "production",
+        "owner": "unknown",
+        "serverType": "openai-v1",
+        "serverUrl": "http://ogx.example.test",
+        "models": {
+          "discoverable": true,
+          "available": ["granite"]
+        }
+      }
+    }
+  },
+  {
+    "provider": "ogx-agent-entity-provider",
+    "entity": {
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "AiResource",
+      "metadata": {
+        "name": "ogx-agent-router",
+        "namespace": "default",
+        "annotations": {
+          "backstage.io/managed-by-location": "ogx-agent-entity-provider:ogx-agent-router",
+          "backstage.io/managed-by-origin-location": "ogx-agent-entity-provider:ogx-agent-router",
+          "rhdh.io/ai-asset-category": "agent",
+          "rhdh.io/ai-asset-source": "ogx",
+          "rhdh.io/ai-asset-version": "0.0.0-unknown"
+        }
+      },
+      "spec": {
+        "type": "agent",
+        "lifecycle": "production",
+        "owner": "unknown",
+        "instructions": "OGX agent: Router"
+      }
+    }
+  },
+  {
+    "provider": "ogx-agent-entity-provider",
+    "entity": {
+      "apiVersion": "backstage.io/v1alpha1",
+      "kind": "AiResource",
+      "metadata": {
+        "name": "ogx-agent-helper",
+        "namespace": "default",
+        "annotations": {
+          "backstage.io/managed-by-location": "ogx-agent-entity-provider:ogx-agent-helper",
+          "backstage.io/managed-by-origin-location": "ogx-agent-entity-provider:ogx-agent-helper",
+          "rhdh.io/ai-asset-category": "agent",
+          "rhdh.io/ai-asset-source": "ogx",
+          "rhdh.io/ai-asset-version": "0.0.0-unknown"
+        }
+      },
+      "spec": {
+        "type": "agent",
+        "lifecycle": "production",
+        "owner": "unknown",
+        "instructions": "OGX agent: Helper"
+      }
+    }
+  }
+]

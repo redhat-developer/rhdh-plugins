@@ -18,6 +18,7 @@ import type { ReactNode } from 'react';
 
 import type { StepTypeIconShape } from './stepTypeCatalog';
 import styles from './StepTypeIcon.module.css';
+import { STEP_SHAPE_GEOMETRY, type StepShapeKind } from './stepTypeShapes';
 
 export type StepTypeIconProps = {
   shape: StepTypeIconShape;
@@ -35,6 +36,40 @@ const strokeProps = {
   stroke: 'currentColor',
   strokeWidth: 1.4,
   vectorEffect: 'non-scaling-stroke' as const,
+};
+
+const geometryBody = (
+  shape: StepShapeKind,
+): { viewBox: string; body: ReactNode } => {
+  const geo = STEP_SHAPE_GEOMETRY[shape];
+  if (geo.element === 'circle') {
+    return {
+      viewBox: geo.viewBox,
+      body: <circle cx={geo.cx} cy={geo.cy} r={geo.r} {...strokeProps} />,
+    };
+  }
+  if (geo.element === 'path') {
+    return {
+      viewBox: geo.viewBox,
+      body: <path d={geo.path} {...strokeProps} />,
+    };
+  }
+  if (geo.element === 'callback') {
+    return {
+      viewBox: geo.viewBox,
+      body: (
+        <g>
+          <rect x="8" y="6" width="184" height="108" rx="6" {...strokeProps} />
+          <line x1="32" y1="6" x2="32" y2="114" {...strokeProps} />
+          <line x1="168" y1="6" x2="168" y2="114" {...strokeProps} />
+        </g>
+      ),
+    };
+  }
+  return {
+    viewBox: geo.viewBox,
+    body: <polygon points={geo.points} {...strokeProps} />,
+  };
 };
 
 /**
@@ -58,31 +93,17 @@ export const StepTypeIcon = ({
 
   switch (shape) {
     case 'callback':
-      body = (
-        <g>
-          <rect x="8" y="6" width="184" height="108" rx="6" {...strokeProps} />
-          <line x1="32" y1="6" x2="32" y2="114" {...strokeProps} />
-          <line x1="168" y1="6" x2="168" y2="114" {...strokeProps} />
-        </g>
-      );
-      break;
     case 'event':
-      viewBox = '0 0 200 200';
-      body = <circle cx="100" cy="100" r="90" {...strokeProps} />;
-      break;
-    case 'foreach':
-    case 'parallel':
-      body = (
-        <polygon
-          points="48,6 152,6 194,60 152,114 48,114 6,60"
-          {...strokeProps}
-        />
-      );
-      break;
     case 'inject':
-      viewBox = '0 0 200 100';
-      body = <polygon points="30,6 196,6 170,94 4,94" {...strokeProps} />;
+    case 'switch':
+    case 'parallel':
+    case 'foreach':
+    case 'sleep': {
+      const geo = geometryBody(shape);
+      viewBox = geo.viewBox;
+      body = geo.body;
       break;
+    }
     case 'operation':
       viewBox = '0 0 14 14';
       body = (
@@ -97,15 +118,6 @@ export const StepTypeIcon = ({
           strokeWidth={1.3}
         />
       );
-      break;
-    case 'sleep':
-      body = (
-        <path d="M 8,6 H 116 A 54,54 0 0 1 116,114 H 8 Z" {...strokeProps} />
-      );
-      break;
-    case 'switch':
-      viewBox = '0 0 200 200';
-      body = <polygon points="100,8 192,100 100,192 8,100" {...strokeProps} />;
       break;
     default:
       body = null;

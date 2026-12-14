@@ -8,6 +8,7 @@ PR Compass is a personal triage board of ranked open pull requests awaiting the 
 
 | Plugin                                                     | Package                                                      | Description                                                                     |
 | ---------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| [pr-compass](plugins/pr-compass/README.md)                 | `@red-hat-developer-hub/backstage-plugin-pr-compass`         | Frontend page for reviewing and filtering pull requests                         |
 | [pr-compass-backend](plugins/pr-compass-backend/README.md) | `@red-hat-developer-hub/backstage-plugin-pr-compass-backend` | Backend API and services for retrieving pull requests from registered providers |
 | [pr-compass-node](plugins/pr-compass-node/README.md)       | `@red-hat-developer-hub/backstage-plugin-pr-compass-node`    | The `PullRequestProvider` interface and its extension point                     |
 | [pr-compass-common](plugins/pr-compass-common/README.md)   | `@red-hat-developer-hub/backstage-plugin-pr-compass-common`  | Shared types and permissions                                                    |
@@ -18,7 +19,7 @@ Installation, configuration, permissions, and the API are documented in the [bac
 
 ## Development
 
-For local development with mock data, see the plugin development guides: [backend](plugins/pr-compass-backend/DEVELOPING.md).
+For local development with mock data, see the [frontend fixture setup](plugins/pr-compass/README.md#local-development) or the [backend development guide](plugins/pr-compass-backend/DEVELOPING.md).
 
 The workspace includes a dev app (`packages/app`) and dev backend (`packages/backend`) for local development.
 
@@ -28,8 +29,8 @@ The workspace includes a dev app (`packages/app`) and dev backend (`packages/bac
 # Install dependencies
 yarn install
 
-# Start the dev app + backend
-yarn start
+# Start the dev app and backend with fixture data
+BACKSTAGE_ENV=fixtures yarn start
 # Frontend: http://localhost:3000
 # Backend: http://localhost:7007
 

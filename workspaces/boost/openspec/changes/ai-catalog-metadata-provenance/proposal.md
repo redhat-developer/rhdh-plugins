@@ -32,6 +32,11 @@ providers must adopt.
   Require matching `rhdh.io/ai-source-ref` metadata on the Location so assets
   and source records share one resolvable source identity. Source Locations use
   their own validation path and remain outside AI asset classification.
+- Require actual `sourcedFrom` / `sourceOf` catalog relations in addition to
+  annotation equality, materialized by the shared SDK processor once per host.
+  The December 11 maintainer correction also requires entity-page source links;
+  Boost implements these under RHIDP-19957, with ai-integrations adoption planned
+  under RHIDP-19958. Relations do not change mutation/deletion ownership.
 - Keep Backstage management/origin `<type>:<target>` location references separate
   from the source entity reference; do not use bare Location names as references.
 - Distinguish a catalog Location entity, the `backstage.io/managed-by-location`

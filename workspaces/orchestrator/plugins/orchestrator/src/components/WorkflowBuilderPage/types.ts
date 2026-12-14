@@ -18,6 +18,15 @@
 export const DEFAULT_WORKFLOW_SPEC_VERSION = '0.8';
 
 /**
+ * Default CloudEvent `source` for consumed event definitions (SW 0.8).
+ * Used when the author leaves Event/Callback source empty.
+ */
+export const DEFAULT_EVENT_SOURCE = '/';
+
+/** Default Event step name so new Event steps are not in an error/Needs-setup state. */
+export const DEFAULT_EVENT_NAME = 'approval-completed';
+
+/**
  * Canvas step types (CNCF Serverless Workflow 0.8).
  * Order matches Add-step / Details radio list (alphabetical by label).
  */
@@ -118,7 +127,12 @@ export type WorkflowBuilderDataField = {
   key: string;
   source: WorkflowBuilderValueSource;
   literalValue?: string;
-  /** When source is `entity`: catalog kind for the run-form EntityPicker. */
+  /**
+   * Remembered free-form key while the row is in question/entity mode so
+   * switching back to literal restores an arbitrary key (not only question keys).
+   */
+  savedLiteralKey?: string;
+  /** Catalog kind for EntityPicker; kept across mode switches. */
   entityKind?: string;
 };
 
@@ -160,6 +174,16 @@ export type WorkflowBuilderStep = {
   switchDefaultTransitionStepId?: string;
   /** event. */
   eventRefName?: string;
+  /**
+   * CloudEvent `source` for the consumed event definition (SW 0.8 required
+   * when kind is consumed). Empty falls back to DEFAULT_EVENT_SOURCE.
+   */
+  eventSource?: string;
+  /**
+   * CloudEvent `type` for the consumed event (SW 0.8 required).
+   * Empty falls back to the event name when serializing.
+   */
+  eventType?: string;
   eventFunctionRefName?: string;
   /** parallel branches. */
   parallelBranches?: WorkflowBuilderParallelBranch[];
@@ -169,6 +193,16 @@ export type WorkflowBuilderStep = {
   sleepDuration?: string;
   /** callback: function to run before waiting. */
   callbackFunctionRefName?: string;
+  /**
+   * CloudEvent `source` for the callback-derived consumed event.
+   * Empty falls back to DEFAULT_EVENT_SOURCE.
+   */
+  callbackEventSource?: string;
+  /**
+   * CloudEvent `type` for the callback-derived consumed event.
+   * Empty falls back to the derived event name when serializing.
+   */
+  callbackEventType?: string;
   /** callback: optional `timeouts.eventTimeout`. */
   callbackEventTimeout?: string;
   /** foreach: expression selecting the array to iterate. */

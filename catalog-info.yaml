@@ -13,3 +13,17 @@ spec:
   lifecycle: active
   owner: rhdh-team
   system: rhdh
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: rhdh-plugins
+  title: RHDH Plugins
+  description: A collection of Backstage plugins for Red Hat Developer Hub that adds portal features, automates workflows, and connects the software catalog to engineering tools and services.
+  links:
+    - url: https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces
+      title: Plugin workspaces
+      icon: github
+spec:
+  owner: group:default/rhdh-plugin-team
+  domain: developer-hub

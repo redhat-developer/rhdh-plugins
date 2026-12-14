@@ -59,6 +59,11 @@ export type { AIAssetMetadataValidationOptions } from './validateAIAssetMetadata
 export { validateSourceLocation } from './validateSourceLocation';
 
 export { AIAssetValidator } from './AIAssetValidator';
+export { AIAssetSourceRelationsProcessor } from './AIAssetSourceRelationsProcessor';
+export {
+  RELATION_SOURCED_FROM,
+  RELATION_SOURCE_OF,
+} from '@red-hat-developer-hub/backstage-plugin-ai-catalog-common';
 
 export type {
   AIAssetEntityProvider,

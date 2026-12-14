@@ -14,5 +14,10 @@
  * limitations under the License.
  */
 
-export { OgxModelEntityProvider } from './OgxModelEntityProvider';
-export { OgxAgentEntityProvider } from './OgxAgentEntityProvider';
+import prCompassPlugin from './index';
+
+describe('pr-compass', () => {
+  it('exposes the PR Compass plugin through the package entry point', () => {
+    expect(prCompassPlugin.pluginId).toBe('pr-compass');
+  });
+});
