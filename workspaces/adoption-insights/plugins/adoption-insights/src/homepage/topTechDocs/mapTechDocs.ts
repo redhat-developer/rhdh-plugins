@@ -113,13 +113,13 @@ export function isTechDocsAccessible(
 
 function techDocsIdentity(techdoc: Techdocs): string | undefined {
   const name = typeof techdoc?.name === 'string' ? techdoc.name.trim() : '';
-  if (!name) {
-    return TECHDOCS_ROOT_ID;
-  }
   const kind = typeof techdoc.kind === 'string' ? techdoc.kind.trim() : '';
   const namespace =
     typeof techdoc.namespace === 'string' ? techdoc.namespace.trim() : '';
-  if (!kind) {
+  if (!name && !kind && !namespace) {
+    return TECHDOCS_ROOT_ID;
+  }
+  if (!name || !kind) {
     return undefined;
   }
   try {

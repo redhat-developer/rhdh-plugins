@@ -113,6 +113,14 @@ describe('mapTechDocsToPopularContentItems', () => {
           last_used: '2025-03-06T06:25:16.708Z',
         },
         {
+          site_name: 'broken-empty-name',
+          kind: 'component',
+          namespace: 'default',
+          name: '',
+          count: 3,
+          last_used: '2025-03-06T06:25:16.708Z',
+        },
+        {
           site_name: 'ok',
           kind: 'Component',
           namespace: 'Default',

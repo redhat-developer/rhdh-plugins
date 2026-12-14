@@ -835,6 +835,81 @@ describe('GET /api/adoption-insights/events?type=top_catalog_entities trend perc
   });
 });
 
+describe('GET /api/adoption-insights/events?type=top_techdocs trend percentage', () => {
+  const databases = TestDatabases.create({ ids: ['SQLITE_3'] });
+  let server: Server;
+
+  const rising = {
+    kind: 'Component',
+    name: 'rising',
+    namespace: 'team-a',
+  };
+  const falling = {
+    kind: 'API',
+    name: 'falling',
+    namespace: 'team-c',
+  };
+
+  beforeAll(async () => {
+    const knex = await databases.init('SQLITE_3');
+    ({ server } = await startAdoptionInsightsBackend({
+      knex,
+      discovery: mockServices.discovery.mock({
+        getBaseUrl: async () => {
+          throw new Error('no techdocs backend in test');
+        },
+      }).factory,
+    }));
+    await knex('events').insert([
+      view('techdocs', 'alice', rising, '2025-06-03T10:00:00.000Z'),
+      view('techdocs', 'bob', rising, '2025-06-04T10:00:00.000Z'),
+      view('techdocs', 'carol', rising, '2025-06-04T11:00:00.000Z'),
+      view('techdocs', 'alice', falling, '2025-06-03T10:00:00.000Z'),
+      view('techdocs', 'bob', falling, '2025-06-03T11:00:00.000Z'),
+      view('techdocs', 'carol', falling, '2025-06-04T10:00:00.000Z'),
+    ]);
+  });
+
+  afterAll(() => {
+    server.close();
+  });
+
+  it('compares unequal first and last TechDocs-visit buckets', async () => {
+    const res = await request(server).get(seededEventsUrl('top_techdocs'));
+
+    expect(res.status).toBe(200);
+    const byName = Object.fromEntries(
+      res.body.data.map((row: { name: string }) => [row.name, row]),
+    );
+    expect(byName.rising).toEqual({
+      kind: 'component',
+      name: 'rising',
+      namespace: 'team-a',
+      count: 3,
+      last_used: '2025-06-04T11:00:00Z',
+      site_name: 'rising',
+      trend: [
+        { date: '2025-06-03', count: 1 },
+        { date: '2025-06-04', count: 2 },
+      ],
+      trend_percentage: 100,
+    });
+    expect(byName.falling).toEqual({
+      kind: 'api',
+      name: 'falling',
+      namespace: 'team-c',
+      count: 3,
+      last_used: '2025-06-04T10:00:00Z',
+      site_name: 'falling',
+      trend: [
+        { date: '2025-06-03', count: 2 },
+        { date: '2025-06-04', count: 1 },
+      ],
+      trend_percentage: -50,
+    });
+  });
+});
+
 describe('GET /api/adoption-insights/events?type=top_templates with runs', () => {
   const databases = TestDatabases.create({ ids: ['SQLITE_3'] });
   let server: Server;
