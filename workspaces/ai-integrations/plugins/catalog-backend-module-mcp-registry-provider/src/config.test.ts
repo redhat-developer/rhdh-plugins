@@ -15,636 +15,226 @@
  */
 
 import { ConfigReader } from '@backstage/config';
-import type { JsonObject } from '@backstage/types';
-import {
-  assertSingleRegistryConfig,
-  MCP_REGISTRY_INSTANCE_ID,
-  readMaxEntries,
-  readMcpRegistryProviderConfig,
-  readHostAllowList,
-  readOptionalPageSize,
-  readPageLimit,
-  readProviderSchedule,
-  readRemotesOnly,
-  readLatestVersion,
-  readRequiredHttpBaseUrl,
-  resolveMcpRegistryProviderConfig,
-  safeGetOptionalString,
-  validateHostAllowList,
-} from './config';
+import { readMcpRegistryProviderConfig } from './config';
+import { resolveMcpRegistryNativeOptions } from './ingestion';
+import { createMockLogger } from './testUtils';
 
-/** Nest instance options under the reserved `mcpRegistry` map key. */
-function providersConfig(instance: JsonObject): JsonObject {
-  return {
-    catalog: {
-      providers: {
-        mcpRegistry: {
-          [MCP_REGISTRY_INSTANCE_ID]: instance,
-        },
-      },
-    },
-  };
-}
-
-describe('readMcpRegistryProviderConfig', () => {
-  it('returns undefined when catalog.providers is absent', () => {
-    const config = new ConfigReader({});
-    expect(readMcpRegistryProviderConfig(config)).toBeUndefined();
-  });
-
-  it('returns undefined when catalog.providers.mcpRegistry is absent', () => {
-    const config = new ConfigReader({
-      catalog: { providers: {} },
-    });
-    expect(readMcpRegistryProviderConfig(config)).toBeUndefined();
-  });
-
-  it('reads a single object with baseUrl and applies defaults', () => {
-    const config = new ConfigReader(
-      providersConfig({
-        baseUrl: 'https://registry.example.com',
-      }),
-    );
-
-    const result = readMcpRegistryProviderConfig(config);
-    expect(result).toBeDefined();
-    expect(result!.baseUrl).toBe('https://registry.example.com');
-    expect(result!.apiVersion).toBe('v1');
-    expect(result!.pageLimit).toBe(10);
-    expect(result!.maxEntries).toBe(5000);
-    expect(result!.remotesOnly).toBe(false);
-    expect(result!.latestVersion).toBe(false);
-    expect(result!.pageSize).toBeUndefined();
-    expect(result!.baseName).toBeUndefined();
-    expect(result!.defaultOwner).toBeUndefined();
-    expect(result!.defaultLifecycle).toBeUndefined();
-    expect(result!.schedule).toEqual({
-      frequency: { minutes: 30 },
-      timeout: { minutes: 3 },
-    });
-  });
-
-  it('reads optional baseName', () => {
-    const config = new ConfigReader(
-      providersConfig({
-        baseUrl: 'https://registry.example.com',
-        baseName: 'com.example.registry',
-      }),
-    );
-
-    const result = readMcpRegistryProviderConfig(config);
-    expect(result!.baseName).toBe('com.example.registry');
-  });
-
-  it('reads explicit pageLimit override', () => {
-    const config = new ConfigReader(
-      providersConfig({
-        baseUrl: 'https://registry.example.com',
-        pageLimit: 3,
-      }),
-    );
-
-    const result = readMcpRegistryProviderConfig(config);
-    expect(result!.pageLimit).toBe(3);
-  });
-
-  it('reads explicit pageSize', () => {
-    const config = new ConfigReader(
-      providersConfig({
-        baseUrl: 'https://registry.example.com',
-        pageSize: 50,
-      }),
-    );
-
-    const result = readMcpRegistryProviderConfig(config);
-    expect(result!.pageSize).toBe(50);
-  });
-
-  it('reads omitted pageSize as undefined', () => {
-    const config = new ConfigReader(
-      providersConfig({
-        baseUrl: 'https://registry.example.com',
-      }),
-    );
-
-    const result = readMcpRegistryProviderConfig(config);
-    expect(result!.pageSize).toBeUndefined();
-  });
-
-  it('throws when baseUrl is missing', () => {
-    const config = new ConfigReader(
-      providersConfig({
-        apiVersion: 'v0',
-      }),
-    );
-
-    expect(() => readMcpRegistryProviderConfig(config)).toThrow(
-      /missing required "baseUrl"/,
-    );
-  });
-
-  it('throws when a legacy flat catalog.providers.mcpRegistry object is used', () => {
-    const config = new ConfigReader({
-      catalog: {
-        providers: {
-          mcpRegistry: {
-            baseUrl: 'https://registry.example.com',
-          },
-        },
-      },
-    });
-
-    expect(() => readMcpRegistryProviderConfig(config)).toThrow(
-      /must be nested under the reserved instance key/,
-    );
-  });
-
-  it('ignores additional instance ids and warns that multi-registry is unsupported', () => {
-    const warnings: string[] = [];
-    const config = new ConfigReader({
+function read(instance: object, warn = jest.fn()) {
+  return readMcpRegistryProviderConfig(
+    new ConfigReader({
       catalog: {
         providers: {
           mcpRegistry: {
             mcpRegistry: {
               baseUrl: 'https://registry.example.com',
-              hostAllowList: ['registry.example.com'],
-            },
-            public: {
-              baseUrl: 'https://public-registry.example.com',
+              ...instance,
             },
           },
         },
       },
+    }),
+    warn,
+  )!;
+}
+function options(instance: object) {
+  return resolveMcpRegistryNativeOptions(read(instance));
+}
+
+describe('MCP native configuration', () => {
+  it('uses defaults for optional empty-string environment substitutions', () => {
+    const config = read({
+      apiVersion: '',
+      baseName: '',
+      defaultOwner: '',
+      defaultLifecycle: '',
+      remotesOnly: '',
+      latestVersion: '',
     });
-
-    const result = readMcpRegistryProviderConfig(config, message =>
-      warnings.push(message),
-    );
-    expect(result!.baseUrl).toBe('https://registry.example.com');
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toMatch(/additional instance id\(s\)/);
-    expect(warnings[0]).toMatch(/not supported yet/);
-    expect(warnings[0]).toMatch(/public/);
+    expect(config.apiVersion).toBe('v1');
+    expect(config.baseName).toBeUndefined();
+    expect(config.defaultOwner).toBeUndefined();
+    expect(config.defaultLifecycle).toBeUndefined();
+    expect(config.remotesOnly).toBe(false);
+    expect(config.latestVersion).toBe(false);
   });
-
-  it('returns undefined when the providers map is empty', () => {
-    const config = new ConfigReader({
-      catalog: { providers: { mcpRegistry: {} } },
-    });
-    expect(readMcpRegistryProviderConfig(config)).toBeUndefined();
-  });
-
-  it('reads a custom schedule', () => {
-    const config = new ConfigReader(
-      providersConfig({
-        baseUrl: 'https://registry.example.com',
-        schedule: {
-          frequency: { minutes: 15 },
-          timeout: { minutes: 5 },
-          initialDelay: { seconds: 30 },
-        },
-      }),
-    );
-
-    const result = readMcpRegistryProviderConfig(config);
-    expect(result!.schedule).toEqual({
-      frequency: { minutes: 15 },
-      timeout: { minutes: 5 },
-      initialDelay: { seconds: 30 },
-    });
-  });
-
-  it('reads defaultOwner', () => {
-    const config = new ConfigReader(
-      providersConfig({
-        baseUrl: 'https://registry.example.com',
-        defaultOwner: 'group:default/mcp-admins',
-      }),
-    );
-
-    const result = readMcpRegistryProviderConfig(config);
-    expect(result!.defaultOwner).toBe('group:default/mcp-admins');
-  });
-
-  it('reads defaultLifecycle', () => {
-    const config = new ConfigReader(
-      providersConfig({
-        baseUrl: 'https://registry.example.com',
-        defaultLifecycle: 'experimental',
-      }),
-    );
-
-    const result = readMcpRegistryProviderConfig(config);
-    expect(result!.defaultLifecycle).toBe('experimental');
-  });
-
-  it('reads latestVersion', () => {
-    const config = new ConfigReader(
-      providersConfig({
-        baseUrl: 'https://registry.example.com',
-        latestVersion: true,
-      }),
-    );
-
-    const result = readMcpRegistryProviderConfig(config);
-    expect(result!.latestVersion).toBe(true);
-  });
-
-  it('reads apiVersion override', () => {
-    const config = new ConfigReader(
-      providersConfig({
-        baseUrl: 'https://registry.example.com',
-        apiVersion: 'v0',
-      }),
-    );
-
-    const result = readMcpRegistryProviderConfig(config);
-    expect(result!.apiVersion).toBe('v0');
-  });
-
-  it('reads hostAllowList when provided', () => {
-    const warnings: string[] = [];
-    const config = new ConfigReader(
-      providersConfig({
-        baseUrl: 'https://registry.example.com',
-        hostAllowList: ['registry.example.com'],
-      }),
-    );
-
-    const result = readMcpRegistryProviderConfig(config, message =>
-      warnings.push(message),
-    );
-    expect(result!.hostAllowList).toEqual(['registry.example.com']);
-    expect(warnings).toEqual([]);
-  });
-
-  it('returns undefined hostAllowList when omitted and warns', () => {
-    const warnings: string[] = [];
-    const config = new ConfigReader(
-      providersConfig({
-        baseUrl: 'https://registry.example.com',
-      }),
-    );
-
-    const result = readMcpRegistryProviderConfig(config, message =>
-      warnings.push(message),
-    );
-    expect(result!.hostAllowList).toBeUndefined();
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toMatch(/hostAllowList is not configured/);
-    expect(warnings[0]).toMatch(/SSRF/);
-  });
-
-  it('does not warn about hostAllowList when configured as empty deny-all', () => {
-    const warnings: string[] = [];
-    const config = new ConfigReader(
-      providersConfig({
-        baseUrl: 'https://registry.example.com',
-        hostAllowList: [],
-      }),
-    );
-
-    // Empty list fails validation of baseUrl; catch before asserting warn absence.
-    expect(() =>
-      readMcpRegistryProviderConfig(config, message => warnings.push(message)),
-    ).toThrow(/not in the configured hostAllowList/);
-    expect(warnings).toEqual([]);
-  });
-
-  it('throws when baseUrl hostname is not in hostAllowList', () => {
-    const config = new ConfigReader(
-      providersConfig({
-        baseUrl: 'https://registry.example.com',
-        hostAllowList: ['other.example.com'],
-      }),
-    );
-
-    expect(() => readMcpRegistryProviderConfig(config)).toThrow(
-      /not in the configured hostAllowList/,
-    );
-  });
-
-  it('normalizes hostAllowList entries to lowercase', () => {
-    const config = new ConfigReader(
-      providersConfig({
-        baseUrl: 'https://Registry.Example.COM',
-        hostAllowList: ['REGISTRY.EXAMPLE.COM'],
-      }),
-    );
-
-    const result = readMcpRegistryProviderConfig(config);
-    expect(result!.hostAllowList).toEqual(['registry.example.com']);
-  });
-});
-
-describe('safeGetOptionalString', () => {
-  it('returns the string value when present', () => {
-    const config = new ConfigReader({
-      baseUrl: 'https://registry.example.com',
-    });
-    expect(safeGetOptionalString(config, 'baseUrl')).toBe(
-      'https://registry.example.com',
-    );
-  });
-
-  it('returns undefined when the key is absent', () => {
-    const config = new ConfigReader({});
-    expect(safeGetOptionalString(config, 'baseUrl')).toBeUndefined();
-  });
-
-  it('returns undefined when ConfigReader rejects an empty string', () => {
-    const config = new ConfigReader({ baseUrl: '' });
-    expect(safeGetOptionalString(config, 'baseUrl')).toBeUndefined();
-  });
-});
-
-describe('assertSingleRegistryConfig', () => {
-  it('allows a flat single-registry object', () => {
-    const config = new ConfigReader({
-      baseUrl: 'https://registry.example.com',
-      apiVersion: 'v1',
-    });
-    expect(() => assertSingleRegistryConfig(config)).not.toThrow();
-  });
-
-  it('ignores unknown scalar keys', () => {
-    const config = new ConfigReader({
-      baseUrl: 'https://registry.example.com',
-      extraFlag: true,
-    });
-    expect(() => assertSingleRegistryConfig(config)).not.toThrow();
-  });
-
-  it('throws when an unknown key is a nested instance object', () => {
-    const config = new ConfigReader({
-      internal: {
-        baseUrl: 'https://internal.example.com',
-      },
-    });
-    expect(() => assertSingleRegistryConfig(config)).toThrow(
-      /found keyed instance/,
-    );
-    expect(() => assertSingleRegistryConfig(config)).toThrow(
-      /remotesOnly, latestVersion, hostAllowList/,
-    );
-  });
-});
-
-describe('readRequiredHttpBaseUrl', () => {
-  it('returns a valid https baseUrl', () => {
-    const config = new ConfigReader({
-      baseUrl: 'https://registry.example.com',
-    });
-    expect(readRequiredHttpBaseUrl(config)).toBe(
-      'https://registry.example.com',
-    );
-  });
-
-  it('returns a valid http baseUrl', () => {
-    const config = new ConfigReader({
-      baseUrl: 'http://localhost:8080',
-    });
-    expect(readRequiredHttpBaseUrl(config)).toBe('http://localhost:8080');
-  });
-
-  it('throws when baseUrl is missing', () => {
-    const config = new ConfigReader({});
-    expect(() => readRequiredHttpBaseUrl(config)).toThrow(
-      /missing required "baseUrl"/,
-    );
-  });
-
-  it('throws when baseUrl is not a valid URL', () => {
-    const config = new ConfigReader({ baseUrl: 'not a url' });
-    expect(() => readRequiredHttpBaseUrl(config)).toThrow(/is not a valid URL/);
-  });
-
-  it('throws when baseUrl uses a non-http protocol', () => {
-    const config = new ConfigReader({ baseUrl: 'ftp://registry.example.com' });
-    expect(() => readRequiredHttpBaseUrl(config)).toThrow(
-      /must use http or https protocol/,
-    );
-  });
-});
-
-describe('readPageLimit', () => {
-  it('defaults to 10 when omitted', () => {
-    expect(readPageLimit(new ConfigReader({}))).toBe(10);
-  });
-
-  it('returns an explicit pageLimit', () => {
-    expect(readPageLimit(new ConfigReader({ pageLimit: 3 }))).toBe(3);
-  });
-
-  it('throws when pageLimit is less than 1', () => {
-    expect(() => readPageLimit(new ConfigReader({ pageLimit: 0 }))).toThrow(
-      /"pageLimit" must be at least 1/,
-    );
-  });
-});
-
-describe('readOptionalPageSize', () => {
-  it('returns undefined when omitted', () => {
-    expect(readOptionalPageSize(new ConfigReader({}))).toBeUndefined();
-  });
-
-  it('returns an explicit pageSize', () => {
-    expect(readOptionalPageSize(new ConfigReader({ pageSize: 50 }))).toBe(50);
-  });
-
-  it('throws when pageSize is less than 1', () => {
-    expect(() =>
-      readOptionalPageSize(new ConfigReader({ pageSize: 0 })),
-    ).toThrow(/"pageSize" must be at least 1/);
-  });
-});
-
-describe('readMaxEntries', () => {
-  it('defaults to 5000 when omitted', () => {
-    expect(readMaxEntries(new ConfigReader({}))).toBe(5000);
-  });
-
-  it('returns an explicit maxEntries', () => {
-    expect(readMaxEntries(new ConfigReader({ maxEntries: 1000 }))).toBe(1000);
-  });
-
-  it('throws when maxEntries is less than 1', () => {
-    expect(() => readMaxEntries(new ConfigReader({ maxEntries: 0 }))).toThrow(
-      /"maxEntries" must be at least 1/,
-    );
-  });
-});
-
-describe('readRemotesOnly', () => {
-  it('defaults to false when omitted', () => {
-    expect(readRemotesOnly(new ConfigReader({}))).toBe(false);
-  });
-
-  it('returns true when remotesOnly is true', () => {
-    expect(readRemotesOnly(new ConfigReader({ remotesOnly: true }))).toBe(true);
-  });
-
-  it('returns false when remotesOnly is false', () => {
-    expect(readRemotesOnly(new ConfigReader({ remotesOnly: false }))).toBe(
-      false,
-    );
-  });
-});
-
-describe('readLatestVersion', () => {
-  it('defaults to false when omitted', () => {
-    expect(readLatestVersion(new ConfigReader({}))).toBe(false);
-  });
-
-  it('returns true when latestVersion is true', () => {
-    expect(readLatestVersion(new ConfigReader({ latestVersion: true }))).toBe(
-      true,
-    );
-  });
-
-  it('returns false when latestVersion is false', () => {
-    expect(readLatestVersion(new ConfigReader({ latestVersion: false }))).toBe(
-      false,
-    );
-  });
-});
-
-describe('readHostAllowList', () => {
-  it('returns undefined when omitted', () => {
-    expect(readHostAllowList(new ConfigReader({}))).toBeUndefined();
-  });
-
-  it('returns an empty array for an empty array (deny all)', () => {
-    expect(readHostAllowList(new ConfigReader({ hostAllowList: [] }))).toEqual(
-      [],
-    );
-  });
-
-  it('returns normalized lowercase hostnames', () => {
+  it('is inactive when the reserved instance is absent', () => {
+    expect(readMcpRegistryProviderConfig(new ConfigReader({}))).toBeUndefined();
+    const warn = jest.fn();
     expect(
-      readHostAllowList(
+      readMcpRegistryProviderConfig(
         new ConfigReader({
-          hostAllowList: ['Registry.Example.COM', 'Other.HOST'],
+          catalog: {
+            providers: {
+              mcpRegistry: { another: { baseUrl: 'https://elsewhere.test' } },
+            },
+          },
+        }),
+        warn,
+      ),
+    ).toBeUndefined();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('additional instance'),
+    );
+  });
+  it('retains source defaults separately from native defaults and omits optional overrides', () => {
+    const config = read({});
+    expect(config.apiVersion).toBe('v1');
+    expect(config.remotesOnly).toBe(false);
+    expect(config.latestVersion).toBe(false);
+    expect(config.pageSize).toBeUndefined();
+    expect(config.schedule).toBeUndefined();
+    expect(options({})).toEqual({
+      burstInterval: { seconds: 5 },
+      burstLength: { minutes: 2 },
+      restLength: { minutes: 30 },
+    });
+    const logger = createMockLogger();
+    resolveMcpRegistryNativeOptions(config, logger);
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+  it('forwards all six native options', () => {
+    const ingestion = {
+      burstInterval: { seconds: 17 },
+      burstLength: { minutes: 4 },
+      restLength: { minutes: 7 },
+      backoff: [{ seconds: 2 }],
+      rejectEmptySourceCollections: true,
+      rejectRemovalsAbovePercentage: 150,
+    };
+    expect(options({ ingestion })).toEqual(ingestion);
+  });
+  it('keeps separately read configurations independent', () => {
+    expect(
+      options({ ingestion: { restLength: { seconds: 12 } } }).restLength,
+    ).toEqual({ seconds: 12 });
+    expect(options({}).restLength).toEqual({ minutes: 30 });
+  });
+  it('maps explicit legacy frequency, warns, and gives native rest override precedence', () => {
+    const schedule = { frequency: { minutes: 7 }, timeout: { minutes: 3 } };
+    const logger = createMockLogger();
+    expect(
+      resolveMcpRegistryNativeOptions(read({ schedule }), logger).restLength,
+    ).toEqual({ minutes: 7 });
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('schedule is deprecated'),
+    );
+    expect(
+      options({ schedule, ingestion: { restLength: { seconds: 45 } } })
+        .restLength,
+    ).toEqual({ seconds: 45 });
+  });
+  it.each([{ cron: '*/5 * * * *' }, { trigger: 'manual' }])(
+    'requires explicit native rest for unmigratable legacy frequency %j',
+    frequency => {
+      const schedule = { frequency, timeout: { minutes: 3 } };
+      expect(() => options({ schedule })).toThrow(/ingestion.restLength/);
+      expect(
+        options({ schedule, ingestion: { restLength: { minutes: 2 } } })
+          .restLength,
+      ).toEqual({ minutes: 2 });
+    },
+  );
+  it.each([-1, Infinity, NaN])(
+    'rejects invalid legacy duration %s',
+    seconds => {
+      expect(() =>
+        options({
+          schedule: { frequency: { seconds }, timeout: { minutes: 3 } },
+        }),
+      ).toThrow(/finite nonnegative/);
+    },
+  );
+  it('permits zero rest and upstream percentages above100', () => {
+    expect(
+      options({
+        ingestion: {
+          restLength: { seconds: 0 },
+          rejectRemovalsAbovePercentage: 250,
+        },
+      }).rejectRemovalsAbovePercentage,
+    ).toBe(250);
+  });
+  it.each([
+    { burstLength: { seconds: 0 } },
+    { burstInterval: { seconds: -1 } },
+    { restLength: 'soon' },
+    { restLength: { fortnights: 2 } },
+    { backoff: [] },
+    { backoff: [{ seconds: -1 }] },
+    { rejectEmptySourceCollections: 'maybe' },
+    { rejectRemovalsAbovePercentage: -1 },
+    { rejectRemovalsAbovePercentage: Infinity },
+    { rejectRemovalsAbovePercentage: 'ten' },
+  ])('rejects invalid native settings before registration: %j', ingestion => {
+    expect(() => options({ ingestion })).toThrow();
+  });
+  it('retains exact legacy limit keys only as ignored migration inputs', () => {
+    const config = read({ maxEntries: 1, pageLimit: 1 });
+    expect(config.maxEntries).toBe(1);
+    expect(config.pageLimit).toBe(1);
+    expect(options({ maxEntries: 1, pageLimit: 1 })).toEqual(options({}));
+  });
+  it('accepts ingestion as a known reserved-instance key and rejects nested extra registries', () => {
+    expect(
+      read({ ingestion: { restLength: { seconds: 1 } } }).ingestion?.restLength,
+    ).toEqual({ seconds: 1 });
+    expect(() =>
+      read({ another: { baseUrl: 'https://elsewhere.test' } }),
+    ).toThrow(/keyed instance/);
+    expect(() =>
+      readMcpRegistryProviderConfig(
+        new ConfigReader({
+          catalog: {
+            providers: { mcpRegistry: { baseUrl: 'https://legacy.test' } },
+          },
         }),
       ),
-    ).toEqual(['registry.example.com', 'other.host']);
+    ).toThrow(/reserved instance/);
   });
-});
-
-describe('validateHostAllowList', () => {
-  it('passes when hostname is in the allow list', () => {
-    expect(() =>
-      validateHostAllowList('https://registry.example.com/path', [
-        'registry.example.com',
-      ]),
-    ).not.toThrow();
-  });
-
-  it('throws when hostname is not in the allow list', () => {
-    expect(() =>
-      validateHostAllowList('https://evil.example.com', [
-        'registry.example.com',
-      ]),
-    ).toThrow(/not in the configured hostAllowList/);
-  });
-
-  it('matches case-insensitively', () => {
-    expect(() =>
-      validateHostAllowList('https://Registry.Example.COM', [
-        'registry.example.com',
-      ]),
-    ).not.toThrow();
-  });
-});
-
-describe('readProviderSchedule', () => {
-  it('returns the default schedule when omitted', () => {
-    expect(readProviderSchedule(new ConfigReader({}))).toEqual({
-      frequency: { minutes: 30 },
-      timeout: { minutes: 3 },
-    });
-  });
-
-  it('reads an explicit schedule', () => {
-    const config = new ConfigReader({
-      schedule: {
-        frequency: { minutes: 15 },
-        timeout: { minutes: 5 },
-        initialDelay: { seconds: 30 },
-      },
-    });
-    expect(readProviderSchedule(config)).toEqual({
-      frequency: { minutes: 15 },
-      timeout: { minutes: 5 },
-      initialDelay: { seconds: 30 },
-    });
-  });
-});
-
-describe('resolveMcpRegistryProviderConfig', () => {
-  const schedule = {
-    frequency: { minutes: 30 },
-    timeout: { minutes: 3 },
-  };
-
-  it('fills documented defaults when optional fields are omitted', () => {
-    expect(
-      resolveMcpRegistryProviderConfig({
-        baseUrl: 'https://registry.example.com',
-        schedule,
-      }),
-    ).toEqual({
-      baseUrl: 'https://registry.example.com',
-      schedule,
-      apiVersion: 'v1',
-      pageLimit: 10,
-      maxEntries: 5000,
-      remotesOnly: false,
-      latestVersion: false,
-    });
-  });
-
-  it('preserves explicit overrides', () => {
-    expect(
-      resolveMcpRegistryProviderConfig({
-        baseUrl: 'https://registry.example.com',
-        schedule,
-        apiVersion: 'v0',
-        pageLimit: 3,
-        maxEntries: 100,
-        remotesOnly: true,
-        latestVersion: true,
-      }),
-    ).toEqual({
-      baseUrl: 'https://registry.example.com',
-      schedule,
-      apiVersion: 'v0',
-      pageLimit: 3,
-      maxEntries: 100,
+  it.each(['', 'broken', 'file:///secrets'])(
+    'rejects invalid baseUrl %s',
+    baseUrl => {
+      expect(() => read({ baseUrl })).toThrow();
+    },
+  );
+  it.each([0, -1, 1.5, Infinity, NaN])(
+    'rejects invalid pageSize %s',
+    pageSize => {
+      expect(() => read({ pageSize })).toThrow();
+    },
+  );
+  it('preserves source strings/defaults and lowercases host allowlists', () => {
+    const config = read({
+      baseName: 'prefix',
+      defaultOwner: 'group:default/team',
+      defaultLifecycle: 'production',
+      hostAllowList: ['REGISTRY.EXAMPLE.COM'],
       remotesOnly: true,
       latestVersion: true,
+      pageSize: 37,
     });
-  });
-
-  it('treats explicit undefined the same as omitted for defaulted fields', () => {
-    expect(
-      resolveMcpRegistryProviderConfig({
-        baseUrl: 'https://registry.example.com',
-        schedule,
-        apiVersion: undefined,
-        pageLimit: undefined,
-        maxEntries: undefined,
-        remotesOnly: undefined,
-        latestVersion: undefined,
+    expect(config).toEqual(
+      expect.objectContaining({
+        baseName: 'prefix',
+        defaultOwner: 'group:default/team',
+        defaultLifecycle: 'production',
+        hostAllowList: ['registry.example.com'],
+        remotesOnly: true,
+        latestVersion: true,
+        pageSize: 37,
       }),
-    ).toEqual({
-      baseUrl: 'https://registry.example.com',
-      schedule,
-      apiVersion: 'v1',
-      pageLimit: 10,
-      maxEntries: 5000,
-      remotesOnly: false,
-      latestVersion: false,
-    });
+    );
+  });
+  it('rejects a disallowed configured hostname', () => {
+    expect(() => read({ hostAllowList: ['elsewhere.test'] })).toThrow(
+      /hostAllowList/,
+    );
+  });
+  it('warns when host restrictions are omitted', () => {
+    const warn = jest.fn();
+    read({}, warn);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('hostAllowList is not configured'),
+    );
   });
 });

@@ -22,13 +22,19 @@ import {
   getDiscoveryUris,
   getModelCatalog,
   getModelCard,
+  isInventoryComplete,
 } from './services/InformerService';
 
 jest.mock('./services/InformerService', () => ({
   getDiscoveryUris: jest.fn(),
   getModelCatalog: jest.fn(),
   getModelCard: jest.fn(),
+  isInventoryComplete: jest.fn(),
 }));
+
+const mockedIsInventoryComplete = isInventoryComplete as jest.MockedFunction<
+  typeof isInventoryComplete
+>;
 
 const mockedGetDiscoveryUris = getDiscoveryUris as jest.MockedFunction<
   typeof getDiscoveryUris
@@ -62,6 +68,29 @@ describe('createRouter', () => {
   });
 
   describe('GET /list', () => {
+    beforeEach(() => {
+      mockedIsInventoryComplete.mockReturnValue(true);
+    });
+
+    it('returns 503 while the inventory is incomplete', async () => {
+      mockedIsInventoryComplete.mockReturnValue(false);
+
+      const res = await request(app).get('/list');
+
+      expect(res.status).toBe(503);
+      expect(res.body).toEqual({ error: 'Inventory incomplete' });
+      expect(mockedGetDiscoveryUris).not.toHaveBeenCalled();
+    });
+
+    it('returns 200 with an empty list for a complete empty inventory', async () => {
+      mockedGetDiscoveryUris.mockReturnValue({ uris: [] });
+
+      const res = await request(app).get('/list');
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ uris: [] });
+    });
+
     it('returns discovery URIs', async () => {
       mockedGetDiscoveryUris.mockReturnValue({
         uris: ['/models/ns/model-a', '/models/ns/model-b'],

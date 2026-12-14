@@ -176,9 +176,9 @@ K8s credentials from `app-config.yaml` SHALL take precedence over local dev opti
 
 The entity provider SHALL use `DiscoveryService.getBaseUrl()` to resolve the connector's URL. The `baseUrl` config field SHALL be removed.
 
-#### Scenario: Entity provider run() uses discovery
+#### Scenario: Native entity provider enumeration uses discovery
 
-- **WHEN** `ModelCatalogResourceEntityProvider.run()` executes
+- **WHEN** `ModelCatalogResourceEntityProvider.around()` enumerates a native page
 - **THEN** it calls `this.discovery.getBaseUrl(this.name)` to get the connector URL
 - **AND** no `baseUrl` field exists on the entity provider instance
 - **AND** no fallback logic for `baseUrl` vs `svcUrl` exists

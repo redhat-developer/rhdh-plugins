@@ -65,13 +65,17 @@ catalog:
 ```
 
 Then start the workspace (`yarn dev` from `workspaces/ai-integrations`) or your
-Backstage backend. The provider syncs on its schedule (default: every 30
-minutes). See the
-[provider configuration options](../plugins/catalog-backend-module-mcp-registry-provider/README.md#configuration-options)
-for `pageLimit`, `pageSize`, `maxEntries`, `schedule`, and related settings.
+Backstage backend with the upstream incremental-ingestion module installed
+once and the shared source-relations processor registered as described in the
+provider README. Backstage runs native bursts and rests for 30 minutes after
+each completed traversal by default; this is not a fixed 30-minute polling
+cadence. See the
+[provider configuration options](../plugins/catalog-backend-module-mcp-registry-provider/README.md#configuration)
+for source `pageSize`, native `ingestion` options and legacy `schedule`
+migration. `pageLimit` and `maxEntries` are retired and do not cap a scan.
 
 **Note**: The [Production](https://registry.modelcontextprotocol.io) environment has
-_over 5000 entries_ so it is recommended to review [provider configuration options](../plugins/catalog-backend-module-mcp-registry-provider/README.md#configuration-options) to
+_over 5000 entries_ so it is recommended to review [provider configuration options](../plugins/catalog-backend-module-mcp-registry-provider/README.md#configuration) to
 configure a setup that respects rate limiting and that works for your deployment resources.
 
 ## How the provider uses the official API
@@ -86,7 +90,7 @@ parameters the provider supports).
 
 | Official registry feature                 | Provider support                                    |
 | ----------------------------------------- | --------------------------------------------------- |
-| Cursor pagination (`?cursor=`, `?limit=`) | Yes — via `pageSize` / internal resume              |
+| Cursor pagination (`?cursor=`, `?limit=`) | Yes — via `pageSize` and persisted native cursors   |
 | `?version=latest`                         | Yes — set `latestVersion: true`                     |
 | `?search=`                                | Not used by the provider                            |
 | `?updated_since=` (incremental sync)      | Not used — the provider does full traversals        |
@@ -94,9 +98,11 @@ parameters the provider supports).
 | Server detail / version history endpoints | Not used — entities are built from list entries     |
 | Publish / auth / status PATCH endpoints   | Not used                                            |
 
-For large registries, raise `pageLimit` / `maxEntries` or rely on resume syncs
-as described in the
-[provider pagination behavior](../plugins/catalog-backend-module-mcp-registry-provider/README.md#pagination).
+Large registries enumerate to natural exhaustion across native bursts, including
+sources beyond the former 5,000-entry cap. Tune source `pageSize` and native
+burst/rest/backoff settings rather than raising retired traversal limits, as
+described in the
+[provider pagination behavior](../plugins/catalog-backend-module-mcp-registry-provider/README.md#native-pages-cursors-and-recovery).
 
 ## Local development alternative
 

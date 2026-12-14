@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-export { ModelCatalogResourceEntityProvider } from './ModelCatalogResourceEntityProvider';
+export {
+  ModelCatalogResourceEntityProvider,
+  type ModelCatalogBurstContext,
+} from './ModelCatalogResourceEntityProvider';
 export * from './types';
 export * from './config';
+export * from './ingestion';

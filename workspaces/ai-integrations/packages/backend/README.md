@@ -1,14 +1,60 @@
-# example-backend
+# AI integrations development backend
 
-This package is an EXAMPLE of a Backstage backend.
+The development backend loads Backstage's
+`@backstage/plugin-catalog-backend-module-incremental-ingestion` once. That
+module owns native provider scheduling, migrations, cursor/mark persistence,
+page mutations and sweep. The model-catalog, MCP registry and shared skills
+modules register their providers with it; they do not start a second scheduler.
 
-The main purpose of this package is to provide a test bed for Backstage plugins
-that have a backend part. Feel free to experiment locally or within your fork by
-adding dependencies and routes to this backend, to try things out.
+## Source relations
 
-Our goal is to eventually amend the create-app flow of the CLI, such that a
-production ready version of a backend skeleton is made alongside the frontend
-app. Until then, feel free to experiment here!
+This AI-only host also loads [`aiSourceRelationsModule`](src/aiSourceRelations.ts)
+once. It registers the published SDK's `AIAssetSourceRelationsProcessor`, which
+turns canonical `rhdh.io/ai-asset-source` references into persisted `sourcedFrom`
+and inverse `sourceOf` relations. All adopting providers share that processor.
+The existing catalog graph in the development app includes both relation types
+and their inverse pair, so assets and passive source Locations have visible
+navigation in both directions.
+
+A combined host loading the published OGX provider module must **omit**
+`aiSourceRelationsModule`: OGX already registers the shared processor. Keep the
+upstream incremental-ingestion module installed exactly once in either
+composition. Package installation alone does not load backend features. There
+is no processor registration in each individual AI provider, and the AI-only
+host does not require OGX.
+
+## Native adoption fixtures
+
+From the `workspaces/ai-integrations` root, run:
+
+```sh
+yarn test --watchAll=false --runInBand packages/backend/src/nativeAdoption.integration.test.ts
+yarn test --watchAll=false --runInBand packages/app/src/components/catalog/SourceGraph.test.tsx
+```
+
+The backend fixtures use the real catalog and SQLite to qualify provider
+startup, upstream migrations before invocation, stable native task identities,
+passive Locations and stored source relations. Mixed-host cases use the
+published OGX module, not a copy of its implementation. A separate public
+connection fault fixture records a mark before rejecting page delivery and
+verifies repair through Backstage's supported fresh-scan operation.
+
+For an interrupted or incompatible scan, the upstream administrative endpoint
+`POST /api/catalog/incremental/providers/<provider-name>/start` requests a fresh
+cycle using the caller's normal catalog authorization. It cancels an active
+cycle before starting a new one; it is not a provider-local retry or an
+exactly-once delivery guarantee. On the qualified native 0.9.1 module, canceling a
+failed scan and starting a fresh one does not guarantee discovery/deletion of
+all roots from earlier scan history. The fixture qualifies missed-page upsert
+repair, not universal old-root removal after cancellation. A normal failed scan
+resumes on the next attempt; do not cancel it merely to retry a transient read.
+The normal transient failure path is still
+the next attempt scheduled by Backstage. Do not edit native ingestion tables.
+
+These are repository integration tests and development-host configuration.
+Published-plugin installation, export/publication and dev-cluster rollout use
+the established maintenance pipeline outside RHIDP-19958. Defects found during
+that operational validation are tracked as bugs or new Jiras.
 
 ## Development
 

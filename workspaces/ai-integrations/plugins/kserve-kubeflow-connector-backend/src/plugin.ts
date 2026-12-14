@@ -70,6 +70,11 @@ export const kserveKubeflowConnectorPlugin = createBackendPlugin({
             const clusterKeys = connectorLevelConfig.keys();
             let clusterConfig = connectorLevelConfig;
             for (const ck of clusterKeys) {
+              // `ingestion` is the model-catalog provider's reserved native
+              // ingestion block, not a cluster entry.
+              if (ck === 'ingestion') {
+                continue;
+              }
               const sub = connectorLevelConfig.getOptionalConfig(ck);
               if (!sub || sub.has('frequency') || sub.has('timeout')) {
                 continue;

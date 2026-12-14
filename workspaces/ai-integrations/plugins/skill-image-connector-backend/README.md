@@ -134,8 +134,11 @@ source's redirect permissions never grant another source access. Global
 limits such as `fetchTimeoutMs`, `maxImages`, and `sourceOperationDeadlineMs`
 remain top-level settings shared by all sources.
 
-The optional `schedule` block uses Backstage's standard schedule parser, as do
-the model-catalog and MCP registry providers. Configure it per source or, for
+The optional source-acquisition `schedule` block uses Backstage's standard
+schedule parser. Catalog providers (model-catalog, MCP registry and the shared
+skills provider) instead use native incremental `ingestion` options; see the
+[skills provider migration guide](../catalog-backend-module-skills-catalog-provider/README.md).
+Configure this source schedule per source or, for
 legacy flat configuration, as `skillImageConnector.schedule`. If the entire block
 is omitted, the source starts immediately (`initialDelay: { seconds: 0 }`) and
 refreshes every ten minutes. Its default task timeout is

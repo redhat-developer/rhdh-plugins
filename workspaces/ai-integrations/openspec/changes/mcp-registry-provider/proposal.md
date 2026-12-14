@@ -1,5 +1,14 @@
 # Proposal: MCP Registry Provider
 
+> **RHIDP-19958 native-adoption reconciliation:** This document records the
+> original scheduled-provider baseline. Its classic scheduling/direct full
+> mutation, traversal-cap and last-good-cache clauses have proposed native
+> replacements pending task 7.4 owner acceptance in PR #5918, recorded in the
+> [native MCP provider contract](../../specs/mcp-registry-provider/spec.md) and the package migration guide.
+> Existing mapping/identity ownership is unchanged. Historical task checkmarks
+> are not reopened or used as the native implementation checklist; that work
+> belongs to `ai-catalog-provider-adoption` tasks 5.1–5.9 and 7.1–7.4.
+
 ## Why
 
 The [`mcp-registry-server-mapping`](../mcp-registry-server-mapping/proposal.md) change defines the pure `server.json` → `mcp-server` `API` entity transform, but explicitly leaves ingestion out of scope: nothing yet fetches entries from an [MCP Registry](https://github.com/modelcontextprotocol/registry) and puts the resulting entities into the Backstage catalog. Without a provider, an operator who points RHDH at a registry gets no catalog entities. This change delivers that missing runtime component — a Backstage catalog **entity provider** that periodically reads a registry's `server.json` entries and populates the catalog with `mcp-server` `API` entities — so MCP servers published to a registry become discoverable in RHDH.

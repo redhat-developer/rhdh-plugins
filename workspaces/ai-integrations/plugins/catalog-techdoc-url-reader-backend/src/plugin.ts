@@ -124,6 +124,11 @@ export function readBridgeConfigs(config: Config): BridgeConfig[] {
   for (const connectorId of configs.keys()) {
     const connectorConfig = configs.getConfig(connectorId);
     for (const clusterKey of connectorConfig.keys()) {
+      // `ingestion` is the model-catalog provider's reserved native
+      // ingestion block, not a cluster entry.
+      if (clusterKey === 'ingestion') {
+        continue;
+      }
       const clusterConfig = connectorConfig.getOptionalConfig(clusterKey);
       if (!clusterConfig) {
         continue;

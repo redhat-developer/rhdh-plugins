@@ -1,3 +1,12 @@
+> **RHIDP-19958 native-adoption reconciliation:** This document records the
+> original scheduled-provider baseline. Its classic scheduling/direct full
+> mutation, traversal-cap and last-good-cache clauses have proposed native
+> replacements pending task 7.4 owner acceptance in PR #5918, recorded in the
+> [native MCP provider contract](../../../../specs/mcp-registry-provider/spec.md) and the package migration guide.
+> Existing mapping/identity ownership is unchanged. Historical task checkmarks
+> are not reopened or used as the native implementation checklist; that work
+> belongs to `ai-catalog-provider-adoption` tasks 5.1–5.9 and 7.1–7.4.
+
 ## MCP Registry Provider
 
 This capability defines a Backstage catalog **entity provider** that ingests MCP servers from one configured [MCP Registry](https://github.com/modelcontextprotocol/registry) into the RHDH catalog as `mcp-server` `API` entities. Multiple registries are out of scope for this implementation.

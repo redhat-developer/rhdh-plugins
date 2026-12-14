@@ -15,6 +15,58 @@
  */
 import { SchedulerServiceTaskScheduleDefinitionConfig } from '@backstage/backend-plugin-api';
 
+interface NativeDuration {
+  years?: number;
+  months?: number;
+  weeks?: number;
+  days?: number;
+  hours?: number;
+  minutes?: number;
+  seconds?: number;
+  milliseconds?: number;
+}
+
+/**
+ * Backstage native incremental-ingestion options for one model-catalog
+ * provider instance (design D18).
+ */
+interface NativeIngestionConfig {
+  /**
+   * Time between bursts. Default: 5 seconds; Backstage enforces a minimum of
+   * 5 seconds.
+   * @visibility backend
+   */
+  burstInterval?: NativeDuration;
+  /**
+   * Positive burst time budget. Default: 2 minutes.
+   * @visibility backend
+   */
+  burstLength?: NativeDuration;
+  /**
+   * Rest after a completed scan. Default: a legacy duration-based
+   * `schedule.frequency` when present, otherwise 30 seconds.
+   * @visibility backend
+   */
+  restLength?: NativeDuration;
+  /**
+   * Nonempty Backstage-owned error backoff sequence. Default (upstream
+   * module): 1 minute, 5 minutes, 30 minutes, 3 hours.
+   * @visibility backend
+   */
+  backoff?: NativeDuration[];
+  /**
+   * Reject a completed scan that has no entities. Default: false.
+   * @visibility backend
+   */
+  rejectEmptySourceCollections?: boolean;
+  /**
+   * Reject a completed scan that would remove more than this percentage of
+   * the enumerated entities. Default: unset; unset or 0 disables the guard.
+   * @visibility backend
+   */
+  rejectRemovalsAbovePercentage?: number;
+}
+
 export interface Config {
   catalog?: {
     providers?: {
@@ -22,7 +74,17 @@ export interface Config {
         [key: string]: {
           system?: string;
           owner?: string;
+          /**
+           * Deprecated legacy schedule. Only a duration-based `frequency` is
+           * honored, as the native `restLength` when `ingestion.restLength`
+           * is absent; a cron/manual frequency then fails startup.
+           */
           schedule?: SchedulerServiceTaskScheduleDefinitionConfig;
+          /**
+           * Native ingestion options. Reserved key: never read as a cluster.
+           * @visibility backend
+           */
+          ingestion?: NativeIngestionConfig;
           [clusterKey: string]:
             | {
                 /** @visibility backend */
@@ -46,6 +108,7 @@ export interface Config {
               }
             | string
             | SchedulerServiceTaskScheduleDefinitionConfig
+            | NativeIngestionConfig
             | undefined;
         };
       };

@@ -17,6 +17,8 @@
 import { readSchedulerServiceTaskScheduleDefinitionFromConfig } from '@backstage/backend-plugin-api';
 import type { Config } from '@backstage/config';
 import { InputError } from '@backstage/errors';
+import { makeValidator } from '@backstage/catalog-model';
+import { readSkillsIngestionConfig } from './ingestion';
 import type { SkillSourceType } from '@red-hat-developer-hub/backstage-plugin-ai-skills-common';
 
 import type {
@@ -123,6 +125,16 @@ function readSkillsCatalogProviderConfig(
   const namespace =
     safeGetOptionalString(config, 'namespace')?.trim() || 'default';
 
+  if (!makeValidator().isValidNamespace(namespace)) {
+    throw new InputError(
+      `skillsCatalogProvider.${id}: namespace must be catalog-valid`,
+    );
+  }
+
+  const ingestion = readSkillsIngestionConfig(
+    config.getOptionalConfig('ingestion'),
+    `catalog.providers.skillsCatalogProvider.${id}.ingestion`,
+  );
   const schedule = config.has('schedule')
     ? readSchedulerServiceTaskScheduleDefinitionFromConfig(
         config.getConfig('schedule'),
@@ -136,6 +148,7 @@ function readSkillsCatalogProviderConfig(
     defaultOwner,
     defaultLifecycle,
     schedule,
+    ...(ingestion ? { ingestion } : {}),
   };
 }
 

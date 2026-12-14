@@ -46,6 +46,7 @@
     "@backstage/ui": "^0.20.0",
     "@mui/icons-material": "5.18.0",
     "@mui/material": "5.18.0",
+    "@red-hat-developer-hub/backstage-plugin-ai-catalog-common": "^1.3.0",
     "@red-hat-developer-hub/backstage-plugin-ai-experience": "workspace:^",
     "@red-hat-developer-hub/backstage-plugin-global-header": "^1.21.0",
     "@red-hat-developer-hub/backstage-plugin-theme": "^0.15.0",

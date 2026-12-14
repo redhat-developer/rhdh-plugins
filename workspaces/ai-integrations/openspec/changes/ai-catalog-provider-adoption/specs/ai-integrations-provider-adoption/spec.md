@@ -6,9 +6,10 @@ the accepted [metadata](https://redhat.atlassian.net/browse/RHIDP-18844),
 [version](https://redhat.atlassian.net/browse/RHIDP-18845),
 [native lifecycle](https://redhat.atlassian.net/browse/RHIDP-18846),
 [SDK](https://redhat.atlassian.net/browse/RHIDP-18847), and
-[minimum safety](https://redhat.atlassian.net/browse/RHIDP-18848) contracts. This is planning only:
-no TypeScript, runtime migration, package publication, coding Jira creation,
-or canonical-spec promotion is delivered here. Future tasks remain unchecked.
+[minimum safety](https://redhat.atlassian.net/browse/RHIDP-18848) contracts. RHIDP-19958 / PR #5918 implements these profiles. Task checkmarks
+record independently verified code, tests and documentation; canonical-owner
+acceptance remains pending under task 7.4. No release publication, deployed-cluster
+qualification, coding Jira creation or archive is claimed.
 
 Model-catalog, MCP and NPX-backed skills are in the 2.2 shipping cohort. The
 validation order is OGX model smoke → NPX skills qualification → MCP-registry
@@ -36,7 +37,9 @@ and [workspace conventions](../../../../../AGENTS.md).
 The public native type and v0.9.1 implementation boundary are recorded in
 [SDK lifecycle](../../../../../../boost/openspec/changes/ai-catalog-provider-sdk-contracts/specs/sdk-delta-sync-contracts/spec.md)
 and [recovery](../../../../../../boost/openspec/changes/ai-catalog-ingestion-safety/specs/crash-recovery-boundaries/spec.md).
-Target dependency wiring and automated development-host fixtures remain implementation work; deployed-plugin validation uses the existing maintenance pipeline outside RHIDP-19958.
+Target dependency wiring and automated development-host fixtures are implemented
+under RHIDP-19958; deployed-plugin validation uses the existing maintenance
+pipeline outside that story.
 
 Scenarios use WHEN/THEN directly where no separate precondition is needed;
 GIVEN is used when state or prior observations matter. Each step is testable.
@@ -91,7 +94,7 @@ in [D18](../../design.md#d18-startup-configuration-for-native-ingestion-and-cata
 Overrides SHALL remain isolated between instances/provider types. Omitted
 optional fields SHALL preserve the resolved upstream defaults.
 
-Future package documentation and `app-config.yaml` examples SHALL expose every
+Package documentation and `app-config.yaml` examples SHALL expose every
 field with its effective default and preceding ownership comments distinguishing
 Backstage ingestion from provider/source settings and SDK metadata inputs.
 Location-only pages count as nonempty for native entity-set guards; those guards

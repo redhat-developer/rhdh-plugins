@@ -1,3 +1,28 @@
+# RHIDP-19958 native-provider handoff review
+
+**Last audited:** 2026-12-12T01:07:49Z
+**Scope:** The new native-adoption handoff banners in proposal/design/tasks
+and the provider spec only. This limited local consistency review is not a
+new Fullsend audit of the entire historical change.
+
+The handoffs identify the original baseline and the accepted native adoption
+owner, preserve historical task checkmarks, and make task 7.4 owner acceptance
+pending. MCP native behavior has a reviewable canonical draft; skills stays
+with its existing capability owner without a new canonical promotion. Source
+mapping/integrity/connector ownership remains unchanged. Local relative links
+and shipping/OCI scope were checked by the independent document verifier.
+
+| Severity   | New handoff findings |
+| ---------- | -------------------- |
+| CRITICAL   | 0                    |
+| WARNING    | 0                    |
+| SUGGESTION | 0                    |
+
+Earlier reports below are historical snapshots; their dates/counts apply to
+the scope they describe, not a fresh full-change audit.
+
+---
+
 ## Catalog provider owner and lifecycle default reconciliation
 
 **Last audited:** 2026-11-19T20:04:04Z

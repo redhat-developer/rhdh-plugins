@@ -56,6 +56,34 @@ describe('DatabaseReconciliationStore with file-backed SQLite', () => {
     await database.close();
   });
 
+  it('reconstructs immutable native source views and unconfirmed delivery ranges across a reopen', async () => {
+    const first = await database.open();
+    const view = {
+      id: 'view-1',
+      configuration: 'configuration-hash',
+      complete: true,
+      sources: [],
+      entities: [],
+    };
+    const range = { viewId: 'view-1', start: 0, end: 100, done: false };
+    await first.store.saveNativeView(view);
+    await first.store.saveNativeView({ ...view, id: 'previous-view' });
+    await first.store.savePendingNativePage(range);
+    await first.client.destroy();
+    const second = await database.open();
+    expect(await second.store.getNativeView('view-1')).toEqual(view);
+    expect(await second.store.getPendingNativePage()).toEqual(range);
+    expect(await second.store.getAllCommittedStates()).toEqual([]);
+    const other = await database.open('other');
+    expect(await other.store.getNativeView('view-1')).toBeUndefined();
+    expect(await other.store.getPendingNativePage()).toBeUndefined();
+    await second.store.pruneNativeViews('view-1');
+    expect(await second.store.getNativeView('previous-view')).toBeUndefined();
+    expect(await second.store.getNativeView('view-1')).toEqual(view);
+    await second.store.clearPendingNativePage();
+    expect(await second.store.getPendingNativePage()).toBeUndefined();
+  });
+
   it('recovers full committed entities and pending work through a new connection', async () => {
     const first = await database.open();
     await first.store.commitStateAndClearPending('oci', 'quay-public', state);
@@ -183,7 +211,7 @@ describe('DatabaseReconciliationStore with file-backed SQLite', () => {
     await store.savePendingDelta(delta);
     const migrationTable = 'skills_catalog_provider_migrations';
     expect(await client.schema.hasTable(migrationTable)).toBe(true);
-    expect(await client(migrationTable).select('*')).toHaveLength(4);
+    expect(await client(migrationTable).select('*')).toHaveLength(5);
     await client.schema.dropTable(migrationTable);
     await client.schema.dropTable(`${migrationTable}_lock`);
     // A shared Catalog migration table must not be consulted or changed.
@@ -198,7 +226,7 @@ describe('DatabaseReconciliationStore with file-backed SQLite', () => {
       { name: 'catalog-migration' },
     ]);
     await store.initialize();
-    expect(await client(migrationTable).select('*')).toHaveLength(4);
+    expect(await client(migrationTable).select('*')).toHaveLength(5);
   });
 
   it('refuses incompatible pre-migration tables without deleting their rows', async () => {

@@ -119,6 +119,30 @@ describe('readModelCatalogApiEntityConfigs', () => {
     expect(result).toHaveLength(1);
     expect(result[0].name).toBe('my-cluster');
   });
+
+  it('should skip the reserved native ingestion key', () => {
+    const config = new ConfigReader({
+      catalog: {
+        providers: {
+          modelCatalog: {
+            'kserve-kubeflow-connector': {
+              ingestion: {
+                burstInterval: { seconds: 5 },
+                restLength: { seconds: 30 },
+              },
+              'cluster-1': {
+                name: 'my-cluster',
+                'kubeflow-model-catalog-url': 'https://example.com',
+              },
+            },
+          },
+        },
+      },
+    });
+    const result = readBridgeConfigs(config);
+    expect(result).toHaveLength(1);
+    expect(result[0].name).toBe('my-cluster');
+  });
 });
 
 describe('ModeCatalogBridgeTechdocUrlReader', () => {

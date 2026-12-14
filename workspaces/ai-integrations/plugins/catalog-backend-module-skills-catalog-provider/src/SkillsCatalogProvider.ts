@@ -14,45 +14,58 @@
  * limitations under the License.
  */
 
+import { createHash, randomUUID } from 'node:crypto';
 import type {
   AuthService,
   DiscoveryService,
   LoggerService,
-  SchedulerServiceTaskRunner,
 } from '@backstage/backend-plugin-api';
 import type { CatalogApi } from '@backstage/catalog-client';
-import { stringifyEntityRef } from '@backstage/catalog-model';
+import { stringifyEntityRef, type Entity } from '@backstage/catalog-model';
 import { InputError } from '@backstage/errors';
-import type {
-  EntityProvider,
-  EntityProviderConnection,
-} from '@backstage/plugin-catalog-node';
-
-import type { SkillSourceType } from '@red-hat-developer-hub/backstage-plugin-ai-skills-common';
-
+import {
+  AI_ASSET_SOURCE_ANNOTATION,
+  AI_ASSET_CATEGORY_ANNOTATION,
+  AI_ASSET_VERSION_ORIGINAL_ANNOTATION,
+  buildVersionAnnotations,
+  validateAIAssetMetadata,
+  type AIAssetIncrementalEntityProvider,
+  type EntityIteratorResult,
+} from '@red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk';
 import { calculateReconciliationPlan } from './reconciliation-planner';
 import type {
   PendingAcknowledgment,
   PendingDelta,
   ReconciliationStore,
 } from './reconciliation-store';
+import type { NativeSkillsView, PendingNativePage } from './native-state';
 import { consumeSnapshot } from './snapshot-consumer';
 import { withRequestTimeout } from './request-timeout';
+import { buildSkillsSourceLocation } from './source-location';
 import type {
   CommittedSourceState,
   ExternalOwnership,
   PlannedRemoval,
-  PlannedUpsert,
   SkillsCatalogProviderConfig,
   SourceConsumerConfig,
 } from './types';
 
-// ─── Error types ─────────────────────────────────────────────────────
+/** Native pagination points into a durable source observation, not live memory. @public */
+export interface SkillsNativeCursor {
+  viewId: string;
+  offset: number;
+}
+/** Per-burst delivery evidence is deliberately not reconstructed from native marks. @public */
+export interface SkillsBurstContext {
+  initialized: boolean;
+  emitted: boolean;
+  lastPage?: PendingNativePage;
+}
 
-/**
- * Error thrown when a reconcile request returns 409 indicating the
- * revision has been superseded.
- */
+// Bounded connector snapshots contain at most 1,000 records each. Native pages
+// remain smaller so a view can continue across bursts and process restarts.
+const NATIVE_PAGE_SIZE = 100;
+
 class SupersededRevisionError extends Error {
   constructor(revision: string) {
     super(`Revision ${revision} has been superseded`);
@@ -61,532 +74,490 @@ class SupersededRevisionError extends Error {
 }
 
 /**
- * Common skills catalog entity provider.
- *
- * Consumes normalized v1 snapshots from OCI and npx connectors using
- * the same implementation. Each source has independent configuration,
- * location keys, polling, and durable reconciliation state.
- *
- * The provider resolves `connectorPluginId` through Backstage discovery
- * and obtains a service token targeted to that receiving plugin ID.
- *
- * This provider does not retrieve registry artifacts or parse native
- * skill files — that responsibility belongs to the connectors.
- *
- * @remarks
- * Uses source-scoped delta mutations with durable persistence per
- * design D6. Before applying a catalog mutation, the exact pending
- * delta and intended next state are persisted. After the mutation
- * succeeds, the next state is committed and the pending record is
- * cleared. On restart, pending deltas are replayed before consuming
- * newer snapshots.
- *
+ * One native provider for configured NPX and OCI snapshot sources. The upstream
+ * engine owns scheduling, cursor/marks, mutations and whole-provider sweep.
+ * Durable views preserve source observations; a pending range is replayed after
+ * interrupted delivery. Neither a saved cursor nor a mark commits source state.
  * @public
  */
-export class SkillsCatalogProvider implements EntityProvider {
-  private readonly config: SkillsCatalogProviderConfig;
-  private readonly discovery: DiscoveryService;
-  private readonly auth: AuthService;
+export class SkillsCatalogProvider
+  implements
+    AIAssetIncrementalEntityProvider<SkillsNativeCursor, SkillsBurstContext>
+{
   private readonly logger: LoggerService;
-  private readonly taskRunner: SchedulerServiceTaskRunner;
-  private readonly store: ReconciliationStore;
-  private readonly catalogApi: Pick<CatalogApi, 'getEntitiesByRefs'>;
-  private connection?: EntityProviderConnection;
+  private readonly configuration: string;
 
-  /**
-   * Creates a provider using a caller-owned reconciliation store.
-   *
-   * @remarks
-   * The store owner must await `store.initialize()` before calling
-   * `connect()`. The backend module performs this initialization;
-   * the provider does not initialize externally supplied stores.
-   *
-   * The required catalog client verifies processed entity URLs and removals
-   * before any D8 release acknowledgment. There is no visibility bypass.
-   */
   constructor(
-    config: SkillsCatalogProviderConfig,
-    discovery: DiscoveryService,
-    auth: AuthService,
+    private readonly config: SkillsCatalogProviderConfig,
+    private readonly discovery: DiscoveryService,
+    private readonly auth: AuthService,
     logger: LoggerService,
-    taskRunner: SchedulerServiceTaskRunner,
-    store: ReconciliationStore,
-    catalogApi: Pick<CatalogApi, 'getEntitiesByRefs'>,
+    private readonly store: ReconciliationStore,
+    private readonly catalogApi: Pick<CatalogApi, 'getEntitiesByRefs'>,
   ) {
     if (!catalogApi || typeof catalogApi.getEntitiesByRefs !== 'function') {
       throw new InputError(
         'SkillsCatalogProvider requires catalog visibility verification',
       );
     }
-    this.config = config;
-    this.discovery = discovery;
-    this.auth = auth;
     this.logger = logger.child({
-      source: `SkillsCatalogProvider:${config.id}`,
+      plugin: 'skills-catalog-provider',
+      target: this.getProviderName(),
     });
-    this.taskRunner = taskRunner;
-    this.store = store;
-    this.catalogApi = catalogApi;
+    this.configuration = createHash('sha256')
+      .update(
+        JSON.stringify({
+          id: config.id,
+          sources: config.sources,
+          namespace: config.namespace,
+          defaultOwner: config.defaultOwner,
+          defaultLifecycle: config.defaultLifecycle,
+        }),
+      )
+      .digest('hex');
   }
 
   getProviderName(): string {
     return `SkillsCatalogProvider:${this.config.id}`;
   }
 
-  async connect(connection: EntityProviderConnection): Promise<void> {
-    this.connection = connection;
-    await this.taskRunner.run({
-      id: `skills-catalog-provider-${this.config.id}`,
-      fn: async signal => {
-        await this.refresh(signal);
-      },
-    });
-  }
-
-  /**
-   * Polls all configured sources and applies entity mutations.
-   *
-   * On each refresh:
-   * 1. Replay any pending deltas from a previous interrupted run
-   * 2. For each source, poll the connector and compute a reconciliation plan
-   * 3. Apply delta mutations with crash-safe pending persistence
-   *
-   * Each source is polled independently. An HTTP, authentication, or
-   * validation failure for one source does not stop others. Sources
-   * that fail or return a non-ready status preserve their previously
-   * committed entities.
-   */
-  private async refresh(signal?: AbortSignal): Promise<void> {
-    if (!this.connection) {
-      throw new Error(
-        `${this.getProviderName()}: not connected to catalog yet`,
-      );
-    }
-
-    // Recover catalog ownership first, then deliver recovered acknowledgments
-    // before consuming any newer snapshot. Do not release an unresolved source.
-    const replayBlockedSources = await this.replayPendingDeltas();
-    const ackBlockedSources = await this.retryPendingAcknowledgments(
-      replayBlockedSources,
-      signal,
-    );
-
-    // Merge blocked sources from both ack retry and pending delta replay
-    const blockedSources = new Set([
-      ...ackBlockedSources,
-      ...replayBlockedSources,
-    ]);
-
-    this.logger.info(
-      `Starting refresh with ${this.config.sources.length} source(s)`,
-    );
-
-    let sourcesSucceeded = 0;
-    let sourcesFailed = 0;
-    let sourcesSkipped = 0;
-    let totalEntities = 0;
-
-    for (const source of this.config.sources) {
-      if (signal?.aborted) break;
-      if (blockedSources.has(`${source.sourceType}:${source.sourceId}`)) {
-        sourcesFailed++;
-        this.logger.warn(
-          `Source ${source.sourceId}: skipping snapshot consumption until pending recovery succeeds`,
-        );
-        continue;
-      }
-      try {
-        const result = await this.reconcileSource(source, signal);
-        if (result.skipped) {
-          sourcesSkipped++;
-        } else {
-          sourcesSucceeded++;
-          totalEntities += result.entityCount;
-        }
-      } catch (error) {
-        sourcesFailed++;
-        this.logger.error(`Source ${source.sourceId} failed: ${error}`);
-      }
-    }
-
-    const failMsg =
-      sourcesFailed > 0 ? `, ${sourcesFailed} source(s) failed` : '';
-    const skipMsg =
-      sourcesSkipped > 0
-        ? `, ${sourcesSkipped} source(s) non-ready (preserved)`
-        : '';
-    this.logger.info(
-      `Refresh complete: ${totalEntities} entities from ${sourcesSucceeded} successful source(s)${failMsg}${skipMsg}`,
-    );
-  }
-
-  /**
-   * Replays pending deltas that survived a previous crash.
-   *
-   * Per design D6: on restart or retry, replay any pending delta and
-   * commit its state before consuming a newer connector snapshot.
-   * Replays must be idempotent and scoped to the original source.
-   */
-  private async replayPendingDeltas(): Promise<Set<string>> {
-    const blockedSources = new Set<string>();
-    const pendingDeltas = await this.store.getAllPendingDeltas();
-    if (pendingDeltas.length === 0) {
-      return blockedSources;
-    }
-
-    this.logger.info(
-      `Recovering ${pendingDeltas.length} pending delta(s) from previous run`,
-    );
-
-    for (const delta of pendingDeltas) {
-      try {
-        if (
-          delta.sourceType === 'oci' &&
-          delta.revision &&
-          !delta.acknowledgment
-        ) {
-          throw new Error(
-            'Legacy pending OCI revision lacks release/visibility context; preserve it for operator investigation before polling',
-          );
-        }
-        const locationKey = this.buildLocationKeyFromParts(
-          delta.sourceType,
-          delta.sourceId,
-        );
-
-        // Re-apply the mutation (idempotent — Backstage handles duplicates)
-        await this.applyDeltaMutation(
-          this.connection!,
-          locationKey,
-          delta.upserts,
-          await this.resolvePendingRemovals(delta),
-        );
-
-        // Only full ready-OCI context can authorize release after replay.
-        // Legacy revision-only deltas may be partial; never guess their status.
-        if (delta.acknowledgment) {
-          await this.store.commitStateAndSaveAcknowledgment(
-            delta.sourceType,
-            delta.sourceId,
-            delta.nextState,
-            delta.acknowledgment,
-          );
-        } else {
-          await this.store.commitStateAndClearPending(
-            delta.sourceType,
-            delta.sourceId,
-            delta.nextState,
-          );
-        }
-        this.logger.info(
-          `Recovered pending delta for ${delta.sourceType}/${delta.sourceId}`,
-        );
-      } catch (error) {
-        // Preserve unresolved work and block newer observations for this source.
-        // Other sources can still refresh independently.
-        blockedSources.add(`${delta.sourceType}:${delta.sourceId}`);
-        this.logger.error(
-          `Failed to recover pending delta for ${delta.sourceType}/${delta.sourceId}: ${error}`,
-        );
-      }
-    }
-    return blockedSources;
-  }
-
-  /**
-   * Reconciles a single source: polls the connector, computes a
-   * reconciliation plan, and applies it with crash-safe persistence.
-   */
-  private async reconcileSource(
-    source: SourceConsumerConfig,
-    signal?: AbortSignal,
-  ): Promise<{ skipped: boolean; entityCount: number }> {
-    // ── Poll the connector ──────────────────────────────────────────
-    let connectorBaseUrl: string;
-    try {
-      connectorBaseUrl = await withRequestTimeout(
-        () => this.discovery.getBaseUrl(source.connectorPluginId),
-        signal,
-      );
-    } catch (error) {
-      throw new Error(
-        `Failed to resolve connector plugin '${source.connectorPluginId}': ${error}`,
-      );
-    }
-
-    const { token } = await withRequestTimeout(
-      async () =>
-        this.auth.getPluginRequestToken({
-          onBehalfOf: await this.auth.getOwnServiceCredentials(),
-          targetPluginId: source.connectorPluginId,
-        }),
-      signal,
-    );
-
-    const result = await withRequestTimeout(
-      requestSignal =>
-        consumeSnapshot(
-          connectorBaseUrl,
-          token,
-          source,
-          this.config.namespace,
-          this.config.defaultOwner,
-          this.config.defaultLifecycle,
-          this.logger,
-          requestSignal,
-        ),
-      signal,
-    );
-
-    if (!result.ok) {
-      throw new Error(result.error ?? 'Unknown error consuming snapshot');
-    }
-
-    // ── Load committed state and compute plan ────────────────────────
-    const previousState = await this.store.getCommittedState(
-      source.sourceType,
-      source.sourceId,
-    );
-
-    // Build external ownership from all other sources for collision detection
-    const externalOwnership = await this.buildExternalOwnership(source);
-
-    const plan = calculateReconciliationPlan({
-      previousState,
-      snapshotStatus: result.status,
-      snapshotObservedAt: result.observedAt,
-      mappedEntities: result.entities,
-      externalOwnership,
-    });
-
-    // Log collisions if any
-    for (const collision of plan.collisions) {
-      this.logger.warn(
-        `Identity collision on '${collision.catalogName}': ` +
-          `incoming [${collision.incomingTuple.type}, ${collision.incomingTuple.id}, ${collision.incomingTuple.key}] ` +
-          `collides with existing [${collision.existingTuple.type}, ${collision.existingTuple.id}, ${collision.existingTuple.key}] ` +
-          `(scope: ${collision.scope})`,
-      );
-    }
-
-    const canAcknowledge =
-      result.status === 'ready' &&
-      source.sourceType === 'oci' &&
-      result.revision &&
-      !(plan.noOp && plan.reason === 'stale-observation');
-    const acknowledgment = canAcknowledge
-      ? this.buildAcknowledgment(
-          source,
-          result.revision!,
-          plan.nextState,
-          plan.removals,
-        )
-      : undefined;
-
-    // ── No-op plans: persist observedAt advancement but skip mutation ─
-    if (plan.noOp) {
-      this.logger.info(
-        `Source ${source.sourceId}: no-op (${plan.reason}), ` +
-          `preserving ${plan.nextState.entities.length} entity/entities`,
-      );
-
-      if (acknowledgment) {
-        await this.store.commitStateAndSaveAcknowledgment(
-          source.sourceType,
-          source.sourceId,
-          plan.nextState,
-          acknowledgment,
-        );
-        await this.tryDeliverAcknowledgment(acknowledgment, signal);
-      } else {
-        await this.store.commitStateAndClearPending(
-          source.sourceType,
-          source.sourceId,
-          plan.nextState,
-        );
-      }
-
-      if (
-        plan.reason === 'loading' ||
-        plan.reason === 'failed' ||
-        plan.reason === 'stale-observation' ||
-        plan.reason === 'repeated-observation'
-      ) {
-        return { skipped: true, entityCount: 0 };
-      }
-
-      // 'no-changes': still a successful reconciliation
-      return { skipped: false, entityCount: plan.nextState.entities.length };
-    }
-
-    // ── Apply the plan with crash-safe persistence ───────────────────
-    const locationKey = this.buildLocationKey(source);
-
-    // Step 1: Persist the pending delta before applying the mutation.
-    // Include the revision so it survives crashes per design D8.
-    await this.store.savePendingDelta({
-      sourceType: source.sourceType,
-      sourceId: source.sourceId,
-      upserts: plan.upserts,
-      removals: plan.removals,
-      nextState: plan.nextState,
-      revision: acknowledgment?.revision,
-      acknowledgment,
-    });
-
-    // Step 2: Apply the delta mutation to the catalog
-    await this.applyDeltaMutation(
-      this.connection!,
-      locationKey,
-      plan.upserts,
-      plan.removals,
-    );
-
-    if (acknowledgment) {
-      await this.store.commitStateAndSaveAcknowledgment(
-        source.sourceType,
-        source.sourceId,
-        plan.nextState,
-        acknowledgment,
-      );
-      await this.tryDeliverAcknowledgment(acknowledgment, signal);
-    } else {
-      await this.store.commitStateAndClearPending(
-        source.sourceType,
-        source.sourceId,
-        plan.nextState,
-      );
-    }
-
-    this.logger.info(
-      `Source ${source.sourceId}: reconciled ` +
-        `(${plan.upserts.length} upsert(s), ${plan.removals.length} removal(s), ` +
-        `${plan.nextState.entities.length} total entity/entities)`,
-    );
-
-    return { skipped: false, entityCount: plan.nextState.entities.length };
-  }
-
-  /**
-   * Applies a delta mutation to the catalog connection.
-   *
-   * Converts planned upserts and removals into the Backstage
-   * `EntityProviderMutation` format with `type: 'delta'`.
-   */
-  private async applyDeltaMutation(
-    connection: EntityProviderConnection,
-    locationKey: string,
-    upserts: PlannedUpsert[],
-    removals: PlannedRemoval[],
+  async around(
+    burst: (context: SkillsBurstContext) => Promise<void>,
   ): Promise<void> {
-    if (upserts.length === 0 && removals.length === 0) {
-      return;
-    }
-
-    await connection.applyMutation({
-      type: 'delta',
-      added: upserts.map(u => ({
-        locationKey,
-        entity: u.entity,
-      })),
-      removed: removals.map(r => {
-        if (!r.entityRef) {
-          throw new Error(
-            `Removal has no persisted entity reference: ${r.catalogName}`,
+    // Existing OCI content-release checks are best-effort compatibility work.
+    // Even a failed ACK must never suppress native pages or healthy NPX imports.
+    try {
+      for (const ack of await this.store.getAllPendingAcknowledgments()) {
+        if (
+          !this.config.sources.some(
+            source =>
+              source.sourceType === ack.sourceType &&
+              source.sourceId === ack.sourceId,
+          )
+        )
+          continue;
+        try {
+          await this.tryDeliverAcknowledgment(ack);
+        } catch {
+          this.logger.warn(
+            `Source ${ack.sourceId}: acknowledgment deferred until a later native invocation`,
           );
         }
-        return { entityRef: r.entityRef, locationKey };
-      }),
-    });
-  }
-
-  /** Recover original removal targets from pre-upgrade pending plans. */
-  private async resolvePendingRemovals(
-    delta: PendingDelta,
-  ): Promise<PlannedRemoval[]> {
-    if (delta.removals.every(removal => removal.entityRef))
-      return delta.removals;
-    const committed = await this.store.getCommittedState(
-      delta.sourceType,
-      delta.sourceId,
-    );
-    return delta.removals.map(removal => {
-      if (removal.entityRef) return removal;
-      const owned = committed.entities.filter(
-        entity =>
-          entity.catalogName === removal.catalogName &&
-          entity.tuple.type === removal.tuple.type &&
-          entity.tuple.id === removal.tuple.id &&
-          entity.tuple.key === removal.tuple.key,
+      }
+    } catch {
+      this.logger.warn(
+        'Source acknowledgments unavailable; continuing native ingestion',
       );
-      if (owned.length !== 1) {
-        throw new Error(
-          `Cannot recover original identity for pending removal: ${removal.catalogName}`,
-        );
-      }
-      return { ...removal, entityRef: stringifyEntityRef(owned[0].entity) };
-    });
+    }
+    const context: SkillsBurstContext = { initialized: false, emitted: false };
+    await burst(context);
+    // The engine awaits applyMutation before resolving burst. On rejection this
+    // line is not reached and the exact pending range remains recoverable.
+    await this.confirmLastPage(context);
   }
 
-  /**
-   * Builds external ownership records from all other committed sources
-   * for cross-source identity collision detection.
-   */
-  private async buildExternalOwnership(
-    currentSource: SourceConsumerConfig,
-  ): Promise<ExternalOwnership[]> {
-    const allStates = await this.store.getAllCommittedStates();
-    const external: ExternalOwnership[] = [];
-
-    for (const state of allStates) {
-      // Skip the current source
-      if (
-        state.sourceType === currentSource.sourceType &&
-        state.sourceId === currentSource.sourceId
-      ) {
-        continue;
-      }
-
-      for (const entity of state.entities) {
-        external.push({
-          entityRef: stringifyEntityRef(entity.entity),
-          catalogName: entity.catalogName,
-          tuple: entity.tuple,
-        });
+  async next(
+    context: SkillsBurstContext,
+    cursor?: SkillsNativeCursor,
+  ): Promise<EntityIteratorResult<SkillsNativeCursor>> {
+    // Reaching next again in this same callback proves the preceding page was
+    // applied. A cursor supplied by a new process does not prove that.
+    await this.confirmLastPage(context);
+    if (!context.initialized) {
+      context.initialized = true;
+      const pending = await this.store.getPendingNativePage();
+      if (pending) {
+        const view = await this.loadView(pending.viewId);
+        if (cursor) {
+          this.assertCursor(cursor);
+          if (cursor.viewId === pending.viewId) {
+            if (
+              cursor.offset !== pending.start &&
+              cursor.offset !== pending.end
+            )
+              throw new Error(
+                'Skills source delivery range is incompatible with the saved cursor',
+              );
+          } else {
+            const prior = await this.loadView(cursor.viewId);
+            if (
+              prior.complete ||
+              cursor.offset !== prior.entities.length ||
+              pending.start !== 0
+            )
+              throw new Error(
+                'Skills source view does not match the saved cursor',
+              );
+          }
+        }
+        // A supported fresh native scan has no cursor: replay the whole durable
+        // view so every entity is marked, rather than resuming at an old offset.
+        return this.emitPage(context, view, cursor ? pending.start : 0);
       }
     }
-
-    return external;
+    let view: NativeSkillsView;
+    let offset: number;
+    if (cursor) {
+      this.assertCursor(cursor);
+      view = await this.loadView(cursor.viewId);
+      offset = cursor.offset;
+      if (offset > view.entities.length)
+        throw new Error('Skills source cursor exceeds its durable view');
+      if (offset === view.entities.length && !view.complete) {
+        if (context.emitted)
+          throw new Error(
+            'Skills source inventory is incomplete; waiting for the next Backstage invocation',
+          );
+        // One new observation per around invocation, including when the cursor
+        // reached a failed peer. This avoids freezing healthy sources behind it.
+        view = await this.createView();
+        offset = 0;
+      }
+    } else {
+      view = await this.createView();
+      offset = 0;
+    }
+    return this.emitPage(context, view, offset);
   }
 
-  /**
-   * Builds a source-scoped location key for catalog mutations.
-   *
-   * Per design D5/D6, each source has an independent location key so
-   * that delta mutations are scoped per source.
-   */
+  private assertCursor(cursor: SkillsNativeCursor): void {
+    if (
+      !cursor ||
+      typeof cursor.viewId !== 'string' ||
+      !Number.isSafeInteger(cursor.offset) ||
+      cursor.offset < 0
+    )
+      throw new Error('Invalid Skills native source-view cursor');
+  }
+
+  private async loadView(id: string): Promise<NativeSkillsView> {
+    const view = await this.store.getNativeView(id);
+    if (
+      !view ||
+      view.id !== id ||
+      view.configuration !== this.configuration ||
+      !Array.isArray(view.entities) ||
+      !Array.isArray(view.sources)
+    ) {
+      throw new Error(
+        'Skills source view is missing or incompatible; the scan remains incomplete',
+      );
+    }
+    return view;
+  }
+
+  private async emitPage(
+    context: SkillsBurstContext,
+    view: NativeSkillsView,
+    offset: number,
+  ): Promise<EntityIteratorResult<SkillsNativeCursor>> {
+    const end = Math.min(offset + NATIVE_PAGE_SIZE, view.entities.length);
+    const done = end === view.entities.length && view.complete;
+    const page: PendingNativePage = {
+      viewId: view.id,
+      start: offset,
+      end,
+      done,
+    };
+    await this.store.savePendingNativePage(page);
+    context.lastPage = page;
+    context.emitted = true;
+    return {
+      entities: view.entities.slice(offset, end),
+      cursor: { viewId: view.id, offset: end },
+      done,
+    };
+  }
+
+  private async confirmLastPage(context: SkillsBurstContext): Promise<void> {
+    const page = context.lastPage;
+    if (!page) return;
+    const view = await this.loadView(page.viewId);
+    if (page.end === view.entities.length) {
+      for (const entry of view.sources) {
+        if (entry.recoveryBlocked) continue;
+        const previous = await this.store.getCommittedState(
+          entry.source.sourceType,
+          entry.source.sourceId,
+        );
+        // An incomplete instance cannot authorize absences: retain ownership
+        // until a complete whole-provider sweep, even when this source is ready.
+        const state = view.complete
+          ? entry.state
+          : this.retainAbsences(previous, entry.state);
+        let stateCommitted = false;
+        if (view.complete && entry.acknowledgment) {
+          try {
+            const existingAck = await this.store.getPendingAcknowledgment(
+              entry.source.sourceType,
+              entry.source.sourceId,
+            );
+            if (!existingAck) {
+              await this.store.commitStateAndSaveAcknowledgment(
+                entry.source.sourceType,
+                entry.source.sourceId,
+                state,
+                entry.acknowledgment,
+              );
+              stateCommitted = true;
+            }
+          } catch {
+            // OCI release is optional demo compatibility. A failed ACK-table
+            // operation must not roll back successful native source delivery.
+            this.logger.warn(
+              `Source ${entry.source.sourceId}: acknowledgment persistence deferred; native imports continue`,
+            );
+          }
+        }
+        if (!stateCommitted) {
+          await this.store.commitStateAndClearPending(
+            entry.source.sourceType,
+            entry.source.sourceId,
+            state,
+          );
+        }
+      }
+    }
+    await this.store.clearPendingNativePage();
+    await this.store.pruneNativeViews(view.id);
+    context.lastPage = undefined;
+  }
+
+  private retainAbsences(
+    previous: CommittedSourceState,
+    next: CommittedSourceState,
+  ): CommittedSourceState {
+    const retained = new Map(
+      previous.entities.map(owned => [stringifyEntityRef(owned.entity), owned]),
+    );
+    for (const owned of next.entities)
+      retained.set(stringifyEntityRef(owned.entity), owned);
+    return { ...next, entities: [...retained.values()] };
+  }
+
+  private canonicalizeState(
+    state: CommittedSourceState,
+    sourceRef: string,
+  ): CommittedSourceState {
+    return {
+      ...state,
+      entities: state.entities.map(owned => {
+        const entity: Entity = {
+          ...owned.entity,
+          metadata: {
+            ...owned.entity.metadata,
+            annotations: { ...owned.entity.metadata.annotations },
+          },
+        };
+        const annotations = entity.metadata.annotations!;
+        // Pre-adoption state did not retain a raw version. Do not reinterpret its
+        // old digest display fallback as a declared source version during replay.
+        if (!annotations['rhdh.io/ai-asset-version-scheme']) {
+          delete annotations[AI_ASSET_VERSION_ORIGINAL_ANNOTATION];
+          Object.assign(annotations, buildVersionAnnotations(undefined));
+        }
+        annotations[AI_ASSET_CATEGORY_ANNOTATION] = 'skill';
+        annotations[AI_ASSET_SOURCE_ANNOTATION] = sourceRef;
+        validateAIAssetMetadata(entity, {
+          warn: message => this.logger.warn(message),
+        });
+        return { ...owned, entity };
+      }),
+    };
+  }
+
+  private async createView(): Promise<NativeSkillsView> {
+    const states = await this.store.getAllCommittedStates();
+    const pending = await this.store.getAllPendingDeltas();
+    const view: NativeSkillsView = {
+      id: randomUUID(),
+      configuration: this.configuration,
+      complete: true,
+      sources: [],
+      entities: [],
+    };
+    for (const source of this.config.sources) {
+      const location = buildSkillsSourceLocation(this.config, source);
+      const sourceRef = stringifyEntityRef(location);
+      const previous = this.canonicalizeState(
+        await this.store.getCommittedState(source.sourceType, source.sourceId),
+        sourceRef,
+      );
+      let state = previous;
+      let acknowledgment: PendingAcknowledgment | undefined;
+      let recoveryBlocked = false;
+      const recovery = pending.find(
+        delta =>
+          delta.sourceType === source.sourceType &&
+          delta.sourceId === source.sourceId,
+      );
+      if (recovery) {
+        view.complete = false;
+        try {
+          this.assertRecoverableLegacyDelta(recovery, previous);
+          // Recover known original roots through native marking before newer
+          // polling; a later qualified sweep owns their actual removals.
+          state = this.retainAbsences(
+            previous,
+            this.canonicalizeState(recovery.nextState, sourceRef),
+          );
+        } catch {
+          recoveryBlocked = true;
+          this.logger.warn(
+            `Source ${source.sourceId}: legacy pending ownership is unresolved; retaining pending work and deferring this source`,
+          );
+        }
+      } else {
+        try {
+          const baseUrl = await withRequestTimeout(() =>
+            this.discovery.getBaseUrl(source.connectorPluginId),
+          );
+          const { token } = await withRequestTimeout(async () =>
+            this.auth.getPluginRequestToken({
+              onBehalfOf: await this.auth.getOwnServiceCredentials(),
+              targetPluginId: source.connectorPluginId,
+            }),
+          );
+          const result = await withRequestTimeout(signal =>
+            consumeSnapshot(
+              baseUrl,
+              token,
+              source,
+              this.config.namespace,
+              this.config.defaultOwner,
+              this.config.defaultLifecycle,
+              this.logger,
+              signal,
+              sourceRef,
+            ),
+          );
+          if (!result.ok)
+            throw new Error('Connector snapshot could not be validated');
+          const externalOwnership: ExternalOwnership[] = [
+            ...states,
+            ...view.sources.map(entry => entry.state),
+          ]
+            .filter(
+              other =>
+                other.sourceType !== source.sourceType ||
+                other.sourceId !== source.sourceId,
+            )
+            .flatMap(other =>
+              other.entities.map(owned => ({
+                entityRef: stringifyEntityRef(owned.entity),
+                catalogName: owned.catalogName,
+                tuple: owned.tuple,
+              })),
+            );
+          const plan = calculateReconciliationPlan({
+            previousState: previous,
+            snapshotStatus: result.status,
+            snapshotObservedAt: result.observedAt,
+            mappedEntities: result.entities,
+            externalOwnership,
+            reemitUnchanged: true,
+          });
+          state = plan.nextState;
+          for (const collision of plan.collisions)
+            this.logger.warn(
+              `Source ${source.sourceId}: catalog identity collision on ${collision.catalogName}; record skipped`,
+            );
+          const ready =
+            result.status === 'ready' &&
+            !(plan.noOp && plan.reason === 'stale-observation');
+          if (!ready) view.complete = false;
+          if (ready && source.sourceType === 'oci' && result.revision)
+            acknowledgment = this.buildAcknowledgment(
+              source,
+              result.revision,
+              state,
+              plan.removals,
+            );
+        } catch {
+          view.complete = false;
+          this.logger.warn(
+            `Source ${source.sourceId}: observation incomplete; preserving owned entities until the next Backstage invocation`,
+          );
+        }
+      }
+      view.sources.push({
+        source,
+        state,
+        ...(recoveryBlocked ? { recoveryBlocked: true } : {}),
+        ...(acknowledgment ? { acknowledgment } : {}),
+      });
+      const locationKey = this.buildLocationKey(source);
+      view.entities.push(
+        ...state.entities.map(owned => ({ entity: owned.entity, locationKey })),
+        { entity: location, locationKey },
+      );
+    }
+    await this.store.saveNativeView(view);
+    this.logger.info(
+      `Built native skills source view: ${view.entities.length} entities, complete=${view.complete}`,
+    );
+    return view;
+  }
+
+  private assertRecoverableLegacyDelta(
+    delta: PendingDelta,
+    previous: CommittedSourceState,
+  ): void {
+    const next = delta.nextState;
+    if (
+      next.sourceType !== delta.sourceType ||
+      next.sourceId !== delta.sourceId
+    ) {
+      throw new Error(
+        'Legacy pending next state has incompatible source ownership',
+      );
+    }
+    const sameOwnedIdentity = (
+      a: CommittedSourceState['entities'][number],
+      b: CommittedSourceState['entities'][number],
+    ) =>
+      a.catalogName === b.catalogName &&
+      a.digest === b.digest &&
+      stringifyEntityRef(a.entity) === stringifyEntityRef(b.entity) &&
+      a.tuple.type === b.tuple.type &&
+      a.tuple.id === b.tuple.id &&
+      a.tuple.key === b.tuple.key;
+    for (const upsert of delta.upserts) {
+      if (!next.entities.some(owned => sameOwnedIdentity(owned, upsert))) {
+        throw new Error(
+          'Legacy pending upsert is absent from its intended state',
+        );
+      }
+    }
+    for (const removal of delta.removals) {
+      const originals = previous.entities.filter(
+        owned =>
+          owned.catalogName === removal.catalogName &&
+          owned.tuple.type === removal.tuple.type &&
+          owned.tuple.id === removal.tuple.id &&
+          owned.tuple.key === removal.tuple.key &&
+          (!removal.entityRef ||
+            stringifyEntityRef(owned.entity) === removal.entityRef),
+      );
+      if (
+        originals.length !== 1 ||
+        next.entities.some(
+          owned =>
+            stringifyEntityRef(owned.entity) ===
+            stringifyEntityRef(originals[0].entity),
+        )
+      ) {
+        throw new Error(
+          'Original legacy pending removal identity cannot be recovered unambiguously',
+        );
+      }
+    }
+  }
+
   private buildLocationKey(source: SourceConsumerConfig): string {
-    return this.buildLocationKeyFromParts(source.sourceType, source.sourceId);
+    return `skills-catalog-provider:${this.config.id}:${source.sourceType}:${source.sourceId}`;
   }
 
-  /**
-   * Builds a location key from raw source type and ID parts.
-   * Used during pending delta replay when a SourceConsumerConfig may
-   * not be available.
-   */
-  private buildLocationKeyFromParts(
-    sourceType: SkillSourceType,
-    sourceId: string,
-  ): string {
-    return `skills-catalog-provider:${this.config.id}:${sourceType}:${sourceId}`;
-  }
-
-  // ─── D8 acknowledgment lifecycle ──────────────────────────────────
-
-  /**
-   * Builds a pending acknowledgment from committed state and planned
-   * removals per design D8.
-   */
   private buildAcknowledgment(
     source: SourceConsumerConfig,
     revision: string,
@@ -625,65 +596,6 @@ export class SkillsCatalogProvider implements EntityProvider {
     };
   }
 
-  /**
-   * Retries all pending acknowledgments before polling new snapshots.
-   *
-   * Per design D8: retry pending acknowledgments, including catalog
-   * visibility checks, before consuming newer snapshots. Each
-   * acknowledgment is isolated: a failure for one source does not
-   * prevent retrying or polling other sources. Failures reading the
-   * pending list itself propagate to the caller.
-   *
-   * @returns Set of `sourceType:sourceId` keys whose acknowledgment
-   *   delivery or cleanup failed, blocking new snapshot polling for
-   *   those sources until the next scheduled run.
-   */
-  private async retryPendingAcknowledgments(
-    recoveryBlocked: ReadonlySet<string>,
-    signal?: AbortSignal,
-  ): Promise<Set<string>> {
-    const blockedSources = new Set<string>();
-
-    // Let getAllPendingAcknowledgments errors propagate — the caller
-    // must know when the pending list itself cannot be read.
-    const pendingAcks = await this.store.getAllPendingAcknowledgments();
-    if (pendingAcks.length === 0) return blockedSources;
-
-    this.logger.info(
-      `Retrying ${pendingAcks.length} pending acknowledgment(s)`,
-    );
-
-    for (const ack of pendingAcks) {
-      const key = `${ack.sourceType}:${ack.sourceId}`;
-      if (recoveryBlocked.has(key)) {
-        blockedSources.add(key);
-        continue;
-      }
-      try {
-        if (!(await this.tryDeliverAcknowledgment(ack, signal)))
-          blockedSources.add(key);
-      } catch (error) {
-        // Preserve pending state and block this source's polling
-        // until the next scheduled run.
-        blockedSources.add(key);
-        this.logger.error(
-          `Source ${ack.sourceId}: acknowledgment retry failed ` +
-            `(revision=${ack.revision}), blocking source polling: ${error}`,
-        );
-      }
-    }
-
-    return blockedSources;
-  }
-
-  /**
-   * Attempts to deliver a pending acknowledgment.
-   *
-   * Verifies catalog processing visibility before sending the reconcile request.
-   * A deferred visibility check blocks newer polling, just like a request error.
-   * On success, clears the pending acknowledgment. On failure,
-   * retains it for retry on the next scheduled run.
-   */
   private async tryDeliverAcknowledgment(
     ack: PendingAcknowledgment,
     signal?: AbortSignal,
@@ -719,17 +631,15 @@ export class SkillsCatalogProvider implements EntityProvider {
           `Source ${ack.sourceId}: acknowledgment revision=${ack.revision} ` +
             `superseded (409), discarding`,
         );
-        // If clearing fails, rethrow so retryPendingAcknowledgments
-        // blocks this source's polling until the next run.
+        // If clearing fails, retain the acknowledgment for the next burst.
         await this.store.clearPendingAcknowledgment(
           ack.sourceType,
           ack.sourceId,
         );
         return true;
       }
-      // Transport/auth/server errors: retain for retry.
-      // Re-throw so retryPendingAcknowledgments can catch the error
-      // and block this source's polling until the next scheduled run.
+      // Transport/auth/server errors retain the acknowledgment for a later
+      // burst. The caller defers release without blocking source imports.
       throw error;
     }
   }
@@ -774,14 +684,13 @@ export class SkillsCatalogProvider implements EntityProvider {
           const expectedUrl = ack.expectedEntityUrls[entityRefs[i]];
           if (actualUrl !== expectedUrl) {
             this.logger.debug(
-              `Visibility check: ${entityRefs[i]} has stale techdocs-ref ` +
-                `(expected=${expectedUrl}, actual=${actualUrl})`,
+              `Visibility check: ${entityRefs[i]} has stale techdocs-ref`,
             );
             return false;
           }
         }
-      } catch (error) {
-        this.logger.warn(`Visibility check: catalog query failed: ${error}`);
+      } catch {
+        this.logger.warn('Visibility check: catalog query failed');
         return false;
       }
     }
@@ -805,10 +714,8 @@ export class SkillsCatalogProvider implements EntityProvider {
             return false;
           }
         }
-      } catch (error) {
-        this.logger.warn(
-          `Visibility check: catalog removal query failed: ${error}`,
-        );
+      } catch {
+        this.logger.warn('Visibility check: catalog removal query failed');
         return false;
       }
     }

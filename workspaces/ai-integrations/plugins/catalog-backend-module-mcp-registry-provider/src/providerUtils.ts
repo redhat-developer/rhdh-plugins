@@ -16,8 +16,6 @@
 
 import { isAllowedUrl } from '@red-hat-developer-hub/backstage-plugin-catalog-mcp-registry-server-mapping';
 import type { McpServerDocument } from '@red-hat-developer-hub/backstage-plugin-catalog-mcp-registry-server-mapping';
-import type { McpRegistryServerEntry } from './client';
-import { formatErrorDetail } from './util';
 
 /**
  * Whether a server.json document declares at least one native remote
@@ -40,52 +38,4 @@ export function hasNativeRemote(doc: McpServerDocument | undefined): boolean {
     }
   }
   return false;
-}
-
-/**
- * Build a last-good lookup key from name and version.
- *
- * @internal
- */
-export function buildLastGoodKey(name: string, version: string): string {
-  return `${name}::${version}`;
-}
-
-/**
- * Read optional name/version from a registry list entry.
- *
- * @internal
- */
-export function readServerIdentity(
-  entry: McpRegistryServerEntry | null | undefined,
-): {
-  name?: string;
-  version?: string;
-} {
-  const serverDoc = entry?.server;
-  return {
-    name: typeof serverDoc?.name === 'string' ? serverDoc.name : undefined,
-    version:
-      typeof serverDoc?.version === 'string' ? serverDoc.version : undefined,
-  };
-}
-
-/**
- * Format the per-entry mapping failure warning.
- *
- * @internal
- */
-export function formatMappingFailureMessage(
-  name: string | undefined,
-  version: string | undefined,
-  err: unknown,
-): string {
-  let message = 'Failed to map MCP Registry server entry';
-  if (name) {
-    message += ` "${name}"`;
-  }
-  if (version) {
-    message += ` (version "${version}")`;
-  }
-  return `${message}: ${formatErrorDetail(err)}`;
 }

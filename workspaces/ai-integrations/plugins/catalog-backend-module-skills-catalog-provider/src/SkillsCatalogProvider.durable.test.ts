@@ -14,583 +14,367 @@
  * limitations under the License.
  */
 
-import { mockServices } from '@backstage/backend-test-utils';
-import type { Entity } from '@backstage/catalog-model';
 import { stringifyEntityRef } from '@backstage/catalog-model';
-import type { EntityProviderConnection } from '@backstage/plugin-catalog-node';
 import {
-  validOciRecordFull,
   validNpxRecordFull,
-  ociSource,
   npxSource,
 } from '@red-hat-developer-hub/backstage-plugin-ai-skills-common';
-import type { SkillSnapshot } from '@red-hat-developer-hub/backstage-plugin-ai-skills-common';
-import { SkillsCatalogProvider } from './SkillsCatalogProvider';
-import { createDurableTestDatabase } from './testUtils';
-import type { ReconciliationStore } from './reconciliation-store';
-import type { SkillsCatalogProviderConfig } from './types';
+import { createNativeFixture, snapshot, npx } from './testUtils';
 
-const t1 = '2026-01-15T10:00:00Z';
-const t2 = '2026-01-15T11:00:00Z';
-const t3 = '2026-01-15T12:00:00Z';
-function snapshot(overrides: Partial<SkillSnapshot> = {}): SkillSnapshot {
-  return {
-    schemaVersion: '1',
-    source: ociSource,
-    status: 'ready',
-    observedAt: t1,
-    skills: [validOciRecordFull],
-    failedSkillKeys: [],
-    ...overrides,
-  };
-}
-const ociConfig = {
-  connectorPluginId: 'skill-image-connector',
-  sourceId: ociSource.id,
-  sourceType: 'oci' as const,
-};
-const npxConfig = {
-  connectorPluginId: 'npx-skills-connector',
-  sourceId: npxSource.id,
-  sourceType: 'npx' as const,
-};
-
-describe('SkillsCatalogProvider durable lifecycle', () => {
-  let database: Awaited<ReturnType<typeof createDurableTestDatabase>>;
-  let current: SkillSnapshot;
-  let npxCurrent: SkillSnapshot;
-  let fetchMock: jest.Mock;
-  let catalog: Map<string, Entity>;
-  let connection: EntityProviderConnection;
-  const originalFetch = global.fetch;
-
+describe('Skills native source-view recovery with file-backed SQLite', () => {
+  let f: Awaited<ReturnType<typeof createNativeFixture>>;
   beforeEach(async () => {
-    database = await createDurableTestDatabase();
-    current = snapshot();
-    npxCurrent = snapshot({ source: npxSource, skills: [validNpxRecordFull] });
-    fetchMock = jest.fn(async (url: string) => {
-      const value = url.includes(npxSource.id) ? npxCurrent : current;
-      return {
-        ok: true,
-        status: 200,
-        headers: new Headers(),
-        text: async () => JSON.stringify(value),
-      };
-    });
-    global.fetch = fetchMock;
-    catalog = new Map();
-    connection = {
-      applyMutation: jest.fn(async mutation => {
-        if (mutation.type !== 'delta') throw new Error('Expected delta');
-        for (const entry of mutation.added)
-          catalog.set(stringifyEntityRef(entry.entity), entry.entity);
-        for (const entry of mutation.removed) {
-          catalog.delete(
-            'entityRef' in entry
-              ? entry.entityRef
-              : stringifyEntityRef(entry.entity),
-          );
-        }
-      }),
-      refresh: jest.fn(),
-    };
+    f = await createNativeFixture();
   });
   afterEach(async () => {
-    global.fetch = originalFetch;
-    jest.restoreAllMocks();
-    await database.close();
+    await f.close();
   });
 
-  async function start(
-    store: ReconciliationStore,
-    sources = [ociConfig] as SkillsCatalogProviderConfig['sources'],
-    namespace = 'default',
-    defaults: Pick<
-      SkillsCatalogProviderConfig,
-      'defaultOwner' | 'defaultLifecycle'
-    > = { defaultOwner: 'team-skills', defaultLifecycle: 'production' },
-  ) {
-    let run: (() => Promise<void>) | undefined;
-    const auth = mockServices.auth.mock({
-      getOwnServiceCredentials: jest
-        .fn()
-        .mockResolvedValue({ principal: { subject: 'plugin:catalog' } }),
-      getPluginRequestToken: jest
-        .fn()
-        .mockResolvedValue({ token: 'test-token' }),
-    });
-    const testLogger = mockServices.logger.mock();
-    const catalogApi = {
-      getEntitiesByRefs: jest.fn(
-        async ({ entityRefs }: { entityRefs: string[] }) => ({
-          items: entityRefs.map(ref => catalog.get(ref)),
-        }),
-      ),
-    };
-    const provider = new SkillsCatalogProvider(
-      {
-        id: 'test',
-        sources,
-        namespace,
-        ...defaults,
-      },
-      mockServices.discovery.mock({
-        getBaseUrl: async id => `http://localhost/api/${id}`,
-      }),
-      auth,
-      testLogger,
-      {
-        run: async options => {
-          run = async () => {
-            await options.fn(new AbortController().signal);
-          };
-        },
-      },
-      store,
-      catalogApi,
-    );
-    await provider.connect(connection);
-    return { run: () => run!(), auth };
-  }
-
-  it.each(['loading', 'failed', 'unavailable'] as const)(
-    'preserves recovered ownership during %s after a real database reopen',
+  it.each(['loading', 'failed', 429, 503] as const)(
+    'preserves owned entities after a database reopen and %s observation',
     async status => {
-      const first = await database.open();
-      await (await start(first.store)).run();
-      const before = await first.store.getCommittedState('oci', ociSource.id);
-      await first.client.destroy();
-      const second = await database.open();
-      if (status === 'unavailable')
-        fetchMock.mockRejectedValue(new Error('offline'));
-      else
-        current = snapshot({
-          status,
-          skills: [],
-          observedAt: status === 'loading' ? null : t2,
-        });
-      (connection.applyMutation as jest.Mock).mockClear();
-      await (await start(second.store)).run();
-      expect(await second.store.getCommittedState('oci', ociSource.id)).toEqual(
-        before,
+      await f.burst(f.provider());
+      const old = await f.viewStore.getCommittedState('npx', npx.sourceId);
+      const reopened = await f.database.open();
+      f.observations.set(
+        npx.sourceId,
+        typeof status === 'number'
+          ? status
+          : snapshot(0, {
+              status,
+              observedAt: status === 'loading' ? null : '2026-12-11T11:00:00Z',
+            }),
       );
-      expect(connection.applyMutation).not.toHaveBeenCalled();
-      expect(catalog.size).toBe(1);
-    },
-  );
-
-  it('recovers an applied addition before consuming newer empty discovery and removes it without an orphan', async () => {
-    const first = await database.open();
-    jest
-      .spyOn(first.store, 'commitStateAndClearPending')
-      .mockRejectedValueOnce(new Error('crash after catalog apply'));
-    await (await start(first.store)).run();
-    expect(catalog.size).toBe(1);
-    expect(
-      (await first.store.getCommittedState('oci', ociSource.id)).observedAt,
-    ).toBeNull();
-    const pending = await first.store.getPendingDelta('oci', ociSource.id);
-    expect(pending).toBeDefined();
-    await first.client.destroy();
-    const second = await database.open();
-    current = snapshot({ observedAt: t2, skills: [] });
-    fetchMock.mockClear();
-    const apply = connection.applyMutation as jest.Mock;
-    apply.mockClear();
-    const restarted = await start(second.store);
-    await restarted.run();
-    expect(apply).toHaveBeenCalledTimes(2);
-    expect(apply.mock.invocationCallOrder[0]).toBeLessThan(
-      fetchMock.mock.invocationCallOrder[0],
-    );
-    expect(catalog.size).toBe(0);
-    expect(
-      await second.store.getPendingDelta('oci', ociSource.id),
-    ).toBeUndefined();
-    expect(
-      (await second.store.getCommittedState('oci', ociSource.id)).entities,
-    ).toEqual([]);
-    await restarted.run();
-    expect(apply).toHaveBeenCalledTimes(2);
-  });
-
-  it.each(['loading', 'empty-ready', 'new-ready'] as const)(
-    'keeps failed replay pending and does not consume %s for that source while another source progresses',
-    async next => {
-      const { store } = await database.open();
-      jest
-        .spyOn(store, 'commitStateAndClearPending')
-        .mockRejectedValueOnce(new Error('interrupted ownership commit'));
-      await (await start(store)).run();
-      const pending = await store.getPendingDelta('oci', ociSource.id);
-      const before = await store.getCommittedState('oci', ociSource.id);
-      expect(pending).toBeDefined();
-      current =
-        next === 'loading'
-          ? snapshot({ status: 'loading', skills: [], observedAt: null })
-          : snapshot({
-              observedAt: t2,
-              skills:
-                next === 'empty-ready'
-                  ? []
-                  : [
-                      {
-                        ...validOciRecordFull,
-                        key: 'quay.io/octo/hello-world-skill:v2',
-                      },
-                    ],
-            });
-      (connection.applyMutation as jest.Mock).mockRejectedValueOnce(
-        new Error('replay unavailable'),
-      );
-      fetchMock.mockClear();
-      await (await start(store, [ociConfig, npxConfig])).run();
-      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-        expect.stringContaining(npxSource.id),
-      ]);
-      expect(await store.getPendingDelta('oci', ociSource.id)).toEqual(pending);
-      expect(await store.getCommittedState('oci', ociSource.id)).toEqual(
-        before,
+      await expect(f.burst(f.provider(reopened.store))).rejects.toThrow(
+        /incomplete/i,
       );
       expect(
-        (await store.getCommittedState('npx', npxSource.id)).entities,
+        (await reopened.store.getCommittedState('npx', npx.sourceId)).entities,
+      ).toEqual(old.entities);
+      expect(
+        [...f.entities.values()].filter(entity => entity.kind === 'AiResource'),
       ).toHaveLength(1);
     },
   );
 
-  it('blocks polling through repeated ownership-commit failures and replays idempotently on recovery', async () => {
-    const { store } = await database.open();
-    const commit = jest
-      .spyOn(store, 'commitStateAndClearPending')
-      .mockRejectedValue(new Error('database unavailable'));
-    const provider = await start(store);
-    await provider.run();
-    const pending = await store.getPendingDelta('oci', ociSource.id);
-    fetchMock.mockClear();
-    await provider.run();
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(await store.getPendingDelta('oci', ociSource.id)).toEqual(pending);
+  it('replays an applied page after an ownership commit failure before consuming a newer empty observation', async () => {
+    const instance = f.provider();
+    jest
+      .spyOn(f.viewStore, 'commitStateAndClearPending')
+      .mockRejectedValueOnce(new Error('injected commit failure'));
+    await expect(f.burst(instance)).rejects.toThrow('injected commit failure');
     expect(
-      (await store.getCommittedState('oci', ociSource.id)).observedAt,
-    ).toBeNull();
-    expect(catalog.size).toBe(1);
-    commit.mockRestore();
-    await provider.run();
-    expect(await store.getPendingDelta('oci', ociSource.id)).toBeUndefined();
-    expect(catalog.size).toBe(1);
-    expect(
-      (await store.getCommittedState('oci', ociSource.id)).entities,
-    ).toHaveLength(1);
-  });
-
-  it('polls both connector contracts with tokens targeted to their receiving plugins', async () => {
-    const { store } = await database.open();
-    const provider = await start(store, [ociConfig, npxConfig]);
-    await provider.run();
-    expect(provider.auth.getPluginRequestToken).toHaveBeenCalledWith(
-      expect.objectContaining({ targetPluginId: ociConfig.connectorPluginId }),
-    );
-    expect(provider.auth.getPluginRequestToken).toHaveBeenCalledWith(
-      expect.objectContaining({ targetPluginId: npxConfig.connectorPluginId }),
-    );
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      expect.stringContaining(
-        `/api/${ociConfig.connectorPluginId}/skills/${ociSource.id}`,
-      ),
-      expect.stringContaining(
-        `/api/${npxConfig.connectorPluginId}/skills/${npxSource.id}`,
-      ),
-    ]);
-    for (const [, options] of fetchMock.mock.calls)
-      expect(options.headers.Authorization).toBe('Bearer test-token');
-    expect(catalog.size).toBe(2);
-  });
-
-  it('retains a failed mutation and retries it without advancing committed observation', async () => {
-    const { store } = await database.open();
-    (connection.applyMutation as jest.Mock).mockRejectedValueOnce(
-      new Error('catalog offline'),
-    );
-    const provider = await start(store);
-    await provider.run();
-    const pending = await store.getPendingDelta('oci', ociSource.id);
-    expect(pending).toBeDefined();
-    expect(
-      (await store.getCommittedState('oci', ociSource.id)).observedAt,
-    ).toBeNull();
-    await provider.run();
-    expect(await store.getPendingDelta('oci', ociSource.id)).toBeUndefined();
-    expect(
-      (await store.getCommittedState('oci', ociSource.id)).observedAt,
-    ).toBe(t1);
-    expect(catalog.size).toBe(1);
-    await provider.run();
-    expect(connection.applyMutation).toHaveBeenCalledTimes(2);
-  });
-
-  it('keeps same-digest tag aliases distinct, retains partial omissions, and updates a moving tag in place', async () => {
-    const { store } = await database.open();
-    const alias = {
-      ...validOciRecordFull,
-      key: 'quay.io/octo/hello-world-skill:alias',
-    };
-    current = snapshot({ skills: [validOciRecordFull, alias] });
-    const provider = await start(store);
-    await provider.run();
-    const initial = await store.getCommittedState('oci', ociSource.id);
-    expect(initial.entities).toHaveLength(2);
-    expect(new Set(initial.entities.map(e => e.catalogName)).size).toBe(2);
-    const changedDigest = `sha256:${'b'.repeat(64)}`;
-    const moved = {
-      ...validOciRecordFull,
-      digest: changedDigest,
-      sourceUri: `oci://quay.io/octo/hello-world-skill@${changedDigest}`,
-    };
-    current = snapshot({
-      status: 'partial',
-      observedAt: t2,
-      skills: [moved],
-      failedSkillKeys: [alias.key],
-    });
-    await provider.run();
-    const partial = await store.getCommittedState('oci', ociSource.id);
-    expect(partial.entities.map(e => e.catalogName).sort()).toEqual(
-      initial.entities.map(e => e.catalogName).sort(),
-    );
-    expect(partial.entities.find(e => e.tuple.key === moved.key)?.digest).toBe(
-      changedDigest,
-    );
-    expect(partial.entities.find(e => e.tuple.key === alias.key)?.digest).toBe(
-      alias.digest,
-    );
-    expect(catalog.size).toBe(2);
-    current = snapshot({ observedAt: t3, skills: [moved] });
-    await provider.run();
-    expect(catalog.size).toBe(1);
-    expect(
-      (await store.getCommittedState('oci', ociSource.id)).entities[0]
-        .catalogName,
-    ).toBe(initial.entities.find(e => e.tuple.key === moved.key)?.catalogName);
-  });
-
-  it('removes a disappeared entity from its persisted namespace after a restart with new configuration', async () => {
-    const first = await database.open();
-    await (await start(first.store)).run();
-    await first.client.destroy();
-    const second = await database.open();
-    current = snapshot({ observedAt: t2, skills: [] });
-    await (await start(second.store, [ociConfig], 'new-namespace')).run();
-    expect(catalog.size).toBe(0);
-    expect(
-      (await second.store.getCommittedState('oci', ociSource.id)).entities,
+      (await f.viewStore.getCommittedState('npx', npx.sourceId)).entities,
     ).toEqual([]);
-  });
-
-  it('moves an unchanged skill to a new namespace even when the connector observation repeats', async () => {
-    const { store } = await database.open();
-    await (await start(store)).run();
-    const oldRef = [...catalog.keys()][0];
-    await (await start(store, [ociConfig], 'new-namespace')).run();
-    expect(catalog.size).toBe(1);
-    expect(catalog.has(oldRef)).toBe(false);
-    expect([...catalog.keys()][0]).toContain('airesource:new-namespace/');
+    f.observations.set(
+      npx.sourceId,
+      snapshot(0, { observedAt: '2026-12-11T11:00:00Z' }),
+    );
+    const reopened = await f.database.open();
+    const repaired = await f.burst(f.provider(reopened.store));
     expect(
-      (await store.getCommittedState('oci', ociSource.id)).entities[0].entity
-        .metadata.namespace,
-    ).toBe('new-namespace');
-  });
-
-  it.each([
-    { status: 'ready' as const, label: 'ready' },
-    { status: 'partial' as const, label: 'partial' },
-  ])(
-    'reconciles changed owner and lifecycle defaults after a restart with an unchanged $label snapshot',
-    async ({ status }) => {
-      const {
-        owner: _owner,
-        lifecycle: _lifecycle,
-        ...base
-      } = validOciRecordFull;
-      const record = (suffix: string, hints: Record<string, string>) => ({
-        ...base,
-        key: `quay.io/octo/hello-world-skill:${suffix}`,
-        ...hints,
-      });
-      const records = {
-        missing: record('missing', {}),
-        invalid: record('invalid', {
-          owner: 'Not A Valid Owner!',
-          lifecycle: '   ',
-        }),
-        both: record('both', { owner: 'team-octo', lifecycle: 'beta' }),
-        ownerOnly: record('owner-only', { owner: 'team-octo' }),
-        lifecycleOnly: record('lifecycle-only', { lifecycle: 'beta' }),
-      };
-      current = snapshot({
-        status,
-        skills: Object.values(records),
-        failedSkillKeys: [],
-      });
-
-      const first = await database.open();
-      await (await start(first.store)).run();
-      expect(catalog.size).toBe(5);
-      await first.client.destroy();
-
-      // Backend restart: same durable state, same connector snapshot
-      // (digests and observedAt unchanged), new configured defaults.
-      const second = await database.open();
-      const apply = connection.applyMutation as jest.Mock;
-      apply.mockClear();
-      const restarted = await start(second.store, [ociConfig], 'default', {
-        defaultOwner: 'team-platform',
-        defaultLifecycle: 'experimental',
-      });
-      await restarted.run();
-
-      expect(apply).toHaveBeenCalledTimes(1);
-      const mutation = apply.mock.calls[0][0];
-      expect(mutation.removed).toEqual([]);
-      const committed = await second.store.getCommittedState(
-        'oci',
-        ociSource.id,
-      );
-      const specByKey = (key: string) =>
-        committed.entities.find(e => e.tuple.key === key)?.entity.spec;
-      const addedSpecByKey = (key: string) =>
-        mutation.added.find(
-          (entry: { entity: Entity }) =>
-            stringifyEntityRef(entry.entity) ===
-            stringifyEntityRef(
-              committed.entities.find(e => e.tuple.key === key)!.entity,
-            ),
-        )?.entity.spec;
-
-      const expected = {
-        missing: { owner: 'team-platform', lifecycle: 'experimental' },
-        invalid: { owner: 'team-platform', lifecycle: 'experimental' },
-        ownerOnly: { owner: 'team-octo', lifecycle: 'experimental' },
-        lifecycleOnly: { owner: 'team-platform', lifecycle: 'beta' },
-      };
-      expect(mutation.added).toHaveLength(Object.keys(expected).length);
-      for (const [name, values] of Object.entries(expected)) {
-        const key = records[name as keyof typeof records].key;
-        expect(addedSpecByKey(key)).toMatchObject(values);
-        expect(specByKey(key)).toMatchObject(values);
-      }
-      // Both explicit hints remain intact and the entity is not re-emitted
-      expect(addedSpecByKey(records.both.key)).toBeUndefined();
-      expect(specByKey(records.both.key)).toMatchObject({
-        owner: 'team-octo',
-        lifecycle: 'beta',
-      });
-      for (const entity of catalog.values()) {
-        const key = committed.entities.find(
-          e => stringifyEntityRef(e.entity) === stringifyEntityRef(entity),
-        )!.tuple.key;
-        expect(entity.spec).toEqual(specByKey(key));
-      }
-
-      // Identical refreshes (repeated and newer observation) are no-ops
-      apply.mockClear();
-      await restarted.run();
-      current = snapshot({
-        status,
-        observedAt: t2,
-        skills: Object.values(records),
-        failedSkillKeys: [],
-      });
-      await restarted.run();
-      expect(apply).not.toHaveBeenCalled();
-    },
-  );
-
-  it('retains both namespace identities on partial migration until a ready observation authorizes cleanup', async () => {
-    const { store } = await database.open();
-    await (await start(store)).run();
-    current = snapshot({ status: 'partial', observedAt: t2 });
-    const provider = await start(store, [ociConfig], 'new-namespace');
-    await provider.run();
-    expect(catalog.size).toBe(2);
+      repaired.pages.flat().filter(entity => entity.kind === 'AiResource'),
+    ).toHaveLength(1);
+    expect(f.requests).toHaveBeenCalledTimes(1);
     expect(
-      (await store.getCommittedState('oci', ociSource.id)).entities,
-    ).toHaveLength(2);
-    current = snapshot({ observedAt: t2 });
-    await provider.run();
-    expect(catalog.size).toBe(1);
-    expect([...catalog.keys()][0]).toContain('airesource:new-namespace/');
+      (await reopened.store.getCommittedState('npx', npx.sourceId)).entities,
+    ).toHaveLength(1);
+    await f.burst(f.provider(reopened.store));
+    expect([...f.entities.values()].map(entity => entity.kind)).toEqual([
+      'Location',
+    ]);
   });
 
-  it.each([false, true])(
-    'replays pending removals against their original namespace (legacy=%s)',
-    async legacy => {
-      const first = await database.open();
-      const provider = await start(first.store);
-      await provider.run();
-      current = snapshot({ observedAt: t2, skills: [] });
-      (connection.applyMutation as jest.Mock).mockRejectedValueOnce(
-        new Error('catalog unavailable'),
-      );
-      await provider.run();
-      const pending = (await first.store.getPendingDelta('oci', ociSource.id))!;
-      expect(pending.removals).toHaveLength(1);
-      if (legacy) {
-        // Pre-upgrade pending rows did not carry the namespace/ref.
-        await first.store.savePendingDelta({
-          ...pending,
-          removals: pending.removals.map(({ tuple, catalogName }) => ({
-            tuple,
-            catalogName,
-          })),
-        });
-      }
-      await first.client.destroy();
-      const second = await database.open();
-      await (await start(second.store, [ociConfig], 'new-namespace')).run();
-      expect(catalog.size).toBe(0);
-      expect(
-        await second.store.getPendingDelta('oci', ociSource.id),
-      ).toBeUndefined();
-    },
-  );
+  it('repairs a failed middle page even when the native checkpoint already names its end', async () => {
+    f.observations.set(npx.sourceId, snapshot(250));
+    const first = await f.burst(f.provider(), undefined, 1);
+    let saved = first.cursor;
+    const interrupted = f.provider();
+    await expect(
+      interrupted.around(async context => {
+        const page = await interrupted.next(context, saved);
+        saved = page.cursor;
+        throw new Error('delivery lost after mark');
+      }),
+    ).rejects.toThrow('delivery lost after mark');
+    const reopened = await f.database.open();
+    const result = await f.burst(f.provider(reopened.store), saved);
+    expect(result.done).toBe(true);
+    expect(
+      [...f.entities.values()].filter(entity => entity.kind === 'AiResource'),
+    ).toHaveLength(250);
+    expect(
+      (await reopened.store.getCommittedState('npx', npx.sourceId)).entities,
+    ).toHaveLength(250);
+  });
 
-  it('preserves an unresolved legacy removal when its original committed identity cannot be recovered', async () => {
-    const { store } = await database.open();
-    const tuple = {
-      type: 'oci' as const,
-      id: ociSource.id,
-      key: validOciRecordFull.key,
-    };
+  it('fails incomplete for missing durable state or incompatible source configuration', async () => {
+    f.observations.set(npx.sourceId, snapshot(150));
+    const first = await f.burst(f.provider(), undefined, 1);
+    await expect(
+      f.burst(
+        f.provider(f.viewStore, [npx], { namespace: 'other' }),
+        first.cursor,
+      ),
+    ).rejects.toThrow(/missing or incompatible/i);
+    await expect(
+      f.burst(f.provider(), { viewId: 'missing', offset: 100 }),
+    ).rejects.toThrow(/missing or incompatible/i);
+  });
+
+  it('accepts native pacing changes without replacing the active source observation', async () => {
+    f.observations.set(npx.sourceId, snapshot(150));
+    const first = await f.burst(f.provider(), undefined, 1);
+    const reopened = await f.database.open();
+    expect(
+      (
+        await f.burst(
+          f.provider(reopened.store, [npx], {
+            ingestion: { restLength: { minutes: 20 } },
+          }),
+          first.cursor,
+        )
+      ).done,
+    ).toBe(true);
+    expect(f.requests).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves an unresolved legacy removal and blocks only that source while healthy NPX advances', async () => {
+    const broken = { ...npx, sourceId: 'legacy-unknown-removal' };
     const pending = {
-      sourceType: 'oci' as const,
-      sourceId: ociSource.id,
+      sourceType: 'npx' as const,
+      sourceId: broken.sourceId,
       upserts: [],
-      removals: [{ tuple, catalogName: 'missing-original-entity' }],
+      removals: [
+        {
+          tuple: { type: 'npx' as const, id: broken.sourceId, key: 'gone' },
+          catalogName: 'skill-unrecoverable',
+        },
+      ],
       nextState: {
-        sourceType: 'oci' as const,
-        sourceId: ociSource.id,
-        observedAt: t1,
+        sourceType: 'npx' as const,
+        sourceId: broken.sourceId,
+        observedAt: '2026-12-11T10:00:00Z',
         entities: [],
       },
     };
-    await store.savePendingDelta(pending);
-    await (await start(store, [ociConfig], 'new-namespace')).run();
-    expect(connection.applyMutation).not.toHaveBeenCalled();
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(await store.getPendingDelta('oci', ociSource.id)).toEqual(pending);
+    await f.viewStore.savePendingDelta(pending);
+    const instance = f.provider(f.viewStore, [broken, npx]);
+    for (const [hour, title] of [
+      ['11', 'healthy-v2'],
+      ['12', 'healthy-v3'],
+    ]) {
+      f.observations.set(
+        npx.sourceId,
+        snapshot(1, {
+          observedAt: `2026-12-11T${hour}:00:00Z`,
+          skills: [{ ...validNpxRecordFull, name: title }],
+        }),
+      );
+      await expect(f.burst(instance, f.cursor)).rejects.toThrow(/incomplete/i);
+      expect(await f.viewStore.getPendingDelta('npx', broken.sourceId)).toEqual(
+        pending,
+      );
+      expect(
+        [...f.entities.values()].some(
+          entity => entity.metadata.title === title,
+        ),
+      ).toBe(true);
+    }
+    expect(
+      f.requests.mock.calls.some(([url]) =>
+        url.endsWith('/skills/legacy-unknown-removal'),
+      ),
+    ).toBe(false);
+    const reopened = await f.database.open();
+    expect(
+      await reopened.store.getPendingDelta('npx', broken.sourceId),
+    ).toEqual(pending);
   });
 
-  it('retains durable state on invalid connector responses', async () => {
-    const { store } = await database.open();
-    const provider = await start(store);
-    await provider.run();
-    const before = await store.getCommittedState('oci', ociSource.id);
-    current = snapshot({
-      observedAt: t2,
-      skills: [{ ...validOciRecordFull, sourceUri: 'https://invalid.example' }],
+  it('recovers a compatible bare legacy removal into native marking before a qualified later sweep', async () => {
+    await f.burst(f.provider());
+    const previous = await f.viewStore.getCommittedState('npx', npx.sourceId);
+    const owned = previous.entities[0];
+    await f.viewStore.savePendingDelta({
+      sourceType: 'npx',
+      sourceId: npx.sourceId,
+      upserts: [],
+      removals: [{ tuple: owned.tuple, catalogName: owned.catalogName }],
+      nextState: {
+        ...previous,
+        entities: [],
+        observedAt: '2026-12-11T11:00:00Z',
+      },
     });
-    await provider.run();
-    expect(await store.getCommittedState('oci', ociSource.id)).toEqual(before);
-    expect(connection.applyMutation).toHaveBeenCalledTimes(1);
+    f.observations.set(
+      npx.sourceId,
+      snapshot(0, { observedAt: '2026-12-11T12:00:00Z' }),
+    );
+    const oldRequests = f.requests.mock.calls.length;
+    await expect(f.burst(f.provider())).rejects.toThrow(/incomplete/i);
+    expect(f.requests).toHaveBeenCalledTimes(oldRequests);
+    expect(
+      (await f.viewStore.getCommittedState('npx', npx.sourceId)).entities,
+    ).toHaveLength(1);
+    expect(
+      await f.viewStore.getPendingDelta('npx', npx.sourceId),
+    ).toBeUndefined();
+    await f.burst(f.provider(), f.cursor);
+    // Marks from the recovery view can conservatively retain the old root;
+    // the following complete native scan removes it without direct mutations.
+    await f.burst(f.provider());
+    expect(
+      [...f.entities.values()].filter(entity => entity.kind === 'AiResource'),
+    ).toEqual([]);
+  });
+
+  it('recovers legacy pending upserts before a newer observation using native pages', async () => {
+    await f.burst(f.provider());
+    const old = await f.viewStore.getCommittedState('npx', npx.sourceId);
+    const next = {
+      ...old,
+      observedAt: '2026-12-11T11:00:00Z',
+      entities: old.entities.map(owned => ({
+        ...owned,
+        entity: {
+          ...owned.entity,
+          metadata: { ...owned.entity.metadata, title: 'recovered pending' },
+        },
+      })),
+    };
+    await f.viewStore.savePendingDelta({
+      sourceType: 'npx',
+      sourceId: npx.sourceId,
+      upserts: next.entities,
+      removals: [],
+      nextState: next,
+    });
+    f.observations.set(
+      npx.sourceId,
+      snapshot(0, { observedAt: '2026-12-11T12:00:00Z' }),
+    );
+    const before = f.requests.mock.calls.length;
+    await expect(f.burst(f.provider())).rejects.toThrow(/incomplete/i);
+    expect(f.requests).toHaveBeenCalledTimes(before);
+    expect(
+      [...f.entities.values()].find(entity => entity.kind === 'AiResource')
+        ?.metadata.title,
+    ).toBe('recovered pending');
+    expect(
+      await f.viewStore.getPendingDelta('npx', npx.sourceId),
+    ).toBeUndefined();
+    await f.burst(f.provider());
+    expect([...f.entities.values()].map(entity => entity.kind)).toEqual([
+      'Location',
+    ]);
+  });
+
+  it('retains removals and ownership while any peer remains incomplete', async () => {
+    const peer = { ...npx, sourceId: 'peer' };
+    f.observations.set(
+      'peer',
+      snapshot(0, { source: { ...npxSource, id: 'peer' } }),
+    );
+    await f.burst(f.provider(f.viewStore, [npx, peer]));
+    f.observations.set(
+      npx.sourceId,
+      snapshot(0, { observedAt: '2026-12-11T11:00:00Z' }),
+    );
+    f.observations.set('peer', 503);
+    await expect(f.burst(f.provider(f.viewStore, [npx, peer]))).rejects.toThrow(
+      /incomplete/i,
+    );
+    expect(
+      (await f.viewStore.getCommittedState('npx', npx.sourceId)).entities,
+    ).toHaveLength(1);
+    f.observations.set(
+      'peer',
+      snapshot(0, {
+        source: { ...npxSource, id: 'peer' },
+        observedAt: '2026-12-11T11:00:00Z',
+      }),
+    );
+    await f.burst(f.provider(f.viewStore, [npx, peer]));
+    expect(
+      (await f.viewStore.getCommittedState('npx', npx.sourceId)).entities,
+    ).toEqual([]);
+    expect(
+      [...f.entities.values()].filter(entity => entity.kind === 'AiResource'),
+    ).toHaveLength(0);
+  });
+
+  it('migrates namespace/defaults from repeated source content and retains both identities while partial', async () => {
+    await f.burst(f.provider());
+    const before = [...f.entities.values()].find(
+      entity => entity.kind === 'AiResource',
+    )!;
+    const changed = f.provider(f.viewStore, [npx], {
+      namespace: 'new-space',
+      defaultOwner: 'new-team',
+    });
+    f.observations.set(
+      npx.sourceId,
+      snapshot(1, {
+        status: 'partial',
+        skills: [{ ...validNpxRecordFull, key: 'skill-0', owner: undefined }],
+        failedSkillKeys: ['other'],
+      }),
+    );
+    await expect(f.burst(changed)).rejects.toThrow(/incomplete/i);
+    const partial = await f.viewStore.getCommittedState('npx', npx.sourceId);
+    expect(
+      partial.entities.map(owned => stringifyEntityRef(owned.entity)),
+    ).toContain(stringifyEntityRef(before));
+    expect(
+      partial.entities.some(
+        owned => owned.entity.metadata.namespace === 'new-space',
+      ),
+    ).toBe(true);
+    f.observations.set(
+      npx.sourceId,
+      snapshot(1, {
+        observedAt: '2026-12-11T11:00:00Z',
+        skills: [{ ...validNpxRecordFull, key: 'skill-0', owner: undefined }],
+      }),
+    );
+    await f.burst(changed);
+    expect(
+      [...f.entities.values()]
+        .filter(entity => entity.kind === 'AiResource')
+        .map(entity => entity.metadata.namespace),
+    ).toEqual(['new-space']);
+  });
+
+  it('rejects an invalid source URI without replacing the last trusted source state', async () => {
+    await f.burst(f.provider());
+    const old = await f.viewStore.getCommittedState('npx', npx.sourceId);
+    f.observations.set(
+      npx.sourceId,
+      snapshot(1, {
+        observedAt: '2026-12-11T11:00:00Z',
+        skills: [{ ...validNpxRecordFull, sourceUri: 'invalid' }],
+      }),
+    );
+    await expect(f.burst(f.provider())).rejects.toThrow(/incomplete/i);
+    expect(
+      (await f.viewStore.getCommittedState('npx', npx.sourceId)).entities,
+    ).toEqual(old.entities);
+  });
+
+  it('removes a deconfigured source Location when the remaining provider scope completes', async () => {
+    const peer = { ...npx, sourceId: 'peer' };
+    f.observations.set(
+      'peer',
+      snapshot(0, { source: { ...npxSource, id: 'peer' } }),
+    );
+    await f.burst(f.provider(f.viewStore, [npx, peer]));
+    expect(
+      [...f.entities.values()].filter(entity => entity.kind === 'Location'),
+    ).toHaveLength(2);
+    await f.burst(f.provider());
+    expect(
+      [...f.entities.values()].filter(entity => entity.kind === 'Location'),
+    ).toHaveLength(1);
   });
 });

@@ -18,7 +18,8 @@ import {
   coreServices,
   createBackendModule,
 } from '@backstage/backend-plugin-api';
-import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
+import { incrementalIngestionProvidersExtensionPoint } from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
+import { resolveMcpRegistryNativeOptions } from './ingestion';
 import { readMcpRegistryProviderConfig } from './config';
 import { McpRegistryEntityProvider } from './McpRegistryEntityProvider';
 
@@ -37,12 +38,11 @@ export const catalogModuleMcpRegistryProvider = createBackendModule({
   register(env) {
     env.registerInit({
       deps: {
-        catalog: catalogProcessingExtensionPoint,
+        incremental: incrementalIngestionProvidersExtensionPoint,
         config: coreServices.rootConfig,
         logger: coreServices.logger,
-        scheduler: coreServices.scheduler,
       },
-      async init({ catalog, config, logger, scheduler }) {
+      async init({ incremental, config, logger }) {
         const providerConfig = readMcpRegistryProviderConfig(config, message =>
           logger.warn(message),
         );
@@ -55,14 +55,9 @@ export const catalogModuleMcpRegistryProvider = createBackendModule({
           return;
         }
 
-        const taskRunner = scheduler.createScheduledTaskRunner(
-          providerConfig.schedule,
-        );
-        const provider = new McpRegistryEntityProvider(providerConfig, logger, {
-          taskRunner,
-        });
-
-        catalog.addEntityProvider(provider);
+        const options = resolveMcpRegistryNativeOptions(providerConfig, logger);
+        const provider = new McpRegistryEntityProvider(providerConfig, logger);
+        incremental.addProvider({ provider, options });
       },
     });
   },

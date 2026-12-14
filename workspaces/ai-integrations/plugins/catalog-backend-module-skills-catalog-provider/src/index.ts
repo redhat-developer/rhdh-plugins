@@ -25,6 +25,11 @@
 
 export { catalogModuleSkillsCatalogProvider as default } from './module';
 export { SkillsCatalogProvider } from './SkillsCatalogProvider';
+export type {
+  SkillsNativeCursor,
+  SkillsBurstContext,
+} from './SkillsCatalogProvider';
+export type { NativeSkillsView, PendingNativePage } from './native-state';
 export { readSkillsCatalogProviderConfigs } from './config';
 export { calculateReconciliationPlan } from './reconciliation-planner';
 export type {

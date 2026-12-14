@@ -22,5 +22,10 @@
 
 export { catalogModuleMcpRegistryProvider as default } from './module';
 export { McpRegistryEntityProvider } from './McpRegistryEntityProvider';
-export type { McpRegistryEntityProviderOptions } from './McpRegistryEntityProvider';
+export type {
+  McpRegistryCursor,
+  McpRegistryEntityProviderOptions,
+} from './McpRegistryEntityProvider';
 export type { McpRegistryProviderConfig } from './config';
+
+export type { McpRegistryIngestionConfig } from './ingestion';

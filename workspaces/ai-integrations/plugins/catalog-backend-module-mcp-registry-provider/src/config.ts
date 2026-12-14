@@ -15,6 +15,10 @@
  */
 
 import type { Config } from '@backstage/config';
+import {
+  readMcpRegistryIngestionConfig,
+  type McpRegistryIngestionConfig,
+} from './ingestion';
 import type { SchedulerServiceTaskScheduleDefinition } from '@backstage/backend-plugin-api';
 import { readSchedulerServiceTaskScheduleDefinitionFromConfig } from '@backstage/backend-plugin-api';
 
@@ -26,12 +30,6 @@ const DEFAULT_SCHEDULE: SchedulerServiceTaskScheduleDefinition = {
 
 /** Default apiVersion when omitted. */
 const DEFAULT_API_VERSION = 'v1';
-
-/** Default page limit (max pages per sync). */
-const DEFAULT_PAGE_LIMIT = 10;
-
-/** Default max entries per complete registry traversal (full mutation). */
-const DEFAULT_MAX_ENTRIES = 5000;
 
 /** Default remotesOnly when omitted. */
 const DEFAULT_REMOTES_ONLY = false;
@@ -63,6 +61,7 @@ const KNOWN_MCP_REGISTRY_KEYS = new Set([
   'latestVersion',
   'hostAllowList',
   'schedule',
+  'ingestion',
 ]);
 
 /**
@@ -194,7 +193,7 @@ export function readRequiredHttpBaseUrl(registryConfig: Config): string {
   } catch {
     throw new Error(
       `Invalid ${MCP_REGISTRY_INSTANCE_CONFIG_PATH} configuration: "baseUrl" ` +
-        `is not a valid URL: "${baseUrl}". Set baseUrl to an absolute ` +
+        `is not a valid URL. Set baseUrl to an absolute ` +
         `HTTP(S) URL (e.g., "https://registry.example.com").`,
     );
   }
@@ -202,48 +201,11 @@ export function readRequiredHttpBaseUrl(registryConfig: Config): string {
   if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
     throw new Error(
       `Invalid ${MCP_REGISTRY_INSTANCE_CONFIG_PATH} configuration: "baseUrl" ` +
-        `must use http or https protocol, got "${parsedUrl.protocol}" ` +
-        `in "${baseUrl}".`,
+        `must use http or https protocol.`,
     );
   }
 
   return baseUrl;
-}
-
-/**
- * Read `pageLimit`, applying the default and rejecting values below 1.
- *
- * @internal
- */
-export function readPageLimit(registryConfig: Config): number {
-  const pageLimit =
-    registryConfig.getOptionalNumber('pageLimit') ?? DEFAULT_PAGE_LIMIT;
-  if (pageLimit < 1) {
-    throw new Error(
-      `Invalid ${MCP_REGISTRY_INSTANCE_CONFIG_PATH} configuration: "pageLimit" ` +
-        `must be at least 1, got ${pageLimit}.`,
-    );
-  }
-  return pageLimit;
-}
-
-/**
- * Read `maxEntries`, applying the default and rejecting values below 1.
- * Caps total servers buffered for one complete registry traversal
- * (possibly spanning multiple resume syncs) before a full mutation.
- *
- * @internal
- */
-export function readMaxEntries(registryConfig: Config): number {
-  const maxEntries =
-    registryConfig.getOptionalNumber('maxEntries') ?? DEFAULT_MAX_ENTRIES;
-  if (maxEntries < 1) {
-    throw new Error(
-      `Invalid ${MCP_REGISTRY_INSTANCE_CONFIG_PATH} configuration: "maxEntries" ` +
-        `must be at least 1, got ${maxEntries}.`,
-    );
-  }
-  return maxEntries;
 }
 
 /**
@@ -255,10 +217,10 @@ export function readOptionalPageSize(
   registryConfig: Config,
 ): number | undefined {
   const pageSize = registryConfig.getOptionalNumber('pageSize');
-  if (pageSize !== undefined && pageSize < 1) {
+  if (pageSize !== undefined && (!Number.isInteger(pageSize) || pageSize < 1)) {
     throw new Error(
       `Invalid ${MCP_REGISTRY_INSTANCE_CONFIG_PATH} configuration: "pageSize" ` +
-        `must be at least 1, got ${pageSize}.`,
+        `must be a positive integer, got ${pageSize}.`,
     );
   }
   return pageSize;
@@ -298,7 +260,7 @@ export function validateHostAllowList(
   if (!hostAllowList.includes(hostname)) {
     throw new Error(
       `Invalid ${MCP_REGISTRY_INSTANCE_CONFIG_PATH} configuration: the hostname ` +
-        `"${hostname}" from baseUrl "${url}" is not in the configured ` +
+        `"${hostname}" from baseUrl is not in the configured ` +
         `hostAllowList [${hostAllowList.join(', ')}].`,
     );
   }
@@ -372,17 +334,11 @@ export interface McpRegistryProviderConfig {
   defaultOwner?: string;
   /** Default entity lifecycle when the mapping does not supply one. */
   defaultLifecycle?: string;
-  /** Maximum pages fetched per sync (default `10`); excess pages resume next sync. */
+  /** @deprecated Ignored by native ingestion; use burstLength/burstInterval. */
   pageLimit?: number;
   /** Registry `?limit=` page-size query; omitted from the request when unset. */
   pageSize?: number;
-  /**
-   * Maximum total entries buffered for one complete registry traversal
-   * before a full mutation (default `5000`). Spans resume syncs when
-   * `pageLimit` pauses mid-traversal. When exceeded, the provider
-   * commits the buffer, saves an end cursor, and later traversals stop
-   * at that cursor until `maxEntries` is patched.
-   */
+  /** @deprecated Ignored by native ingestion; scans always reach natural exhaustion. */
   maxEntries?: number;
   /**
    * When true, only ingest servers with at least one native remote.
@@ -397,7 +353,9 @@ export interface McpRegistryProviderConfig {
   /** Optional allowlist of permitted hostnames for defense-in-depth SSRF protection. */
   hostAllowList?: string[];
   /** Schedule for the sync task. */
-  schedule: SchedulerServiceTaskScheduleDefinition;
+  schedule?: SchedulerServiceTaskScheduleDefinition;
+  /** Backstage native ingestion options. */
+  ingestion?: McpRegistryIngestionConfig;
 }
 
 /**
@@ -408,8 +366,6 @@ export interface McpRegistryProviderConfig {
  */
 export type ResolvedMcpRegistryProviderConfig = McpRegistryProviderConfig & {
   apiVersion: string;
-  pageLimit: number;
-  maxEntries: number;
   remotesOnly: boolean;
   latestVersion: boolean;
 };
@@ -425,8 +381,6 @@ export function resolveMcpRegistryProviderConfig(
   return {
     ...config,
     apiVersion: config.apiVersion ?? DEFAULT_API_VERSION,
-    pageLimit: config.pageLimit ?? DEFAULT_PAGE_LIMIT,
-    maxEntries: config.maxEntries ?? DEFAULT_MAX_ENTRIES,
     remotesOnly: config.remotesOnly ?? DEFAULT_REMOTES_ONLY,
     latestVersion: config.latestVersion ?? DEFAULT_LATEST_VERSION,
   };
@@ -489,12 +443,18 @@ export function readMcpRegistryProviderConfig(
       DEFAULT_API_VERSION,
     defaultOwner: safeGetOptionalString(registryConfig, 'defaultOwner'),
     defaultLifecycle: safeGetOptionalString(registryConfig, 'defaultLifecycle'),
-    pageLimit: readPageLimit(registryConfig),
+    pageLimit: registryConfig.getOptionalNumber('pageLimit'),
     pageSize: readOptionalPageSize(registryConfig),
-    maxEntries: readMaxEntries(registryConfig),
+    maxEntries: registryConfig.getOptionalNumber('maxEntries'),
     remotesOnly: readRemotesOnly(registryConfig),
     latestVersion: readLatestVersion(registryConfig),
     hostAllowList,
-    schedule: readProviderSchedule(registryConfig),
+    schedule: registryConfig.has('schedule')
+      ? readProviderSchedule(registryConfig)
+      : undefined,
+    ingestion: readMcpRegistryIngestionConfig(
+      registryConfig.getOptionalConfig('ingestion'),
+      `${MCP_REGISTRY_INSTANCE_CONFIG_PATH}.ingestion`,
+    ),
   };
 }

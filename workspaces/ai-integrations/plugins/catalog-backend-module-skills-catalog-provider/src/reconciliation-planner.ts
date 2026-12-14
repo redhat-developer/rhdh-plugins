@@ -99,6 +99,7 @@ export function calculateReconciliationPlan(
     ),
   );
   if (
+    !input.reemitUnchanged &&
     !configurationChanged &&
     isRepeatedObservation(previousState.observedAt, snapshotObservedAt)
   ) {
@@ -258,13 +259,8 @@ function noOpPlan(
  * comparison. A null committed observation means no previous commit
  * exists, so nothing is stale.
  *
- * Uses lexicographic string comparison, which is correct for ISO 8601
- * timestamps only when both values use the same sub-second precision
- * and suffix format (e.g., both `Z`-terminated, same decimal places).
- * When the persistence layer (task 4.3) is implemented, either
- * normalize all `observedAt` strings to a canonical format before
- * passing to the planner, or switch to `new Date(str).getTime()`
- * comparison.
+ * Snapshot validation accepts UTC timestamps with optional fractional precision;
+ * compare their instants rather than treating their text as an ordering token.
  */
 function isStaleObservation(
   committedAt: string | null,
@@ -273,7 +269,7 @@ function isStaleObservation(
   if (committedAt === null || snapshotAt === null) {
     return false;
   }
-  return snapshotAt < committedAt;
+  return Date.parse(snapshotAt) < Date.parse(committedAt);
 }
 
 /**
@@ -284,10 +280,8 @@ function isStaleObservation(
  * A null committed observation means no previous commit exists,
  * so nothing is repeated.
  *
- * Uses strict string equality, so the same instant expressed with
- * different sub-second precision (e.g., `'…T10:00:00Z'` vs
- * `'…T10:00:00.000Z'`) is not detected as a repeat. See the
- * format consistency note on {@link isStaleObservation}.
+ * Equivalent validated UTC timestamps are the same observation even when
+ * their fractional-second spelling differs.
  */
 function isRepeatedObservation(
   committedAt: string | null,
@@ -296,7 +290,7 @@ function isRepeatedObservation(
   if (committedAt === null || snapshotAt === null) {
     return false;
   }
-  return snapshotAt === committedAt;
+  return Date.parse(snapshotAt) === Date.parse(committedAt);
 }
 
 /**

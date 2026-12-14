@@ -14,464 +14,338 @@
  * limitations under the License.
  */
 
-import { mockServices } from '@backstage/backend-test-utils';
-import { stringifyEntityRef, type Entity } from '@backstage/catalog-model';
-import type { EntityProviderConnection } from '@backstage/plugin-catalog-node';
 import {
-  validOciRecordFull,
   validNpxRecordFull,
+  validOciRecordFull,
   ociSource,
-  npxSource,
 } from '@red-hat-developer-hub/backstage-plugin-ai-skills-common';
-import type { SkillSnapshot } from '@red-hat-developer-hub/backstage-plugin-ai-skills-common';
-import { SkillsCatalogProvider } from './SkillsCatalogProvider';
-import { createDurableTestDatabase } from './testUtils';
-import type { ReconciliationStore } from './reconciliation-store';
-import type { SkillsCatalogProviderConfig } from './types';
+import { createNativeFixture, snapshot, npx, oci } from './testUtils';
 
-const t1 = '2026-01-15T10:00:00Z';
-const t2 = '2026-01-15T11:00:00Z';
-const source = {
-  connectorPluginId: 'skill-image-connector',
-  sourceId: ociSource.id,
-  sourceType: 'oci' as const,
-};
-const npx = {
-  connectorPluginId: 'npx-skills-connector',
-  sourceId: npxSource.id,
-  sourceType: 'npx' as const,
-};
-const originalFetch = global.fetch;
-
-describe('D8 provider acknowledgment safety with real SQLite', () => {
-  let database: Awaited<ReturnType<typeof createDurableTestDatabase>>;
-  let current: SkillSnapshot;
-  let revision: string;
-  let autoProcess: boolean;
-  let submitted: Map<string, Entity>;
-  let processed: Map<string, Entity>;
-  let fetchMock: jest.Mock;
-  let responseStatus: number;
-  let logger: ReturnType<typeof mockServices.logger.mock>;
-  let connection: EntityProviderConnection;
-  let catalogApi: { getEntitiesByRefs: jest.Mock };
-
+describe('OCI release compatibility within shared native Skills ingestion', () => {
+  let f: Awaited<ReturnType<typeof createNativeFixture>>;
   beforeEach(async () => {
-    database = await createDurableTestDatabase();
-    logger = mockServices.logger.mock();
-    logger.child.mockReturnValue(logger);
-    current = {
-      schemaVersion: '1',
-      source: ociSource,
-      status: 'ready',
-      observedAt: t1,
-      skills: [validOciRecordFull],
-      failedSkillKeys: [],
-    };
-    revision = '7';
-    autoProcess = true;
-    responseStatus = 204;
-    submitted = new Map();
-    processed = new Map();
-    fetchMock = jest.fn(async (url: string, options?: RequestInit) => {
-      if (options?.method === 'POST')
-        return {
-          status: responseStatus,
-          text: async (): Promise<string> => '',
-        };
-      const value = url.includes(npxSource.id)
-        ? { ...current, source: npxSource, skills: [validNpxRecordFull] }
-        : current;
-      return {
-        ok: true,
-        status: 200,
-        headers: new Headers({ 'X-Skilldocs-Revision': revision }),
-        text: async () => JSON.stringify(value),
-      };
-    });
-    global.fetch = fetchMock;
-    catalogApi = {
-      getEntitiesByRefs: jest.fn(
-        async ({ entityRefs }: { entityRefs: string[] }) => ({
-          items: entityRefs.map(ref => processed.get(ref)),
-        }),
-      ),
-    };
-    connection = {
-      applyMutation: jest.fn(async mutation => {
-        if (mutation.type !== 'delta') throw new Error('Expected delta');
-        for (const entry of mutation.added)
-          submitted.set(stringifyEntityRef(entry.entity), entry.entity);
-        for (const entry of mutation.removed)
-          submitted.delete(
-            'entityRef' in entry
-              ? entry.entityRef
-              : stringifyEntityRef(entry.entity),
-          );
-        if (autoProcess) processed = new Map(submitted);
-      }),
-      refresh: jest.fn(),
-    };
+    f = await createNativeFixture();
+    f.observations.set(
+      oci.sourceId,
+      snapshot(1, { source: ociSource, skills: [validOciRecordFull] }),
+    );
+    f.setRevision('revision-1');
   });
   afterEach(async () => {
-    global.fetch = originalFetch;
-    jest.restoreAllMocks();
-    await database.close();
+    await f.close();
   });
 
-  async function start(
-    store: ReconciliationStore,
-    sources: SkillsCatalogProviderConfig['sources'] = [source],
-    base = 'https://rhdh.example/prefix/api',
-  ) {
-    let run: (() => Promise<void>) | undefined;
-    const provider = new SkillsCatalogProvider(
-      {
-        id: 'test',
-        sources,
-        namespace: 'default',
-        defaultOwner: 'team-skills',
-        defaultLifecycle: 'production',
-      },
-      mockServices.discovery.mock({ getBaseUrl: async id => `${base}/${id}` }),
-      mockServices.auth.mock({
-        getOwnServiceCredentials: jest
-          .fn()
-          .mockResolvedValue({ principal: { subject: 'plugin:catalog' } }),
-        getPluginRequestToken: jest
-          .fn()
-          .mockResolvedValue({ token: 'test-service-token' }),
+  it('does not accept a truncated visibility response as proof of removal', async () => {
+    const instance = f.provider(f.viewStore, [oci]);
+    await f.burst(instance);
+    await f.viewStore.clearPendingAcknowledgment('oci', oci.sourceId);
+    f.setRevision('revision-empty');
+    f.observations.set(
+      oci.sourceId,
+      snapshot(0, {
+        source: ociSource,
+        observedAt: '2026-12-11T11:00:00Z',
       }),
-      logger,
-      {
-        run: async options => {
-          run = async () => {
-            await options.fn(new AbortController().signal);
-          };
-        },
-      },
-      store,
-      catalogApi,
     );
-    await provider.connect(connection);
-    return { provider, run: () => run!() };
-  }
-  const posts = (mock: jest.Mock) =>
-    mock.mock.calls.filter(([, options]) => options?.method === 'POST');
-  const polls = (mock: jest.Mock) =>
-    mock.mock.calls.filter(([, options]) => options?.method !== 'POST');
-
-  it('never releases before catalog visibility and does not replace pending work as the connector advances', async () => {
-    const { store } = await database.open();
-    autoProcess = false;
-    const provider = await start(store);
-    await provider.run();
-    const pending = await store.getPendingAcknowledgment('oci', ociSource.id);
-    expect(pending?.revision).toBe('7');
-    expect(posts(fetchMock)).toHaveLength(0);
-    revision = '8';
-    current = { ...current, observedAt: t2 };
-    fetchMock.mockClear();
-    await provider.run();
-    expect(polls(fetchMock)).toHaveLength(0);
-    expect(await store.getPendingAcknowledgment('oci', ociSource.id)).toEqual(
-      pending,
+    await f.burst(instance);
+    const pending = await f.viewStore.getPendingAcknowledgment(
+      'oci',
+      oci.sourceId,
     );
-    processed = new Map(submitted);
-    await provider.run();
-    expect(
-      posts(fetchMock).map(([, options]) => JSON.parse(options.body).revision),
-    ).toEqual(['7', '8']);
-    expect(
-      await store.getPendingAcknowledgment('oci', ociSource.id),
-    ).toBeUndefined();
-  });
-
-  it('queries stale URLs and removals before release, while an independent npx source continues', async () => {
-    const { store } = await database.open();
-    const provider = await start(store, [source, npx]);
-    await provider.run();
-    autoProcess = false;
-    current = { ...current, observedAt: t2, skills: [] };
-    revision = '8';
-    await provider.run();
-    const pending = await store.getPendingAcknowledgment('oci', ociSource.id);
     expect(pending?.expectedRemovals).toHaveLength(1);
-    fetchMock.mockClear();
-    await provider.run();
-    expect(polls(fetchMock).map(([url]) => url)).toEqual([
-      expect.stringContaining(npxSource.id),
-    ]);
-    expect(posts(fetchMock)).toHaveLength(0);
-    processed = new Map(submitted);
-    await provider.run();
-    expect(posts(fetchMock).length).toBeGreaterThan(0);
+    f.setRevision(undefined);
+    f.catalogApi.getEntitiesByRefs.mockResolvedValue({ items: [] });
+    f.requests.mockClear();
+
+    await f.burst(instance);
+
+    expect(f.catalogApi.getEntitiesByRefs).toHaveBeenCalledWith(
+      { entityRefs: pending!.expectedRemovals },
+      expect.any(Object),
+    );
+    expect(
+      f.requests.mock.calls.some(([, init]) => init?.method === 'POST'),
+    ).toBe(false);
+    expect(
+      await f.viewStore.getPendingAcknowledgment('oci', oci.sourceId),
+    ).toEqual(pending);
   });
 
-  it('persists full acknowledgment context before mutation and delivers recovered work before a newer poll', async () => {
-    const first = await database.open();
-    jest
-      .spyOn(first.store, 'commitStateAndSaveAcknowledgment')
-      .mockRejectedValueOnce(new Error('crash after apply'));
-    await (await start(first.store)).run();
-    const pending = await first.store.getPendingDelta('oci', ociSource.id);
-    expect(pending?.acknowledgment?.revision).toBe('7');
-    expect(pending?.acknowledgment?.expectedEntityUrls).toEqual(
-      Object.fromEntries(
-        [...submitted].map(([ref, entity]) => [
-          ref,
-          entity.metadata.annotations!['backstage.io/techdocs-ref'],
-        ]),
-      ),
+  it('does not acknowledge a stale ready observation', async () => {
+    const instance = f.provider(f.viewStore, [oci]);
+    await f.burst(instance);
+    await f.viewStore.clearPendingAcknowledgment('oci', oci.sourceId);
+    f.setRevision('stale-revision');
+    f.observations.set(
+      oci.sourceId,
+      snapshot(1, {
+        source: ociSource,
+        observedAt: '2026-12-11T09:00:00Z',
+        skills: [validOciRecordFull],
+      }),
     );
-    await first.client.destroy();
-    const second = await database.open();
-    fetchMock.mockClear();
-    current = { ...current, observedAt: t2 };
-    revision = '8';
-    await (await start(second.store)).run();
-    expect(fetchMock.mock.calls[0][1]?.method).toBe('POST');
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body).revision).toBe('7');
+    f.requests.mockClear();
+
+    await expect(f.burst(instance)).rejects.toThrow(/incomplete/i);
+
     expect(
-      await second.store.getPendingDelta('oci', ociSource.id),
+      (await f.viewStore.getCommittedState('oci', oci.sourceId)).observedAt,
+    ).toBe('2026-12-11T10:00:00Z');
+    expect(
+      await f.viewStore.getPendingAcknowledgment('oci', oci.sourceId),
     ).toBeUndefined();
+    expect(
+      f.requests.mock.calls.some(([, init]) => init?.method === 'POST'),
+    ).toBe(false);
   });
 
-  it('never creates a release acknowledgment by replaying a partial snapshot', async () => {
-    const first = await database.open();
-    current = { ...current, status: 'partial' };
-    jest
-      .spyOn(first.store, 'commitStateAndClearPending')
-      .mockRejectedValueOnce(new Error('crash after partial mutation'));
-    await (await start(first.store)).run();
-    const pending = await first.store.getPendingDelta('oci', ociSource.id);
-    expect(pending?.revision).toBeUndefined();
-    await first.client.destroy();
-    const second = await database.open();
-    fetchMock.mockClear();
-    await (await start(second.store)).run();
-    expect(posts(fetchMock)).toHaveLength(0);
-    expect(
-      await second.store.getPendingAcknowledgment('oci', ociSource.id),
-    ).toBeUndefined();
-  });
-
-  it('keeps stale processed documentation URLs pending and never requests artifact/Markdown content', async () => {
-    const { store } = await database.open();
-    const provider = await start(store, [source, npx]);
-    await provider.run();
-    const entities = [...processed.values()];
-    const initial = entities.find(
-      entity => entity.metadata.annotations?.['rhdh.io/oci-skill-ref'],
-    )!;
-    const npxEntity = entities.find(
-      entity => entity.metadata.annotations?.['rhdh.io/npx-skill-ref'],
-    );
-    expect(
-      npxEntity?.metadata.annotations?.['backstage.io/techdocs-ref'],
-    ).toContain(`/skilldocs/${npxSource.id}/`);
-    autoProcess = false;
-    const digest = `sha256:${'b'.repeat(64)}`;
-    current = {
-      ...current,
-      observedAt: t2,
-      skills: [
-        {
-          ...validOciRecordFull,
-          digest,
-          sourceUri: `oci://quay.io/octo/hello-world-skill@${digest}`,
-        },
-      ],
-    };
-    revision = '8';
-    fetchMock.mockClear();
-    await provider.run();
-    const pending = await store.getPendingAcknowledgment('oci', ociSource.id);
-    expect(Object.values(pending!.expectedEntityUrls)).not.toContain(
-      initial.metadata.annotations!['backstage.io/techdocs-ref'],
-    );
-    expect(posts(fetchMock)).toHaveLength(0);
-    await provider.run();
-    expect(posts(fetchMock)).toHaveLength(0);
-    for (const [url, options] of fetchMock.mock.calls) {
-      expect(options?.method === 'POST' || url.includes('/skills/')).toBe(true);
-      expect(url.startsWith('https://rhdh.example/prefix/api/')).toBe(true);
+  it('repairs a missing TechDocs annotation with unchanged digest and observation', async () => {
+    const instance = f.provider(f.viewStore, [oci]);
+    await f.burst(instance);
+    const state = await f.viewStore.getCommittedState('oci', oci.sourceId);
+    const expectedUrl =
+      state.entities[0].entity.metadata.annotations![
+        'backstage.io/techdocs-ref'
+      ];
+    const originalDigest = state.entities[0].digest;
+    delete state.entities[0].entity.metadata.annotations![
+      'backstage.io/techdocs-ref'
+    ];
+    await f.viewStore.commitStateAndClearPending('oci', oci.sourceId, state);
+    for (const entity of f.entities.values()) {
+      if (entity.kind === 'AiResource')
+        delete entity.metadata.annotations!['backstage.io/techdocs-ref'];
     }
-    processed = new Map(submitted);
-    await provider.run();
+
+    await f.burst(instance);
+
+    const repaired = await f.viewStore.getCommittedState('oci', oci.sourceId);
+    expect(repaired.observedAt).toBe(state.observedAt);
+    expect(repaired.entities[0].digest).toBe(originalDigest);
     expect(
-      posts(fetchMock).map(
-        ([, options]) => JSON.parse(options.body).retainedDigests,
+      repaired.entities[0].entity.metadata.annotations![
+        'backstage.io/techdocs-ref'
+      ],
+    ).toBe(expectedUrl);
+    expect(
+      [...f.entities.values()].find(entity => entity.kind === 'AiResource')
+        ?.metadata.annotations?.['backstage.io/techdocs-ref'],
+    ).toBe(expectedUrl);
+  });
+
+  it('preserves a discovered connector base path in snapshots and TechDocs references', async () => {
+    f.discovery.getBaseUrl.mockResolvedValue(
+      'http://localhost/prefix/api/skill-image-connector',
+    );
+    await f.burst(f.provider(f.viewStore, [oci]));
+    expect(f.requests).toHaveBeenCalledWith(
+      `http://localhost/prefix/api/skill-image-connector/skills/${encodeURIComponent(
+        oci.sourceId,
+      )}`,
+      expect.any(Object),
+    );
+    const entity = [...f.entities.values()].find(
+      value => value.kind === 'AiResource',
+    );
+    expect(entity?.metadata.annotations?.['backstage.io/techdocs-ref']).toBe(
+      `url:http://localhost/prefix/api/skill-image-connector/skilldocs/${encodeURIComponent(
+        oci.sourceId,
+      )}/${encodeURIComponent(validOciRecordFull.digest)}`,
+    );
+  });
+
+  it('keeps failed catalog visibility checks pending without blocking imports or logging the payload', async () => {
+    const instance = f.provider(f.viewStore, [npx, oci]);
+    await f.burst(instance);
+    f.setRevision(undefined);
+    f.catalogApi.getEntitiesByRefs.mockRejectedValue(
+      new Error('TOP_SECRET_CATALOG_PAYLOAD'),
+    );
+    f.observations.set(
+      npx.sourceId,
+      snapshot(1, {
+        observedAt: '2026-12-11T11:00:00Z',
+        skills: [
+          {
+            ...validNpxRecordFull,
+            name: 'NPX advances despite catalog outage',
+          },
+        ],
+      }),
+    );
+    f.requests.mockClear();
+    f.logger.warn.mockClear();
+
+    expect((await f.burst(instance)).done).toBe(true);
+
+    expect(
+      await f.viewStore.getPendingAcknowledgment('oci', oci.sourceId),
+    ).toBeDefined();
+    expect(
+      [...f.entities.values()].some(
+        entity =>
+          entity.metadata.title === 'NPX advances despite catalog outage',
       ),
-    ).toContainEqual([digest]);
-  });
-
-  it('does not release legacy revision-only work whose snapshot completeness cannot be established', async () => {
-    const { store } = await database.open();
-    const provider = await start(store);
-    await provider.run();
-    const state = await store.getCommittedState('oci', ociSource.id);
-    await store.savePendingDelta({
-      sourceType: 'oci',
-      sourceId: ociSource.id,
-      revision: '6',
-      upserts: state.entities,
-      removals: [],
-      nextState: state,
-    });
-    current = { ...current, status: 'loading', observedAt: null, skills: [] };
-    fetchMock.mockClear();
-    await provider.run();
-    expect(posts(fetchMock)).toHaveLength(0);
-    expect(await store.getPendingDelta('oci', ociSource.id)).toBeDefined();
-    expect(polls(fetchMock)).toHaveLength(0);
-  });
-
-  it('does not accept truncated catalog visibility responses as proof of removal', async () => {
-    const { store } = await database.open();
-    const provider = await start(store);
-    await provider.run();
-    current = { ...current, observedAt: t2, skills: [] };
-    revision = '8';
-    catalogApi.getEntitiesByRefs.mockResolvedValue({ items: [] });
-    fetchMock.mockClear();
-    await provider.run();
-    expect(posts(fetchMock)).toHaveLength(0);
+    ).toBe(true);
     expect(
-      (await store.getPendingAcknowledgment('oci', ociSource.id))
-        ?.expectedRemovals,
+      f.requests.mock.calls.some(([, init]) => init?.method === 'POST'),
+    ).toBe(false);
+    expect(JSON.stringify(f.logger.warn.mock.calls)).not.toContain(
+      'TOP_SECRET_CATALOG_PAYLOAD',
+    );
+  });
+
+  it('records release context only after the complete OCI source page was applied', async () => {
+    const instance = f.provider(f.viewStore, [oci]);
+    await expect(f.burst(instance, undefined, Infinity, 1)).rejects.toThrow(
+      'injected delivery failure',
+    );
+    expect(
+      await f.viewStore.getPendingAcknowledgment('oci', oci.sourceId),
+    ).toBeUndefined();
+    await f.burst(instance);
+    expect(
+      await f.viewStore.getPendingAcknowledgment('oci', oci.sourceId),
+    ).toMatchObject({
+      revision: 'revision-1',
+      retainedDigests: [validOciRecordFull.digest],
+      connectorPluginId: 'skill-image-connector',
+    });
+  });
+
+  it('does not release incomplete or partial observations', async () => {
+    f.observations.set(
+      oci.sourceId,
+      snapshot(1, {
+        source: ociSource,
+        status: 'partial',
+        failedSkillKeys: ['failed'],
+        skills: [validOciRecordFull],
+      }),
+    );
+    await expect(f.burst(f.provider(f.viewStore, [oci]))).rejects.toThrow(
+      /incomplete/i,
+    );
+    expect(
+      await f.viewStore.getPendingAcknowledgment('oci', oci.sourceId),
+    ).toBeUndefined();
+  });
+
+  it('does not make NPX delivery depend on the optional OCI acknowledgment table', async () => {
+    jest
+      .spyOn(f.viewStore, 'getPendingAcknowledgment')
+      .mockRejectedValue(new Error('OCI ack table unavailable'));
+    expect((await f.burst(f.provider())).done).toBe(true);
+    expect(
+      (await f.viewStore.getCommittedState('npx', npx.sourceId)).entities,
     ).toHaveLength(1);
   });
 
-  it('uses the discovered base path and encodes source/digest segments once without fetching Markdown', async () => {
-    const { store } = await database.open();
-    const configured = { ...source, sourceId: 'team/skills%25' };
-    current = { ...current, source: { id: configured.sourceId, type: 'oci' } };
-    await (await start(store, [configured])).run();
-    const base = 'https://rhdh.example/prefix/api/skill-image-connector';
-    const encoded = encodeURIComponent(configured.sourceId);
-    const entity = [...processed.values()][0];
-    expect(entity.metadata.annotations!['backstage.io/techdocs-ref']).toBe(
-      `url:${base}/skilldocs/${encoded}/${encodeURIComponent(
-        validOciRecordFull.digest,
-      )}`,
+  it('keeps imported state when optional OCI ACK persistence fails', async () => {
+    const { client, store } = await f.database.open();
+    await client.raw(
+      `CREATE TRIGGER fail_native_ack BEFORE INSERT ON skills_provider_pending_ack BEGIN SELECT RAISE(ABORT, 'injected ACK table write failure'); END`,
     );
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      `${base}/skills/${encoded}`,
-      `${base}/skilldocs/${encoded}/reconcile`,
-    ]);
+    expect((await f.burst(f.provider(store, [npx, oci]))).done).toBe(true);
+    expect(
+      (await store.getCommittedState('oci', oci.sourceId)).entities,
+    ).toHaveLength(1);
+    expect(
+      (await store.getCommittedState('npx', npx.sourceId)).entities,
+    ).toHaveLength(1);
+    expect(
+      await store.getPendingAcknowledgment('oci', oci.sourceId),
+    ).toBeUndefined();
   });
 
-  it('does not acknowledge an ignored stale ready observation', async () => {
-    const { store } = await database.open();
-    current = { ...current, observedAt: t2 };
-    const provider = await start(store);
-    await provider.run();
-    current = { ...current, observedAt: t1 };
-    revision = '8';
-    fetchMock.mockClear();
-    await provider.run();
-    expect(posts(fetchMock)).toHaveLength(0);
+  it('keeps healthy NPX updates and OCI imports progressing when the ACK returns 503', async () => {
+    const instance = f.provider(f.viewStore, [npx, oci]);
+    await f.burst(instance);
+    f.observations.set(
+      npx.sourceId,
+      snapshot(1, {
+        observedAt: '2026-12-11T11:00:00Z',
+        skills: [{ ...validNpxRecordFull, name: 'new NPX title' }],
+      }),
+    );
+    expect((await f.burst(instance)).done).toBe(true);
     expect(
-      (await store.getCommittedState('oci', ociSource.id)).observedAt,
-    ).toBe(t2);
+      [...f.entities.values()].some(
+        entity => entity.metadata.title === 'new NPX title',
+      ),
+    ).toBe(true);
+    expect(
+      [...f.entities.values()].some(
+        entity =>
+          entity.metadata.annotations?.['rhdh.io/oci-skill-ref'] ===
+          validOciRecordFull.sourceUri,
+      ),
+    ).toBe(true);
+    expect(
+      await f.viewStore.getPendingAcknowledgment('oci', oci.sourceId),
+    ).toBeDefined();
+    expect(
+      f.requests.mock.calls.some(([, init]) => init?.method === 'POST'),
+    ).toBe(true);
   });
 
-  it('upserts a missing TechDocs annotation without changing digest or observation timestamp', async () => {
-    const { store } = await database.open();
-    const provider = await start(store);
-    await provider.run();
-    const old = await store.getCommittedState('oci', ociSource.id);
-    for (const entity of old.entities)
-      delete entity.entity.metadata.annotations!['backstage.io/techdocs-ref'];
-    await store.commitStateAndClearPending('oci', ociSource.id, old);
-    submitted = new Map(
-      old.entities.map(entity => [
-        stringifyEntityRef(entity.entity),
-        entity.entity,
-      ]),
-    );
-    processed = new Map(submitted);
-    (connection.applyMutation as jest.Mock).mockClear();
-    await provider.run();
-    expect(connection.applyMutation).toHaveBeenCalledTimes(1);
+  it('waits for processed documentation URLs before releasing but does not block source reads', async () => {
+    const instance = f.provider(f.viewStore, [oci]);
+    await f.burst(instance);
+    for (const entity of f.entities.values())
+      if (entity.kind === 'AiResource')
+        entity.metadata.annotations!['backstage.io/techdocs-ref'] =
+          'url:http://old-docs';
+    const previousRequests = f.requests.mock.calls.length;
+    await f.burst(instance);
     expect(
-      [...processed.values()][0].metadata.annotations![
-        'backstage.io/techdocs-ref'
-      ],
-    ).toContain('/prefix/api/skill-image-connector/skilldocs/');
+      f.requests.mock.calls
+        .slice(previousRequests)
+        .some(([, init]) => init?.method === 'POST'),
+    ).toBe(false);
+    expect(f.requests.mock.calls.length).toBeGreaterThan(previousRequests);
+    expect(
+      await f.viewStore.getPendingAcknowledgment('oci', oci.sourceId),
+    ).toBeDefined();
   });
 
   it.each([204, 409])(
-    'preserves pending acknowledgment and blocks polling when %s cleanup fails',
+    'clears delivered or superseded ACK %s without a provider retry loop',
     async status => {
-      const { store } = await database.open();
-      autoProcess = false;
-      const provider = await start(store);
-      await provider.run();
-      const pending = await store.getPendingAcknowledgment('oci', ociSource.id);
-      processed = new Map(submitted);
-      responseStatus = status;
-      jest
-        .spyOn(store, 'clearPendingAcknowledgment')
-        .mockRejectedValueOnce(new Error('database unavailable'));
-      fetchMock.mockClear();
-      await provider.run();
-      expect(polls(fetchMock)).toHaveLength(0);
-      expect(await store.getPendingAcknowledgment('oci', ociSource.id)).toEqual(
-        pending,
-      );
-      await provider.run();
+      const instance = f.provider(f.viewStore, [oci]);
+      await f.burst(instance);
+      f.setRevision(undefined);
+      f.setAckStatus(status);
+      await f.burst(instance);
       expect(
-        await store.getPendingAcknowledgment('oci', ociSource.id),
+        await f.viewStore.getPendingAcknowledgment('oci', oci.sourceId),
       ).toBeUndefined();
-    },
-  );
-
-  it.each(['initial', 'retry'])(
-    'logs %s delivery failures once and preserves pending work',
-    async phase => {
-      const { store } = await database.open();
-      autoProcess = phase === 'initial';
-      const provider = await start(store);
-      if (phase === 'retry') {
-        await provider.run();
-        processed = new Map(submitted);
-      }
-      const respond = fetchMock.getMockImplementation()!;
-      fetchMock.mockImplementation(async (url, options) => {
-        if (options?.method === 'POST') throw new Error('connector offline');
-        return respond(url, options);
-      });
-      fetchMock.mockClear();
-      logger.error.mockClear();
-      await provider.run();
-      expect(logger.error).toHaveBeenCalledTimes(1);
-      expect(logger.error).toHaveBeenCalledWith(
-        expect.stringContaining('connector offline'),
-      );
       expect(
-        await store.getPendingAcknowledgment('oci', ociSource.id),
-      ).toBeDefined();
-      expect(polls(fetchMock)).toHaveLength(phase === 'retry' ? 0 : 1);
+        f.requests.mock.calls.filter(([, init]) => init?.method === 'POST'),
+      ).toHaveLength(1);
     },
   );
 
-  it('keeps catalog-query failures pending without polling and propagates pending-list failure', async () => {
-    const { store } = await database.open();
-    autoProcess = false;
-    const provider = await start(store);
-    await provider.run();
-    catalogApi.getEntitiesByRefs.mockRejectedValue(
-      new Error('catalog offline'),
+  it('does not infer a release obligation from legacy revision-only pending work', async () => {
+    await f.burst(f.provider(f.viewStore, [oci]));
+    const state = await f.viewStore.getCommittedState('oci', oci.sourceId);
+    await f.viewStore.clearPendingAcknowledgment('oci', oci.sourceId);
+    await f.viewStore.savePendingDelta({
+      sourceType: 'oci',
+      sourceId: oci.sourceId,
+      upserts: state.entities,
+      removals: [],
+      nextState: state,
+      revision: 'unqualified-old-revision',
+    });
+    await expect(f.burst(f.provider(f.viewStore, [oci]))).rejects.toThrow(
+      /incomplete/i,
     );
-    fetchMock.mockClear();
-    await provider.run();
-    expect(fetchMock).not.toHaveBeenCalled();
-    jest
-      .spyOn(store, 'getAllPendingAcknowledgments')
-      .mockRejectedValueOnce(new Error('cannot load acknowledgments'));
-    await expect(provider.run()).rejects.toThrow('cannot load acknowledgments');
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(
+      await f.viewStore.getPendingAcknowledgment('oci', oci.sourceId),
+    ).toBeUndefined();
+    expect(
+      f.requests.mock.calls.some(([, init]) => init?.method === 'POST'),
+    ).toBe(false);
   });
 });

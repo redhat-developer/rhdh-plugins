@@ -18,6 +18,7 @@ import {
   ParseCatalogJSON,
 } from './ModelCatalogGenerator';
 import { Entity } from '@backstage/catalog-model';
+import { mockServices } from '@backstage/backend-test-utils';
 import { ModelCatalog } from '@redhat-ai-dev/model-catalog-types';
 
 // ts-jest throws a module import error when pulling in enums defined in *.d.ts files
@@ -31,6 +32,41 @@ enum Type {
 }
 
 describe('Model Catalog Generator', () => {
+  it('filters invalid remote tags without logging their values', () => {
+    const logger = mockServices.logger.mock();
+    const entities = GenerateCatalogEntities(
+      {
+        modelServer: {
+          name: 'server',
+          description: 'Model server used to verify tag diagnostics',
+          owner: 'example-user',
+          lifecycle: 'production',
+          API: {
+            url: 'https://api.example.test',
+            type: Type.Openapi,
+            spec: 'https://api.example.test/openapi.json',
+          },
+          tags: [
+            'valid-tag',
+            'https://private.example?token=sensitive-tag-secret',
+          ],
+        },
+        models: [],
+      },
+      undefined,
+      logger,
+    );
+
+    expect(entities[0].metadata.tags).toEqual([
+      'valid-tag',
+      'auth-not-required',
+    ]);
+    expect(logger.error).toHaveBeenCalled();
+    expect(
+      JSON.stringify((logger.error as jest.Mock).mock.calls),
+    ).not.toContain('sensitive-tag-secret');
+  });
+
   it('should return empty array when no modelServer is present', () => {
     const modelCatalog: ModelCatalog = {
       models: [

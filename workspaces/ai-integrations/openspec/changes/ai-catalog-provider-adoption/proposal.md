@@ -1,5 +1,9 @@
 # Proposal: ai-integrations Provider Adoption
 
+**Implementation:** RHIDP-19958 / PR #5918 implements this accepted plan.
+Task 7.4 reconciliation drafts remain subject to capability-owner acceptance;
+publication and deployed-cluster qualification remain outside this coding story.
+
 ## Why
 
 [RHIDP-18850](https://redhat.atlassian.net/browse/RHIDP-18850), under
@@ -20,11 +24,11 @@ corrections and source-specific safeguards are carried forward.
 - Require a narrow KServe producer/consumer completeness gate, independent
   healthy-source skills updates while release is deferred, MCP cursor/config
   compatibility and native burst pacing without the legacy whole-scan cap.
-- Own the 32 active future tasks 4.1–7.4 (retired 7.5 retains its ID) and separate planning checks.
+- Own the 32 active implementation tasks 4.1–7.4 (retired 7.5 retains its ID) and separate planning checks.
   Section 6 adopts the shared SkillsCatalogProvider native lifecycle with NPX
   as the shipping qualification path and OCI as a nonshipping demo with
   working imports; section 7 is model-catalog, MCP and NPX skills
-  shipping-cohort work. No coding stories or runtime changes are made here.
+  shipping-cohort work. Runtime delivery is tracked in RHIDP-19958; no additional coding stories are created by this change.
 - Apply the 2026-12-08 scope correction (issue #5868): validation order OGX
   model smoke → NPX skills → MCP-registry; NPX skills join the 2.2 shipping
   cohort; OCI-specific QoS obligations are explicitly deferred in D16 rather
@@ -55,16 +59,20 @@ required. The original decisions remain historical in the journal.
 
 ### Modified Capabilities
 
-No canonical capability under `openspec/specs/` changes in this planning PR.
+Implementation reconciles the existing model-catalog capability and prepares
+the MCP canonical destination under task 7.4. Skills remains with its existing
+`oci-npx-skills-registry-demo` owner; no parallel permanent adoption capability
+is introduced. Owner acceptance of the reconciliation remains pending.
 
 ## Canonical Touchpoints
 
-Change type: **docs-only** planning. No product PRD, ADR, runtime source or
-canonical spec changes. Task 7.4 identifies future model-catalog/MCP canonical
-destinations, subject to ai-integrations maintainer confirmation after code
-delivery, and shipped NPX skills behavior is reconciled with the
-`oci-npx-skills-registry-demo` capability owner. The existing source changes
-remain implementation evidence.
+Change type: **implementation of the accepted adoption plan**. Task 7.4
+prepares delivered-behavior reconciliation in
+`openspec/specs/ai-model-server-entity-provider/spec.md` and
+`openspec/specs/mcp-registry-provider/spec.md`, plus explicit handoffs in the
+existing MCP and skills change areas. The cross-workspace annotation companion
+is updated without transferring shared SDK or mapping ownership. Capability-owner
+acceptance remains pending before canonical closeout; no archive occurs here.
 
 ## Implementation and deployment boundary
 
@@ -80,13 +88,12 @@ upstream incremental-ingestion module once and the agreed automated tests.
 
 ## Non-goals
 
-No TypeScript implementation, package/configuration changes, runtime migration,
-publication, coding Jira creation, shared SDK redefinition or canonical promotion.
-OCI-backed skills are not added to RHDH 2.2 shipping scope and full OCI
-qualification is not claimed. No connector backend is
-converted to an entity provider. Maintainer grill-me consensus is incorporated;
-Fullsend review follows, then maintainer sanity check before independent audit.
-No audit or final acceptance is claimed here.
+No new publication/export pipeline, coding Jira creation, shared SDK
+redefinition, classic fallback or provider-owned retry/replica engine. OCI-backed
+skills are not added to RHDH 2.2 shipping scope; basic imports work through the
+shared native lifecycle and full OCI QoS qualification is not claimed.
+KServe/OCI/NPX connector backends remain source services. No release shipment,
+installed-plugin validation or canonical-owner approval is claimed by tests.
 
 ## Impact
 
