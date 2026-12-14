@@ -16,6 +16,7 @@
 
 import { expect, type Locator, type Page } from '@playwright/test';
 
+import type { SkillCatalogMock } from '../fixtures/responses';
 import { mockSkills } from '../utils/devMode';
 import { waitForChatbotVisible } from '../utils/testHelper';
 import type { LightspeedMessages } from '../utils/translations';
@@ -77,16 +78,27 @@ export class SkillsPage {
   }
 
   /**
-   * Re-register a failing catalog and reload.
+   * Re-register the catalog and reload.
    * React Query keeps a successful catalog for 5 minutes.
    */
-  async openFailedCatalog(): Promise<void> {
-    await mockSkills(this.page, { status: 500 });
+  private async reopenCatalog(
+    catalog: SkillCatalogMock[] | { status: number },
+    status = 200,
+  ): Promise<void> {
+    await mockSkills(this.page, catalog);
     await this.page.reload();
     await waitForChatbotVisible(this.page);
-    const failed = this.waitForSkills(500);
+    const response = this.waitForSkills(status);
     await this.typeSlash();
-    await failed;
+    await response;
+  }
+
+  async openEmptyCatalog(): Promise<void> {
+    await this.reopenCatalog([]);
+  }
+
+  async openFailedCatalog(): Promise<void> {
+    await this.reopenCatalog({ status: 500 }, 500);
   }
 
   async expectMenuTitle(): Promise<void> {
@@ -99,6 +111,14 @@ export class SkillsPage {
     await expect(
       this.skillsMenu().getByText(this.t['skills.error']),
     ).toBeVisible();
+  }
+
+  async expectEmptyCatalog(): Promise<void> {
+    await expect(
+      this.skillsMenu().getByText(this.t['skills.empty']),
+    ).toBeVisible();
+    await expect(this.skillName('web_search')).toHaveCount(0);
+    await expect(this.skillName('code_interpreter')).toHaveCount(0);
   }
 
   async selectSkill(name: string): Promise<void> {

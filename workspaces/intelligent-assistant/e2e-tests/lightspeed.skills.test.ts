@@ -49,6 +49,14 @@ test.describe('Intelligent assistant skills slash command', () => {
     await skills.expectInserted('/code_interpreter ');
   });
 
+  test('shows an empty skills list and can still send a message', async () => {
+    await skills.openEmptyCatalog();
+    await skills.expectMenuTitle();
+    await skills.expectEmptyCatalog();
+    await skills.sendText('hello');
+    await skills.expectUserMessage('/hello');
+  });
+
   test('can still send a chat message when the skills catalog fails', async () => {
     await skills.openFailedCatalog();
     await skills.expectCatalogError();
