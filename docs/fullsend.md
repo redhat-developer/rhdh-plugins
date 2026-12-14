@@ -83,7 +83,7 @@ Concurrency group `fullsend-cve-schedule` does not cancel in-progress runs.
 There is no external queue. [`plan-cve-matrix.cjs`](../.fullsend/rhdh/scripts/plan-cve-matrix.cjs) builds the run set from:
 
 1. `bases` / `workspaces_by_base.<base>` / `skip` in [`.fullsend/rhdh/cve-schedule.yaml`](../.fullsend/rhdh/cve-schedule.yaml) (each base has its own allowlist; no shared `workspaces:` list). Derive each allowlist from that base’s [`catalog-index/index.json`](https://gitlab.cee.redhat.com/rhidp/rhdh-plugin-catalog/-/blob/main/catalog-index/index.json) in `rhidp/rhdh-plugin-catalog` (switch the GitLab branch to `main` / `release-2.1` / …), keep `cost-management` even when absent from the index, and omit `noop` / `repo-tools` via `skip`
-2. Open Dependabot alerts (requires repo secret `DEPENDABOT_TOKEN` with **Dependabot alerts: read**)
+2. Open Dependabot alerts (requires repo secret `RHDH_SECURITY_BOT_TOKEN` with **Dependabot alerts: read**)
 3. Skip a cell when an open PR already exists on that head+base (or one labeled `fullsend-cve-failed`)
 4. Ensure a tracking issue labeled `package-impact-report`
 
@@ -97,7 +97,7 @@ Per-workspace alert JSON is uploaded as the `cve-schedule-alerts` artifact (not 
 4. Post-script pushes with `--force-with-lease`. If an open PR already exists for that head, it re-applies labels (and `do-not-merge/hold` on **main**) and exits; otherwise it runs `gh pr create` (labels `fullsend-cve`, `workspace/<ws>`), holds **main** PRs with `do-not-merge/hold` (merge z-stream first), and comments on the tracking issue.
 5. The schedule summary job posts selected / skipped cells to the same issue.
 
-Ops: set `DEPENDABOT_TOKEN` before relying on the Monday cron. First enablement: `dry_run=true`, then a single-`workspace` dispatch.
+Ops: set `RHDH_SECURITY_BOT_TOKEN` before relying on the Monday cron. First enablement: `dry_run=true`, then a single-`workspace` dispatch.
 
 ## Coexistence with PR Agent
 
@@ -178,7 +178,7 @@ Available in the workflow run logs under the sandbox creation step. Look for `fu
 | ------------------------------------- | --------------------------------------------------------- |
 | Slash command ignored                 | Commenter lacks permission to run the command             |
 | Review doesn't trigger                | PR comes from a fork or touches no enrolled workspace     |
-| CVE schedule plan fails on alerts     | Missing or under-scoped `DEPENDABOT_TOKEN` secret         |
+| CVE schedule plan fails on alerts     | Missing or under-scoped `RHDH_SECURITY_BOT_TOKEN` secret         |
 | CVE cell skipped                      | Open PR already on `chore/<workspace>-cve-bumps-<base>`   |
 | 403 from mint                         | Repo not in mint's `ALLOWED_ORGS` — contact fullsend team |
 | `aiplatform.endpoints.predict` denied | WIF IAM binding missing on GCP project                    |

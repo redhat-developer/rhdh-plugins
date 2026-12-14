@@ -7,7 +7,7 @@
 #   1. CVE schedule — plan job uploads cve-schedule-alerts/<workspace>.json;
 #      pre-script downloads that file for this workspace only.
 #   2. Legacy — dependabot_alerts embedded in event-payload.json (deprecated).
-#   3. Fallback — DEPENDABOT_TOKEN or GH_TOKEN API fetch (local / legacy).
+#   3. Fallback — RHDH_SECURITY_BOT_TOKEN or GH_TOKEN API fetch (local / legacy).
 #
 # Tokens:
 #   REVIEW_TOKEN / GH_TOKEN — issue/PR metadata and commenting (minted)
@@ -22,8 +22,8 @@ if [[ -n "${_TOKEN}" ]]; then
   export GH_TOKEN="${_TOKEN}"
 fi
 
-if [[ -n "${DEPENDABOT_TOKEN:-}" ]]; then
-  echo "::add-mask::${DEPENDABOT_TOKEN}"
+if [[ -n "${RHDH_SECURITY_BOT_TOKEN:-}" ]]; then
+  echo "::add-mask::${RHDH_SECURITY_BOT_TOKEN}"
 fi
 
 EVENT_FILE=".fullsend/dispatch/event-payload.json"
@@ -209,10 +209,10 @@ if [[ -n "${WS}" ]]; then
     DEPENDABOT_SOURCE="embedded"
   else
     # Fallback: API fetch (local testing; not used by CVE schedule).
-    _ALERT_TOKEN="${DEPENDABOT_TOKEN:-${GH_TOKEN:-}}"
+    _ALERT_TOKEN="${RHDH_SECURITY_BOT_TOKEN:-${GH_TOKEN:-}}"
     if [[ -z "${_ALERT_TOKEN}" ]]; then
       DEPENDABOT_STATUS="missing_token"
-      echo "::warning::No CVE schedule alert artifact, embedded dependabot_alerts, or DEPENDABOT_TOKEN/GH_TOKEN for API fetch."
+      echo "::warning::No CVE schedule alert artifact, embedded dependabot_alerts, or RHDH_SECURITY_BOT_TOKEN/GH_TOKEN for API fetch."
     else
       ERRFILE="$(mktemp)"
       if ALERTS_RAW="$(GH_TOKEN="${_ALERT_TOKEN}" gh api --paginate \
