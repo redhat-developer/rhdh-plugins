@@ -246,10 +246,9 @@ export const EditWorkflowFilesDialog = ({
               <textarea
                 className={styles.previewContent}
                 data-testid="builder-file-content"
-                aria-label={t('builder.files.editFileAriaLabel').replace(
-                  '{{fileName}}',
-                  activeFileName,
-                )}
+                aria-label={t('builder.files.editFileAriaLabel', {
+                  fileName: activeFileName,
+                })}
                 rows={18}
                 value={draftContent}
                 placeholder={emptyOutputPlaceholder}

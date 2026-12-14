@@ -21,7 +21,7 @@ import { useTranslation } from './useTranslation';
 
 const mockUseTranslationRef = jest.fn();
 
-jest.mock('@backstage/core-plugin-api/alpha', () => ({
+jest.mock('@backstage/frontend-plugin-api', () => ({
   useTranslationRef: (...args: unknown[]) => mockUseTranslationRef(...args),
 }));
 

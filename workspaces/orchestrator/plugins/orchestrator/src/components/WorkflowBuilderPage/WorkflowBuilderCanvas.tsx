@@ -229,17 +229,10 @@ export const WorkflowBuilderCanvas = ({
       const currentSteps = stepsRef.current;
       const existingLabels = new Set(currentSteps.map(step => step.name));
       let n = currentSteps.length + 1;
-      while (
-        existingLabels.has(
-          t('builder.canvas.stepLabel').replace('{{count}}', String(n)),
-        )
-      ) {
+      while (existingLabels.has(t('builder.canvas.stepLabel', { count: n }))) {
         n += 1;
       }
-      const label = t('builder.canvas.stepLabel').replace(
-        '{{count}}',
-        String(n),
-      );
+      const label = t('builder.canvas.stepLabel', { count: n });
       const next = createStep(type, label);
       const nextSteps = [...currentSteps, next];
       stepsRef.current = nextSteps;

@@ -371,12 +371,11 @@ const previewYamlScalar = (value: string): string => {
 
 const createQuestion = (
   stepId: string,
-  count: number,
-  titleTemplate: string,
+  title: string,
   id = `question-${window.crypto.randomUUID()}`,
 ): WorkflowBuilderQuestion => ({
   id,
-  title: titleTemplate.replace('{{count}}', String(count)),
+  title,
   stepId,
   answerType: 'string',
   helpText: '',
@@ -439,7 +438,10 @@ export const EditQuestionsDialog = ({
     let nextQuestions = questions;
     if (questions.length === 0) {
       nextQuestions = [
-        createQuestion(fallbackStepId, 1, t('builder.questions.defaultTitle')),
+        createQuestion(
+          fallbackStepId,
+          t('builder.questions.defaultTitle', { count: 1 }),
+        ),
       ];
     }
     const focused = initialQuestionId
@@ -606,28 +608,21 @@ export const EditQuestionsDialog = ({
     const nextIndex = draftSteps.length + 1;
     const step = {
       id: `step-${window.crypto.randomUUID()}`,
-      name: t('builder.questions.stepLabel').replace(
-        '{{count}}',
-        String(nextIndex),
-      ),
+      name: t('builder.questions.stepLabel', { count: nextIndex }),
     };
     setDraftSteps(current => [...current, step]);
     setSelectedStepId(step.id);
   };
 
   const addQuestion = () => {
-    const titleTemplate = t('builder.questions.defaultTitle');
     // Allocate id outside the updater so expand works even if React defers it.
     const addedId = `question-${window.crypto.randomUUID()}`;
-    setDraftQuestions(current => [
-      ...current,
-      createQuestion(
-        selectedStepId,
-        current.length + 1,
-        titleTemplate,
-        addedId,
-      ),
-    ]);
+    setDraftQuestions(current => {
+      const title = t('builder.questions.defaultTitle', {
+        count: current.length + 1,
+      });
+      return [...current, createQuestion(selectedStepId, title, addedId)];
+    });
     setExpandedIds(current => new Set(current).add(addedId));
   };
 
@@ -703,9 +698,9 @@ export const EditQuestionsDialog = ({
         continue;
       }
       if (question.required && !(previewValues[question.id] ?? '').trim()) {
-        errors[question.id] = t(
-          'builder.questions.previewFieldRequired',
-        ).replace('{{title}}', question.title);
+        errors[question.id] = t('builder.questions.previewFieldRequired', {
+          title: question.title,
+        });
       }
     }
     setPreviewErrors(errors);
@@ -902,9 +897,10 @@ export const EditQuestionsDialog = ({
 
             <div className={styles.main}>
               <h2 className={styles.sectionHeading}>
-                {t('builder.questions.stepQuestionsHeading')
-                  .replace('{{step}}', selectedStepName)
-                  .replace('{{count}}', String(stepQuestions.length))}
+                {t('builder.questions.stepQuestionsHeading', {
+                  step: selectedStepName,
+                  count: stepQuestions.length,
+                })}
               </h2>
 
               {stepQuestions.length === 0 ? (
@@ -920,41 +916,30 @@ export const EditQuestionsDialog = ({
               {stepQuestions.map((question, index) => {
                 const expanded = isExpanded(question.id);
                 const collapseLabel = expanded
-                  ? t('builder.questions.collapse').replace(
-                      '{{title}}',
-                      question.title,
-                    )
-                  : t('builder.questions.expand').replace(
-                      '{{title}}',
-                      question.title,
-                    );
+                  ? t('builder.questions.collapse', { title: question.title })
+                  : t('builder.questions.expand', { title: question.title });
                 const collapseTooltip = expanded
                   ? t('builder.questions.collapseTooltip')
                   : t('builder.questions.expandTooltip');
-                const moveUpLabel = t('builder.questions.moveUp').replace(
-                  '{{title}}',
-                  question.title,
-                );
-                const moveDownLabel = t('builder.questions.moveDown').replace(
-                  '{{title}}',
-                  question.title,
-                );
+                const moveUpLabel = t('builder.questions.moveUp', {
+                  title: question.title,
+                });
+                const moveDownLabel = t('builder.questions.moveDown', {
+                  title: question.title,
+                });
                 const autofocusLabel = question.autofocus
-                  ? t('builder.questions.removeAutofocus').replace(
-                      '{{title}}',
-                      question.title,
-                    )
-                  : t('builder.questions.setAutofocus').replace(
-                      '{{title}}',
-                      question.title,
-                    );
+                  ? t('builder.questions.removeAutofocus', {
+                      title: question.title,
+                    })
+                  : t('builder.questions.setAutofocus', {
+                      title: question.title,
+                    });
                 const autofocusTooltip = question.autofocus
                   ? t('builder.questions.removeAutofocusTooltip')
                   : t('builder.questions.setAutofocusTooltip');
-                const deleteLabel = t('builder.questions.delete').replace(
-                  '{{title}}',
-                  question.title,
-                );
+                const deleteLabel = t('builder.questions.delete', {
+                  title: question.title,
+                });
                 return (
                   <Card key={question.id} className={styles.questionCard}>
                     <CardHeader>
@@ -2011,10 +1996,9 @@ export const EditQuestionsDialog = ({
                         {t('builder.questions.previewTagInfrastructure')}
                       </span>
                       <span className={styles.tagOutline}>
-                        {t('builder.questions.previewTagOwner').replace(
-                          '{{owner}}',
-                          ownerRef || 'group:default/example',
-                        )}
+                        {t('builder.questions.previewTagOwner', {
+                          owner: ownerRef || 'group:default/example',
+                        })}
                       </span>
                     </div>
                   </div>
@@ -2401,18 +2385,9 @@ export const EditQuestionsDialog = ({
                           {t('builder.questions.previewRunStarted')}
                         </Text>
                         <p className={styles.previewCreateSuccessDetail}>
-                          {(() => {
-                            const [before, after = ''] = t(
-                              'builder.questions.previewRunStartedDetail',
-                            ).split('{{name}}');
-                            return (
-                              <>
-                                {before}
-                                <strong>{resolvedWorkflowName}</strong>
-                                {after}
-                              </>
-                            );
-                          })()}
+                          {t('builder.questions.previewRunStartedDetail', {
+                            name: <strong>{resolvedWorkflowName}</strong>,
+                          })}
                         </p>
                         <hr className={styles.previewCreateDivider} />
                         <pre className={styles.previewCreateMeta}>

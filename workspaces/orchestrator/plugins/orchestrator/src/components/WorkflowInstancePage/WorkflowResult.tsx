@@ -193,7 +193,7 @@ const ResultMessage = ({
 
   let alertProps: {
     title: ReactNode;
-    message: string | undefined;
+    message: ReactNode;
     severity: 'warning' | 'error' | 'success' | 'info';
   };
 
@@ -233,11 +233,9 @@ const ResultMessage = ({
       };
     }
   } else if (status && finalStates.includes(status)) {
-    let message = t('run.status.noAdditionalInfo');
+    let message: ReactNode = t('run.status.noAdditionalInfo');
     if (resultMessage) {
-      message = (
-        <MarkdownContent content={resultMessage} />
-      ) as unknown as string;
+      message = <MarkdownContent content={resultMessage} />;
     }
 
     alertProps = {
