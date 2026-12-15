@@ -27,7 +27,7 @@ import {
 import { createNotebooksRouter } from './service/notebooks';
 import {
   backfillLegacyDocuments,
-  staleProcessingMs,
+  documentStaleAfterMs,
 } from './service/notebooks/documents/documentService';
 import { DocumentStore } from './service/notebooks/documents/documentStore';
 import { VectorStoresOperator } from './service/notebooks/VectorStoresOperator';
@@ -96,9 +96,9 @@ export const intelligentAssistantPlugin = createBackendPlugin({
             // replica is actively processing (and recently touched) must not
             // be failed by this replica's restart
             const staleBefore = new Date(
-              Date.now() - staleProcessingMs(config),
+              Date.now() - documentStaleAfterMs(config, logger),
             ).toISOString();
-            const interrupted = await documentStore.markStaleProcessingFailed(
+            const interrupted = await documentStore.markStaleDocumentsFailed(
               undefined,
               staleBefore,
             );

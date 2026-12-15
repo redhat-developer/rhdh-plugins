@@ -135,9 +135,9 @@ export function createMockDocumentDb(initialRows: Row[] = []): {
         return affected.length ? { ...affected[0] } : undefined;
       },
       select: (columns?: string[]) => ({
-        orderBy: async (_column: string, direction: string = 'asc') => {
+        orderBy: async (column: string, direction: string = 'asc') => {
           const sorted = [...matched()].sort((a, b) =>
-            String(a.created_at).localeCompare(String(b.created_at)),
+            String(a[column]).localeCompare(String(b[column])),
           );
           const ordered = direction === 'desc' ? sorted.reverse() : sorted;
           return ordered.map(row => pick(row, columns));

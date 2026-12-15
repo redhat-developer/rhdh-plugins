@@ -26,7 +26,11 @@ import type { BasicPermission } from '@backstage/plugin-permission-common';
 
 import express, { Router } from 'express';
 
-import { iaNotebooksPermission } from '@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common';
+import {
+  iaNotebooksPermission,
+  type NotebookDocumentRetryResponse,
+  type NotebookDocumentStatusResponse,
+} from '@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common';
 
 import { StringDecoder } from 'node:string_decoder';
 import { Readable, Transform } from 'stream';
@@ -492,9 +496,10 @@ export async function createNotebooksRouter(
 
       documentService
         .processDocument(row)
-        .catch((err: any) =>
+        .catch((err: unknown) =>
           logger.error(
-            `Background processing crashed for "${effectiveTitle}": ${err}`,
+            `Background processing crashed for "${effectiveTitle}"`,
+            err instanceof Error ? err : undefined,
           ),
         );
     }),
@@ -512,12 +517,15 @@ export async function createNotebooksRouter(
         sessionId,
         documentId,
       );
-      res.json({
+      // Typed with the shared NotebookDocumentStatusResponse contract so the
+      // backend response and the common-package type cannot drift
+      const body: NotebookDocumentStatusResponse = {
         status: fileStatus.status,
         document_id: documentId,
         session_id: sessionId,
         ...(fileStatus.error && { error: fileStatus.error }),
-      });
+      };
+      res.json(body);
     }),
   );
 
@@ -543,11 +551,16 @@ export async function createNotebooksRouter(
       }
 
       if (!row.file) {
-        res.status(HTTP_STATUS_GONE).json({
+        // Inline rather than thrown: @backstage/errors has no GoneError and
+        // handleError maps nothing to 410, but this condition is exactly
+        // "the stored bytes are gone" (410 Gone), not a conflict or generic
+        // failure — the closest shared-idiom codes would misdescribe it.
+        const body: NotebookDocumentRetryResponse = {
           status: 'error',
           error:
             'The original file for this document is no longer available; please upload it again',
-        });
+        };
+        res.status(HTTP_STATUS_GONE).json(body);
         return;
       }
 
@@ -564,18 +577,22 @@ export async function createNotebooksRouter(
         );
       }
 
-      res.status(HTTP_STATUS_ACCEPTED).json({
+      const accepted: NotebookDocumentRetryResponse = {
         status: 'processing',
         document_id: documentId,
         session_id: sessionId,
         message: 'Resource retry started',
-      });
+      };
+      res.status(HTTP_STATUS_ACCEPTED).json(accepted);
 
       // Re-drive the pipeline from the stored bytes; no re-upload needed
       documentService
         .processDocument(retryRow)
-        .catch((err: any) =>
-          logger.error(`Background retry crashed for "${documentId}": ${err}`),
+        .catch((err: unknown) =>
+          logger.error(
+            `Background retry crashed for "${documentId}"`,
+            err instanceof Error ? err : undefined,
+          ),
         );
     }),
   );

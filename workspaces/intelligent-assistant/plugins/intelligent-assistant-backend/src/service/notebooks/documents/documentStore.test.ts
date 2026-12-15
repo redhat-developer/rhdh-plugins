@@ -352,7 +352,7 @@ describe('DocumentStore', () => {
     });
   });
 
-  describe('markStaleProcessingFailed', () => {
+  describe('markStaleDocumentsFailed', () => {
     it('marks uploading and processing rows failed, leaving terminal rows alone', async () => {
       const uploading = await store.insert(params());
       const processing = await store.insert(
@@ -364,7 +364,7 @@ describe('DocumentStore', () => {
       await store.updateStatus(processing.id, 'processing');
       await store.updateStatus(completed.id, 'completed');
 
-      const count = await store.markStaleProcessingFailed();
+      const count = await store.markStaleDocumentsFailed();
 
       expect(count).toBe(2);
       expect(
@@ -384,7 +384,7 @@ describe('DocumentStore', () => {
 
     it('uses the provided message', async () => {
       await store.insert(params());
-      await store.markStaleProcessingFailed('custom message');
+      await store.markStaleDocumentsFailed('custom message');
 
       const row = await store.findBySessionAndTitle(SESSION, 'Test Doc');
       expect(row!.error).toBe('custom message');
@@ -401,7 +401,7 @@ describe('DocumentStore', () => {
         Date.now() - 11 * 60 * 1000,
       ).toISOString();
 
-      const count = await store.markStaleProcessingFailed(
+      const count = await store.markStaleDocumentsFailed(
         undefined,
         new Date(Date.now() - 10 * 60 * 1000).toISOString(),
       );

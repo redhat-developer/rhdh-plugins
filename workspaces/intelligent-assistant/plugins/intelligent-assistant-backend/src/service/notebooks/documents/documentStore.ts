@@ -375,7 +375,7 @@ export class DocumentStore {
    * processing (and recently touched) is never failed by this replica's
    * restart.
    */
-  async markStaleProcessingFailed(
+  async markStaleDocumentsFailed(
     message = 'Processing was interrupted by a plugin restart',
     staleBefore?: string,
   ): Promise<number> {

@@ -24,7 +24,7 @@ export const DEFAULT_CHUNK_OVERLAP_TOKENS = 50; // 50 tokens
 export const DEFAULT_LIGHTSPEED_SERVICE_HOST = '127.0.0.1'; // Lightspeed core service host
 export const DEFAULT_LIGHTSPEED_SERVICE_PORT = 8080; // Lightspeed service port
 export const DEFAULT_MAX_FILE_SIZE_MB = 20 * 1024 * 1024; // 20MB
-export const DEFAULT_STALE_PROCESSING_MINUTES = 10; // Processing rows older than this are reported as failed on read
+export const DEFAULT_DOCUMENT_STALE_AFTER_MINUTES = 10; // Processing rows older than this are reported as failed on read
 
 /**
  * Rate limiting defaults (window is fixed at 1 minute)

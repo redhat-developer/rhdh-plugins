@@ -16,15 +16,17 @@
 
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
-import { ConflictError, NotFoundError } from '@backstage/errors';
+import { ConflictError, InputError, NotFoundError } from '@backstage/errors';
+
+import type { NotebookSessionDocument } from '@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common';
 
 import {
   DEFAULT_CHUNK_OVERLAP_TOKENS,
   DEFAULT_CHUNKING_STRATEGY_TYPE,
+  DEFAULT_DOCUMENT_STALE_AFTER_MINUTES,
   DEFAULT_MAX_CHUNK_SIZE_TOKENS,
-  DEFAULT_STALE_PROCESSING_MINUTES,
 } from '../../constant';
-import { SessionDocument, UpsertResult } from '../types/notebooksTypes';
+import { UpsertResult } from '../types/notebooksTypes';
 import { VectorStoresOperator } from '../VectorStoresOperator';
 import { convertToMarkdown } from './documentConverter';
 import {
@@ -37,13 +39,46 @@ import {
  * Milliseconds after which an in-flight (non-terminal) document row is
  * considered stale: reported as failed on read, and eligible for the
  * interrupted-document sweep at plugin startup.
+ *
+ * The configured value is clamped to a minimum of one minute: a zero or
+ * negative TTL would mark every in-flight document as failed immediately,
+ * including one a request just started.
  */
-export function staleProcessingMs(config: Config | undefined): number {
-  const staleMinutes =
+export function documentStaleAfterMs(
+  config: Config | undefined,
+  logger?: LoggerService,
+): number {
+  const configured =
     config?.getOptionalNumber(
       'intelligent-assistant.notebooks.documentStaleAfterMinutes',
-    ) ?? DEFAULT_STALE_PROCESSING_MINUTES;
-  return staleMinutes * 60 * 1000;
+    ) ?? DEFAULT_DOCUMENT_STALE_AFTER_MINUTES;
+  if (configured < 1) {
+    logger?.warn(
+      `intelligent-assistant.notebooks.documentStaleAfterMinutes must be at least 1; clamping ${configured} to 1`,
+    );
+    return 60 * 1000;
+  }
+  return configured * 60 * 1000;
+}
+
+/**
+ * Map a pipeline failure to the user-facing description persisted on the
+ * document row (and returned by the status and list endpoints).
+ *
+ * Validation and conversion failures (`InputError`) are user-facing by
+ * construction. Everything else — network failures, upstream HTTP errors —
+ * can carry internal detail (host names, URLs, response bodies), so it is
+ * replaced with a generic description; the original error is still logged.
+ */
+function pipelineErrorMessage(error: unknown): string {
+  if (error instanceof InputError) {
+    return error.message;
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  if (/^fetch failed$/i.test(message)) {
+    return 'Could not reach the AI service while processing the document';
+  }
+  return 'The AI service failed while processing the document';
 }
 
 /**
@@ -137,7 +172,7 @@ export class DocumentService {
 
     // A processing row whose updated_at is older than this is reported as
     // failed on read (its owning process most likely died).
-    this.staleAfterMs = staleProcessingMs(config);
+    this.staleAfterMs = documentStaleAfterMs(config, logger);
 
     // Chunking strategy configuration
     const chunkingType =
@@ -192,7 +227,9 @@ export class DocumentService {
       }
 
       if (!row.file) {
-        throw new Error(
+        // InputError so the persisted message stays user-facing (it tells
+        // the user to re-upload) — see pipelineErrorMessage
+        throw new InputError(
           'Raw file bytes are no longer available for this document',
         );
       }
@@ -208,6 +245,15 @@ export class DocumentService {
       // newer attempt, otherwise vectorize under the current title.
       const currentRow = await this.store.findById(id);
       if (!currentRow || currentRow.attempt !== attempt) {
+        // The row moved on; the file we just uploaded would be orphaned in
+        // the Files API (it is never re-used), so delete it best-effort
+        await this.client.files
+          .delete(fileId)
+          .catch(err =>
+            this.logger.error(
+              `Failed to delete orphaned file ${fileId} after abandoning "${title}": ${err}`,
+            ),
+          );
         this.logger.info(abandoned());
         return;
       }
@@ -232,6 +278,14 @@ export class DocumentService {
             },
           );
         }
+        // The uploaded file is now unreferenced; delete it best-effort
+        await this.client.files
+          .delete(fileId)
+          .catch(err =>
+            this.logger.error(
+              `Failed to delete orphaned file ${fileId} after abandoning "${title}": ${err}`,
+            ),
+          );
         return;
       }
       if (finalRow.title !== writtenTitle) {
@@ -254,10 +308,11 @@ export class DocumentService {
       this.logger.info(
         `Document "${title}" (id: ${id}) processed successfully`,
       );
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+    } catch (error: unknown) {
+      const message = pipelineErrorMessage(error);
       this.logger.error(
         `Document "${title}" (id: ${id}) processing failed: ${message}`,
+        error instanceof Error ? error : undefined,
       );
       await this.store
         .updateStatus(id, 'failed', message, attempt)
@@ -269,6 +324,7 @@ export class DocumentService {
         .catch(err => {
           this.logger.error(
             `Failed to persist failure state for document ${id}: ${err}`,
+            err instanceof Error ? err : undefined,
           );
         });
     }
@@ -547,7 +603,7 @@ export class DocumentService {
   async listDocuments(
     sessionId: string,
     fileTypeFilter?: string,
-  ): Promise<SessionDocument[]> {
+  ): Promise<NotebookSessionDocument[]> {
     this.logger.info(`Listing documents for session ${sessionId}`);
 
     const rows = await this.store.listBySession(sessionId);
@@ -559,7 +615,7 @@ export class DocumentService {
         return {
           document_id: row.title,
           source_type:
-            (row.file_type as SessionDocument['source_type']) || 'text',
+            (row.file_type as NotebookSessionDocument['source_type']) || 'text',
           status,
           ...(error ? { error } : {}),
           created_at: row.created_at,

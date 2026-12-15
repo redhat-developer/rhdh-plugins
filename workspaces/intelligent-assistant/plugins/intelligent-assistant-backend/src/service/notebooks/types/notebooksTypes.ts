@@ -43,15 +43,6 @@ export interface NotebookSession {
 }
 
 /**
- * Document within a session
- *
- * Alias of the shared NotebookSessionDocument contract from
- * intelligent-assistant-common, kept for the internal call sites that
- * predate the shared package.
- */
-export type SessionDocument = NotebookSessionDocument;
-
-/**
  * API Response types
  */
 export interface SessionResponse {
@@ -81,7 +72,7 @@ export interface DocumentResponse {
 export interface DocumentListResponse {
   status: 'success' | 'error';
   session_id?: string;
-  documents?: SessionDocument[];
+  documents?: NotebookSessionDocument[];
   count?: number;
   error?: string;
 }
@@ -170,7 +161,7 @@ export const createDocumentResponse = (
  */
 export const createDocumentListResponse = (
   session_id: string,
-  documents: SessionDocument[],
+  documents: NotebookSessionDocument[],
 ): DocumentListResponse => {
   return {
     status: 'success',

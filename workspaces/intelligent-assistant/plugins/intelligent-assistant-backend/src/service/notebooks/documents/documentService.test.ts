@@ -24,9 +24,14 @@ import {
   lightspeedCoreHandlers,
   resetMockStorage,
 } from '../../../../__fixtures__/lightspeedCoreHandlers';
+import { DEFAULT_DOCUMENT_STALE_AFTER_MINUTES } from '../../constant';
 import { SessionService } from '../sessions/sessionService';
 import { VectorStoresOperator } from '../VectorStoresOperator';
-import { backfillLegacyDocuments, DocumentService } from './documentService';
+import {
+  backfillLegacyDocuments,
+  DocumentService,
+  documentStaleAfterMs,
+} from './documentService';
 import {
   DocumentStore,
   IaNotebookDocumentRow,
@@ -264,6 +269,68 @@ describe('DocumentService', () => {
         releaseGate();
         uploadSpy.mockRestore();
       }
+    });
+
+    it('deletes the uploaded file when a stale pipeline abandons after the upload', async () => {
+      const row = await insertRow({ file_name: 'stale.md' });
+      let releaseGate = () => {};
+      const gate = new Promise<void>(resolve => {
+        releaseGate = resolve;
+      });
+      const uploadSpy = jest
+        .spyOn(documentService, 'uploadFile')
+        .mockImplementation(async () => {
+          await gate;
+          return 'file-stale';
+        });
+      const deleteSpy = jest
+        .spyOn(operator.files, 'delete')
+        .mockResolvedValue({ deleted: true });
+
+      try {
+        const pipeline = documentService.processDocument(row);
+        await waitFor(() => {
+          const stored = mockDb.rows.find(r => r.id === row.id)!;
+          return stored.status === 'processing';
+        });
+        // Re-upload under the same title while the pipeline is gated right
+        // after its Files API upload
+        await insertRow({ file: Buffer.from('# New content') });
+
+        releaseGate();
+        await pipeline;
+
+        // The stale pipeline abandoned and cleaned up its orphaned file
+        expect(deleteSpy).toHaveBeenCalledWith('file-stale');
+        const updated = await store.findBySessionAndTitle(
+          sessionId,
+          'Test Doc',
+        );
+        expect(updated!.attempt).toBe(row.attempt + 1);
+      } finally {
+        releaseGate();
+        uploadSpy.mockRestore();
+        deleteSpy.mockRestore();
+      }
+    });
+
+    it('persists a user-facing message instead of raw network errors', async () => {
+      const row = await insertRow();
+      const uploadSpy = jest
+        .spyOn(documentService, 'uploadFile')
+        .mockRejectedValue(new TypeError('fetch failed'));
+
+      try {
+        await documentService.processDocument(row);
+      } finally {
+        uploadSpy.mockRestore();
+      }
+
+      const updated = await store.findBySessionAndTitle(sessionId, 'Test Doc');
+      expect(updated!.status).toBe('failed');
+      expect(updated!.error).toBe(
+        'Could not reach the AI service while processing the document',
+      );
     });
 
     it('follows a rename that lands while the pipeline is attaching', async () => {
@@ -738,6 +805,40 @@ describe('DocumentService', () => {
       expect(
         await store.findBySessionAndTitle(otherStore.id, 'Other Doc'),
       ).toBeUndefined();
+    });
+  });
+
+  describe('documentStaleAfterMs', () => {
+    const makeConfig = (minutes?: number) =>
+      mockServices.rootConfig({
+        data: {
+          'intelligent-assistant': {
+            notebooks: {
+              ...(minutes !== undefined
+                ? { documentStaleAfterMinutes: minutes }
+                : {}),
+            },
+          },
+        },
+      });
+
+    it('returns the configured minutes in milliseconds', () => {
+      expect(documentStaleAfterMs(makeConfig(5))).toBe(5 * 60 * 1000);
+    });
+
+    it('clamps a zero or negative value to one minute and warns', () => {
+      const clampLogger = mockServices.logger.mock();
+      expect(documentStaleAfterMs(makeConfig(0), clampLogger)).toBe(60 * 1000);
+      expect(documentStaleAfterMs(makeConfig(-3), clampLogger)).toBe(60 * 1000);
+      expect(clampLogger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('documentStaleAfterMinutes'),
+      );
+    });
+
+    it('falls back to the default when unset', () => {
+      expect(documentStaleAfterMs(makeConfig())).toBe(
+        DEFAULT_DOCUMENT_STALE_AFTER_MINUTES * 60 * 1000,
+      );
     });
   });
 });

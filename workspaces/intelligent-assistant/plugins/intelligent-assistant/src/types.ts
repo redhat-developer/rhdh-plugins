@@ -18,6 +18,7 @@ import type { SourcesCardProps } from '@patternfly/chatbot';
 import type { AlertProps } from '@patternfly/react-core';
 
 import type { NotebookDocumentStatus } from '@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common';
+
 import type { IntelligentAssistantMessageKey } from './translations/ref';
 
 /** Translation keys used by hardcoded sample prompts (no interpolations). */

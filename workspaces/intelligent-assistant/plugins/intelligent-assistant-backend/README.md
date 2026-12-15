@@ -485,6 +485,14 @@ Each document has a lifecycle status:
   `POST .../documents/:documentId/retry` endpoint without uploading the file
   again (the raw bytes are retained for failed documents)
 
+**Asynchronous failure reporting**: because parsing happens after the `202`
+response, file-conversion problems that previously rejected the upload
+synchronously (HTTP 400) now surface asynchronously — the upload is
+accepted, then the document's `status` (via the status endpoint and the
+document list) reports `failed` with the error detail. Clients must not
+treat the `202` as "the file was parsed"; poll the status endpoint to learn
+the outcome.
+
 The raw file bytes are stored in the table's `file` binary blob column
 (`bytea` on PostgreSQL, `blob` on other supported database clients) while a
 document is being processed and are **cleared once
@@ -492,7 +500,7 @@ processing completes**, so completed documents do not consume blob storage.
 Failed-but-never-retried documents retain their bytes; plan database
 capacity accordingly for environments with many failed uploads.
 
-**Recovery after a restart**: reads treat a `processing` document whose last
+**Recovery after a restart**: reads treat an `uploading` or `processing` document whose last
 update is older than `notebooks.documentStaleAfterMinutes` (default: 10
 minutes) as failed, so documents interrupted by a crashed process or a
 restart surface as failed (and retryable) without any boot-time sweep. At

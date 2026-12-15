@@ -315,16 +315,9 @@ export class SessionService {
     // Fetch document counts in parallel
     await Promise.all(
       sessions.map(async session => {
-        try {
-          session.document_count = await this.store.countBySession(
-            session.session_id,
-          );
-        } catch (error) {
-          this.logger.warn(
-            `Failed to fetch document count for session ${session.session_id}: ${error}`,
-          );
-          session.document_count = 0;
-        }
+        session.document_count = await this.getDocumentCount(
+          session.session_id,
+        );
       }),
     );
 
