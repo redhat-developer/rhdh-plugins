@@ -24,6 +24,7 @@ import useAsync from 'react-use/esm/useAsync';
 
 import { LocalClock, LocalClockProps } from './LocalClock';
 import { useTranslation } from '../hooks/useTranslation';
+import { translateDynamic } from '../translations/utils';
 
 export interface HeaderProps {
   title?: string;
@@ -94,7 +95,9 @@ export const Header = (props: HeaderProps) => {
 
     // Default: Use plugin's translation system
     if (profile?.displayName && firstName) {
-      return t('header.welcomePersonalized' as any, { name: firstName });
+      return translateDynamic(t, 'header.welcomePersonalized', {
+        name: firstName,
+      });
     }
 
     return t('header.welcome');

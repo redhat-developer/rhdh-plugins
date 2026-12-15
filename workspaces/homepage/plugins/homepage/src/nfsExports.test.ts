@@ -73,8 +73,8 @@ describe('Dynamic Home Page plugin (NFS)', () => {
     it('homepagePlugin owns page:homepage with widgets attached to it', () => {
       expect(homepagePlugin).toBeDefined();
       expect(homepagePlugin.$$type).toBe('@backstage/FrontendPlugin');
-      expect(homepagePlugin.id).toBe('homepage');
-      expect(homepagePlugin.id).not.toBe(homePlugin.id);
+      expect(homepagePlugin.pluginId).toBe('homepage');
+      expect(homepagePlugin.pluginId).not.toBe(homePlugin.pluginId);
       expect(homePagePlugin).toBe(homepagePlugin);
       expect(homepagePlugin.getExtension(HOMEPAGE_PAGE_ID)).toBeDefined();
       expect(
