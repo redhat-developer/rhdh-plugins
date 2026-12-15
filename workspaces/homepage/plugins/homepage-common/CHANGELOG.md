@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-homepage-common
 
+## 0.8.0
+
+### Minor Changes
+
+- 2692c50: Backstage version bump to v1.57.4
+
 ## 0.7.0
 
 ### Minor Changes
