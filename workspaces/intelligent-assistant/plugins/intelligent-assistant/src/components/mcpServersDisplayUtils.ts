@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import type { IntelligentAssistantTranslate } from '../hooks/useTranslation';
+
 export type ServerStatus =
   'tokenRequired' | 'disabled' | 'ok' | 'failed' | 'unknown';
 
@@ -328,13 +330,10 @@ export const isModalEnabledChecked = ({
     ? false
     : modalEnabled;
 
-/** Translation function shape accepted by {@link getDisplayDetail}. */
-type TranslateFn = (key: any, options?: any) => string;
-
 export const getDisplayDetail = (
   server: { toolCount: number },
   displayStatus: ServerStatus,
-  t: TranslateFn,
+  t: IntelligentAssistantTranslate,
 ): string => {
   if (displayStatus === 'disabled') return t('mcp.settings.status.disabled');
   if (displayStatus === 'tokenRequired')
@@ -343,11 +342,11 @@ export const getDisplayDetail = (
   if (displayStatus === 'ok') {
     if (server.toolCount === 1) {
       return t('mcp.settings.status.oneTool', {
-        count: String(server.toolCount),
+        count: server.toolCount,
       });
     }
     return t('mcp.settings.status.manyTools', {
-      count: String(server.toolCount),
+      count: server.toolCount,
     });
   }
   return t('mcp.settings.status.unknown');

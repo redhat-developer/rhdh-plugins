@@ -22,12 +22,15 @@
   "dependencies": {
     "@backstage-community/plugin-rbac-backend": "^8.1.4",
     "@backstage/backend-defaults": "^0.18.1",
+    "@backstage/backend-plugin-api": "^1.11.0",
     "@backstage/plugin-app-backend": "^0.5.19",
     "@backstage/plugin-auth-backend": "^0.30.2",
     "@backstage/plugin-auth-backend-module-guest-provider": "^0.2.24",
     "@backstage/plugin-catalog-backend": "^4.0.4",
     "@backstage/plugin-permission-backend": "^0.7.17",
     "@red-hat-developer-hub/backstage-plugin-pr-compass-backend": "workspace:^",
+    "@red-hat-developer-hub/backstage-plugin-pr-compass-common": "workspace:^",
+    "@red-hat-developer-hub/backstage-plugin-pr-compass-node": "workspace:^",
     "app": "link:../app",
     "better-sqlite3": "^12.0.0"
   },

@@ -16,7 +16,11 @@
 
 import type { Entity } from '@backstage/catalog-model';
 import type { CatalogProcessor } from '@backstage/plugin-catalog-node';
-import { escapeDiagnosticValue } from './escapeDiagnosticValue';
+import { describeEntity } from './describeEntity';
+import {
+  isPassiveSourceLocationCandidate,
+  validateSourceLocation,
+} from './validateSourceLocation';
 import {
   AI_ASSET_CATEGORY_ANNOTATION,
   AI_ASSET_VERSION_ANNOTATION,
@@ -51,7 +55,12 @@ function hasAnyAIAssetAnnotation(entity: Entity): boolean {
 /**
  * A Backstage CatalogProcessor that validates AI asset entities.
  *
- * The validator only activates for entities that carry at least one
+ * Passive source `Location` entities carrying `rhdh.io/ai-source-ref` are
+ * routed to {@link validateSourceLocation} instead of AI asset validation;
+ * no AI asset annotation is required on them. Ordinary Locations without the
+ * marker are not intercepted.
+ *
+ * Otherwise the validator only activates for entities that carry at least one
  * `rhdh.io/ai-asset-*` annotation. Entities without any AI asset
  * annotations pass through unmodified.
  *
@@ -59,6 +68,12 @@ function hasAnyAIAssetAnnotation(entity: Entity): boolean {
  * - Missing or invalid `rhdh.io/ai-asset-category`
  * - Missing `rhdh.io/ai-asset-version`
  * - Missing `rhdh.io/ai-asset-source`
+ *
+ * These are the retained legacy asset checks: the processor does not apply
+ * the stricter target rules of {@link validateAIAssetMetadata}, so mixed
+ * legacy/target catalogs keep validating. It processes one entity per call;
+ * an error rejects only that entity, and the kind's standard processor still
+ * validates the entity kind.
  *
  * @public
  */
@@ -77,10 +92,20 @@ export class AIAssetValidator implements CatalogProcessor {
    *
    * @returns Always false after successful annotation validation so another
    * processor remains responsible for validating the entity kind.
-   * @throws Error if a required AI asset annotation is missing or invalid.
+   * @throws Error if a required AI asset annotation is missing or invalid,
+   *   or a Location marked with `rhdh.io/ai-source-ref` fails
+   *   {@link validateSourceLocation} validation. Unmarked Locations are ignored.
    * @public
    */
   async validateEntityKind(entity: Entity): Promise<boolean> {
+    // Passive source Locations use dedicated source-record validation and
+    // never AI asset validation. Return false so the standard Location
+    // kind validation still runs.
+    if (isPassiveSourceLocationCandidate(entity)) {
+      validateSourceLocation(entity);
+      return false;
+    }
+
     // Only intercept entities carrying AI asset annotations.
     // Return false for non-AI-asset entities so the next processor
     // in the chain handles kind validation.
@@ -88,6 +113,7 @@ export class AIAssetValidator implements CatalogProcessor {
       return false;
     }
 
+    const context = describeEntity(entity);
     const annotations = entity.metadata?.annotations ?? {};
 
     // Validate category — must be present and an allowed value
@@ -95,14 +121,14 @@ export class AIAssetValidator implements CatalogProcessor {
     if (!category) {
       throw new Error(
         `Invalid or missing ${AI_ASSET_CATEGORY_ANNOTATION} annotation. ` +
-          `Allowed values: ${AI_ASSET_CATEGORIES.join(', ')}`,
+          `Allowed values: ${AI_ASSET_CATEGORIES.join(', ')}${context}`,
       );
     }
     const parsed = AIAssetCategorySchema.safeParse(category);
     if (!parsed.success) {
       throw new Error(
-        `Invalid ${AI_ASSET_CATEGORY_ANNOTATION} value '${escapeDiagnosticValue(category)}'. ` +
-          `Allowed: ${AI_ASSET_CATEGORIES.join(', ')}`,
+        `Invalid ${AI_ASSET_CATEGORY_ANNOTATION} value. ` +
+          `Allowed: ${AI_ASSET_CATEGORIES.join(', ')}${context}`,
       );
     }
 
@@ -110,7 +136,7 @@ export class AIAssetValidator implements CatalogProcessor {
     const version = annotations[AI_ASSET_VERSION_ANNOTATION];
     if (!version) {
       throw new Error(
-        `Invalid or missing ${AI_ASSET_VERSION_ANNOTATION} annotation`,
+        `Invalid or missing ${AI_ASSET_VERSION_ANNOTATION} annotation${context}`,
       );
     }
 
@@ -118,7 +144,7 @@ export class AIAssetValidator implements CatalogProcessor {
     const source = annotations[AI_ASSET_SOURCE_ANNOTATION];
     if (!source) {
       throw new Error(
-        `Invalid or missing ${AI_ASSET_SOURCE_ANNOTATION} annotation`,
+        `Invalid or missing ${AI_ASSET_SOURCE_ANNOTATION} annotation${context}`,
       );
     }
 

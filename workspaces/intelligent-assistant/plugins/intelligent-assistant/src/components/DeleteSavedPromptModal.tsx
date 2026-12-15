@@ -79,7 +79,7 @@ export const DeleteSavedPromptModal = ({
             })}
       >
         <ModalHeader
-          title={t('savedPrompts.delete.confirm.title' as any, {
+          title={t('savedPrompts.delete.confirm.title', {
             name: promptName || '',
           })}
           labelId="delete-saved-prompt-modal"

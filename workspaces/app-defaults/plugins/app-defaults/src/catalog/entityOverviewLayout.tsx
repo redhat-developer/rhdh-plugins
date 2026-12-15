@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { type ReactElement } from 'react';
 import {
   EntityOrphanWarning,
   EntityProcessingErrorsPanel,
@@ -44,12 +45,30 @@ const fullWidthColumn = {
 } as const;
 
 /**
- * RHDH overview layout: NFS-composed cards with info (About, Links) on the left
- * and content cards on the right, matching RHDH 1.10 / demo.backstage.io.
+ * Overview layout props including optional plugin alerts for the warning area.
  *
  * @internal
  */
-export const EntityOverviewLayout = ({ cards }: EntityContentLayoutProps) => {
+export type EntityOverviewLayoutProps = EntityContentLayoutProps & {
+  alerts?: Array<{
+    element: ReactElement;
+  }>;
+};
+
+/**
+ * RHDH overview layout: NFS-composed cards with info (About, Links) on the left
+ * and content cards on the right, matching RHDH 1.10 / demo.backstage.io.
+ *
+ * Plugin alerts from `EntityAlertBlueprint` (attached to this layout's
+ * `alerts` input) render full-width in the warning band after built-in
+ * system warnings.
+ *
+ * @internal
+ */
+export const EntityOverviewLayout = ({
+  cards,
+  alerts = [],
+}: EntityOverviewLayoutProps) => {
   const infoCards = cards.filter(card => card.type === 'info');
   const contentCards = cards.filter(
     card => !card.type || card.type === 'content',
@@ -89,6 +108,15 @@ export const EntityOverviewLayout = ({ cards }: EntityContentLayoutProps) => {
           </Grid>
         </EntitySwitch.Case>
       </EntitySwitch>
+      {alerts.map((alert, index) => (
+        <Grid
+          item
+          key={alert.element.key ?? index}
+          sx={{ gridColumn: '1 / -1' }}
+        >
+          {alert.element}
+        </Grid>
+      ))}
       {hasInfo ? (
         <Grid
           item

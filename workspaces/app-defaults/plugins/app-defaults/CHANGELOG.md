@@ -1,5 +1,26 @@
 # @red-hat-developer-hub/backstage-plugin-app-defaults
 
+## 2.1.1
+
+### Patch Changes
+
+- c39cd2a: Prevent the TechDocs ToC scrollbar from overlapping the page scrollbar (RHDHBUGS-4159). On TechDocs pages the scrollport now runs to the viewport edge, keeping the content inset on whichever wrapper hosts TechDocs (`<main>` or an NFS BUI container), so the ToC scrollbar stays grabbable.
+  - @red-hat-developer-hub/backstage-plugin-app-react@2.1.1
+
+## 2.1.0
+
+### Minor Changes
+
+- a0fe8f6: Add optional `app.defaultThemeMode` so admins can set the org default Appearance theme for users who have not saved a preference. Saved localStorage preferences still win; `auto`, unset, or unknown theme ids keep the OS-preference product fallback.
+- 1cea50a: Add Overview `alerts` via `EntityAlertBlueprint` (attaches to `entity-content-layout:catalog/rhdh`) and a shared `EntityAlert` UI component that matches catalog system warnings.
+
+  Disabling `entity-content-layout:catalog/rhdh` restores upstream Overview layout selection. Plugin alerts render only when the RHDH layout is active.
+
+### Patch Changes
+
+- Updated dependencies [1cea50a]
+  - @red-hat-developer-hub/backstage-plugin-app-react@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

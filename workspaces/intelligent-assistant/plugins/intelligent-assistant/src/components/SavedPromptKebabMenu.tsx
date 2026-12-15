@@ -68,7 +68,7 @@ const SavedPromptMenuToggle = ({
       ref={toggleRef}
       variant="plain"
       className={menuButtonClassName}
-      aria-label={t('savedPrompts.actions.menuAriaLabel' as any, {
+      aria-label={t('savedPrompts.actions.menuAriaLabel', {
         name: promptName,
       })}
       isExpanded={isOpen}

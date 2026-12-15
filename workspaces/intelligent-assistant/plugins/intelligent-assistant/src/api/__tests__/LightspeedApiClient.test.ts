@@ -17,6 +17,7 @@
 import { ConfigApi, FetchApi } from '@backstage/core-plugin-api';
 
 import { TEMP_CONVERSATION_ID } from '../../const';
+import { HttpError } from '../HttpError';
 import { LightspeedApiClient } from '../LightspeedApiClient';
 
 describe('LightspeedApiClient', () => {
@@ -91,9 +92,92 @@ describe('LightspeedApiClient', () => {
         statusText: 'Internal Server Error',
       } as unknown as Response);
 
-      await expect(client.getAllModels()).rejects.toThrow(
-        'failed to fetch data, status 500: Internal Server Error',
+      const result = client.getAllModels();
+      await expect(result).rejects.toBeInstanceOf(HttpError);
+      await expect(result).rejects.toMatchObject({
+        message: 'failed to fetch data, status 500: Internal Server Error',
+        status: 500,
+      });
+    });
+  });
+
+  describe('getSkills', () => {
+    it('returns names and descriptions from the skills catalog', async () => {
+      const skills = [
+        {
+          name: 'rhdh-dynamic-plugins',
+          description: 'Guidance for RHDH dynamic plugin development',
+        },
+        {
+          name: 'coding-standards',
+          description: 'Organization coding standards and best practices',
+        },
+      ];
+      mockFetchApi.fetch.mockResolvedValue({
+        ok: true,
+        json: jest.fn().mockResolvedValue({ skills }),
+      } as unknown as Response);
+
+      await expect(client.getSkills()).resolves.toEqual(skills);
+      expect(mockFetchApi.fetch).toHaveBeenCalledWith(
+        'http://localhost:7007/api/intelligent-assistant/v1/skills',
+        { headers: { 'Content-Type': 'application/json' } },
       );
+    });
+
+    it('returns an empty list when no skills are configured', async () => {
+      mockFetchApi.fetch.mockResolvedValue({
+        ok: true,
+        json: jest.fn().mockResolvedValue({ skills: [] }),
+      } as unknown as Response);
+
+      await expect(client.getSkills()).resolves.toEqual([]);
+    });
+
+    it.each([
+      {},
+      { skills: null },
+      { skills: {} },
+      { skills: [null] },
+      { skills: [{ name: '', description: 'Empty name' }] },
+      { skills: [{ name: 'summarize' }] },
+      { skills: [{ name: 'summarize', description: 123 }] },
+    ])('rejects malformed catalog data: %j', async payload => {
+      mockFetchApi.fetch.mockResolvedValue({
+        ok: true,
+        json: jest.fn().mockResolvedValue(payload),
+      } as unknown as Response);
+
+      await expect(client.getSkills()).rejects.toThrow(
+        'Invalid skills catalog response',
+      );
+    });
+
+    it.each([
+      [403, 'Forbidden'],
+      [500, 'Internal Server Error'],
+    ])(
+      'preserves HTTP status %i for catalog errors',
+      async (status, statusText) => {
+        mockFetchApi.fetch.mockResolvedValue({
+          ok: false,
+          status,
+          statusText,
+        } as unknown as Response);
+
+        const result = client.getSkills();
+        await expect(result).rejects.toBeInstanceOf(HttpError);
+        await expect(result).rejects.toMatchObject({
+          message: `failed to fetch data, status ${status}: ${statusText}`,
+          status,
+        });
+      },
+    );
+
+    it('propagates network failures', async () => {
+      mockFetchApi.fetch.mockRejectedValue(new Error('Network unavailable'));
+
+      await expect(client.getSkills()).rejects.toThrow('Network unavailable');
     });
   });
 

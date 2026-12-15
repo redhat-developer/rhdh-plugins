@@ -15,7 +15,8 @@
  */
 
 import { PropsWithChildren, useMemo } from 'react';
-import { configApiRef, useApiHolder } from '@backstage/core-plugin-api';
+import { useApiHolder } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { useQuickstartDrawerContext } from '../src/hooks/useQuickstartDrawerContext';
 import { QuickstartItemData } from '../src/types';
 import { filterQuickstartItemsByRole } from '../src/utils';
@@ -27,7 +28,7 @@ export const DrawerComponent = ({ children }: PropsWithChildren) => {
     useQuickstartDrawerContext();
 
   const apiHolder = useApiHolder();
-  const config = apiHolder.get(configApiRef);
+  const config = apiHolder.get(coreApis.config);
   const quickstartItems: QuickstartItemData[] = useMemo(() => {
     return config?.has('app.quickstart')
       ? (config.get('app.quickstart') as QuickstartItemData[])

@@ -43,13 +43,18 @@ export interface CustomSelectFilterProps {
   onChange: (event: SyntheticEvent, value: CustomSelectItem[]) => void;
 }
 
+/** Minimum open dropdown width (anchor may be narrower than option content). */
+const FILTER_DROPDOWN_MIN_WIDTH = 200;
+
+/** Matches small Checkbox + padding so counts align to the checkbox center line. */
+const optionControlRowHeight = 40;
+
 export const CustomSelectFilter = (props: CustomSelectFilterProps) => {
   const inputId = `extensions-filter-${props.label.toLowerCase().replace(/\s+/g, '-')}`;
   const rootRef = useRef<HTMLDivElement>(null);
   // Autocomplete sets the open list width from anchorEl.clientWidth only on
-  // render. Re-render when the filter column resizes so counts are not left
-  // clipped after the viewport grows again.
-  const [, setMenuWidth] = useState(0);
+  // render. Re-render when the filter column resizes so the menu width stays in sync.
+  const [menuWidth, setMenuWidth] = useState(0);
 
   useEffect(() => {
     const element = rootRef.current;
@@ -100,21 +105,22 @@ export const CustomSelectFilter = (props: CustomSelectFilterProps) => {
         isOptionEqualToValue={(option, value) => option.value === value.value}
         getOptionLabel={option => option.label}
         onChange={props.onChange}
-        // Autocomplete sets menu width to the input; minWidth keeps labels
-        // and counts readable when the filter column is very narrow.
         slotProps={{
           popper: {
+            style: {
+              width: Math.max(menuWidth, FILTER_DROPDOWN_MIN_WIDTH),
+            },
             sx: {
-              minWidth: 200,
+              minWidth: FILTER_DROPDOWN_MIN_WIDTH,
+              maxWidth: 'calc(100vw - 32px)',
             },
           },
         }}
         sx={{
-          // Default option styles use nowrap + overflow:hidden, which clips
-          // the trailing count when the filter column is narrow.
           '& .MuiAutocomplete-option': {
             alignItems: 'flex-start',
             whiteSpace: 'normal',
+            overflow: 'visible',
             boxSizing: 'border-box',
           },
         }}
@@ -132,51 +138,98 @@ export const CustomSelectFilter = (props: CustomSelectFilterProps) => {
                 columnGap: 1,
               }}
             >
-              <Checkbox
-                icon={<CheckBoxOutlineBlankIcon fontSize="small" />}
-                checkedIcon={<CheckBoxIcon fontSize="small" />}
-                sx={{ flexShrink: 0, p: 0.5, mr: 0.5 }}
-                checked={
-                  props.selectedItems.find(
-                    c => c.label === option.label.toString(),
-                  )
-                    ? true
-                    : selectedOption.selected
-                }
-              />
-              {option.isBadge && (
-                <TaskAltIcon
-                  style={{ color: option.badgeColor }}
-                  sx={{ flexShrink: 0, mt: 0.25 }}
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  flexShrink: 0,
+                  minHeight: optionControlRowHeight,
+                }}
+              >
+                <Checkbox
+                  icon={<CheckBoxOutlineBlankIcon fontSize="small" />}
+                  checkedIcon={<CheckBoxIcon fontSize="small" />}
+                  sx={{ p: 0.5, mr: 0.5 }}
+                  checked={
+                    props.selectedItems.find(
+                      c => c.label === option.label.toString(),
+                    )
+                      ? true
+                      : selectedOption.selected
+                  }
                 />
-              )}
+              </Box>
+              {option.isBadge ? (
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    flexShrink: 0,
+                    minHeight: optionControlRowHeight,
+                  }}
+                >
+                  <TaskAltIcon
+                    style={{ color: option.badgeColor }}
+                    sx={{ flexShrink: 0 }}
+                  />
+                </Box>
+              ) : null}
 
-              {option.helperText ? (
-                <Box sx={{ flex: '1 1 auto', minWidth: 0, overflow: 'hidden' }}>
-                  <Typography variant="body1">{option.label}</Typography>
+              <Box
+                sx={{
+                  flex: '1 1 auto',
+                  minWidth: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  rowGap: 0.25,
+                }}
+              >
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    minHeight: optionControlRowHeight,
+                    minWidth: 0,
+                  }}
+                >
+                  <Typography
+                    variant="body1"
+                    title={option.label}
+                    sx={{
+                      minWidth: 0,
+                      overflow: 'hidden',
+                      display: '-webkit-box',
+                      WebkitBoxOrient: 'vertical',
+                      WebkitLineClamp: 2,
+                    }}
+                  >
+                    {option.label}
+                  </Typography>
+                </Box>
+                {option.helperText ? (
                   <Typography variant="body2" color="text.secondary">
                     {option.helperText}
                   </Typography>
-                </Box>
-              ) : (
-                <Box sx={{ flex: '1 1 auto', minWidth: 0, overflow: 'hidden' }}>
-                  {option.label}
-                </Box>
-              )}
-
+                ) : null}
+              </Box>
               {typeof option.count === 'number' ? (
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
+                <Box
                   sx={{
+                    display: 'flex',
+                    alignItems: 'center',
                     flexShrink: 0,
-                    whiteSpace: 'nowrap',
-                    pl: 0.5,
-                    pt: 0.25,
+                    minHeight: optionControlRowHeight,
+                    ml: 'auto',
                   }}
                 >
-                  {option.count}
-                </Typography>
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ whiteSpace: 'nowrap' }}
+                  >
+                    {option.count}
+                  </Typography>
+                </Box>
               ) : null}
             </Box>
           );

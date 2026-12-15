@@ -15,7 +15,8 @@
  */
 
 import { CSSProperties, useCallback } from 'react';
-import { configApiRef, useApiHolder } from '@backstage/core-plugin-api';
+import { useApiHolder } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 
 import { QuickstartMenuItemLayout } from '../QuickstartMenuItemLayout';
 import { useQuickstartDrawerContext } from '../../hooks/useQuickstartDrawerContext';
@@ -56,7 +57,7 @@ export const QuickstartButton = ({
   const { toggleDrawer, userRole, roleLoading } = useQuickstartDrawerContext();
 
   const apiHolder = useApiHolder();
-  const config = apiHolder.get(configApiRef);
+  const config = apiHolder.get(coreApis.config);
   const quickstartItems: QuickstartItemData[] = config?.has('app.quickstart')
     ? config.get('app.quickstart')
     : [];

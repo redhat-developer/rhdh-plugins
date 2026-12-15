@@ -9,6 +9,13 @@ new sources can be integrated without teaching the catalog provider their native
 formats. OCI and npx are the initial sources; MLflow is a future consumer of the
 contract, not an implemented connector in this change.
 
+**Scope clarification (2026-12-08, issue #5868):** this design records the
+originally delivered demo scope. The
+[adoption profile D16](../ai-catalog-provider-adoption/design.md#d16-skillscatalogprovider-native-pages-and-source-specific-safeguards)
+now owns NPX's RHDH 2.2 shipping qualification; OCI remains a nonshipping demo.
+D7's NPX network-egress-policy expectation remains an existing deployment
+limitation, not new connector hardening or a new qualification task here.
+
 ## Decisions
 
 ### D1 — Separate source connectors from catalog entity production
@@ -400,7 +407,7 @@ addresses. Its destination validation governs
 the address used by the connection after every redirect; a preflight DNS lookup
 followed by an independent fetch lookup does not satisfy this OCI requirement.
 Task 2.4 closes that gap and tests address changes between validation and
-connection. The demo-only npx connector does not inspect destination addresses;
+connection. The npx connector, originally delivered as demo-only, does not inspect destination addresses;
 deployments that need to restrict them must enforce network
 egress policy. Internal connector calls use Backstage discovery/auth and are
 separate from these upstream egress restrictions.

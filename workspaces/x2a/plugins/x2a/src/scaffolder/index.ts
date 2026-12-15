@@ -24,3 +24,4 @@ export type {
   RepoUrlCredentialsOptions,
   RepoUrlCredentialsStatus,
 } from './useRepoUrlCredentials';
+export { DestinationPathPreview } from './DestinationPathPreview';

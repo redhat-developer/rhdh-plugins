@@ -63,15 +63,20 @@ export type StepTypeCatalogEntry = {
   color: string;
 };
 
-/** Stroke colors: PF tokens when present, bright hex fallbacks otherwise. */
+/**
+ * Stroke colors: PF tokens when present. Fallbacks are theme-aware CSS vars
+ * from WorkflowBuilderPage.module.css (prototype light/dark resolved values)
+ * because local Backstage often leaves PF tokens empty.
+ */
 const STROKE_SUCCESS =
-  'var(--pf-t--global--text--color--status--success--default, var(--bui-fg-positive, #1aaf4f))';
-const STROKE_BRAND = 'var(--pf-t--global--color--brand--default, #0066cc)';
+  'var(--pf-t--global--text--color--status--success--default, var(--builder-step-stroke-success, #3d7317))';
+const STROKE_BRAND =
+  'var(--pf-t--global--color--brand--default, var(--builder-step-stroke-brand, #0066cc))';
 /** Info/status stroke for foreach / inject / operation. */
 const STROKE_INFO =
-  'var(--pf-t--global--text--color--status--info--default, #b6a6e9)';
+  'var(--pf-t--global--text--color--status--info--default, var(--builder-step-stroke-info, #5e40be))';
 const STROKE_WARNING =
-  'var(--pf-t--global--text--color--status--warning--default, #f0ab00)';
+  'var(--pf-t--global--text--color--status--warning--default, var(--builder-step-stroke-warning, #dca614))';
 
 /**
  * Catalog order: Callback → Switch, with outlined SWF glyphs and status strokes.

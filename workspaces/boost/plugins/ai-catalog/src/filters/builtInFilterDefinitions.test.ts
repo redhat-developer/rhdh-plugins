@@ -42,7 +42,9 @@ const agent: Entity = {
     name: 'dev-assistant',
     namespace: 'default',
     tags: ['agent'],
-    annotations: { 'rhdh.io/ai-asset-source': 'kagenti' },
+    annotations: {
+      'rhdh.io/ai-asset-source': 'location:default/ai-source-ogx-agents',
+    },
   },
   spec: { type: 'agent', lifecycle: 'experimental', owner: 'team-ml' },
 };
@@ -87,7 +89,10 @@ describe('builtinFilters', () => {
       const options = providerFilterDefinition.getOptions(entities);
       expect(options).toEqual([
         { id: 'github', label: 'github' },
-        { id: 'kagenti', label: 'kagenti' },
+        {
+          id: 'location:default/ai-source-ogx-agents',
+          label: 'location:default/ai-source-ogx-agents',
+        },
       ]);
     });
 
@@ -95,12 +100,16 @@ describe('builtinFilters', () => {
       expect(providerFilterDefinition.matchEntity(skill, ['github'])).toBe(
         true,
       );
-      expect(providerFilterDefinition.matchEntity(skill, ['kagenti'])).toBe(
-        false,
-      );
-      expect(providerFilterDefinition.matchEntity(agent, ['kagenti'])).toBe(
-        true,
-      );
+      expect(
+        providerFilterDefinition.matchEntity(skill, [
+          'location:default/ai-source-ogx-agents',
+        ]),
+      ).toBe(false);
+      expect(
+        providerFilterDefinition.matchEntity(agent, [
+          'location:default/ai-source-ogx-agents',
+        ]),
+      ).toBe(true);
     });
 
     it('has correct urlParam', () => {

@@ -16,5 +16,7 @@ nav:
       - Configuration: theme/configuration.md
       - New Frontend System: theme/new-frontend-system.md
       - Migration: theme/migration.md
+  - Catalog:
+      - Overview entity alerts: catalog/overview-alerts.md
 plugins:
   - techdocs-core

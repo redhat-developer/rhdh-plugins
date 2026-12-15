@@ -1,5 +1,17 @@
 # @red-hat-developer-hub/backstage-plugin-orchestrator-backend
 
+## 8.16.2
+
+### Patch Changes
+
+- 93adb26: Updated dependency `prettier` to `3.10.2`.
+
+## 8.16.1
+
+### Patch Changes
+
+- e5b33e9: Updated dependency `isomorphic-git` to `^1.38.8`.
+
 ## 8.16.0
 
 ### Minor Changes

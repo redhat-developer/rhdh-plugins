@@ -47,3 +47,25 @@ export type {
 } from './useAdoptionInsightsRanking';
 export { PopularContentListCard } from './PopularContentListCard';
 export type { PopularContentListCardProps } from './PopularContentListCard';
+export {
+  catalogTitleAndKind,
+  popularContentCandidateRefs,
+  resolveAccessiblePopularContent,
+  useCatalogMetadataAccess,
+  withCanonicalPopularContentIds,
+} from './catalogBackedPopularContent';
+export type {
+  CatalogAccessMetadata,
+  CatalogMetadataAccessResult,
+} from './catalogBackedPopularContent';
+export { CatalogBackedPopularContentCard } from './CatalogBackedPopularContentCard';
+export type {
+  CatalogBackedPopularContentCardLabels,
+  CatalogBackedPopularContentCardShellProps,
+} from './CatalogBackedPopularContentCard';
+export { useCatalogBackedPopularContentCard } from './useCatalogBackedPopularContentCard';
+export type {
+  CatalogBackedPopularContentCardProps,
+  UseCatalogBackedPopularContentCardOptions,
+  UseCatalogBackedPopularContentCardResult,
+} from './useCatalogBackedPopularContentCard';

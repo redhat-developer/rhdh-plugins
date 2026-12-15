@@ -18,6 +18,19 @@ import type { SourcesCardProps } from '@patternfly/chatbot';
 import type { AlertProps } from '@patternfly/react-core';
 
 import type { NotebookDocumentStatus } from '@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common';
+import type { IntelligentAssistantMessageKey } from './translations/ref';
+
+/** Translation keys used by hardcoded sample prompts (no interpolations). */
+export type SamplePromptKey = Extract<
+  IntelligentAssistantMessageKey,
+  `prompts.${string}`
+>;
+
+/** Translation keys used by notebook welcome prompts (no interpolations). */
+export type NotebookPromptKey = Extract<
+  IntelligentAssistantMessageKey,
+  `notebooks.prompts.${string}`
+>;
 
 export type Conversations = {
   [key: string]: {
@@ -80,6 +93,16 @@ export interface LCSModel {
    */
   supportsVision?: boolean;
 }
+
+/**
+ * @public
+ * Skill available in the Intelligent Assistant catalog
+ */
+export type Skill = {
+  name: string;
+  description: string;
+};
+
 export interface LCSConversation {
   provider: string;
   model: string;
@@ -156,8 +179,8 @@ export type SamplePrompt =
       message: string;
     }
   | {
-      titleKey: string;
-      messageKey: string;
+      titleKey: SamplePromptKey;
+      messageKey: SamplePromptKey;
     };
 
 export type SamplePrompts = SamplePrompt[];

@@ -9,6 +9,6 @@ metadata:
   #   backstage.io/techdocs-ref: dir:.
 spec:
   type: backstage-plugin
-  owner: rhdh-ai
+  owner: group:default/rhdh-ai
   lifecycle: active
-  subcomponentOf: rhdh-plugins
+  system: rhdh-plugins

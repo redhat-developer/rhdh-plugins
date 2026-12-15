@@ -1,0 +1,117 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: x2a-publish-aap-config-template
+  title: Publish AAP configuration
+  description: Publish generated X2A AAP Config-as-Code files to an AAP configuration repository.
+spec:
+  type: service
+  parameters:
+    - title: Generated AAP configuration
+      required:
+        - sourceRepository
+        - sourceBranch
+        - sourceCommit
+        - artifactPath
+        - projectName
+        - projectDirName
+        - moduleName
+      properties:
+        sourceRepository:
+          title: Source repository
+          type: string
+          ui:field: RepoUrlPicker
+          ui:options:
+            requestUserCredentials:
+              secretsKey: X2A_AAP_SOURCE_TOKEN
+            allowedHosts:
+              - github.com
+              - gitlab.com
+              - bitbucket.org
+        sourceBranch:
+          title: Source branch
+          type: string
+        sourceCommit:
+          title: Source commit
+          type: string
+          ui:widget: hidden
+        artifactPath:
+          title: Generated artifact path
+          type: string
+          ui:widget: hidden
+        projectName:
+          title: Project
+          type: string
+        projectDirName:
+          title: Stable project directory
+          type: string
+          ui:widget: hidden
+        moduleName:
+          title: Module
+          type: string
+    - title: AAP settings
+      properties:
+        inventory:
+          title: AAP inventory override (optional)
+          type: string
+          description: Leave blank to use the inventory generated with the AAP configuration. Enter an existing inventory name to override it.
+        scmCredentialName:
+          title: AAP SCM credential (optional)
+          type: string
+          description: Optional existing AAP credential used to access the migration repository. Leave blank to use the generated value.
+        executionEnvironmentName:
+          title: AAP execution environment (optional)
+          type: string
+          description: Optional existing AAP execution environment. Leave blank to use the generated value or AAP's default.
+    - title: Destination repository
+      required:
+        - destinationRepository
+        - destinationBranch
+        - destinationPath
+      properties:
+        destinationRepository:
+          title: AAP configuration repository
+          type: string
+          ui:field: RepoUrlPicker
+          ui:options:
+            requestUserCredentials:
+              secretsKey: X2A_AAP_DESTINATION_TOKEN
+            allowedHosts:
+              - github.com
+              - gitlab.com
+              - bitbucket.org
+        destinationBranch:
+          title: Destination branch
+          type: string
+          default: main
+        destinationPath:
+          title: Complete destination path
+          type: string
+          description: Exact directory in the destination repository where the generated AAP configuration files will be published. Changing this path does not remove files from a previously used path.
+          ui:field: DestinationPathPreview
+  steps:
+    - id: publish
+      name: Publish AAP configuration
+      action: x2a:aapConfig:publish
+      input:
+        sourceRepository: ${{ parameters.sourceRepository }}
+        sourceBranch: ${{ parameters.sourceBranch }}
+        sourceCommit: ${{ parameters.sourceCommit }}
+        artifactPath: ${{ parameters.artifactPath }}
+        projectName: ${{ parameters.projectName }}
+        projectDirName: ${{ parameters.projectDirName }}
+        moduleName: ${{ parameters.moduleName }}
+        inventory: ${{ parameters.inventory }}
+        scmCredentialName: ${{ parameters.scmCredentialName }}
+        executionEnvironmentName: ${{ parameters.executionEnvironmentName }}
+        destinationRepository: ${{ parameters.destinationRepository }}
+        destinationBranch: ${{ parameters.destinationBranch }}
+        destinationPath: ${{ parameters.destinationPath }}
+        sourceToken: ${{ secrets.X2A_AAP_SOURCE_TOKEN }}
+        destinationToken: ${{ secrets.X2A_AAP_DESTINATION_TOKEN }}
+  output:
+    links:
+      - title: Destination repository
+        url: ${{ steps.publish.output.destinationRepository }}
+      - title: Destination commit
+        url: ${{ steps.publish.output.destinationCommitUrl }}

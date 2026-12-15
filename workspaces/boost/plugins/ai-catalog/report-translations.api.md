@@ -25,6 +25,8 @@ export const aiCatalogTranslationRef: TranslationRef<
     readonly 'catalog.filter.tag': string;
     readonly 'catalog.filter.clearAll': string;
     readonly 'catalog.card.assetDetailsTitle': string;
+    readonly 'catalog.card.sourceTitle': string;
+    readonly 'catalog.card.sourceAssetsTitle': string;
     readonly 'catalog.card.descriptionLabel': string;
     readonly 'catalog.card.viewDetails': string;
     readonly 'catalog.card.tagsLabel': string;

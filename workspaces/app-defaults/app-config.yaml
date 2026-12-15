@@ -10,6 +10,8 @@ app:
   packages: all
 
   extensions:
+    # To restore stock via upstream automatically; alerts disappear with the layout
+    # - entity-content-layout:catalog/rhdh: false
     # Configure the catalog index page to be the root page, this is normally mounted on /catalog
     - page:catalog:
         config:

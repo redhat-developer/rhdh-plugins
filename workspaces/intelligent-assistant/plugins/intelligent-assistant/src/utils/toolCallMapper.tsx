@@ -17,6 +17,7 @@
 import { ToolCallProps } from '@patternfly/chatbot';
 
 import { ToolCallContent } from '../components/ToolCallContent';
+import type { IntelligentAssistantTranslate } from '../hooks/useTranslation';
 import { ToolCall } from '../types';
 
 /**
@@ -24,11 +25,11 @@ import { ToolCall } from '../types';
  */
 export const mapToPatternFlyToolCall = (
   toolCall: ToolCall,
-  t: (key: any, options?: any) => string,
+  t: IntelligentAssistantTranslate,
   role?: 'user' | 'bot',
 ): ToolCallProps => {
   return {
-    titleText: t('toolCall.header' as any, { toolName: toolCall.toolName }),
+    titleText: t('toolCall.header', { toolName: toolCall.toolName }),
     isLoading: toolCall.isLoading,
     loadingText: t('toolCall.executing'),
     expandableContent: !toolCall.isLoading ? (

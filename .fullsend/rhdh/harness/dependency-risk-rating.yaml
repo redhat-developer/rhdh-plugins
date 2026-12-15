@@ -15,11 +15,12 @@ policy: rhdh/policies/dependency-risk-rating.yaml
 role: review
 slug: rhdh-plugins-dependency-risk-rating
 
-# issue_comment on a PR is entity.kind=work_item with linked_change_proposal
-# from the webhook. state.change_proposal is filled only if GetPullRequestInfo
-# succeeds; requiring it made /fs-risk-rating a silent no-op. Skip only
-# when the API did populate a real fork (empty head/base repos are fail-closed
-# is_fork=true in fullsend — do not treat that as a fork).
+# issue_comment on a PR is entity.kind=work_item with linked_change_proposal.
+#
+# Fork PRs are accepted (as in cve-review.yaml): the bumps this agent rates
+# are routinely opened from forks, so a same-repo guard no-op'd most targets.
+# Safe because no fork code runs — blobs are API-fetched on the runner and
+# only parsed. Revisit before adding a checkout, install, or build.
 trigger: >
   event.transition.kind == "comment_added"
     && has(event.transition.comment.command)
@@ -27,9 +28,6 @@ trigger: >
     && event.entity.kind == "work_item"
     && has(event.entity.linked_change_proposal)
     && event.actor.kind != "bot"
-    && (!has(event.state.change_proposal)
-        || event.state.change_proposal.head_repo == ""
-        || event.state.change_proposal.head_repo == event.state.change_proposal.base_repo)
 
 skills:
   - https://github.com/redhat-developer/rhdh-skills/tree/57551aebd490d24d8bb70ac49df71313ec87a621/skills/security/dependency-risk-rating#sha256=be0c2e0e86e07f68348bebb1eb3c4a109c8253aa2955703b22986781e86fef09

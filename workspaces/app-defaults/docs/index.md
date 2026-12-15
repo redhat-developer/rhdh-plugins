@@ -12,3 +12,6 @@ and related modules).
 - [Theme](theme/index.md) — PatternFly-inspired light/dark themes
   (`rhdhThemeModule`), `app.branding` configuration, and migration from
   `@red-hat-developer-hub/backstage-plugin-theme`.
+- [Overview entity alerts](catalog/overview-alerts.md) — how plugins contribute
+  Catalog Overview alerts, how admins disable individual alerts, and how to
+  disable the RHDH Overview layout.

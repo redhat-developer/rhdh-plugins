@@ -1,5 +1,17 @@
 # @red-hat-developer-hub/backstage-plugin-bulk-import
 
+## 9.3.0
+
+### Minor Changes
+
+- e369f8a: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- 2787c2d: Updated dependency `@playwright/test` to `1.65.2`.
+- Updated dependencies [e369f8a]
+  - @red-hat-developer-hub/backstage-plugin-bulk-import-common@9.3.0
+
 ## 9.2.4
 
 ### Patch Changes

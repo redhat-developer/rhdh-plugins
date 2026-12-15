@@ -15,7 +15,8 @@
  */
 
 import { useEffect, useState } from 'react';
-import { identityApiRef, useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 
 /**
  * Resolves the current user's entity ref for per-user localStorage keys.
@@ -23,7 +24,7 @@ import { identityApiRef, useApi } from '@backstage/core-plugin-api';
  */
 export const useQuickstartUserKey = () => {
   const [userKey, setUserKey] = useState('');
-  const identityApi = useApi(identityApiRef);
+  const identityApi = useApi(coreApis.identity);
 
   useEffect(() => {
     let cancelled = false;

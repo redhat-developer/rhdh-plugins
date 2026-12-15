@@ -96,6 +96,19 @@ const x2aRepoUrlPickerField = FormFieldBlueprint.make({
   },
 });
 
+const destinationPathPreviewField = FormFieldBlueprint.make({
+  name: 'DestinationPathPreview',
+  params: {
+    field: () =>
+      import('./scaffolder').then(m =>
+        createFormField({
+          name: 'DestinationPathPreview',
+          component: m.DestinationPathPreview,
+        }),
+      ),
+  },
+});
+
 /**
  * The X2Ansible plugin for the new frontend system.
  * @alpha
@@ -107,6 +120,7 @@ export default createFrontendPlugin({
     repoAuthField,
     rulesAcceptanceField,
     x2aRepoUrlPickerField,
+    destinationPathPreviewField,
   ],
   routes: {
     root: rootRouteRef,

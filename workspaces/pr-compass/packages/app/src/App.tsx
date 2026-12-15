@@ -18,7 +18,9 @@ import rbacPlugin from '@backstage-community/plugin-rbac/alpha';
 import { createApp } from '@backstage/frontend-defaults';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import userSettingsPlugin from '@backstage/plugin-user-settings/alpha';
+import prCompassPlugin from '@red-hat-developer-hub/backstage-plugin-pr-compass';
 import rhdhThemeModule from '@red-hat-developer-hub/backstage-plugin-theme';
+import { fixtureScmAuth } from './modules/scmAuth';
 import { navModule } from './modules/nav';
 import { signInModule } from './modules/signIn';
 
@@ -27,6 +29,8 @@ const app = createApp({
     rhdhThemeModule,
     navModule,
     signInModule,
+    fixtureScmAuth,
+    prCompassPlugin,
     catalogPlugin,
     rbacPlugin,
     userSettingsPlugin,

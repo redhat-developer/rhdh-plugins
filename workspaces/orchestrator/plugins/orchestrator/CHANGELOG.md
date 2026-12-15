@@ -1,5 +1,21 @@
 # @red-hat-developer-hub/backstage-plugin-orchestrator
 
+## 6.6.1
+
+### Patch Changes
+
+- 50de389: Fix Workflow Builder YAML generation and inject/callback step authoring.
+- 93adb26: Updated dependency `prettier` to `3.10.2`.
+- Updated dependencies [93adb26]
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-form-api@2.14.1
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-form-react@2.15.1
+
+## 6.6.0
+
+### Minor Changes
+
+- ad9ec58: Add Workflow Builder canvas authoring: add and configure steps from the canvas side panel and step editor (per-type forms, functions, questions, advanced settings), and generate workflow files from the authored model. Further canvas diagram work (node shapes, richer graph editing) is planned for a follow-up.
+
 ## 6.5.0
 
 ### Minor Changes

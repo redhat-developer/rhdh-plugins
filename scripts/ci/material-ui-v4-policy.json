@@ -11,8 +11,7 @@
     "orchestrator",
     "pr-compass",
     "quickstart",
-    "scorecard",
-    "translations"
+    "scorecard"
   ],
   "allowedPackageJsonPaths": [
     "workspaces/app-defaults/plugins/app-react/package.json",

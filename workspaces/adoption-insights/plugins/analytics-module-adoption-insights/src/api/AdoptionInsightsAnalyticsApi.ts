@@ -19,10 +19,8 @@ import {
   IdentityApi,
   ConfigApi,
 } from '@backstage/core-plugin-api';
-import {
-  AnalyticsEvent,
-  AnalyticsImplementation,
-} from '@backstage/frontend-plugin-api';
+import { AnalyticsEvent } from '@backstage/frontend-plugin-api';
+import type { AnalyticsImplementation } from '@backstage/plugin-app-react';
 
 /**
  * Upper bound on events held in memory while the backend is unavailable.

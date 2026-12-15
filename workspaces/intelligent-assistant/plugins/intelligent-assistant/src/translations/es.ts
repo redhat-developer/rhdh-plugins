@@ -57,6 +57,14 @@ const intelligentAssistantTranslationEs = createTranslationMessages({
       'Los tipos de archivo admitidos son .txt, .yaml y .json. El tamaño máximo del archivo es de 25 MB.',
     'chatbox.header.title': 'Asistente inteligente de Developer Hub',
     'chatbox.message.placeholder': 'Escriba un prompt.',
+    'skills.title': 'Habilidades',
+    'skills.loading': 'Cargando habilidades...',
+    'skills.noMatch': 'No se encontraron habilidades coincidentes.',
+    'skills.empty': 'No hay habilidades disponibles.',
+    'skills.error':
+      'No se pueden cargar las habilidades. Puede seguir chateando.',
+    'skills.permissionDenied':
+      'No tiene permiso para acceder a las habilidades. Puede seguir chateando.',
     'chatbox.provider.other': 'Otro',
     'chatbox.search.placeholder': 'Buscar',
     'chatbox.welcome.description': '¿Cómo puedo ayudar hoy?',
@@ -249,6 +257,13 @@ const intelligentAssistantTranslationEs = createTranslationMessages({
     'notebook.upload.modal.selectedFiles':
       '{{count}} de {{max}} archivos seleccionados',
     'notebook.upload.modal.separator': 'o',
+    'notebook.create.modal.title': 'Crear un nuevo notebook',
+    'notebook.create.modal.nameLabel': 'Nombre del notebook',
+    'notebook.create.modal.createButton': 'Crear',
+    'notebook.create.modal.createButtonWithCount': 'Crear ({{count}})',
+    'notebook.create.modal.clearName': 'Borrar nombre del notebook',
+    'notebook.create.error.generic':
+      'No se pudo crear el notebook. Inténtelo de nuevo.',
     'notebook.upload.modal.title': 'Agregar recursos',
     'notebook.view.close': 'Cerrar cuaderno',
     'notebook.view.documents.add': 'Agregar',

@@ -104,8 +104,10 @@ remain with RHIDP-18844/RHIDP-18845/RHIDP-18847.
 ## Non-Goals
 
 - Runtime implementation, provider rollout, package publication, or coding
-  Jira creation. Active future tasks remain unchecked for later 1:1 mapping
-  under RHIDP-18842 after adoption prerequisites.
+  Jira creation. This source change delegates execution to SDK and the two
+  workspace adoption changes, each with one coding story under RHIDP-18842.
+  Their x.y tasks remain unchecked implementation checklists, subject to the
+  accepted prerequisites.
 - SDK-managed last-good entity stores, mandatory percentage/empty-source
   vetoes, generic tombstone history, or universal source acknowledgment queues.
 - Provider/SDK retry and replica-coordination mechanisms.

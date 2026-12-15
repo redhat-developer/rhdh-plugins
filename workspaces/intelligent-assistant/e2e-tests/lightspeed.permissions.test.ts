@@ -19,26 +19,21 @@ import { test, expect, type Browser } from '@playwright/test';
 import { IaRbacPermissionsPage } from './pages/IaRbacPermissionsPage';
 import {
   IA_PERMISSIONS_ALL_ALLOWED,
-  waitForIaPermissionAuthorize,
   type IaPermissionMatrix,
 } from './utils/iaPermissionsE2e';
-import {
-  bootstrapLightspeedRbacE2ePage,
-  loginAsGuest,
-} from './utils/lightspeedE2eSetup';
+import { bootstrapLightspeedRbacE2ePage } from './utils/lightspeedE2eSetup';
 
 async function withPermissionScenario(
   browser: Browser,
   matrix: IaPermissionMatrix,
   run: (permissions: IaRbacPermissionsPage) => Promise<void>,
 ): Promise<void> {
+  // Bootstrap installs the authorize mock, warms the app, then syncs on a
+  // post-reload IA authorize + FAB visibility. Do not goto/wait again here —
+  // a second authorize wait races the permission cache.
   const boot = await bootstrapLightspeedRbacE2ePage(browser, matrix);
   const permissions = new IaRbacPermissionsPage(boot.page, boot.translations);
   try {
-    const authorizeSettled = waitForIaPermissionAuthorize(boot.page);
-    await boot.page.goto('/');
-    await loginAsGuest(boot.page);
-    await authorizeSettled;
     await run(permissions);
   } finally {
     await boot.page.context().close();

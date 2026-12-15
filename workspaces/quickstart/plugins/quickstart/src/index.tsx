@@ -18,6 +18,8 @@ import {
   AppRootElementBlueprint,
   createFrontendModule,
   createFrontendPlugin,
+  OverridableExtensionDefinition,
+  OverridableFrontendPlugin,
 } from '@backstage/frontend-plugin-api';
 import { TranslationBlueprint } from '@backstage/plugin-app-react';
 import { AppDrawerContentBlueprint } from '@red-hat-developer-hub/backstage-plugin-app-react';
@@ -66,10 +68,30 @@ const quickstartInitElement = AppRootElementBlueprint.make({
  *
  * @public
  */
-export default createFrontendPlugin({
+const quickstartPlugin: OverridableFrontendPlugin<
+  {},
+  {},
+  {
+    'app-drawer-content:quickstart/quickstart': OverridableExtensionDefinition<
+      Omit<ReturnType<typeof AppDrawerContentBlueprint.make>['T'], 'name'> & {
+        name: 'quickstart';
+      }
+    >;
+    'gh-menu-item:quickstart/quickstart': OverridableExtensionDefinition<
+      Omit<
+        ReturnType<typeof GlobalHeaderMenuItemBlueprint.make>['T'],
+        'name'
+      > & {
+        name: 'quickstart';
+      }
+    >;
+  }
+> = createFrontendPlugin({
   pluginId: 'quickstart',
   extensions: [quickstartDrawer, quickstartHelpMenuItem],
 });
+
+export default quickstartPlugin;
 
 /**
  * Quickstart initialization module.

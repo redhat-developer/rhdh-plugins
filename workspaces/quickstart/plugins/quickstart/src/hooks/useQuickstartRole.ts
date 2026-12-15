@@ -15,11 +15,8 @@
  */
 
 import { usePermission } from '@backstage/plugin-permission-react';
-import {
-  configApiRef,
-  identityApiRef,
-  useApi,
-} from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { policyEntityCreatePermission } from '@backstage-community/plugin-rbac-common';
 import { useAsync } from 'react-use';
 import { UserRole } from '../types';
@@ -40,8 +37,8 @@ export const useQuickstartRole = (): {
   isLoading: boolean;
   userRole: UserRole | null;
 } => {
-  const config = useApi(configApiRef);
-  const identityApi = useApi(identityApiRef);
+  const config = useApi(coreApis.config);
+  const identityApi = useApi(coreApis.identity);
   const isRBACEnabled =
     config.getOptionalBoolean('permission.enabled') ?? false;
   const { loading, allowed } = usePermission({

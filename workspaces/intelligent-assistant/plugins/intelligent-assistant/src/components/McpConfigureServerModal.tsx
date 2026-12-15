@@ -211,8 +211,8 @@ export const McpConfigureServerModal = ({
       return (
         <List
           isPlain
-          aria-label={t('mcp.settings.modal.toolsHeading' as any, {
-            count: String(modalToolCount),
+          aria-label={t('mcp.settings.modal.toolsHeading', {
+            count: modalToolCount,
           })}
         >
           {modalTools.map(toolName => (
@@ -237,7 +237,7 @@ export const McpConfigureServerModal = ({
   const enabledSwitch = (
     <Switch
       id="mcp-configure-enabled-switch"
-      aria-label={t('mcp.settings.toggleServerAriaLabel' as any, {
+      aria-label={t('mcp.settings.toggleServerAriaLabel', {
         serverName: editingServer?.name ?? '',
       })}
       isChecked={isModalEnabledChecked}
@@ -328,8 +328,8 @@ export const McpConfigureServerModal = ({
                 className="pf-v6-u-mb-sm"
                 sx={sectionTitleSx}
               >
-                {t('mcp.settings.modal.toolsHeading' as any, {
-                  count: String(modalToolCount),
+                {t('mcp.settings.modal.toolsHeading', {
+                  count: modalToolCount,
                 })}
               </Typography>
               {renderToolsContent()}

@@ -37,13 +37,31 @@ describe('validatePullRequestQuery', () => {
         pageSize: '10',
         includeOwnedRepositories: 'true',
         badge: PullRequestBadges.MergeReady,
+        q: '  #42 ',
+        repo: ' github.com/acme/repo ',
+        author: 'github.com:42',
+        sort: 'oldest',
+        includeOverview: 'true',
       }),
     ).toEqual({
       page: 3,
       pageSize: 10,
       includeOwnedRepositories: true,
-      filters: { badge: PullRequestBadges.MergeReady },
+      sort: 'oldest',
+      includeOverview: true,
+      filters: {
+        badge: PullRequestBadges.MergeReady,
+        q: '#42',
+        repo: 'github.com/acme/repo',
+        author: 'github.com:42',
+      },
     });
+  });
+
+  it('treats blank text filters as omitted', () => {
+    expect(
+      validatePullRequestQuery({ q: '  ', repo: '', author: ' ' }).filters,
+    ).toEqual(validatePullRequestQuery({}).filters);
   });
 
   describe('paging', () => {

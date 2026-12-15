@@ -2,8 +2,8 @@
 
 **Change:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/`
 **Schema:** spec-driven | **Status:** draft
-**Last audited:** 2026-12-07T20:16:50Z
-**Audited revision:** `00730a7bb591f1f95ab6f092dd4ecc3731142d94`
+**Last audited:** 2026-12-11T21:51:25Z
+**Audited revision:** `465d2794750552846102d53cacebeb4c9e8d6c28`
 
 ### Apply-ready minimum
 
@@ -20,11 +20,11 @@ All required artifacts present. Audit proceeds.
 
 | Category                               | CRITICAL | WARNING | SUGGESTION |
 | -------------------------------------- | -------- | ------- | ---------- |
-| A — Entity propagation                 | 0        | 0       | 1          |
+| A — Entity propagation                 | 0        | 0       | 0          |
 | B — Enum / vocabulary                  | 0        | 0       | 0          |
 | C — Semantic contradiction             | 0        | 0       | 0          |
 | D — Codebase & convention grounding    | 0        | 0       | 0          |
-| E — Namespace & cross-change ownership | 0        | 0       | 2          |
+| E — Namespace & cross-change ownership | 0        | 0       | 0          |
 | F — Template/copy-paste residue        | 0        | 0       | 0          |
 | G — Extended coherence                 | 0        | 0       | 0          |
 | H — Security lint                      | 0        | 0       | 0          |
@@ -33,76 +33,46 @@ All required artifacts present. Audit proceeds.
 | ---------- | ----- |
 | CRITICAL   | 0     |
 | WARNING    | 0     |
-| SUGGESTION | 3     |
+| SUGGESTION | 0     |
 
-### CRITICAL findings
-
-- None
-
-### WARNING findings
+### CRITICAL
 
 - None
 
-### SUGGESTION findings
+### WARNING
 
-#### S1 — [A] Spec retirement clause omits sibling retired config keys from design D15
+- None
 
-**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/specs/ai-integrations-provider-adoption/spec.md` (line 178)
+### SUGGESTION
 
-> maxEntries SHALL be retired for native adoption with a migration warning
-
-Design D15 (line 168) groups `maxEntries`, `endCursor`, and `endCursorMaxEntries` together for retirement with migration warnings. The normative spec retirement clause at line 178 names only `maxEntries` by its config key. Task 5.3 covers the others implicitly as "legacy end-window soft stops" and task 5.9 mentions `maxEntries` explicitly but not the other two config keys.
-
-**Recommendation:** Explicitly name `endCursor` and `endCursorMaxEntries` alongside `maxEntries` in the spec’s retirement clause, matching the design D15 safeguard disposition table, so the normative contract is unambiguous about which config keys trigger migration warnings.
-
-**Autofixable:** Yes (if the design D15 grouping is accepted as the canonical set)
-
----
-
-#### S2 — [E] One-directional canonical-destination reconciliation (task 7.4)
-
-**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/tasks.md` (line 86)
-
-> consolidate runtime-delivered model-catalog/MCP behavior into ai-integrations canonical destinations ... reconcile originating ai-integrations changes (`ai-model-server-api-kind`, `mcp-registry-provider`)
-
-Sibling changes `ai-model-server-api-kind` (which owns the `ai-model-server-entity-provider` capability/spec) and `mcp-registry-provider` (which owns the `mcp-registry-provider` canonical specs) have no reciprocal acknowledgment of task 7.4’s planned consolidation into their canonical spec destinations. Task 7.4 itself requires explicit acceptance from originating capability owners before canonical writes/sync/archive, which provides a local mitigation, but bilateral awareness would reduce coordination risk.
-
-**Recommendation:** Add a cross-reference note or open question in both sibling changes (`ai-model-server-api-kind` and `mcp-registry-provider`) acknowledging that task 7.4 of `ai-catalog-provider-adoption` plans future consolidation into their canonical destinations, or document in this change that the reconciliation requires explicit sibling-side acceptance before execution.
-
-**Autofixable:** No (requires cross-change coordination outside this artifact set)
-
----
-
-#### S3 — [E] SkillsCatalogProvider D16 adaptation not cross-referenced by originating owner
-
-**File:** `workspaces/ai-integrations/openspec/changes/ai-catalog-provider-adoption/design.md` (line 185)
-
-> D16: SkillsCatalogProvider native pages and source-specific safeguards
-
-D16 specifies parallel adaptation of the SkillsCatalogProvider store for native pages, but the originating `oci-npx-skills-registry-demo` change that owns the `skills-catalog-provider` capability does not cross-reference D16. The section-6 gate text in tasks.md (lines 55–58) explicitly defers canonical reconciliation, and D16 itself states it is a proposed nonshipping validation design. These local mitigations exist but bilateral awareness would reduce coordination risk if the originating owner evolves its canonical specs.
-
-**Recommendation:** Add a cross-reference in `oci-npx-skills-registry-demo` acknowledging D16’s planned adaptation of the store for native pages, or document the missing bilateral acknowledgment in this change’s open questions.
-
-**Autofixable:** No (requires cross-change coordination outside this artifact set)
-
----
+- None
 
 ### Auditor independence
 
 This audit was performed by an isolated subagent with no access to authoring rationale. The auditor received only the artifact paths, condensed sibling ownership claims, convention document paths, and the A–H checklist.
 
+### Verification notes
+
+- **Requirement/scenario counts:** The spec contains 10 requirements and 41 scenarios (confirmed by heading count). The acceptance checklist’s December 11 section correctly states “10 requirements / 41 scenarios” and “32 active coding tasks.” Historical counts (36 scenarios post-grill, 35 after December 10) are explicitly dated as historical snapshots.
+- **Task count:** 32 active unchecked tasks confirmed; retired task 7.5 is correctly marked with strikethrough and not counted as active.
+- **D18 consistency:** All six native ingestion option names (`burstInterval`, `burstLength`, `restLength`, `backoff`, `rejectEmptySourceCollections`, `rejectRemovalsAbovePercentage`) are consistent between design D18 and the spec’s “Configurable native ingestion options” requirement. Config paths match. Default timing tables match. Source-relation types (`sourcedFrom`/`sourceOf`) and processor name (`AIAssetSourceRelationsProcessor`) are consistent.
+- **Provider names:** `ModelCatalogResourceEntityProvider:<config.id>`, `mcp-registry-provider`, `SkillsCatalogProvider:<config.id>` — consistent across design, spec, and tasks.
+- **Category values:** `model-server`, `mcp-server`, `skill` — consistent between design D17 and spec.
+- **Helper signatures:** `buildVersionAnnotations`, `validateAIAssetMetadata`, `validateSourceLocation` — consistent across all artifacts.
+- **Location name recipe:** Tuples, hash algorithm and namespace rules match between design D17 and spec.
+- **Sibling ownership reconciliation:** D14 and task 7.4 explicitly note reconciliation with the `mcp-registry-provider` capability owner; `oci-npx-skills-registry-demo` capability ownership is acknowledged in the task section 6 header and task 7.4.
+- **Cross-workspace references:** Links to Boost contracts (metadata, version, lifecycle, SDK, safety) are relative-path references; they point to existing files in the checkout.
+- **Codebase grounding:** All 13 referenced source files exist. All cross-workspace Boost links resolve. All referenced identifiers (`endCursorMaxEntries`, `pendingEntries`, `lastGoodIndex`, `seenCursors`, `resumeCursor`, `resolveVersion`, `validateNoDuplicateRetentionOwners`, `GenerateCatalogEntities`) exist in the codebase. Backstage version 1.57.4 matches `backstage.json`. Config paths match existing `config.d.ts`/`config.ts` declarations.
+- **Security:** No new mutating/admin routes without auth story. Config visibility correctly described as backend-only. No secrets in examples. DENY outcomes are well-defined.
+
 ### Outcome
 
-**Audit clean (no CRITICAL)** — 0 CRITICAL, 0 WARNING, 3 SUGGESTION findings remain.
+**Audit clean (no CRITICAL)** — 0 CRITICAL, 0 WARNING, 0 SUGGESTION findings.
 
 Fixes to one file can introduce new drift elsewhere — re-run the audit after resolving remaining findings.
 
-### Disposition after this independent snapshot
+### Maintainer closeout — PR #5897
 
-Source: [Fullsend run 47906503262](https://github.com/redhat-developer/rhdh-plugins/actions/runs/47906503262). Counts above preserve the actual independent result. No additional profile changes were made after this snapshot.
+Source: [Fullsend audit run 48881169352](https://github.com/redhat-developer/rhdh-plugins/actions/runs/48881169352). The independent report records 0 critical, 0 warnings and 0 suggestions at the revision shown above. No ai-integrations artifact correction is required. Previous audit snapshots remain in git history.
 
-- S1: No change. `endCursor` and `endCursorMaxEntries` are private runtime fields in the MCP provider (lines 109–110), not configuration keys. Native retirement of those soft stops is already required by D15/task 5.3. `maxEntries` is the actual retired configuration key requiring a migration warning; adding nonexistent user configuration keys would misstate the contract.
-- S2: No further change. Task 7.4 requires originating capability-owner acceptance before canonical writes/sync/archive, satisfying the recommendation's local-documentation alternative. No present canonical writes are authorized.
-- S3: No further change. Section 6 explicitly identifies the originating skills owner and defers canonical reconciliation until pilot acceptance plus a separate shipping commitment. The nonshipping profile does not claim canonical delivery; bilateral implementation coordination remains future work.
-
-The ai-integrations audit cycle has no remaining findings judged actionable for this planning PR. The three suggestions remain visible as independent observations, not relabeled as zero findings. Separate audits of changed Boost areas follow.
+All 32 active implementation tasks remain unchecked under RHIDP-19958; task 7.5 remains retired. This clean artifact audit does not claim TypeScript delivery or deployed-plugin validation. Code/configuration/repository integration fixtures remain the coding story's work; publication and dev-cluster smoke testing follow the established operational maintenance pipeline outside the story. Recording this evidence does not warrant another audit.

@@ -1,10 +1,21 @@
 # Acceptance Checklist — RHIDP-18847
 
+Implementation-status note (December 9, 2026): this file preserves the planning
+acceptance evidence accepted at `9bdd4ec0ce40b57948195b1278b5c03081bd823c`.
+Its docs-only scope and unchecked-task statements below describe that baseline.
+[RHIDP-19956](https://redhat.atlassian.net/browse/RHIDP-19956) now delivers SDK
+implementation; [tasks.md](tasks.md#tasks-ai-catalog-provider-sdk-contracts)
+tracks current-release delivery, task 2.4's approved RHIDP-20014 deferral and
+its later RHIDP-20014 delivery.
+Checked planning evidence here does not
+certify implemented behavior or runtime qualification.
+
 This is planning evidence for the [proposal](proposal.md), [design](design.md)
 and five SDK capability specs. Final maintainer acceptance, an independent
 OpenSpec audit, runtime qualification and architect approval are separate.
-The [future tasks](tasks.md) remain unchecked and provisional for 1:1 coding
-stories under RHIDP-18842 after prerequisite contracts are accepted.
+The [future tasks](tasks.md) remain unchecked checklist items within one coding
+story for this workspace-qualified execution change under RHIDP-18842 after
+prerequisite contracts are accepted.
 Checked specification items record artifact-level review against the accepted
 sibling contracts and confirmed grill-me decisions, not runtime implementation
 or architect approval. The PR records the current revision's independent audit;
@@ -66,7 +77,8 @@ history. The subsequent review reconciliation corrects classification and
 normalization coverage, removes the invented full-list scan/pacing/required
 refresh path, retains actual legacy APIs and moves temporary OGX gaps out of
 the canonical-spec path. The active taxonomy package is ai-catalog-common;
-Backstage baselines are Boost 1.57.4 and ai-integrations 1.54.6. Exact native
+Backstage baselines were then Boost 1.57.4 and ai-integrations 1.54.6; as of
+2026-12-08 both workspaces declare 1.57.4. Exact native
 installation/host compatibility remains a qualification gate, not a result.
 
 ## Quality gates
@@ -82,3 +94,32 @@ installation/host compatibility remains a qualification gate, not a result.
 - [x] No production code, runtime tests, package publication or coding Jira
       creation is included in this PR: the PR diff contains only OpenSpec
       planning artifacts and scaffold cleanup; no coding Jira was created.
+
+## Version-semantics consolidation — December 8
+
+Issue #5874 retires seven duplicate
+[version-semantics tasks](../ai-catalog-version-semantics/tasks.md) in favor
+of existing tasks here: 1.1 (export), 2.1–2.2 (type/classifier), 2.3
+(classifier tests) and 2.6 (`buildVersionAnnotations`, consuming 2.4). Tasks
+1.1, 2.3 and 2.6 gained precise references to the version example matrix,
+classification boundaries and blank/original cases. No task was added,
+renumbered or checked; all 36 IDs remain unchecked. The quality-gate results
+above describe their own revision; this handoff is not a new audit.
+
+## Implementation-ownership consolidation — December 9
+
+Issue #5875 makes this list the SDK execution owner for shared
+implementation, public surface, tests and code documentation. Task 5.1 is
+superseded by 4.3 (struck through, not implemented). Existing tasks gained
+back-references for transferred version, lifecycle and safety coverage: 1.1
+now creates both version annotation constants and 1.5 checks their export;
+2.5–2.6 carry the collision and identity limits; 3.5/4.6/8.4 are distinct
+layers of one shared conformance fixture set; 4.1–4.5 carry the source-token
+and legacy-helper cases; 1.3/1.4/5.3/6.1/6.3/7.1/8.5 own the consolidated
+documentation chapters. **35 active tasks remain, all unchecked**; no ID was
+added or renumbered. The tasks header now records one coding story per
+workspace-qualified execution change and the dependency gates (SDK blocks B
+and A; SDK completion does not depend on them). The current proposal and
+checklist introduction use the same model. Historical checked records retain
+their original scope. This ownership edit used targeted local
+checks, not a new audit.
