@@ -47,6 +47,7 @@ export type LightspeedAPI = {
     selectedProvider: string,
     conversation_id: string,
     attachments: Attachment[],
+    options?: { signal?: AbortSignal },
   ) => Promise<ReadableStreamDefaultReader>;
   deleteConversation: (
     conversation_id: string,

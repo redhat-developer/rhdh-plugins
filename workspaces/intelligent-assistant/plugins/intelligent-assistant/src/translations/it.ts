@@ -78,6 +78,8 @@ const intelligentAssistantTranslationIt = createTranslationMessages({
     'common.retry': 'Riprova',
     'conversation.addToPinnedChats': 'Fissa',
     'conversation.announcement.responseStopped': 'Risposta interrotta.',
+    'conversation.stream.error':
+      'Si è verificato un errore durante la generazione della risposta. Riprova.',
     'conversation.announcement.userMessage':
       "Messaggio dall'Utente: {{prompt}}. Messaggio dal bot in caricamento.",
     'conversation.category.pinnedChats': 'Chat fissate',

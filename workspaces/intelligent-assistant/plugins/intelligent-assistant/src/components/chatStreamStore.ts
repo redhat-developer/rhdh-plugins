@@ -14,33 +14,26 @@
  * limitations under the License.
  */
 
-import type { MessageProps } from '@patternfly/chatbot';
-
 import { TEMP_CONVERSATION_ID } from '../const';
 import {
   clearSharedToolCallsCacheSessionPrefix,
   migrateSharedToolCallsCacheSessionPrefixToConversation,
-  setSharedToolCallsCache,
 } from '../hooks/toolCallsCacheStore';
 import type { CreateMessageVariables } from '../hooks/useCreateCoversationMessage';
 import { Attachment, ToolCall } from '../types';
-import {
-  createBotMessage,
-  createUserMessage,
-  getTimestamp,
-  normalizeChatUserInput,
-  transformDocumentsToSources,
-} from '../utils/lightspeed-chatbox-message-utils';
+import { normalizeChatUserInput } from '../utils/lightspeed-chatbox-message-utils';
+import { transformDocumentsToSources } from '../utils/lightspeed-chatbox-utils';
 import queryClient from '../utils/queryClient';
 import {
-  applyToolResultToToolCalls,
-  createTempToolCallsCacheSessionPrefix,
-  normalizeToolCalls,
-  parseSSEBuffer,
-  parseToolCallFromEvent,
-  parseToolResultFromEvent,
-  toolCallIdKey,
-} from '../utils/stream-event-helpers';
+  applyStreamErrorToLastMessage,
+  consumeSseTurnReader,
+  createInitialSseTurnState,
+  messagesWithLastNotLoading,
+  seedTurnMessages,
+  type ExtendedMessageProps,
+  type StreamTurnStatus,
+} from '../utils/sseMessageStream';
+import { createTempToolCallsCacheSessionPrefix } from '../utils/stream-event-helpers';
 
 /**
  * External store that owns chat message streaming, keyed by conversation id.
@@ -49,10 +42,9 @@ import {
  * Abort only on stop / clear / provider unmount — never on view unmount.
  */
 
-export type ExtendedMessageProps = MessageProps & { toolCalls?: ToolCall[] };
+export type { ExtendedMessageProps };
 
-export type ChatStreamStatus =
-  'idle' | 'streaming' | 'complete' | 'stopped' | 'error';
+export type ChatStreamStatus = StreamTurnStatus;
 
 export interface ChatStreamSnapshot {
   messages: ExtendedMessageProps[];
@@ -78,6 +70,8 @@ export interface ChatSendParams {
   onComplete?: (message: string) => void;
   onStart?: (conversation_id: string) => void;
   onRequestIdReady?: (request_id: string, conversation_id?: string) => void;
+  /** Localized stream failure copy (`conversation.stream.error`). */
+  errorMessage?: string;
 }
 
 export interface ChatStreamStore {
@@ -197,6 +191,7 @@ export function createChatStreamStore(): ChatStreamStore {
       onComplete,
       onStart,
       onRequestIdReady,
+      errorMessage,
     } = params;
 
     let streamKey = params.conversationId;
@@ -211,50 +206,32 @@ export function createChatStreamStore(): ChatStreamStore {
       entries.get(streamKey) !== entry;
 
     let convId = params.conversationId;
-    let requestId = '';
-    let newConversationId = '';
     const startedOnTemp = convId === TEMP_CONVERSATION_ID;
     const toolCallsCacheKeyPrefix = startedOnTemp
       ? createTempToolCallsCacheSessionPrefix()
       : convId;
 
-    let working: ExtendedMessageProps[] = [
-      ...seedMessages,
-      createUserMessage({
+    const state = createInitialSseTurnState(
+      seedTurnMessages({
+        seedMessages,
+        prompt,
+        userName,
         avatar,
-        name: userName,
-        content: prompt,
-        timestamp: getTimestamp(Date.now()) ?? '',
+        botAvatar,
+        selectedModel,
       }),
-      createBotMessage({
-        avatar: botAvatar,
-        isLoading: true,
-        name: selectedModel,
-        content: '',
-        timestamp: '',
-      }),
-    ];
+    );
+    entry.pendingToolCalls = state.pendingToolCalls;
 
     const commit = (status: ChatStreamStatus = 'streaming') =>
       emit(streamKey, {
-        messages: [...working],
-        conversationId: newConversationId || convId,
-        requestId,
+        messages: [...state.working],
+        conversationId: state.newConversationId || convId,
+        requestId: state.requestId,
         status,
       });
 
-    const updateLast = (
-      fn: (msg: ExtendedMessageProps) => ExtendedMessageProps,
-    ) => {
-      if (working.length === 0) return;
-      const lastIndex = working.length - 1;
-      working = [...working.slice(0, lastIndex), fn({ ...working[lastIndex] })];
-    };
-
     commit('streaming');
-
-    const finalMessages: string[] = [];
-    let buffer = '';
 
     try {
       const reader = await createMessage(
@@ -269,167 +246,58 @@ export function createChatStreamStore(): ChatStreamStore {
       );
       if (isStale()) return;
 
-      const decoder = new TextDecoder('utf-8');
-      let streamEnded = false;
-
-      while (!streamEnded) {
-        if (isStale()) return;
-
-        const { value, done } = await reader.read();
-        if (isStale()) return;
-        if (done) {
-          buffer += decoder.decode();
-          break;
-        }
-
-        buffer += decoder.decode(value, { stream: true });
-        const {
-          events: parsedEvents,
-          parseErrors,
-          remainder,
-        } = parseSSEBuffer(buffer);
-        buffer = remainder;
-
-        if (parseErrors.length > 0) {
+      await consumeSseTurnReader({
+        reader,
+        isStale,
+        state,
+        catchEventErrors: true,
+        eventOptions: {
+          selectedModel,
+          startedOnTemp,
+          toolCallsCacheKeyPrefix,
+          transformDocumentsToSources,
+          onStartEvent: ({ requestId, newConversationId }) => {
+            onRequestIdReady?.(requestId, newConversationId || undefined);
+          },
+        },
+        onBatch: () => commit('streaming'),
+        onParseError: error => {
           // Do not call onComplete here — that clears chat send/stop UI while
           // the SSE reader may still be open.
           // eslint-disable-next-line no-console
-          console.warn('Error parsing JSON:', parseErrors[0]);
-        }
-
-        for (const { event, data } of parsedEvents) {
-          try {
-            if (event === 'start') {
-              requestId = data?.request_id;
-              if (startedOnTemp) {
-                newConversationId = data?.conversation_id;
-              }
-              onRequestIdReady?.(requestId, newConversationId || undefined);
-              commit('streaming');
-            }
-
-            if (event === 'tool_call') {
-              const toolCall = parseToolCallFromEvent(data);
-              if (toolCall && data.id !== null) {
-                entry.pendingToolCalls[toolCallIdKey(data.id)] = toolCall;
-                const lastIndex = working.length - 1;
-                const messageIndex = Math.floor(lastIndex / 2);
-                updateLast(last => {
-                  const nextToolCalls = [
-                    ...normalizeToolCalls(last.toolCalls),
-                    toolCall,
-                  ];
-                  setSharedToolCallsCache(
-                    `${toolCallsCacheKeyPrefix}-${messageIndex}`,
-                    nextToolCalls,
-                  );
-                  return { ...last, toolCalls: nextToolCalls };
-                });
-                commit('streaming');
-              }
-            }
-
-            if (event === 'tool_result') {
-              const result = parseToolResultFromEvent(
-                data,
-                entry.pendingToolCalls,
-              );
-              if (result) {
-                const lastIndex = working.length - 1;
-                const messageIndex = Math.floor(lastIndex / 2);
-                updateLast(last => {
-                  const updatedToolCalls = applyToolResultToToolCalls(
-                    last.toolCalls || [],
-                    result,
-                  );
-                  setSharedToolCallsCache(
-                    `${toolCallsCacheKeyPrefix}-${messageIndex}`,
-                    updatedToolCalls,
-                  );
-                  return { ...last, toolCalls: updatedToolCalls };
-                });
-                delete entry.pendingToolCalls[result.toolIdKey];
-                commit('streaming');
-              }
-            }
-
-            if (event === 'token') {
-              const content = data?.token || '';
-              finalMessages.push(content);
-              updateLast(last => {
-                const next = { ...last };
-                if ((next.content ?? '').trim().length > 0) {
-                  next.isLoading = false;
-                }
-                next.content = (next.content ?? '') + content;
-                next.name = data?.response_metadata?.model || selectedModel;
-                next.timestamp = getTimestamp(
-                  data?.response_metadata?.created_at || Date.now(),
-                );
-                return next;
-              });
-              commit('streaming');
-            }
-
-            if (event === 'interrupted') {
-              if (startedOnTemp && data?.conversation_id) {
-                newConversationId = data.conversation_id;
-              }
-              updateLast(last => ({ ...last, isLoading: false }));
-              commit('streaming');
-              streamEnded = true;
-              break;
-            }
-
-            if (event === 'end') {
-              const documents = data?.referenced_documents || [];
-              const sources = transformDocumentsToSources(documents);
-              updateLast(last => ({
-                ...last,
-                isLoading: false,
-                ...(sources ? { sources } : {}),
-              }));
-              commit('streaming');
-            }
-          } catch (error) {
-            // eslint-disable-next-line no-console
-            console.warn('Error parsing JSON:', error);
-          }
-        }
-        if (streamEnded) break;
-      }
-    } catch (e: any) {
+          console.warn('Error parsing JSON:', error);
+        },
+      });
+    } catch (e: unknown) {
       if (isStale()) return;
-      updateLast(last => ({
-        ...last,
-        isLoading: false,
-        content: `${last.content ?? ''}${e}`,
-        error: { title: e?.message },
-        timestamp: getTimestamp(Date.now()),
-      }));
-      finalMessages.push(`${e}`);
+      // eslint-disable-next-line no-console
+      console.warn('Chat stream failed:', e);
+      state.working = applyStreamErrorToLastMessage(
+        state.working,
+        errorMessage,
+      );
       emit(streamKey, {
-        messages: [...working],
-        conversationId: newConversationId || convId,
-        requestId,
+        messages: [...state.working],
+        conversationId: state.newConversationId || convId,
+        requestId: state.requestId,
         status: 'error',
       });
-      onComplete?.(finalMessages.join(''));
+      onComplete?.(state.finalMessages.join(''));
       return;
     }
 
     if (isStale()) return;
 
-    if (startedOnTemp && newConversationId) {
+    if (startedOnTemp && state.newConversationId) {
       migrateSharedToolCallsCacheSessionPrefixToConversation(
         toolCallsCacheKeyPrefix,
-        newConversationId,
+        state.newConversationId,
       );
-      convId = newConversationId;
+      convId = state.newConversationId;
       commit('complete');
-      rekeyEntry(streamKey, newConversationId);
-      streamKey = newConversationId;
-      onStart?.(newConversationId);
+      rekeyEntry(streamKey, state.newConversationId);
+      streamKey = state.newConversationId;
+      onStart?.(state.newConversationId);
     } else if (startedOnTemp) {
       clearSharedToolCallsCacheSessionPrefix(toolCallsCacheKeyPrefix);
       commit('complete');
@@ -437,7 +305,7 @@ export function createChatStreamStore(): ChatStreamStore {
       commit('complete');
     }
 
-    onComplete?.(finalMessages.join(''));
+    onComplete?.(state.finalMessages.join(''));
 
     queryClient.invalidateQueries({
       queryKey: ['conversationMessages', convId],
@@ -483,17 +351,8 @@ export function createChatStreamStore(): ChatStreamStore {
       const entry = entries.get(conversationId);
       if (!entry) return;
       entry.abort?.abort();
-      const messages = entry.snapshot.messages;
-      const lastIndex = messages.length - 1;
-      const nextMessages =
-        lastIndex >= 0
-          ? [
-              ...messages.slice(0, lastIndex),
-              { ...messages[lastIndex], isLoading: false },
-            ]
-          : messages;
       emit(conversationId, {
-        messages: nextMessages,
+        messages: messagesWithLastNotLoading(entry.snapshot.messages),
         requestId: '',
         status: 'stopped',
       });

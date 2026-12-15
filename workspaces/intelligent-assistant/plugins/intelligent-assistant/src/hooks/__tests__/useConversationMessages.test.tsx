@@ -39,6 +39,15 @@ jest.mock('@backstage/core-plugin-api', () => ({
   useApi: jest.fn(),
 }));
 
+jest.mock('../useTranslation', () => ({
+  useTranslation: () => ({
+    t: (key: string) =>
+      key === 'conversation.stream.error'
+        ? 'Something went wrong while generating the response. Please try again.'
+        : key,
+  }),
+}));
+
 const mockLightspeedApi = {
   getConversations: jest.fn(),
   getConversationMessages: jest.fn(),
@@ -360,6 +369,7 @@ data: {"event": "token", "data": {"id": 2, "token": ""}}\n
       'openai',
       'testConversationId',
       [],
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
   });
 
@@ -447,8 +457,13 @@ data: {"event": "token", "data": {"id": 2, "token": ""}}\n
         }),
         expect.objectContaining({
           role: 'bot',
-          content: 'Error: Failed to create message',
+          content:
+            'Something went wrong while generating the response. Please try again.',
           isLoading: false,
+          error: {
+            title:
+              'Something went wrong while generating the response. Please try again.',
+          },
         }),
       ]);
     });

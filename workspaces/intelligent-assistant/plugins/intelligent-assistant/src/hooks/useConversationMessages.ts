@@ -30,7 +30,7 @@ import { useTheme } from '@mui/material/styles';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { lightspeedApiRef } from '../api/api';
-import { useOptionalChatStreamStore } from '../components/ChatStreamProvider';
+import { useChatStreamStore } from '../components/ChatStreamProvider';
 import type { ExtendedMessageProps } from '../components/chatStreamStore';
 import { ScrollContainerHandle } from '../components/LightspeedChatBox';
 import { TEMP_CONVERSATION_ID } from '../const';
@@ -49,6 +49,7 @@ import {
   CreateMessageVariables,
   useCreateConversationMessage,
 } from './useCreateCoversationMessage';
+import { useTranslation } from './useTranslation';
 
 // Fetch all conversation messages
 export const useFetchConversationMessages = (
@@ -141,7 +142,17 @@ function historyToMessages(
 
 /**
  * Fetches messages for a conversation and owns send/stream via the chat stream
- * store when a {@link ChatStreamProvider} is present (survives display-mode remounts).
+ * store ({@link ChatStreamProvider} — required; survives display-mode remounts).
+ *
+ * @param conversationId - Active conversation id (may be the provisional temp id).
+ * @param userName - Display name for user messages.
+ * @param selectedModel - Model name for the bot turn.
+ * @param selectedProvider - Provider id for createMessage.
+ * @param avatar - User avatar URL.
+ * @param onComplete - Fired when a stream finishes (success or error).
+ * @param onStart - Fired when a TEMP conversation migrates to a real id.
+ * @param createMessageOverride - Optional test/override for createMessage.
+ * @param onRequestIdReady - Fired when the SSE start event provides a request id.
  */
 export const useConversationMessages = (
   conversationId: string,
@@ -157,12 +168,14 @@ export const useConversationMessages = (
   onRequestIdReady?: (request_id: string, conversation_id?: string) => void,
 ): UseConversationMessagesReturn => {
   const theme = useTheme();
+  const { t } = useTranslation();
   const botAvatar =
     theme.palette.mode === 'dark' ? botAvatarDark : botAvatarLight;
   const { mutateAsync: defaultCreateMessage } = useCreateConversationMessage();
   const createMessage = createMessageOverride ?? defaultCreateMessage;
   const scrollToBottomRef = useRef<ScrollContainerHandle>(null);
-  const chatStore = useOptionalChatStreamStore();
+  const chatStore = useChatStreamStore();
+  const streamErrorMessage = t('conversation.stream.error');
 
   const [currentConversation, setCurrentConversation] =
     useState(conversationId);
@@ -221,24 +234,15 @@ export const useConversationMessages = (
   ]);
 
   const subscribeConversation = useCallback(
-    (listener: () => void) => {
-      if (!chatStore) return () => undefined;
-      return chatStore.subscribe(currentConversation, listener);
-    },
+    (listener: () => void) =>
+      chatStore.subscribe(currentConversation, listener),
     [chatStore, currentConversation],
   );
 
-  const getConversationSnapshot = useCallback(() => {
-    if (!chatStore) {
-      return {
-        messages: [],
-        conversationId: '',
-        requestId: '',
-        status: 'idle' as const,
-      };
-    }
-    return chatStore.getSnapshot(currentConversation);
-  }, [chatStore, currentConversation]);
+  const getConversationSnapshot = useCallback(
+    () => chatStore.getSnapshot(currentConversation),
+    [chatStore, currentConversation],
+  );
 
   const streamSnapshot = useSyncExternalStore(
     subscribeConversation,
@@ -247,15 +251,13 @@ export const useConversationMessages = (
   );
 
   const subscribeActive = useCallback(
-    (listener: () => void) => {
-      if (!chatStore) return () => undefined;
-      return chatStore.subscribeActive(listener);
-    },
+    (listener: () => void) => chatStore.subscribeActive(listener),
     [chatStore],
   );
-  const getActiveStreamingId = useCallback(() => {
-    return chatStore?.getActiveStreamingConversationId() ?? null;
-  }, [chatStore]);
+  const getActiveStreamingId = useCallback(
+    () => chatStore.getActiveStreamingConversationId(),
+    [chatStore],
+  );
 
   const streamingConversationId = useSyncExternalStore(
     subscribeActive,
@@ -269,10 +271,6 @@ export const useConversationMessages = (
   );
 
   const conversationMessages = useMemo((): ExtendedMessageProps[] => {
-    if (!chatStore) {
-      return historyMessages;
-    }
-
     const snap = streamSnapshot;
     if (snap.status === 'idle') {
       return historyMessages;
@@ -287,7 +285,7 @@ export const useConversationMessages = (
       return snap.messages as ExtendedMessageProps[];
     }
     return historyMessages;
-  }, [chatStore, streamSnapshot, historyMessages]);
+  }, [streamSnapshot, historyMessages]);
 
   const conversations = useMemo(() => {
     const next: Conversations = { ...historyByConversation };
@@ -306,7 +304,6 @@ export const useConversationMessages = (
     }
 
     if (
-      chatStore &&
       streamingConversationId &&
       streamingConversationId !== currentConversation
     ) {
@@ -320,7 +317,6 @@ export const useConversationMessages = (
     // After TEMP→real rekey, the entry moves under the real id while the view
     // may still be on TEMP until onStart updates the parent.
     if (
-      chatStore &&
       streamSnapshot.conversationId &&
       streamSnapshot.conversationId !== currentConversation &&
       streamSnapshot.messages.length > 0
@@ -341,12 +337,6 @@ export const useConversationMessages = (
 
   const handleInputPrompt = useCallback(
     async (prompt: string, attachments: Attachment[] = []) => {
-      if (!chatStore) {
-        // Read-only contexts (e.g. NotebookView without ChatStreamProvider in
-        // older tests) ignore send. Production always mounts ChatStreamProvider.
-        return;
-      }
-
       const seedMessages =
         streamSnapshot.status !== 'idle' &&
         streamSnapshot.messages.length > 0 &&
@@ -366,7 +356,8 @@ export const useConversationMessages = (
         selectedModel,
         selectedProvider,
         attachments,
-        createMessage: (vars, _options) => createMessage(vars),
+        createMessage: (vars, options) =>
+          createMessage({ ...vars, signal: options?.signal }),
         onComplete,
         onStart: (id: string) => {
           const streamed = chatStore.getSnapshot(id).messages;
@@ -390,6 +381,7 @@ export const useConversationMessages = (
           onStart?.(id);
         },
         onRequestIdReady,
+        errorMessage: streamErrorMessage,
       });
 
       setTimeout(() => {
@@ -410,11 +402,11 @@ export const useConversationMessages = (
       onComplete,
       onStart,
       onRequestIdReady,
+      streamErrorMessage,
     ],
   );
 
   const stopStreaming = useCallback(() => {
-    if (!chatStore) return;
     const id = streamingConversationId ?? currentConversation;
     chatStore.stop(id);
   }, [chatStore, streamingConversationId, currentConversation]);
@@ -422,16 +414,15 @@ export const useConversationMessages = (
   let streamRequestId = '';
   if (streamSnapshot.status === 'streaming') {
     streamRequestId = streamSnapshot.requestId;
-  } else if (streamingConversationId && chatStore) {
+  } else if (streamingConversationId) {
     streamRequestId = chatStore.getSnapshot(streamingConversationId).requestId;
   }
 
   // Drive Stop/send UI from store status (notebook pattern), not local flags.
   // Match by map key or resolved snapshot conversationId (TEMP → real before rekey).
-  const activeStreamSnap =
-    streamingConversationId && chatStore
-      ? chatStore.getSnapshot(streamingConversationId)
-      : undefined;
+  const activeStreamSnap = streamingConversationId
+    ? chatStore.getSnapshot(streamingConversationId)
+    : undefined;
   const isStreaming =
     streamSnapshot.status === 'streaming' ||
     (activeStreamSnap?.status === 'streaming' &&

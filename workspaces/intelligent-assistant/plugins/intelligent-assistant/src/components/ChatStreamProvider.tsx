@@ -73,10 +73,6 @@ export function useChatStreamStore(): ChatStreamStore {
   return store;
 }
 
-export function useOptionalChatStreamStore(): ChatStreamStore | null {
-  return useContext(ChatStreamContext);
-}
-
 export interface UseChatStreamResult extends ChatStreamSnapshot {
   send: (params: ChatSendParams) => void;
   stop: () => void;

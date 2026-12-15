@@ -78,6 +78,8 @@ const intelligentAssistantTranslationFr = createTranslationMessages({
     'common.retry': 'Réessayer',
     'conversation.addToPinnedChats': 'Pin',
     'conversation.announcement.responseStopped': 'Réponse interrompue.',
+    'conversation.stream.error':
+      "Une erreur s'est produite lors de la génération de la réponse. Veuillez réessayer.",
     'conversation.announcement.userMessage':
       "Message de l'utilisateur : {{prompt}}. Message du bot en cours de chargement.",
     'conversation.category.pinnedChats': 'Discussions épinglées',

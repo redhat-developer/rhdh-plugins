@@ -238,4 +238,150 @@ describe('chatStreamStore', () => {
       String(store.getSnapshot('real-conv').messages.at(-1)?.content),
     ).toContain('ok');
   });
+
+  it('attaches inline RAG source labels (headerContent) from referenced_documents', async () => {
+    const reader = createMockReader([
+      encodeSSE('start', { request_id: 'req-rag' }),
+      encodeSSE('token', { token: 'answer' }),
+      encodeSSE('end', {
+        referenced_documents: [
+          {
+            doc_title: 'my-knowledge.md',
+            doc_url: 'https://example.com/my-knowledge.md',
+            source: 'my-knowledge',
+          },
+        ],
+      }),
+    ]);
+    const createMessage = jest.fn().mockResolvedValue(reader);
+
+    store.send(makeParams({ createMessage }));
+    await flushMicrotasks();
+
+    const last = store.getSnapshot('conv-1').messages.at(-1) as {
+      sources?: {
+        sources: Array<{ ragSource?: string; headerContent?: unknown }>;
+      };
+    };
+    expect(last?.sources?.sources?.[0]?.ragSource).toBe('my-knowledge');
+    expect(last?.sources?.sources?.[0]?.headerContent).toBeDefined();
+  });
+
+  it('passes AbortSignal to createMessage and aborts it on stop', async () => {
+    let seenSignal: AbortSignal | undefined;
+    const { reader } = createDeferredReader();
+    const createMessage = jest.fn(
+      async (_vars: unknown, options?: { signal?: AbortSignal }) => {
+        seenSignal = options?.signal;
+        return reader;
+      },
+    );
+
+    store.send(makeParams({ createMessage }));
+    await flushMicrotasks();
+
+    expect(seenSignal).toBeDefined();
+    expect(seenSignal?.aborted).toBe(false);
+
+    store.stop('conv-1');
+    expect(seenSignal?.aborted).toBe(true);
+    expect(store.getSnapshot('conv-1').status).toBe('stopped');
+  });
+
+  it('sets error status with user-facing message when createMessage throws', async () => {
+    const createMessage = jest
+      .fn()
+      .mockRejectedValue(new Error('network failure'));
+
+    store.send(makeParams({ createMessage }));
+    await flushMicrotasks();
+
+    const snap = store.getSnapshot('conv-1');
+    expect(snap.status).toBe('error');
+    const last = snap.messages.at(-1);
+    expect(last?.isLoading).toBe(false);
+    expect(String(last?.content)).toContain(
+      'Something went wrong while generating the response. Please try again.',
+    );
+    expect(String(last?.content)).not.toContain('network failure');
+  });
+
+  it('old stream cannot overwrite new stream messages on rapid send', async () => {
+    const { reader: reader1, push: push1, end: end1 } = createDeferredReader();
+    const { reader: reader2, push: push2, end: end2 } = createDeferredReader();
+
+    const createMessage1 = jest.fn().mockResolvedValue(reader1);
+    const createMessage2 = jest.fn().mockResolvedValue(reader2);
+
+    store.send(makeParams({ prompt: 'first', createMessage: createMessage1 }));
+    await flushMicrotasks();
+
+    store.send(makeParams({ prompt: 'second', createMessage: createMessage2 }));
+    await flushMicrotasks();
+
+    push1(encodeSSE('token', { token: 'stale data from run 1' }));
+    end1();
+    await flushMicrotasks();
+
+    push2(encodeSSE('token', { token: 'fresh' }));
+    end2();
+    await flushMicrotasks();
+
+    const snap = store.getSnapshot('conv-1');
+    expect(snap.status).toBe('complete');
+    const lastMsg = snap.messages[snap.messages.length - 1];
+    expect(lastMsg.content).toContain('fresh');
+    expect(lastMsg.content).not.toContain('stale');
+  });
+
+  it('clearAll during stream leaves conversation idle and ignores late tokens', async () => {
+    const { reader, push, end } = createDeferredReader();
+    const createMessage = jest.fn().mockResolvedValue(reader);
+
+    store.send(makeParams({ createMessage }));
+    push(encodeSSE('token', { token: 'hi' }));
+    await flushMicrotasks();
+    expect(store.getSnapshot('conv-1').status).toBe('streaming');
+
+    store.clearAll();
+    expect(store.getSnapshot('conv-1').status).toBe('idle');
+    expect(store.getActiveStreamingConversationId()).toBeNull();
+
+    push(encodeSSE('token', { token: 'late' }));
+    end();
+    await flushMicrotasks();
+
+    expect(store.getSnapshot('conv-1').status).toBe('idle');
+    expect(store.getSnapshot('conv-1').messages).toEqual([]);
+  });
+
+  it('handles interrupted event and clears loading', async () => {
+    const reader = createMockReader([
+      encodeSSE('start', {
+        request_id: 'req-int',
+        conversation_id: 'real-from-interrupt',
+      }),
+      encodeSSE('token', { token: 'partial' }),
+      encodeSSE('interrupted', {
+        conversation_id: 'real-from-interrupt',
+      }),
+    ]);
+    const createMessage = jest.fn().mockResolvedValue(reader);
+    const onStart = jest.fn();
+
+    store.send(
+      makeParams({
+        conversationId: TEMP_CONVERSATION_ID,
+        createMessage,
+        onStart,
+      }),
+    );
+    await flushMicrotasks();
+
+    expect(onStart).toHaveBeenCalledWith('real-from-interrupt');
+    const snap = store.getSnapshot('real-from-interrupt');
+    expect(snap.status).toBe('complete');
+    expect(snap.messages.at(-1)?.isLoading).toBe(false);
+    expect(String(snap.messages.at(-1)?.content)).toContain('partial');
+  });
 });
