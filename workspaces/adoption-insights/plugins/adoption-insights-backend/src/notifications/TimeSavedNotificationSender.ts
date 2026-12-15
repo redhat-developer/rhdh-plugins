@@ -216,8 +216,9 @@ export class TimeSavedNotificationSender {
         sentAt: new Date().toISOString(),
       });
     } catch (error) {
-      // The user stays due. The next run sends the same scope, which updates
-      // this notification instead of creating a second one.
+      // The user stays due, so a later run in the same period sends the same
+      // scope again. That updates this notification instead of creating a
+      // second one, but marks it as unread again.
       this.logger.error(
         'Sent a time-saved notification but failed to record it',
         { userRef: user.userRef, frequency, error: errorMessage(error) },

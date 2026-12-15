@@ -25,7 +25,10 @@ import { TimeSavedNotificationSender } from './TimeSavedNotificationSender';
 export const TIME_SAVED_NOTIFICATIONS_TASK_ID =
   'adoption-insights-time-saved-notifications';
 
-/** Daily at 01:00 in the backend's local time zone. */
+/**
+ * Daily at 01:00 in the backend's local time zone. Summary periods are in UTC,
+ * so the README asks for a backend in UTC and lists what changes otherwise.
+ */
 export const TIME_SAVED_NOTIFICATIONS_CRON = '0 1 * * *';
 
 /**

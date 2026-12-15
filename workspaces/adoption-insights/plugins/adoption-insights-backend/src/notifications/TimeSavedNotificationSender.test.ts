@@ -340,6 +340,40 @@ describe('TimeSavedNotificationSender', () => {
     expect(second).toBe(first);
   });
 
+  it('does not resend a failed daily summary the next day, but retries the weekly one', async () => {
+    // Alice ran templates only on 2026-12-08, so the next day's daily query
+    // finds nothing for her.
+    const totals = {
+      daily: [total('user:default/alice')],
+      weekly: [total('user:default/alice')],
+    };
+    const store = new FakeStore(totals);
+    const sender = createSender(store);
+    send
+      .mockRejectedValueOnce(new Error('unavailable'))
+      .mockRejectedValueOnce(new Error('unavailable'));
+
+    const firstRun = await sender.run({ now: NOW });
+    const firstRunListCalls = store.listCalls.length;
+    totals.daily = [];
+    const secondRun = await sender.run({
+      now: new Date('2026-12-10T01:00:00.000Z'),
+    });
+
+    expect(firstRun).toEqual({ sent: 0, failed: 2, stoppedEarly: false });
+    expect(secondRun).toEqual({ sent: 1, failed: 0, stoppedEarly: false });
+    // The second run reads the next day, so 2026-12-08 is never retried.
+    const secondRunDaily = store.listCalls
+      .slice(firstRunListCalls)
+      .find(call => call.frequency === 'daily');
+    expect(secondRunDaily?.period.start).toBe('2026-12-09T00:00:00.000Z');
+    // The latest finished week is unchanged, so its summary is retried with
+    // the same scope.
+    expect(
+      send.mock.calls.slice(2).map(([options]) => options.payload.scope),
+    ).toEqual(['adoption-insights:time-saved:weekly:2026-11-30']);
+  });
+
   it('stops when the task is aborted', async () => {
     const store = new FakeStore({ daily: [total('user:default/alice')] });
     const controller = new AbortController();
