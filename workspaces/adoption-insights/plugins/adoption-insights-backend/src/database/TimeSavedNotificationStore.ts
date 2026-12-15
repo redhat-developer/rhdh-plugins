@@ -42,17 +42,20 @@ export class TimeSavedNotificationStore {
   constructor(private readonly db: Knex) {}
 
   /**
-   * Returns one page of users, ordered by `userRef`, whose Scaffolder create
-   * events in `period` add up to at least one minute and who have not been
-   * sent the summary for this frequency and period yet.
+   * Returns every user, ordered by `userRef`, whose Scaffolder create events
+   * in `period` add up to at least one minute and who have not been sent the
+   * summary for this frequency and period yet.
+   *
+   * The result is one small row per user with runs in the period, about 1 MB
+   * for 5,000 users, while the expensive part is scanning the period's events.
+   * So it reads every user in one query, which scans the period once, instead
+   * of paging, which would scan it again for every page.
    */
   async listDueTotals(options: {
     frequency: TimeSavedFrequency;
     period: SummaryPeriod;
-    afterUserRef?: string;
-    limit: number;
   }): Promise<UserTimeSavedTotal[]> {
-    const { frequency, period, afterUserRef, limit } = options;
+    const { frequency, period } = options;
     const db = this.db;
 
     const alreadySent = db(SENT_TABLE)
@@ -75,18 +78,14 @@ export class TimeSavedNotificationStore {
       .andWhere('events.created_at', '>=', period.start)
       .andWhere('events.created_at', '<', period.end)
       .andWhere('events.user_ref', 'like', 'user:%')
-      .whereNotExists(alreadySent);
-
-    if (afterUserRef) {
-      query.andWhere('events.user_ref', '>', afterUserRef);
-    }
+      .whereNotExists(alreadySent)
+      .groupBy('events.user_ref')
+      .havingRaw(`${MINUTES_SUM} >= ?`, [MIN_SUMMARY_MINUTES])
+      // A stable order keeps the send order and the logs predictable.
+      .orderBy('events.user_ref', 'asc');
 
     const rows: { user_ref: string; runs: unknown; minutes: unknown }[] =
-      await query
-        .groupBy('events.user_ref')
-        .havingRaw(`${MINUTES_SUM} >= ?`, [MIN_SUMMARY_MINUTES])
-        .orderBy('events.user_ref', 'asc')
-        .limit(limit);
+      await query;
 
     return rows.map(row => ({
       userRef: row.user_ref,

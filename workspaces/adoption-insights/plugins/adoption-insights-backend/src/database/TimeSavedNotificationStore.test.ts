@@ -137,35 +137,11 @@ describe('TimeSavedNotificationStore', () => {
 
     it('returns per-user totals for the period, ordered by user', async () => {
       await expect(
-        store.listDueTotals({ frequency: 'daily', period: DAY, limit: 100 }),
+        store.listDueTotals({ frequency: 'daily', period: DAY }),
       ).resolves.toEqual([
         { userRef: 'user:default/alice', runs: 3, minutes: 30 },
         { userRef: 'user:default/bob', runs: 1, minutes: 0.5 },
       ]);
-    });
-
-    it('pages with afterUserRef and limit', async () => {
-      const first = await store.listDueTotals({
-        frequency: 'daily',
-        period: DAY,
-        limit: 1,
-      });
-      const second = await store.listDueTotals({
-        frequency: 'daily',
-        period: DAY,
-        afterUserRef: first[0].userRef,
-        limit: 1,
-      });
-      const third = await store.listDueTotals({
-        frequency: 'daily',
-        period: DAY,
-        afterUserRef: second[0].userRef,
-        limit: 1,
-      });
-
-      expect(first.map(u => u.userRef)).toEqual(['user:default/alice']);
-      expect(second.map(u => u.userRef)).toEqual(['user:default/bob']);
-      expect(third).toEqual([]);
     });
 
     it('leaves out users already sent this period for the same frequency only', async () => {
@@ -179,12 +155,10 @@ describe('TimeSavedNotificationStore', () => {
       const daily = await store.listDueTotals({
         frequency: 'daily',
         period: DAY,
-        limit: 100,
       });
       const weekly = await store.listDueTotals({
         frequency: 'weekly',
         period: DAY,
-        limit: 100,
       });
 
       expect(daily.map(u => u.userRef)).toEqual(['user:default/bob']);
@@ -205,7 +179,6 @@ describe('TimeSavedNotificationStore', () => {
       const daily = await store.listDueTotals({
         frequency: 'daily',
         period: DAY,
-        limit: 100,
       });
 
       expect(daily.map(u => u.userRef)).toEqual([
@@ -235,7 +208,6 @@ describe('TimeSavedNotificationStore', () => {
       const daily = await store.listDueTotals({
         frequency: 'daily',
         period: DAY,
-        limit: 100,
       });
       expect(daily.map(u => u.userRef)).toEqual(['user:default/bob']);
     });

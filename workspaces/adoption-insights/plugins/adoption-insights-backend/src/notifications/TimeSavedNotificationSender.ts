@@ -40,8 +40,6 @@ export type TimeSavedNotificationRunResult = {
   stoppedEarly: boolean;
 };
 
-const DEFAULT_PAGE_SIZE = 100;
-
 /**
  * Waits before each retry of a failed send: three retries over about 20
  * seconds, enough to ride out a short restart of the notifications backend.
@@ -89,21 +87,18 @@ export class TimeSavedNotificationSender {
   >;
   private readonly notifications: NotificationService;
   private readonly logger: LoggerService;
-  private readonly pageSize: number;
   private readonly retryDelaysMs: readonly number[];
 
   constructor(options: {
     store: Pick<TimeSavedNotificationStore, 'listDueTotals' | 'markSent'>;
     notifications: NotificationService;
     logger: LoggerService;
-    pageSize?: number;
     /** Waits before each retry of a failed send; its length is the retry count. */
     retryDelaysMs?: readonly number[];
   }) {
     this.store = options.store;
     this.notifications = options.notifications;
     this.logger = options.logger;
-    this.pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
     this.retryDelaysMs = options.retryDelaysMs ?? DEFAULT_SEND_RETRY_DELAYS_MS;
   }
 
@@ -147,37 +142,23 @@ export class TimeSavedNotificationSender {
     period: SummaryPeriod,
     state: RunState,
   ): Promise<void> {
-    let afterUserRef: string | undefined;
+    this.throwIfAborted(state.signal);
 
-    for (;;) {
+    let users: UserTimeSavedTotal[];
+    try {
+      users = await this.store.listDueTotals({ frequency, period });
+    } catch (error) {
+      // Skip this frequency; its users stay due.
+      this.logger.error('Failed to read time-saved totals', {
+        frequency,
+        error: errorMessage(error),
+      });
+      return;
+    }
+
+    for (const user of users) {
       this.throwIfAborted(state.signal);
-
-      let page: UserTimeSavedTotal[];
-      try {
-        page = await this.store.listDueTotals({
-          frequency,
-          period,
-          afterUserRef,
-          limit: this.pageSize,
-        });
-      } catch (error) {
-        // Skip this frequency; its users stay due.
-        this.logger.error('Failed to read time-saved totals', {
-          frequency,
-          error: errorMessage(error),
-        });
-        return;
-      }
-
-      for (const user of page) {
-        this.throwIfAborted(state.signal);
-        await this.sendSummary(frequency, period, user, state);
-      }
-
-      if (page.length < this.pageSize) {
-        return;
-      }
-      afterUserRef = page[page.length - 1].userRef;
+      await this.sendSummary(frequency, period, user, state);
     }
   }
 

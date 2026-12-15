@@ -33,13 +33,11 @@ const NOW = new Date('2026-12-09T01:00:00.000Z');
 type ListOptions = {
   frequency: TimeSavedFrequency;
   period: SummaryPeriod;
-  afterUserRef?: string;
-  limit: number;
 };
 
 /**
- * In-memory store that pages through fixed totals per frequency and drops
- * users once they are marked sent, like the database query does.
+ * In-memory store that returns fixed totals per frequency and drops users
+ * once they are marked sent, like the database query does.
  */
 class FakeStore {
   readonly sent = new Map<string, string>();
@@ -65,11 +63,7 @@ class FakeStore {
           this.sent.get(`${options.frequency}:${user.userRef}`) !==
           options.period.end,
       )
-      .filter(
-        user => !options.afterUserRef || user.userRef > options.afterUserRef,
-      )
-      .sort((a, b) => a.userRef.localeCompare(b.userRef))
-      .slice(0, options.limit);
+      .sort((a, b) => a.userRef.localeCompare(b.userRef));
   });
 
   markSent = jest.fn(
@@ -109,13 +103,12 @@ describe('TimeSavedNotificationSender', () => {
   // failed user.
   const createSender = (
     store: FakeStore,
-    options: { pageSize?: number; retryDelaysMs?: readonly number[] } = {},
+    options: { retryDelaysMs?: readonly number[] } = {},
   ) =>
     new TimeSavedNotificationSender({
       store,
       notifications: { send } as unknown as NotificationService,
       logger,
-      pageSize: options.pageSize,
       retryDelaysMs: options.retryDelaysMs ?? [],
     });
 
@@ -205,27 +198,19 @@ describe('TimeSavedNotificationSender', () => {
     expect(store.markSent).not.toHaveBeenCalled();
   });
 
-  it('pages through users until a short page', async () => {
-    const store = new FakeStore({
-      daily: [
-        total('user:default/a'),
-        total('user:default/b'),
-        total('user:default/c'),
-        total('user:default/d'),
-        total('user:default/e'),
-      ],
-    });
+  it("reads each frequency's due totals once, however many users are due", async () => {
+    const users = ['a', 'b', 'c', 'd', 'e'].map(name =>
+      total(`user:default/${name}`),
+    );
+    const store = new FakeStore({ daily: users, monthly: users });
 
-    const result = await createSender(store, { pageSize: 2 }).run({
-      now: NOW,
-    });
+    const result = await createSender(store).run({ now: NOW });
 
-    expect(result.sent).toBe(5);
-    const dailyCalls = store.listCalls.filter(c => c.frequency === 'daily');
-    expect(dailyCalls.map(c => c.afterUserRef)).toEqual([
-      undefined,
-      'user:default/b',
-      'user:default/d',
+    expect(result.sent).toBe(10);
+    expect(store.listCalls.map(c => c.frequency)).toEqual([
+      'daily',
+      'weekly',
+      'monthly',
     ]);
   });
 
