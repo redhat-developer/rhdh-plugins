@@ -138,7 +138,7 @@ describe('TimeSavedNotificationSender', () => {
       payload: expect.objectContaining({
         title: 'Your monthly time-saved summary',
         description:
-          'You completed 12 self-service actions last month, saving an estimated 3 hours 20 minutes of time.',
+          'You completed 12 self-service actions in November 2026, saving an estimated 3 hours 20 minutes of time.',
         scope: 'adoption-insights:time-saved:monthly:2026-11-01',
       }),
     });
@@ -340,7 +340,36 @@ describe('TimeSavedNotificationSender', () => {
     expect(second).toBe(first);
   });
 
-  it('does not resend a failed daily summary the next day, but retries the weekly one', async () => {
+  it('retries a failed daily summary on the next hourly run the same day', async () => {
+    const store = new FakeStore({
+      daily: [total('user:default/alice'), total('user:default/bob')],
+    });
+    const sender = createSender(store);
+    send
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('unavailable'));
+
+    const firstRun = await sender.run({
+      now: new Date('2026-12-09T00:15:00.000Z'),
+    });
+    const secondRun = await sender.run({
+      now: new Date('2026-12-09T01:15:00.000Z'),
+    });
+
+    expect(firstRun).toEqual({ sent: 1, failed: 1, stoppedEarly: false });
+    // Alice was already sent this period, so only Bob's send is retried.
+    expect(secondRun).toEqual({ sent: 1, failed: 0, stoppedEarly: false });
+    expect(recipients()).toEqual([
+      'daily-time-saved-summary:user:default/alice',
+      'daily-time-saved-summary:user:default/bob',
+      'daily-time-saved-summary:user:default/bob',
+    ]);
+    expect(
+      new Set(send.mock.calls.map(([options]) => options.payload.scope)),
+    ).toEqual(new Set(['adoption-insights:time-saved:daily:2026-12-08']));
+  });
+
+  it('drops a failed daily summary once the UTC day is over, but keeps retrying the weekly one', async () => {
     // Alice ran templates only on 2026-12-08, so the next day's daily query
     // finds nothing for her.
     const totals = {
@@ -402,6 +431,30 @@ describe('TimeSavedNotificationSender', () => {
 
     expect(result).toEqual({ sent: 1, failed: 0, stoppedEarly: true });
     expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs a run that found nobody due at debug level', async () => {
+    await createSender(new FakeStore({})).run({ now: NOW });
+
+    expect(logger.debug).toHaveBeenCalledWith(
+      'Time-saved notification run finished',
+      { sent: 0, failed: 0, stoppedEarly: false },
+    );
+    expect(logger.info).not.toHaveBeenCalledWith(
+      'Time-saved notification run finished',
+      expect.anything(),
+    );
+  });
+
+  it('logs a run that sent summaries at info level', async () => {
+    const store = new FakeStore({ daily: [total('user:default/alice')] });
+
+    await createSender(store).run({ now: NOW });
+
+    expect(logger.info).toHaveBeenCalledWith(
+      'Time-saved notification run finished',
+      { sent: 1, failed: 0, stoppedEarly: false },
+    );
   });
 
   it('never rejects', async () => {

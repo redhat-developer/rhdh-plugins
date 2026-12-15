@@ -156,7 +156,7 @@ describe('time-saved notifications', () => {
       send,
     });
     // Always inside the previous UTC day.
-    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
     await knex('events').insert({
       action: 'create',
       subject: 'Task has been created',
@@ -165,8 +165,15 @@ describe('time-saved notifications', () => {
       attributes: JSON.stringify({}),
       context: JSON.stringify({ entityRef: 'template:default/example' }),
       value: '45',
-      created_at: yesterday,
+      created_at: yesterday.toISOString(),
     });
+    // Formatted independently of the code under test, e.g. "8 December 2026".
+    const day = new Intl.DateTimeFormat('en-GB', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(yesterday);
 
     const task = scheduledTask(scheduleTask);
     expect(task).toMatchObject({ scope: 'global' });
@@ -176,8 +183,7 @@ describe('time-saved notifications', () => {
       recipients: { type: 'entity', entityRef: 'user:default/alice' },
       payload: expect.objectContaining({
         topic: 'daily-time-saved-summary',
-        description:
-          'You completed 1 self-service action yesterday, saving an estimated 45 minutes of time.',
+        description: `You completed 1 self-service action on ${day}, saving an estimated 45 minutes of time.`,
       }),
     });
     const rows = await knex('time_saved_notifications').where({

@@ -26,17 +26,25 @@ export const TIME_SAVED_NOTIFICATIONS_TASK_ID =
   'adoption-insights-time-saved-notifications';
 
 /**
- * Daily at 01:00 in the backend's local time zone. Summary periods are in UTC,
- * so the README asks for a backend in UTC and lists what changes otherwise.
+ * Every hour, at 15 minutes past the hour in the backend's local time zone.
+ *
+ * Summary periods end at midnight UTC, but the scheduler reads cron in the
+ * backend's local time zone. Running every hour makes the first run after
+ * midnight UTC start within the hour in any time zone, including across
+ * daylight saving changes. The other runs send nothing new, because users
+ * already sent the latest period are not due, and they retry failed sends.
+ * Local minute 15 is minute 15, 30, or 45 in UTC, so events from the end of a
+ * period have time to be stored.
  */
-export const TIME_SAVED_NOTIFICATIONS_CRON = '0 1 * * *';
+export const TIME_SAVED_NOTIFICATIONS_CRON = '15 * * * *';
 
 /**
- * Registers the daily time-saved notification job when
+ * Registers the hourly time-saved notification job when
  * `app.analytics.adoptionInsights.notifications.enabled` is true.
  *
  * The task uses the `global` scope, so the scheduler's database lock lets only
- * one backend instance run it at a time. It does not run at startup.
+ * one backend instance run it at a time. It does not run at startup. Its
+ * timeout stays below the hour between runs.
  */
 export async function scheduleTimeSavedNotifications(options: {
   config: RootConfigService;

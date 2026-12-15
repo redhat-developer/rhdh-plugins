@@ -25,7 +25,7 @@ const toIso = (dateTime: DateTime): string => dateTime.toJSDate().toISOString();
  * previous calendar month.
  *
  * Every run until the next period ends gets the same period, so a retry on a
- * later day targets the same notification scope.
+ * later run targets the same notification scope.
  */
 export function getSummaryPeriod(
   frequency: TimeSavedFrequency,

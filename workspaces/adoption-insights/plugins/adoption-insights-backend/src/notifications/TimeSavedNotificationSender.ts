@@ -77,8 +77,9 @@ type RunState = {
  *
  * `run()` never rejects. A failed send is retried a few times with a backoff
  * and then logged. Users who were not sent a summary stay due, so later runs
- * retry them while their period is still the latest finished one. The next
- * run already covers the next day, so daily summaries are best effort.
+ * retry them while their period is still the latest finished one. The job
+ * runs every hour, so a failed daily summary gets retried until the UTC day
+ * ends.
  */
 export class TimeSavedNotificationSender {
   private readonly store: Pick<
@@ -131,9 +132,18 @@ export class TimeSavedNotificationSender {
       }
     }
 
-    this.logger.info('Time-saved notification run finished', {
-      ...state.result,
-    });
+    // Most hourly runs find nobody due, so only runs that did something are
+    // logged at info level.
+    const { sent, failed, stoppedEarly } = state.result;
+    if (sent > 0 || failed > 0 || stoppedEarly) {
+      this.logger.info('Time-saved notification run finished', {
+        ...state.result,
+      });
+    } else {
+      this.logger.debug('Time-saved notification run finished', {
+        ...state.result,
+      });
+    }
     return state.result;
   }
 
@@ -198,7 +208,7 @@ export class TimeSavedNotificationSender {
       });
       if (state.consecutiveFailures >= MAX_CONSECUTIVE_SEND_FAILURES) {
         this.logger.error(
-          `Stopping the time-saved notification run after ${state.consecutiveFailures} failed sends in a row; the notifications service appears to be unavailable. Unsent summaries are retried on later runs while their period is still the latest finished one, so unsent daily summaries are skipped.`,
+          `Stopping the time-saved notification run after ${state.consecutiveFailures} failed sends in a row; the notifications service appears to be unavailable. Unsent summaries are retried on later runs while their period is still the latest finished one.`,
         );
         throw new RunStopped();
       }

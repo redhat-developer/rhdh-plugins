@@ -69,7 +69,7 @@ describe('scheduleTimeSavedNotifications', () => {
     },
   );
 
-  it('schedules a daily global task when enabled', async () => {
+  it('schedules an hourly global task when enabled', async () => {
     await schedule(true);
 
     expect(scheduler.scheduleTask).toHaveBeenCalledTimes(1);
@@ -81,7 +81,7 @@ describe('scheduleTimeSavedNotifications', () => {
         scope: 'global',
       }),
     );
-    expect(TIME_SAVED_NOTIFICATIONS_CRON).toBe('0 1 * * *');
+    expect(TIME_SAVED_NOTIFICATIONS_CRON).toBe('15 * * * *');
   });
 
   it('runs the sender with the task abort signal', async () => {

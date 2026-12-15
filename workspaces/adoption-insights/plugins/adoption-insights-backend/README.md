@@ -43,21 +43,25 @@ app:
 
 ## Time-saved summary notifications
 
-When `app.analytics.adoptionInsights.notifications.enabled` is `true`, a daily job sends each user an in-app summary of their own Scaffolder runs and estimated time saved, for example:
+When `app.analytics.adoptionInsights.notifications.enabled` is `true`, a scheduled job sends each user an in-app summary of their own Scaffolder runs and estimated time saved after every day, week, and month, for example:
 
-> You completed 12 self-service actions last week, saving an estimated 3 hours 20 minutes of time.
+> You completed 12 self-service actions from 30 November to 6 December 2026, saving an estimated 3 hours 20 minutes of time.
 
 Each frequency is a separate notification topic from the origin `plugin:adoption-insights`, and users turn each one on or off in the built-in notification settings:
 
-| Topic ID                     | Period covered (UTC)               | First sent             |
-| ---------------------------- | ---------------------------------- | ---------------------- |
-| `daily-time-saved-summary`   | The previous day                   | Every day              |
-| `weekly-time-saved-summary`  | The previous Monday-to-Sunday week | Mondays                |
-| `monthly-time-saved-summary` | The previous calendar month        | The 1st of every month |
+| Topic ID                     | Period covered (UTC)               | First sent (UTC)       | Period in the text                    |
+| ---------------------------- | ---------------------------------- | ---------------------- | ------------------------------------- |
+| `daily-time-saved-summary`   | The previous day                   | Every day              | "on 8 December 2026"                  |
+| `weekly-time-saved-summary`  | The previous Monday-to-Sunday week | Mondays                | "from 30 November to 6 December 2026" |
+| `monthly-time-saved-summary` | The previous calendar month        | The 1st of every month | "in November 2026"                    |
 
-The job counts the same Scaffolder task creation events as `type=time_saved` and sends a summary only when the user's total rounds to at least one minute. It runs at 01:00 in the backend's local time zone, and only one backend instance runs it at a time. The summaries require the notifications backend, and the signals backend for live updates. A summary sent again for the same period updates the existing notification instead of creating a second one. A summary already sent for a period is not sent again.
+Summaries go out within an hour after midnight UTC on those days. The dates in the text are UTC dates, so they stay correct whenever a user reads the notification.
 
-If a send fails, the job retries it up to three times over about 20 seconds. If it still fails, or the notifications backend is not installed, the job logs the failure, and after three users in a row fail it stops the run. Users who were not sent a summary stay due, and later runs retry them while the period is still the latest finished one. This means weekly and monthly summaries are retried until the next week or month ends. Daily summaries are best effort: the next run already covers the next day, so a daily summary that still fails after its retries is not sent.
+The job counts the same Scaffolder task creation events as `type=time_saved` and sends a summary only when the user's total rounds to at least one minute. Only one backend instance runs it at a time. The summaries require the notifications backend, and the signals backend for live updates. A summary sent again for the same period updates the existing notification instead of creating a second one. A summary already sent for a period is not sent again. The one exception is a summary that was sent but could not be recorded: a later run sends it again while the period is still the latest finished one, which updates the notification and marks it as unread.
+
+The job runs every hour, at 15 minutes past the hour in the backend's time zone. Each run sends only the summaries that are due, so the first run after midnight UTC sends the new summaries and the other runs send nothing new. This works the same in every backend time zone and across daylight saving changes. Minute 15 in the backend's time zone is minute 15, 30, or 45 in UTC, which leaves time for events from the end of the period to be stored.
+
+If a send fails, the job retries it up to three times over about 20 seconds. If it still fails, or the notifications backend is not installed, the job logs the failure, and after three users in a row fail it stops the run. Users who were not sent a summary stay due, and later runs retry them while the period is still the latest finished one: for 24 hours for a daily summary, and for the whole following week or month for a weekly or monthly summary. Because every run logs these failures, install the notifications backend before you enable the job.
 
 The job cannot read users' notification settings. It sends every summary, and the notifications backend drops the ones a user has turned off. Users can turn on more than one frequency.
 
@@ -85,7 +89,27 @@ Backstage replaces configuration arrays instead of merging them. If you already 
 
 ### Keep the summaries out of email
 
-The job sends in-app notifications only, but notification processors such as the email processor receive every notification, and the in-app setting does not control them. If you use the email processor, exclude the three topics:
+The job sends in-app notifications, but notification processors such as the email processor are separate channels. Each processor checks the user's settings for its own channel, for example `Email`, and the `Web` setting does not affect it. A processor still runs when the user has turned a topic off for `Web`. If you use the email processor, keep the summaries out of email in one of two ways.
+
+To keep email opt-in, turn the topics off for the `Email` channel in `notifications.defaultSettings`. Users can still turn email on for a summary in their notification settings. Add the `Email` entry to the same `channels` list as the `Web` entry above:
+
+```yaml
+notifications:
+  defaultSettings:
+    channels:
+      - id: Email
+        origins:
+          - id: plugin:adoption-insights
+            topics:
+              - id: daily-time-saved-summary
+                enabled: false
+              - id: weekly-time-saved-summary
+                enabled: false
+              - id: monthly-time-saved-summary
+                enabled: false
+```
+
+To block email for the summaries completely, exclude the topics in the email processor's filter. Users cannot turn email back on:
 
 ```yaml
 notifications:

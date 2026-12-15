@@ -54,10 +54,10 @@ export interface Config {
          */
         notifications?: {
           /**
-           * Enables the daily job that sends each user an in-app summary of
-           * their Scaffolder runs and estimated time saved for the previous
-           * day, week, and month. Users turn each summary on or off in the
-           * built-in notification settings.
+           * Enables the hourly job that sends each user an in-app summary of
+           * their Scaffolder runs and estimated time saved after every UTC
+           * day, week, and month, once per period. Users turn each summary on
+           * or off in the built-in notification settings.
            * default false
            * @visibility backend
            */
