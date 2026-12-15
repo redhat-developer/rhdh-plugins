@@ -397,11 +397,11 @@ not the root entry — so MUI stays off the root NFS sync chunk). Put the import
 in a file that is only loaded from a blueprint `loader` so the consumer bundles
 it into its own async chunk:
 
-| Component                | Key props                        | Purpose                                                                      |
-| ------------------------ | -------------------------------- | ---------------------------------------------------------------------------- |
-| `GlobalHeaderIconButton` | `title`, `icon`, `to`            | Toolbar icon button that navigates to a URL                                  |
-| `GlobalHeaderMenuItem`   | `to`, `title`, `icon`, `onClick` | Complete clickable menu item with link navigation and consistent styling     |
-| `GlobalHeaderDropdown`   | `target`, `buttonContent`        | Dropdown that auto-collects `gh-menu-item` extensions for the given `target` |
+| Component                | Key props                          | Purpose                                                                      |
+| ------------------------ | ---------------------------------- | ---------------------------------------------------------------------------- |
+| `GlobalHeaderIconButton` | `title`, `icon`, `to?`, `onClick?` | Toolbar icon button; link when `to` is set, plain button when only `onClick` |
+| `GlobalHeaderMenuItem`   | `to`, `title`, `icon`, `onClick`   | Complete clickable menu item with link navigation and consistent styling     |
+| `GlobalHeaderDropdown`   | `target`, `buttonContent`          | Dropdown that auto-collects `gh-menu-item` extensions for the given `target` |
 
 ```typescript
 import {

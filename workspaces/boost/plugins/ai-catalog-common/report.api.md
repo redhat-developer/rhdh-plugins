@@ -23,4 +23,10 @@ export function buildAiAssetCatalogFilter(): Record<
 
 // @public
 export function isAiAsset(entity: Entity): boolean;
+
+// @public
+export const RELATION_SOURCE_OF = 'sourceOf';
+
+// @public
+export const RELATION_SOURCED_FROM = 'sourcedFrom';
 ```

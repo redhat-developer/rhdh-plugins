@@ -1,5 +1,18 @@
 # @red-hat-developer-hub/backstage-plugin-extensions
 
+## 1.3.2
+
+### Patch Changes
+
+- 8a1c39c: Fix Extensions catalog filter dropdown clipping at medium viewport widths (RHDHBUGS-3566).
+  - @red-hat-developer-hub/backstage-plugin-extensions-common@1.3.2
+
+## 1.3.1
+
+### Patch Changes
+
+- @red-hat-developer-hub/backstage-plugin-extensions-common@1.3.1
+
 ## 1.3.0
 
 ### Minor Changes

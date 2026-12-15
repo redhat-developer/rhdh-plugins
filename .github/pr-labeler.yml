@@ -14,6 +14,10 @@ workspace/bulk-import:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/bulk-import/**']
 
+workspace/cli-modules:
+  - changed-files:
+      - any-glob-to-any-file: ['workspaces/cli-modules/**']
+
 workspace/cost-management:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/cost-management/**']
@@ -69,14 +73,6 @@ workspace/scorecard:
 workspace/test-plugins:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/test-plugins/**']
-
-workspace/theme:
-  - changed-files:
-      - any-glob-to-any-file: ['workspaces/theme/**']
-
-workspace/translations:
-  - changed-files:
-      - any-glob-to-any-file: ['workspaces/translations/**']
 
 workspace/x2a:
   - changed-files:

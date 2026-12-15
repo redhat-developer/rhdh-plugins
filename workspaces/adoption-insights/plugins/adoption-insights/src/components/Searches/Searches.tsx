@@ -42,6 +42,7 @@ import CustomCursor from '../Common/CustomCursor';
 import EmptyChartState from '../Common/EmptyChartState';
 import ChartTooltip from '../Common/ChartTooltip';
 import { useTranslation } from '../../hooks/useTranslation';
+import { translateDynamic } from '../../utils/translateDynamic';
 import { useLanguage } from '../../hooks/useLanguage';
 import { Trans } from '../Trans';
 
@@ -79,7 +80,7 @@ const Searches = () => {
 
   return (
     <CardWrapper
-      title={t('searches.totalCount' as any, {
+      title={translateDynamic(t, 'searches.totalCount', {
         count: getTotal(data, 'count')?.toLocaleString('en-US') || '0',
       })}
     >

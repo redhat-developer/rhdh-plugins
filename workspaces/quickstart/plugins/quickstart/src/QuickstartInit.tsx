@@ -15,8 +15,8 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { configApiRef, useApi } from '@backstage/core-plugin-api';
-import { toastApiRef } from '@backstage/frontend-plugin-api';
+import { useApi } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { useAppDrawer } from '@red-hat-developer-hub/backstage-plugin-app-react';
 
 import { useQuickstartRole } from './hooks/useQuickstartRole';
@@ -41,8 +41,8 @@ export const QuickstartInit = () => {
   const prevOpen = useRef(false);
 
   const userKey = useQuickstartUserKey();
-  const configApi = useApi(configApiRef);
-  const toastApi = useApi(toastApiRef);
+  const configApi = useApi(coreApis.config);
+  const toastApi = useApi(coreApis.toast);
   const { t } = useTranslation();
   const { isOpen, openDrawer } = useAppDrawer();
   const { isLoading: roleLoading, userRole } = useQuickstartRole();

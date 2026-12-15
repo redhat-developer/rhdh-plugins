@@ -58,6 +58,13 @@ const intelligentAssistantTranslationJa = createTranslationMessages({
       'サポートされているファイルの種類は、.txt、.yaml、.json です。最大ファイルサイズは 25 MB です。',
     'chatbox.header.title': 'Developer Hub Intelligent Assistant',
     'chatbox.message.placeholder': 'プロンプトを入力してください。',
+    'skills.title': 'スキル',
+    'skills.loading': 'スキルを読み込み中...',
+    'skills.noMatch': '一致するスキルが見つかりません。',
+    'skills.empty': '利用可能なスキルはありません。',
+    'skills.error': 'スキルを読み込めません。チャットは引き続き利用できます。',
+    'skills.permissionDenied':
+      'スキルにアクセスする権限がありません。チャットは引き続き利用できます。',
     'chatbox.provider.other': 'その他',
     'chatbox.search.placeholder': '検索',
     'chatbox.welcome.description': '今日は何をお手伝いしましょうか?',
@@ -246,6 +253,13 @@ const intelligentAssistantTranslationJa = createTranslationMessages({
     'notebook.upload.modal.selectedFiles':
       '{{count}} / {{max}} 個のファイルを選択済み',
     'notebook.upload.modal.separator': 'または',
+    'notebook.create.modal.title': '新しいノートブックを作成',
+    'notebook.create.modal.nameLabel': 'ノートブック名',
+    'notebook.create.modal.createButton': '作成',
+    'notebook.create.modal.createButtonWithCount': '作成 ({{count}})',
+    'notebook.create.modal.clearName': 'ノートブック名をクリア',
+    'notebook.create.error.generic':
+      'ノートブックの作成に失敗しました。もう一度お試しください。',
     'notebook.upload.modal.title': 'リソースを追加する',
     'notebook.view.close': 'ノートブックを閉じる',
     'notebook.view.documents.add': '追加',

@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-orchestrator-form-api
 
+## 2.14.1
+
+### Patch Changes
+
+- 93adb26: Updated dependency `prettier` to `3.10.2`.
+
 ## 2.14.0
 
 ### Minor Changes

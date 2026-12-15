@@ -16,6 +16,7 @@
     "pluginId": "pr-compass",
     "pluginPackage": "@red-hat-developer-hub/backstage-plugin-pr-compass-common",
     "pluginPackages": [
+      "@red-hat-developer-hub/backstage-plugin-pr-compass",
       "@red-hat-developer-hub/backstage-plugin-pr-compass-backend",
       "@red-hat-developer-hub/backstage-plugin-pr-compass-common",
       "@red-hat-developer-hub/backstage-plugin-pr-compass-node"

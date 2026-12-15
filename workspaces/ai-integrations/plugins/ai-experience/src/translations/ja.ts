@@ -63,7 +63,10 @@ const aiExperienceTranslationJa = createTranslationMessages({
     'sections.discoverModels':
       '組織内で利用可能な AI モデルおよびサービスを探す',
     'sections.viewAllModels': '{{count}} 個のモデルをすべて表示する',
+    'sections.viewAllModelsWithoutCount': ' 個のモデルをすべて表示する',
     'sections.viewAllTemplates': '{{count}} 個のテンプレートをすべて表示する',
+    'sections.viewAllTemplatesWithoutCount':
+      ' 個のテンプレートをすべて表示する',
     'accessibility.close': '閉じる',
     'accessibility.aiIllustration': 'AI のイラスト',
     'accessibility.aiModelsIllustration': 'AI モデルのイラスト',

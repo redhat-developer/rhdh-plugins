@@ -166,12 +166,14 @@ Every action SHALL execute with the caller's credentials and preserve the existi
 
 #### Scenario: Unknown condition rule
 
-- **WHEN** a submitted condition uses an unavailable rule or invalid parameters
-- **THEN** the action reports a validation failure without substituting a broader unconditional permission
+- **WHEN** the backend rejects a submitted condition for an unavailable rule or invalid parameters
+- **THEN** the action reports the backend rejection without substituting a broader unconditional permission
 
-### Requirement: Update conditional policies by identifier
+Save-time rule validation depends on the RBAC backend version. Version 7.12.5 can accept unknown rules. Version 8.2.1 checks whether each rule is declared for the resource type.
 
-`update-conditional-policy` SHALL update an existing policy by identifier using the backend's supported payload, validation and target-resource authorization. It SHALL preserve the backend's treatment of missing policies and unsupported combinations.
+### Requirement: Update conditional policies by ID or selector
+
+`update-conditional-policy` SHALL update an existing policy selected by ID or by the selector below, using the backend's supported payload, validation and target-resource authorization. It SHALL preserve the backend's treatment of missing policies and unsupported combinations.
 
 #### Scenario: Update a supported conditional policy
 
@@ -183,14 +185,23 @@ Every action SHALL execute with the caller's credentials and preserve the existi
 - **WHEN** a caller submits the identifier of a conditional policy they cannot update
 - **THEN** the action preserves the backend's denial or non-disclosure outcome and does not modify the policy
 
-### Requirement: Delete conditional policies by identifier
+### Requirement: Delete conditional policies by ID or selector
 
-`delete-conditional-policy` SHALL delete a policy by identifier through the existing backend operation and SHALL retain its authorization, missing-policy and audit semantics.
+`delete-conditional-policy` SHALL delete a policy selected by ID or by the selector below through the existing backend operation and SHALL retain its authorization, missing-policy and audit semantics.
 
 #### Scenario: Delete an accessible conditional policy
 
 - **WHEN** an authorized caller deletes an existing policy the backend permits them to delete
 - **THEN** the backend deletes that live policy and the action returns its documented acknowledgement
+
+### Requirement: Resolve conditional policy selectors through the backend
+
+For updates and deletes, the caller SHALL supply either the policy ID or a selector with the existing role reference, plugin ID, resource type, permission action and optional exact permission name. The action SHALL resolve the selector against policies visible to the caller and invoke the mutation by ID only for a unique match. A supplied permission name MUST match a named mapping for the specified action. An update SHALL also supply the complete replacement policy.
+
+#### Scenario: Selector does not identify one visible policy
+
+- **WHEN** the selector matches zero or multiple visible policies
+- **THEN** the action returns a not-found or conflict error respectively without issuing a mutation
 
 ### Requirement: Preserve source restrictions and live mutation semantics
 

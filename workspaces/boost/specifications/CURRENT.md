@@ -83,6 +83,16 @@ The standalone provider intentionally does not read the old
 deferred Boost backend configuration remains available to that backend and is
 not migrated by this release rename.
 
+RHIDP-19957 adopts native incremental ingestion for both OGX providers and adds
+passive source Locations and SDK version annotations. The optional `serverVersion`
+key supplies the model-server version. Source values change from `ogx` to
+`location:default/ai-source-ogx-models` and
+`location:default/ai-source-ogx-agents`; update source policies and saved filters.
+The host must install the upstream incremental-ingestion module exactly once.
+RHDH dynamic-plugin deployment remains gated on task 3.4's export/host
+qualification; the development backend is not release qualification. See the
+[provider guide](../plugins/ogx-entity-provider/README.md).
+
 ## Completed frontend work
 
 Frontend translations (de, es, fr, it, ja) are implemented and archived

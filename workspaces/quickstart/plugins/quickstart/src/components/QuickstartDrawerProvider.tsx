@@ -15,8 +15,8 @@
  */
 
 import { useEffect, PropsWithChildren, useState } from 'react';
-import { configApiRef, useApi } from '@backstage/core-plugin-api';
-import { toastApiRef } from '@backstage/frontend-plugin-api';
+import { useApi } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { QuickstartDrawerContext } from './QuickstartDrawerContext';
 import {
   getConfiguredQuickstartItems,
@@ -36,8 +36,8 @@ export const QuickstartDrawerProvider = ({ children }: PropsWithChildren) => {
   const [hasShownNotification, setHasShownNotification] = useState(false);
   const [drawerWidth, setDrawerWidth] = useState(500);
   const userKey = useQuickstartUserKey();
-  const configApi = useApi(configApiRef);
-  const toastApi = useApi(toastApiRef);
+  const configApi = useApi(coreApis.config);
+  const toastApi = useApi(coreApis.toast);
   const { t } = useTranslation();
 
   // Determine role once at provider level to avoid re-fetching on drawer open/close

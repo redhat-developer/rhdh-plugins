@@ -1,5 +1,18 @@
 # @red-hat-developer-hub/backstage-plugin-homepage
 
+## 3.3.0
+
+### Minor Changes
+
+- 2692c50: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- 5528224: Updated dependency `@testing-library/user-event` to `14.6.13`.
+- bbe163b: Rename the top-visited-card default display title to "My Most Visited".
+- Updated dependencies [2692c50]
+  - @red-hat-developer-hub/backstage-plugin-homepage-common@0.8.0
+
 ## 3.2.1
 
 ### Patch Changes

@@ -63,6 +63,20 @@ const adoptionInsightsTranslationJa = createTranslationMessages({
     'header.dateRange.title': '日付範囲',
     'header.dateRange.today': '今日',
     'header.title': 'Adoption Insights',
+    'homepage.topCatalogEntities.empty':
+      'カタログエンティティの使用データはまだありません',
+    'homepage.topCatalogEntities.emptyDescription':
+      '組織でカタログエンティティが閲覧されると、最も人気のあるものがここに表示されます。',
+    'homepage.topCatalogEntities.error':
+      'カタログエンティティのデータを読み込めませんでした',
+    'homepage.topCatalogEntities.errorDescription':
+      'カタログエンティティの使用状況の読み込み中に問題が発生しました。接続を確認して、もう一度お試しください。',
+    'homepage.topCatalogEntities.permissionDenied':
+      'Adoption Insights のデータを表示する権限がありません。',
+    'homepage.topCatalogEntities.title': 'トップカタログエンティティ',
+    'homepage.topCatalogEntities.trendTooltip':
+      'トレンドは過去 28 日間に基づいて計算されます',
+    'homepage.topCatalogEntities.views': '閲覧',
     'homepage.topPlugins.empty': 'プラグインの使用データはまだありません',
     'homepage.topPlugins.emptyDescription':
       '組織でプラグインが使用されると、最も人気のあるものがここに表示されます。',
@@ -74,7 +88,32 @@ const adoptionInsightsTranslationJa = createTranslationMessages({
     'homepage.topPlugins.title': 'トッププラグイン',
     'homepage.topPlugins.trendTooltip':
       'トレンドは過去 28 日間に基づいて計算されます',
+    'homepage.noChange': '変化なし',
     'homepage.topPlugins.visits': '訪問',
+    'homepage.topTemplates.empty': 'テンプレートの使用データはまだありません',
+    'homepage.topTemplates.emptyDescription':
+      '組織でソフトウェアテンプレートが使用されると、最も人気のあるものがここに表示されます。これは組織全体の使用状況であり、個人の履歴ではありません。',
+    'homepage.topTemplates.error': 'テンプレートデータを読み込めませんでした',
+    'homepage.topTemplates.errorDescription':
+      'テンプレートの使用状況の読み込み中に問題が発生しました。接続を確認して、もう一度お試しください。',
+    'homepage.topTemplates.permissionDenied':
+      'Adoption Insights のデータを表示する権限がありません。',
+    'homepage.topTemplates.title': 'トップテンプレート',
+    'homepage.topTemplates.trendTooltip':
+      'トレンドは過去 28 日間に基づいて計算されます',
+    'homepage.topTemplates.uses': '使用',
+    'homepage.topTechDocs.empty': 'TechDocs の使用データはまだありません',
+    'homepage.topTechDocs.emptyDescription':
+      '組織で TechDocs が閲覧されると、最も人気のあるものがここに表示されます。これは組織全体の使用状況であり、個人の履歴ではありません。',
+    'homepage.topTechDocs.error': 'TechDocs データを読み込めませんでした',
+    'homepage.topTechDocs.errorDescription':
+      'TechDocs の使用状況の読み込み中に問題が発生しました。接続を確認して、もう一度お試しください。',
+    'homepage.topTechDocs.permissionDenied':
+      'Adoption Insights のデータを表示する権限がありません。',
+    'homepage.topTechDocs.title': 'トップ TechDocs',
+    'homepage.topTechDocs.trendTooltip':
+      'トレンドは過去 28 日間に基づいて計算されます',
+    'homepage.topTechDocs.views': '閲覧',
     'page.title': 'Adoption Insights',
     'permission.description':
       '"Adoption Insights" プラグインを表示するには、管理者に連絡して adoption-insights.events.read 権限を付与してもらうよう依頼してください。',

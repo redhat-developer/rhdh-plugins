@@ -48,6 +48,8 @@ export { appDefaultsTranslationRef } from './translations';
 
 export { autoLogoutElement } from './autoLogout/autoLogoutExtension';
 
+export { appThemeApiExtension } from './theme/appThemeApiExtension';
+
 export {
   appDrawerExtension,
   appDrawerModule,
@@ -67,6 +69,7 @@ export {
 } from './sidebar/appSidebarModule';
 export { AppSidebar } from './sidebar/AppSidebar';
 export type { AppSidebarProps } from './sidebar/AppSidebar';
+export { sidebarDefaultPinElement } from './sidebar/sidebarDefaultPinElement';
 export {
   CompanyLogo,
   useBrandingFullLogo,
@@ -81,11 +84,27 @@ export { globalHeaderTranslationRef } from './global-header/translations/ref';
 export { default as globalHeaderPlugin } from './global-header/plugin';
 
 /**
+ * Full-width and compact Red Hat Developer Hub logo SVGs.
+ * Sourced from `./theme/logos` so the root barrel does not pull theme side
+ * effects (font injection / BUI CSS). For `rhdhThemeModule`, use
+ * `@red-hat-developer-hub/backstage-plugin-app-defaults/theme-module`.
+ *
+ * @public
+ */
+export { LogoFull, LogoIcon } from './theme/logos';
+
+/**
  * Feature loader that registers the RHDH app defaults module, the global
  * header (wrapper module, default toolbar/menu plugin, and translations),
- * the catalog entity header layout that localizes the catalog tab titles,
- * and all plugin overrides (catalog, catalog graph, scaffolder, API docs,
- * TechDocs) that add empty-state pages when no entities are available.
+ * the RHDH theme module, the catalog entity header layout that localizes the
+ * catalog tab titles, and all plugin overrides (catalog, catalog graph,
+ * scaffolder, API docs, TechDocs) that add empty-state pages when no entities
+ * are available.
+ *
+ * Includes `rhdhThemeModule` (loaded lazily so importing other root exports
+ * does not inject fonts/BUI CSS). Do not also register
+ * `@red-hat-developer-hub/backstage-plugin-theme`, or theme blueprints will
+ * overlap — remove that package when adopting this loader.
  *
  * @public
  */
@@ -97,6 +116,8 @@ export default createFrontendFeatureLoader({
       globalHeaderModule,
       globalHeaderPlugin,
       globalHeaderTranslationsModule,
+      // Lazy: side-effecting fonts / BUI CSS load only when this feature runs.
+      import('./theme'),
       learningPathsModule,
       catalogPluginOverride,
       catalogModule,

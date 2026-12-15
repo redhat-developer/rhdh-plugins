@@ -30,10 +30,10 @@ import {
 } from '@backstage/ui';
 import {
   RiArrowDownLine,
+  RiArrowRightLine,
   RiArrowUpLine,
-  RiCheckboxCircleFill,
+  RiCheckboxCircleLine,
   RiInformationLine,
-  RiSubtractLine,
 } from '@remixicon/react';
 
 import styles from './PopularContentListCard.module.css';
@@ -64,6 +64,8 @@ export type PopularContentListCardProps = {
   titleTooltip?: string;
   /** Label appended after locale-formatted visit counts. Default: `visits`. */
   visitsLabel?: string;
+  /** Label shown when the rounded trend is zero. Default: `No change`. */
+  noChangeLabel?: string;
 };
 
 function parseTrendPercentage(
@@ -78,8 +80,10 @@ function parseTrendPercentage(
 
 function TrendMetric({
   trendPercentage,
+  noChangeLabel,
 }: {
   trendPercentage: string | number | undefined;
+  noChangeLabel: string;
 }) {
   const parsed = parseTrendPercentage(trendPercentage);
   if (parsed === null) {
@@ -87,18 +91,23 @@ function TrendMetric({
   }
 
   const rounded = Math.round(parsed);
-  let color: 'secondary' | 'danger' | 'success' = 'success';
+  const flat = rounded === 0;
+  let color: 'primary' | 'danger' | 'success' = 'success';
   let Icon = RiArrowUpLine;
-  if (rounded === 0) {
-    color = 'secondary';
-    Icon = RiSubtractLine;
+  if (flat) {
+    color = 'primary';
+    Icon = RiArrowRightLine;
   } else if (rounded < 0) {
     color = 'danger';
     Icon = RiArrowDownLine;
   }
-  // Prototype uses the arrow for direction; show the absolute value only.
-  const label = `${Math.abs(rounded)}%`;
-  const ariaLabel = rounded < 0 ? `Trend down ${label}` : `Trend ${label}`;
+  const label = flat ? noChangeLabel : `${Math.abs(rounded)}%`;
+  let ariaLabel = `Trend ${label}`;
+  if (flat) {
+    ariaLabel = noChangeLabel;
+  } else if (rounded < 0) {
+    ariaLabel = `Trend down ${label}`;
+  }
 
   return (
     <Text
@@ -111,7 +120,7 @@ function TrendMetric({
     >
       <Flex align="center" gap="1" style={{ display: 'inline-flex' }}>
         <Icon size={14} aria-hidden />
-        <Text variant="body-small" weight="bold" color={color} as="span">
+        <Text variant="body-small" as="span">
           {label}
         </Text>
       </Flex>
@@ -144,9 +153,11 @@ function VisitMetric({
 function RowMetrics({
   item,
   visitsLabel,
+  noChangeLabel,
 }: {
   item: PopularContentItem;
   visitsLabel: string;
+  noChangeLabel: string;
 }) {
   if (item.visitCount === undefined && item.trendPercentage === undefined) {
     return null;
@@ -154,7 +165,10 @@ function RowMetrics({
 
   return (
     <Flex direction="column" align="end" gap="0">
-      <TrendMetric trendPercentage={item.trendPercentage} />
+      <TrendMetric
+        trendPercentage={item.trendPercentage}
+        noChangeLabel={noChangeLabel}
+      />
       <VisitMetric visitCount={item.visitCount} visitsLabel={visitsLabel} />
     </Flex>
   );
@@ -178,6 +192,7 @@ export function PopularContentListCard({
   showRank = false,
   titleTooltip,
   visitsLabel = 'visits',
+  noChangeLabel = 'No change',
 }: PopularContentListCardProps) {
   // Match InfoCard header horizontal padding so row text aligns with the
   // title while borderBottom can still span the full card width (noPadding).
@@ -234,13 +249,9 @@ export function PopularContentListCard({
         role="status"
         className={styles.emptyState}
       >
-        <RiCheckboxCircleFill
-          size={32}
-          color="var(--bui-fg-success)"
-          aria-hidden
-        />
+        <RiCheckboxCircleLine size={24} aria-hidden />
         {emptyMessage ? (
-          <Text variant="body-medium" weight="bold" as="span">
+          <Text variant="body-medium" as="span">
             {emptyMessage}
           </Text>
         ) : null}
@@ -290,7 +301,11 @@ export function PopularContentListCard({
                 className={styles.row}
                 style={rowStyle}
                 customActions={
-                  <RowMetrics item={item} visitsLabel={visitsLabel} />
+                  <RowMetrics
+                    item={item}
+                    visitsLabel={visitsLabel}
+                    noChangeLabel={noChangeLabel}
+                  />
                 }
               >
                 <Flex align="center" gap="3">
@@ -339,7 +354,11 @@ export function PopularContentListCard({
               className={styles.row}
               style={rowStyle}
               customActions={
-                <RowMetrics item={item} visitsLabel={visitsLabel} />
+                <RowMetrics
+                  item={item}
+                  visitsLabel={visitsLabel}
+                  noChangeLabel={noChangeLabel}
+                />
               }
             >
               {titleContent}

@@ -11,5 +11,12 @@ nav:
           - Company logo: global-header/components/company-logo.md
           - Divider: global-header/components/divider.md
           - Spacer: global-header/components/spacer.md
+  - Theme:
+      - About: theme/index.md
+      - Configuration: theme/configuration.md
+      - New Frontend System: theme/new-frontend-system.md
+      - Migration: theme/migration.md
+  - Catalog:
+      - Overview entity alerts: catalog/overview-alerts.md
 plugins:
   - techdocs-core

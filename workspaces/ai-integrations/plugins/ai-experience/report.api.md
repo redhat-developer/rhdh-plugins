@@ -59,8 +59,10 @@ export const aiExperienceTranslationRef: TranslationRef<
     readonly 'sections.exploreAiModels': string;
     readonly 'sections.exploreAiTemplates': string;
     readonly 'sections.discoverModels': string;
-    readonly 'sections.viewAllModels': string;
-    readonly 'sections.viewAllTemplates': string;
+    readonly 'sections.viewAllModels': 'View all {{count}} models';
+    readonly 'sections.viewAllTemplates': 'View all {{count}} templates';
+    readonly 'sections.viewAllModelsWithoutCount': string;
+    readonly 'sections.viewAllTemplatesWithoutCount': string;
     readonly 'accessibility.close': string;
     readonly 'accessibility.aiIllustration': string;
     readonly 'accessibility.aiModelsIllustration': string;

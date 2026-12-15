@@ -15,7 +15,8 @@
  */
 
 import { useMemo } from 'react';
-import { configApiRef, useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { useAppDrawer } from '@red-hat-developer-hub/backstage-plugin-app-react';
 
 import { Quickstart } from './components/Quickstart';
@@ -27,7 +28,7 @@ import { QUICKSTART_DRAWER_ID } from './const';
 export const QuickstartDrawerContent = () => {
   const { isOpen, closeDrawer } = useAppDrawer();
   const { isLoading: roleLoading, userRole } = useQuickstartRole();
-  const config = useApi(configApiRef);
+  const config = useApi(coreApis.config);
 
   const drawerOpen = isOpen(QUICKSTART_DRAWER_ID);
 

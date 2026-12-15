@@ -37,6 +37,7 @@ import CustomTooltip from './Tooltip';
 import { useUsers } from '../../hooks/useUsers';
 import EmptyChartState from '../Common/EmptyChartState';
 import { useTranslation } from '../../hooks/useTranslation';
+import { translateDynamic } from '../../utils/translateDynamic';
 
 const Users = () => {
   const theme = useTheme();
@@ -141,7 +142,7 @@ const Users = () => {
                       }}
                     />
                     <Label
-                      value={t('users.ofTotal' as any, {
+                      value={translateDynamic(t, 'users.ofTotal', {
                         total: licensed_users.toLocaleString('en-US'),
                       })}
                       position="center"

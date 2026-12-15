@@ -255,8 +255,13 @@ function isPathTraversal(proxyPath: string): boolean {
 /**
  * Parses the raw query string, stripping RBAC-controlled keys and
  * decoding percent-encoded parameters. Returns null if encoding is malformed.
+ *
+ * `+` is treated as space (application/x-www-form-urlencoded), matching
+ * `URLSearchParams` so multi-word search values like "Openshift on AWS" work.
+ *
+ * @internal Visible for testing
  */
-function parseClientQueryParams(
+export function parseClientQueryParams(
   originalUrl: string,
   rbacControlledKeys: Set<string>,
 ): { key: string; value: string }[] | null {
@@ -270,8 +275,10 @@ function parseClientQueryParams(
     const rawVal = eqIdx >= 0 ? param.substring(eqIdx + 1) : '';
 
     try {
-      const decodedKey = decodeURIComponent(rawKey);
-      const decodedVal = decodeURIComponent(rawVal);
+      // URLSearchParams encodes spaces as '+'; decodeURIComponent alone
+      // leaves those as literal plus signs.
+      const decodedKey = decodeURIComponent(rawKey.replaceAll('+', ' '));
+      const decodedVal = decodeURIComponent(rawVal.replaceAll('+', ' '));
       if (!rbacControlledKeys.has(decodedKey)) {
         result.push({ key: decodedKey, value: decodedVal });
       }
@@ -350,12 +357,15 @@ export const secureProxy: (options: RouterOptions) => RequestHandler =
           .json({ error: 'Invalid proxy path: traversal not allowed' });
       }
 
-      // Remove filter[exact:cluster] and filter[exact:project] from client
-      // params — these are injected by the server via injectRbacFilters().
-      const rbacControlledKeys = new Set([
-        'filter[exact:cluster]',
-        'filter[exact:project]',
-      ]);
+      // Strip client filter[exact:…] only when RBAC injects a ceiling;
+      // otherwise full-access users keep OpenShift Cost UI exact filters.
+      const hasRbacCeiling =
+        access.clusterFilters.length > 0 || access.projectFilters.length > 0;
+      const rbacControlledKeys = new Set(
+        hasRbacCeiling
+          ? ['filter[exact:cluster]', 'filter[exact:project]']
+          : [],
+      );
 
       const clientParams = parseClientQueryParams(
         req.originalUrl,

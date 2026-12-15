@@ -2,7 +2,7 @@
 #
 # Uses dedicated ports so this suite never reuses the main e2e / yarn start
 # server (which has permission.enabled off). Without that, the FAB appears
-# via the allow-all default and waitForIaPermissionAuthorize times out.
+# via the allow-all default and RBAC matrix scenarios cannot be mocked.
 app:
   baseUrl: http://localhost:3001
 

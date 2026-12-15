@@ -15,7 +15,7 @@
  */
 
 import type { Entity } from '@backstage/catalog-model';
-import { escapeDiagnosticValue } from './escapeDiagnosticValue';
+import { describeEntity } from './describeEntity';
 import {
   AI_ASSET_CATEGORY_ANNOTATION,
   AI_ASSET_VERSION_ANNOTATION,
@@ -27,6 +27,8 @@ import {
 /**
  * Validate that an entity has all required AI asset annotations with
  * valid values. Throws if any annotation is missing or invalid.
+ * Diagnostics include available entity identity and type, without reflecting
+ * rejected category values, source strings or other source payloads.
  *
  * @param entity - A Backstage catalog entity to validate.
  * @throws Error if `rhdh.io/ai-asset-category` is missing or invalid.
@@ -36,6 +38,7 @@ import {
  * @public
  */
 export function validateAIAssetEntity(entity: Entity): void {
+  const context = describeEntity(entity);
   const annotations = entity.metadata?.annotations ?? {};
 
   // Validate category
@@ -43,13 +46,13 @@ export function validateAIAssetEntity(entity: Entity): void {
   if (!category) {
     throw new Error(
       `Invalid or missing ${AI_ASSET_CATEGORY_ANNOTATION} annotation. ` +
-        `Allowed values: ${AI_ASSET_CATEGORIES.join(', ')}`,
+        `Allowed values: ${AI_ASSET_CATEGORIES.join(', ')}${context}`,
     );
   }
   const parsed = AIAssetCategorySchema.safeParse(category);
   if (!parsed.success) {
     throw new Error(
-      `Invalid ${AI_ASSET_CATEGORY_ANNOTATION} value '${escapeDiagnosticValue(category)}'. Allowed: ${AI_ASSET_CATEGORIES.join(', ')}`,
+      `Invalid ${AI_ASSET_CATEGORY_ANNOTATION} value. Allowed: ${AI_ASSET_CATEGORIES.join(', ')}${context}`,
     );
   }
 
@@ -57,7 +60,7 @@ export function validateAIAssetEntity(entity: Entity): void {
   const version = annotations[AI_ASSET_VERSION_ANNOTATION];
   if (!version) {
     throw new Error(
-      `Invalid or missing ${AI_ASSET_VERSION_ANNOTATION} annotation`,
+      `Invalid or missing ${AI_ASSET_VERSION_ANNOTATION} annotation${context}`,
     );
   }
 
@@ -65,7 +68,7 @@ export function validateAIAssetEntity(entity: Entity): void {
   const source = annotations[AI_ASSET_SOURCE_ANNOTATION];
   if (!source) {
     throw new Error(
-      `Invalid or missing ${AI_ASSET_SOURCE_ANNOTATION} annotation`,
+      `Invalid or missing ${AI_ASSET_SOURCE_ANNOTATION} annotation${context}`,
     );
   }
 }

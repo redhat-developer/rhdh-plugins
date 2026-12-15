@@ -41,6 +41,7 @@ import { getLastUsedDay, getUniqueCatalogEntityKinds } from '../../utils/utils';
 import FilterDropdown from './FilterDropdown';
 import EmptyChartState from '../Common/EmptyChartState';
 import { useTranslation } from '../../hooks/useTranslation';
+import { translateDynamic } from '../../utils/translateDynamic';
 
 const CatalogEntities = () => {
   const [page, setPage] = useState(0);
@@ -142,8 +143,8 @@ const CatalogEntities = () => {
     <CardWrapper
       title={
         rowsPerPage >= (catalogEntities.data?.length ?? 0)
-          ? t('catalogEntities.allTitle' as any, {})
-          : t('catalogEntities.topNTitle' as any, {
+          ? translateDynamic(t, 'catalogEntities.allTitle')
+          : translateDynamic(t, 'catalogEntities.topNTitle', {
               count: rowsPerPage.toString(),
             })
       }
@@ -170,7 +171,7 @@ const CatalogEntities = () => {
                   width: '25%',
                 }}
               >
-                {t(header.titleKey as any, {})}
+                {translateDynamic(t, header.titleKey)}
               </TableCell>
             ))}
           </TableRow>

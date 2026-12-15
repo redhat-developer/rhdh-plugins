@@ -57,6 +57,14 @@ const intelligentAssistantTranslationDe = createTranslationMessages({
       'Unterstützte Dateitypen: .txt, .yaml und .json. Die max. Dateigröße beträgt 25 MB.',
     'chatbox.header.title': 'Intelligenter Assistent im Developer Hub',
     'chatbox.message.placeholder': 'Prompt eingeben.',
+    'skills.title': 'Fähigkeiten',
+    'skills.loading': 'Fähigkeiten werden geladen...',
+    'skills.noMatch': 'Keine passenden Fähigkeiten gefunden.',
+    'skills.empty': 'Keine Fähigkeiten verfügbar.',
+    'skills.error':
+      'Fähigkeiten konnten nicht geladen werden. Sie können den Chat weiterhin nutzen.',
+    'skills.permissionDenied':
+      'Sie haben keine Berechtigung, auf Fähigkeiten zuzugreifen. Sie können den Chat weiterhin nutzen.',
     'chatbox.provider.other': 'Andere',
     'chatbox.search.placeholder': 'Suchen',
     'chatbox.welcome.description': 'wie kann ich Ihnen heute helfen?',
@@ -252,6 +260,13 @@ const intelligentAssistantTranslationDe = createTranslationMessages({
     'notebook.upload.modal.selectedFiles':
       '{{count}} von {{max}} Dateien ausgewählt',
     'notebook.upload.modal.separator': 'oder',
+    'notebook.create.modal.title': 'Neues Notizbuch erstellen',
+    'notebook.create.modal.nameLabel': 'Notizbuchname',
+    'notebook.create.modal.createButton': 'Erstellen',
+    'notebook.create.modal.createButtonWithCount': 'Erstellen ({{count}})',
+    'notebook.create.modal.clearName': 'Notizbuchname löschen',
+    'notebook.create.error.generic':
+      'Notizbuch konnte nicht erstellt werden. Bitte versuchen Sie es erneut.',
     'notebook.upload.modal.title': 'Ressourcen hinzufügen',
     'notebook.view.close': 'Notizbuch schließen',
     'notebook.view.documents.add': 'Hinzufügen',

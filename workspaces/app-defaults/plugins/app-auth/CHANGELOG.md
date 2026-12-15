@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-app-auth
 
+## 1.4.0
+
+### Minor Changes
+
+- 6f6c1a2: Backstage version bump to v1.57.4
+
 ## 1.3.0
 
 ### Minor Changes

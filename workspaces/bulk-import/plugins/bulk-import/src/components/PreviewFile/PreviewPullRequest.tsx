@@ -66,11 +66,7 @@ export const PreviewPullRequest = ({
     return (
       <Box marginTop={others?.addPaddingTop ? 2 : 0}>
         <Alert severity="info">
-          {
-            getCustomisedErrorMessage(info.error.message, (key: string) =>
-              t(key as any, {}),
-            ).message
-          }
+          {getCustomisedErrorMessage(info.error.message, t).message}
         </Alert>
       </Box>
     );
@@ -86,11 +82,7 @@ export const PreviewPullRequest = ({
                 ? error.error?.title
                 : t('previewFile.failedToCreatePR')}
             </AlertTitle>
-            {
-              getCustomisedErrorMessage(error.error.message, (key: string) =>
-                t(key as any, {}),
-              ).message
-            }{' '}
+            {getCustomisedErrorMessage(error.error.message, t).message}{' '}
             {error?.repository?.organization && error?.repository?.name && (
               <Link
                 to={`https://github.com/${error.repository.organization}/${error.repository.name}`}
@@ -108,11 +100,7 @@ export const PreviewPullRequest = ({
       {info && (
         <Box marginTop={others?.addPaddingTop ? 2 : 0}>
           <Alert severity="info" data-testid="other-info">
-            {
-              getCustomisedErrorMessage(info.error.message, (key: string) =>
-                t(key as any, {}),
-              ).message
-            }{' '}
+            {getCustomisedErrorMessage(info.error.message, t).message}{' '}
           </Alert>
           {!others?.addPaddingTop && <br />}
         </Box>
@@ -131,15 +119,10 @@ export const PreviewPullRequest = ({
               }}
             >
               <MarkdownContent
-                content={t('previewFile.pullRequestPendingApproval')
-                  .replace(
-                    '{{pullRequestUrl}}',
-                    pullRequest[repoId].pullRequestUrl || '',
-                  )
-                  .replace(
-                    '{{pullRequestText}}',
-                    t('previewFile.pullRequestText'),
-                  )}
+                content={t('previewFile.pullRequestPendingApproval', {
+                  pullRequestUrl: pullRequest[repoId].pullRequestUrl || '',
+                  pullRequestText: t('previewFile.pullRequestText'),
+                })}
               />
             </Box>
           </Alert>

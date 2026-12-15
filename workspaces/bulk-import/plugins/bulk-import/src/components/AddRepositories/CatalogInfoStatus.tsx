@@ -112,13 +112,7 @@ export const CatalogInfoStatus = ({
   if (importStatus) {
     return (
       <Typography component="span">
-        {getImportStatus(
-          importStatus,
-          (key: string) => t(key as any, {}),
-          true,
-          prUrl,
-          taskOrWorkflowId,
-        )}
+        {getImportStatus(importStatus, t, true, prUrl, taskOrWorkflowId)}
       </Typography>
     );
   }

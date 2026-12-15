@@ -17,6 +17,7 @@
 import { createTranslationRef } from '@backstage/core-plugin-api/alpha';
 
 // CRITICAL: Export messages separately for testing
+// `as const` keeps message literals so TranslationFunction can infer interpolation options
 export const bulkImportMessages = {
   page: {
     title: 'Bulk import',
@@ -296,7 +297,7 @@ export const bulkImportMessages = {
     errorFetchingData: 'Error fetching data',
     noActions: 'No import actions found for this repository.',
   },
-};
+} as const;
 
 /**
  * Translation reference for bulk import plugin

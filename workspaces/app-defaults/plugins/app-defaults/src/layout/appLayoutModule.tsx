@@ -34,6 +34,10 @@ import {
  * The wrapper keeps the existing `app-root-wrapper:app/drawer` extension ID so
  * existing `AppDrawerContentBlueprint` contributions continue to attach.
  *
+ * Sidebar pin defaults from `app.sidebar.defaultPinned` are applied by
+ * `sidebarDefaultPinElement` (an app-root-element), not here, so seeding still
+ * runs if this drawer wrapper is disabled or replaced.
+ *
  * @public
  */
 export const appLayoutExtension = AppRootWrapperBlueprint.makeWithOverrides({

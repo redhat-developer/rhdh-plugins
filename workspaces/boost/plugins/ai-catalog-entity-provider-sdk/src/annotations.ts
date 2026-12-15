@@ -38,6 +38,33 @@ export const AI_ASSET_VERSION_ANNOTATION = 'rhdh.io/ai-asset-version';
 export const AI_ASSET_SOURCE_ANNOTATION = 'rhdh.io/ai-asset-source';
 
 /**
+ * Annotation key for the meaningful source version token, present only when
+ * the cleaned token differs from the normalized `rhdh.io/ai-asset-version`
+ * value. Written by {@link buildVersionAnnotations}.
+ *
+ * @public
+ */
+export const AI_ASSET_VERSION_ORIGINAL_ANNOTATION =
+  'rhdh.io/ai-asset-version-original';
+
+/**
+ * Annotation key for the classified {@link AIAssetVersionScheme} of the
+ * source version token. Written by {@link buildVersionAnnotations}.
+ *
+ * @public
+ */
+export const AI_ASSET_VERSION_SCHEME_ANNOTATION =
+  'rhdh.io/ai-asset-version-scheme';
+
+/**
+ * Source-record correlation annotation carried by passive source `Location`
+ * entities. Its value is the Location's own canonical entity reference.
+ *
+ * @public
+ */
+export const AI_SOURCE_REF_ANNOTATION = 'rhdh.io/ai-source-ref';
+
+/**
  * Zod schema for the allowed AI asset category values.
  *
  * Kept `@internal` to avoid exposing a Zod v3 type in the public API

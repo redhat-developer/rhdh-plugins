@@ -163,19 +163,20 @@ mountPoints:
 
 Config parameters:
 
-| Config key | Description                                                                                                                                                         |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `props`    | Required, at least title and to prop needs to be specified. Title is used as tooltip and for accessability. Both values can be overriden with more specific values. |
-| `layout`   | Optional CSS                                                                                                                                                        |
+| Config key | Description                                                                                                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `props`    | Required, at least `title` and either `to` or `onClick` should be specified. Title is used as tooltip and for accessibility. Both values can be overridden with more specific values. |
+| `layout`   | Optional CSS                                                                                                                                                                          |
 
 Props:
 
 | Props       | Description                                                                         |
 | ----------- | ----------------------------------------------------------------------------------- |
-| `title`     | Required information for the button which is used as tooltip and for accessability. |
-| `to`        | Required internal or external link                                                  |
+| `title`     | Required information for the button which is used as tooltip and for accessibility. |
+| `to`        | Optional internal or external link. When omitted, renders a plain button.           |
+| `onClick`   | Optional click handler for non-navigation toolbar actions                           |
 | `icon`      | Optional icon, see `HeaderIcon` > `icon` for more information                       |
 | `tooltip`   | Optional                                                                            |
 | `color`     | Optional, one of `inherit`, `primary`, `secondary`, `default`, default is `inherit` |
-| `size`      | Optional, one of `small`, `medium`, `large`, default is `medium`                    |
+| `size`      | Optional, one of `small`, `medium`, `large`, default is `small`                     |
 | `ariaLabel` | Optional accessibility label                                                        |
