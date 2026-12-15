@@ -30,6 +30,27 @@ Available commands:
 | `/fs-fix`      | Fix issues flagged in a review                            |
 | `/fs-fix-stop` | Disable fix agent for a PR (adds `fullsend-no-fix` label) |
 
+### QE cover
+
+[QE cover](../.github/workflows/fullsend-qe-cover.yml) is the testing
+counterpart of a dev pull request. When a same-repo pull request opens against
+an enrolled workspace, it dispatches the `qe-cover` agent. The agent adds the
+cheapest missing tests and the host script opens a pull request stacked on the
+dev branch. Product code stays on the dev pull request.
+
+A browser spec is a second pull request in
+`redhat-developer/rhdh-plugin-export-overlays`, and only when a unit,
+component, or integration test cannot catch the failure. That push uses
+`RHDH_BOT_TOKEN`. Without the token, the dev pull request gets a comment
+instead of an overlay pull request.
+
+The command is `/qe-cover`, not `/fs-qe`. `fullsend.yaml` sends unknown
+`/fs-*` comments on a pull request to review. `/qe-cover` from a write user,
+or the pull request author, runs the same dispatch on demand. Add the
+`fullsend-no-qe` label to skip a pull request. Renovate, Dependabot, drafts,
+forks, and pull requests that already have an open stacked test pull request
+are left alone.
+
 ### Jira pilot for RHDH AI and Plugins
 
 The [Jira poll workflow](../.github/workflows/fullsend-poll-jira.yml) checks

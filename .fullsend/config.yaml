@@ -35,6 +35,10 @@ agents:
   # advisory risk comment; no labels, reviews, or merges.
   - name: dependency-risk-rating
     source: rhdh/harness/dependency-risk-rating.yaml
+  # Missing tests for an open dev PR. Dispatched by fullsend-qe-cover.yml,
+  # not by a /fs-* comment (the built-in router would treat /fs-qe as review).
+  - name: qe-cover
+    source: rhdh/harness/qe-cover.yaml
 roles:
   - triage
   - coder
