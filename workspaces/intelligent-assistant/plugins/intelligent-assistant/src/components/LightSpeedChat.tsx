@@ -1508,8 +1508,11 @@ export const LightspeedChat = ({
   const {
     conversationMessages,
     handleInputPrompt,
+    stopStreaming,
     scrollToBottomRef,
     streamingConversationId,
+    isStreaming,
+    streamRequestId,
   } = useConversationMessages(
     viewConversationId,
     userName,
@@ -1544,10 +1547,13 @@ export const LightspeedChat = ({
     handleSelectedModel,
   ]);
 
+  // Prefer store stream status so Stop stays visible even if local
+  // isSendButtonDisabled / id equality briefly diverge after display-mode lift.
   const streamingUiMatchesView =
-    isSendButtonDisabled &&
-    streamingConversationId !== null &&
-    viewConversationId === streamingConversationId;
+    isStreaming ||
+    (isSendButtonDisabled &&
+      streamingConversationId !== null &&
+      viewConversationId === streamingConversationId);
 
   const [messages, setMessages] =
     useState<MessageProps[]>(conversationMessages);
@@ -2134,10 +2140,12 @@ export const LightspeedChat = ({
 
   const handleStopButton = () => {
     wasStoppedByUserRef.current = true;
-    if (requestId) {
-      stopConversation(requestId);
+    const idToStop = streamRequestId || requestId;
+    if (idToStop) {
+      stopConversation(idToStop);
       setRequestId('');
     }
+    stopStreaming();
     setIsSendButtonDisabled(false);
     setAnnouncement(t('conversation.announcement.responseStopped'));
     const lastUserMessage = [...conversationMessages]
@@ -2207,7 +2215,7 @@ export const LightspeedChat = ({
           key={messageBarKey}
           isPrimary={!useFloatingSecondaryChrome}
           onSendMessage={sendMessage}
-          isSendButtonDisabled={isSendButtonDisabled}
+          isSendButtonDisabled={isSendButtonDisabled || isStreaming}
           hasAttachButton
           attachButtonPosition="start"
           handleAttach={handleAttach}
@@ -2242,7 +2250,9 @@ export const LightspeedChat = ({
                   selectedModel={selectedModel}
                   models={models}
                   onSelect={handleSelectedModel}
-                  disabled={isSendButtonDisabled || messages.length > 0}
+                  disabled={
+                    isSendButtonDisabled || isStreaming || messages.length > 0
+                  }
                   disabledTooltip={t('modelSelector.disabledTooltip')}
                 />
               </MessageBarModelActionItem>

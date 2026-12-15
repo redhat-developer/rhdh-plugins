@@ -140,9 +140,14 @@ jest.mock('../../hooks/useDeleteConversation', () => ({
 jest.mock('../../hooks/useConversationMessages', () => ({
   useConversationMessages: jest.fn().mockReturnValue({
     conversationMessages: [],
+    handleInputPrompt: jest.fn(),
+    stopStreaming: jest.fn(),
+    scrollToBottomRef: { current: null },
+    streamingConversationId: null,
+    isStreaming: false,
+    streamRequestId: '',
   }),
 }));
-
 jest.mock('../../hooks/useTranslation', () => ({
   useTranslation: jest.fn(() => mockUseTranslation()),
 }));
