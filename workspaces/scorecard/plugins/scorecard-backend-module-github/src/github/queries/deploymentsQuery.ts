@@ -14,17 +14,29 @@
  * limitations under the License.
  */
 
-import type { GithubDeploymentsQueryResponse } from '../types';
+import type { GithubDeploymentStatusConnection } from '../types';
 
-export type DeploymentsVariables = {
-  owner: string;
-  repo: string;
-  after?: string | null;
-  first: number;
-  statusesFirst: number;
+export type DeploymentsResponse = {
+  repository: {
+    deployments: {
+      nodes: Array<{
+        id?: string | null;
+        databaseId?: number | null;
+        commitOid?: string | null;
+        createdAt: string;
+        environment?: string | null;
+        latestStatus?: {
+          state?: string | null;
+        } | null;
+        statuses?: GithubDeploymentStatusConnection | null;
+      } | null> | null;
+      pageInfo: {
+        hasNextPage: boolean;
+        endCursor: string | null;
+      };
+    } | null;
+  } | null;
 };
-
-export type DeploymentsResponse = GithubDeploymentsQueryResponse;
 
 export const DEPLOYMENTS_QUERY = `
   query getDeployments(

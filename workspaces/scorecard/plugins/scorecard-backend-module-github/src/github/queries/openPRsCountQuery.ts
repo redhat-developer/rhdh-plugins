@@ -14,11 +14,6 @@
  * limitations under the License.
  */
 
-export type OpenPRsCountVariables = {
-  owner: string;
-  repo: string;
-};
-
 export type OpenPRsCountResponse = {
   repository: {
     pullRequests: {

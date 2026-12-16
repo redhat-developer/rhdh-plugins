@@ -14,11 +14,6 @@
  * limitations under the License.
  */
 
-export type OpenIssuesCountVariables = {
-  owner: string;
-  repo: string;
-};
-
 export type OpenIssuesCountResponse = {
   repository: {
     issues: {

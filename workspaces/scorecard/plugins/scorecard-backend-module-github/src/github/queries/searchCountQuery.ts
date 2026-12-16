@@ -14,10 +14,6 @@
  * limitations under the License.
  */
 
-export type SearchCountVariables = {
-  q: string;
-};
-
 export type SearchCountResponse = {
   search: {
     issueCount: number;

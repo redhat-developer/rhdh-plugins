@@ -28,11 +28,6 @@ export type PullRequestWithCommitsNode = {
   };
 };
 
-export type PullRequestsWithCommitStatusesVariables = {
-  q: string;
-  cursor?: string | null;
-};
-
 export type PullRequestsWithCommitStatusesResponse = {
   search: {
     nodes: PullRequestWithCommitsNode[];

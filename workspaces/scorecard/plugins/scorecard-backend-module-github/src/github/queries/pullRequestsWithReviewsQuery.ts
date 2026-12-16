@@ -16,11 +16,6 @@
 
 import type { PullRequestWithReviews } from '../types';
 
-export type PullRequestsWithReviewsVariables = {
-  q: string;
-  cursor?: string | null;
-};
-
 export type PullRequestsWithReviewsResponse = {
   search: {
     nodes: PullRequestWithReviews[];

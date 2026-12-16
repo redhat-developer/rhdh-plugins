@@ -16,12 +16,6 @@
 
 import type { GithubDeploymentStatusConnection } from '../types';
 
-export type DeploymentStatusesVariables = {
-  id: string;
-  after: string;
-  first: number;
-};
-
 export type DeploymentStatusesResponse = {
   node?: { statuses?: GithubDeploymentStatusConnection | null } | null;
 };

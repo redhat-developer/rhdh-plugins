@@ -14,15 +14,11 @@
  * limitations under the License.
  */
 
-import {
-  GithubCommitsPullRequestsQueryResponse,
-  GithubPullRequest,
-  WorkflowRun,
-  WorkflowRunRestDto,
-} from './types';
+import { GithubPullRequest, WorkflowRun, WorkflowRunRestDto } from './types';
+import type { CommitsPullRequestsResponse } from './queries/buildCommitsPullRequestsQuery';
 
 export function mapCommitsPullRequests(
-  repository: NonNullable<GithubCommitsPullRequestsQueryResponse['repository']>,
+  repository: NonNullable<CommitsPullRequestsResponse['repository']>,
   shas: string[],
 ): Map<string, GithubPullRequest[]> {
   const pullRequestsBySha = new Map<string, GithubPullRequest[]>();

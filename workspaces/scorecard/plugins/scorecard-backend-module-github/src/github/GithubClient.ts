@@ -28,8 +28,6 @@ import {
   GithubWorkflowRun,
   GithubPullRequest,
   GithubRepository,
-  GithubDeploymentsQueryResponse,
-  GithubCommitsPullRequestsQueryResponse,
   PullRequestWithReviews,
   WorkflowRun,
   PullRequestCommitStatus,
@@ -41,7 +39,10 @@ import {
   GITHUB_DEPLOYMENT_STATUSES_PAGE_SIZE,
   MAX_DEPLOYMENT_STATUS_PAGES,
 } from './constants';
-import { buildCommitsPullRequestsQuery } from './queries/buildCommitsPullRequestsQuery';
+import {
+  buildCommitsPullRequestsQuery,
+  type CommitsPullRequestsResponse,
+} from './queries/buildCommitsPullRequestsQuery';
 import {
   SEARCH_COUNT_QUERY,
   type SearchCountResponse,
@@ -333,7 +334,7 @@ export class GithubClient {
     octokit: Awaited<ReturnType<GithubClient['getOctokitClient']>>,
     deployment: NonNullable<
       NonNullable<
-        NonNullable<GithubDeploymentsQueryResponse['repository']>['deployments']
+        NonNullable<DeploymentsResponse['repository']>['deployments']
       >['nodes']
     >[number],
   ): Promise<string | null> {
@@ -463,7 +464,7 @@ export class GithubClient {
         batch,
       );
 
-      const response = await octokit<GithubCommitsPullRequestsQueryResponse>(
+      const response = await octokit<CommitsPullRequestsResponse>(
         query,
         variables,
       );
