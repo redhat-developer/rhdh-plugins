@@ -93,16 +93,4 @@ describe('scheduleTimeSavedNotifications', () => {
 
     expect(sender.run).toHaveBeenCalledWith({ signal });
   });
-
-  it('logs instead of rejecting when the sender throws', async () => {
-    sender.run.mockRejectedValue(new Error('boom'));
-    await schedule(true);
-    const { fn } = scheduler.scheduleTask.mock.calls[0][0];
-
-    await expect(fn(new AbortController().signal)).resolves.toBeUndefined();
-    expect(logger.error).toHaveBeenCalledWith(
-      'Time-saved notification task failed',
-      { error: 'boom' },
-    );
-  });
 });

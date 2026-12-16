@@ -233,6 +233,9 @@ describe('time-saved notifications', () => {
       scheduleTask,
     });
 
-    await request(server).get('/api/adoption-insights/health').expect(200);
+    // The plugin tried to schedule the job, and serves requests anyway.
+    expect(scheduledTask(scheduleTask)).toBeDefined();
+    const response = await request(server).get('/api/adoption-insights/health');
+    expect(response.status).toBe(200);
   });
 });

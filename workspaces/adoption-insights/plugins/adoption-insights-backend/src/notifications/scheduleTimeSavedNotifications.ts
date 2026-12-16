@@ -64,14 +64,9 @@ export async function scheduleTimeSavedNotifications(options: {
     frequency: { cron: TIME_SAVED_NOTIFICATIONS_CRON },
     timeout: { minutes: 30 },
     scope: 'global',
+    // run() never rejects, and the scheduler logs a task that throws anyway.
     fn: async signal => {
-      try {
-        await sender.run({ signal });
-      } catch (error) {
-        logger.error('Time-saved notification task failed', {
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
+      await sender.run({ signal });
     },
   });
 
