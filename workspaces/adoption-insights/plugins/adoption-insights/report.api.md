@@ -33,6 +33,7 @@ export const adoptionInsightsSidebarItem: OverridableExtensionDefinition<{
     priority: number | undefined;
     group: string | undefined;
     requiresRoute: boolean | undefined;
+    target: '_self' | '_blank' | undefined;
   };
   configInput: {
     title?: string | undefined;
@@ -41,6 +42,7 @@ export const adoptionInsightsSidebarItem: OverridableExtensionDefinition<{
     priority?: number | undefined;
     group?: string | undefined;
     requiresRoute?: boolean | undefined;
+    target?: '_self' | '_blank' | undefined;
   };
   output: ExtensionDataRef<SidebarItemData, 'app.sidebar.item', {}>;
   inputs: {};
@@ -52,6 +54,7 @@ export const adoptionInsightsSidebarItem: OverridableExtensionDefinition<{
     priority?: number;
     group?: string;
     requiresRoute?: boolean;
+    target?: '_blank' | '_self';
   };
 }>;
 
@@ -226,6 +229,7 @@ const _default: OverridableFrontendPlugin<
         priority: number | undefined;
         group: string | undefined;
         requiresRoute: boolean | undefined;
+        target: '_self' | '_blank' | undefined;
       };
       configInput: {
         title?: string | undefined;
@@ -234,6 +238,7 @@ const _default: OverridableFrontendPlugin<
         priority?: number | undefined;
         group?: string | undefined;
         requiresRoute?: boolean | undefined;
+        target?: '_self' | '_blank' | undefined;
       };
       output: ExtensionDataRef<SidebarItemData, 'app.sidebar.item', {}>;
       inputs: {};
@@ -245,6 +250,7 @@ const _default: OverridableFrontendPlugin<
         priority?: number;
         group?: string;
         requiresRoute?: boolean;
+        target?: '_blank' | '_self';
       };
     }>;
   }
