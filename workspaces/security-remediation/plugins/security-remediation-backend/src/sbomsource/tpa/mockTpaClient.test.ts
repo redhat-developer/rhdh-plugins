@@ -64,7 +64,7 @@ describe('mock TPA data', () => {
     expect(inventory.truncated).toBe(false);
     expect(inventory.items.map(item => item.name)).toEqual([
       'hello-world-app',
-      'python-app',
+      'security-remediation-python-demo',
       'example-website',
       'unclaimed-batch-worker',
     ]);
@@ -123,11 +123,11 @@ describe('mock TPA data', () => {
         apiVersion: 'backstage.io/v1alpha1',
         kind: 'Component',
         metadata: {
-          name: 'python-app',
+          name: 'security-remediation-python-demo',
           annotations: {
             'security-remediation.io/ecosystem': 'pypi',
             'security-remediation.io/component-purl':
-              'pkg:pypi/python-app@0.1.0',
+              'pkg:pypi/security-remediation-python-demo@0.1.0',
           },
         },
         spec: { type: 'service' },
@@ -154,7 +154,7 @@ describe('mock TPA data', () => {
       Object.fromEntries(coverage.rows.map(row => [row.name, row.state])),
     ).toEqual({
       'hello-world-app': 'connected',
-      'python-app': 'connected',
+      'security-remediation-python-demo': 'connected',
       'example-website': 'unbound',
     });
     expect(

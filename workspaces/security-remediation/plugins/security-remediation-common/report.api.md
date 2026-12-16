@@ -7,6 +7,9 @@ import type { DiscoveryApi } from '@backstage/core-plugin-api';
 import type { FetchApi } from '@backstage/core-plugin-api';
 
 // @public
+export function compareUpstreamVersions(a: string, b: string): number;
+
+// @public
 export const DEFAULT_RENOVATE_PRESET =
   'github>lightwell-experience/renovate-config:java-manager#1.0.0';
 
@@ -31,6 +34,18 @@ export type PackageVerdict =
   | 'remediated-available'
   | 'no-remediated-build'
   | 'unknown';
+
+// @public
+export function rankRemediationBuilds(
+  currentVersion: string | undefined,
+  builds: readonly string[],
+): string[];
+
+// @public
+export function remediationRelease(version: string): number;
+
+// @public
+export function remediationUpstream(version: string): string;
 
 // @public
 export interface SbomListItem {
@@ -69,6 +84,7 @@ export const SECURITY_REMEDIATION_SBOM_STORAGE_PREFIX =
 export interface SecurityRemediationBinding
   extends SecurityRemediationCoverageRow {
   devspacesUrl?: string;
+  inventoryTruncated?: boolean;
   repositoryUrl?: string;
 }
 
@@ -405,6 +421,12 @@ export interface SecurityRemediationSummary {
   signals: SecurityRemediationSignals;
   sourceUrl?: string;
 }
+
+// @public
+export function selectRemediationBuild(
+  currentVersion: string | undefined,
+  builds: readonly string[],
+): string | undefined;
 
 // @public
 export const SEVERITY_COLOR: Record<SecurityRemediationSeverity, string>;

@@ -58,17 +58,8 @@ export interface CredentialsConfig {
   clientCredentials?: ClientCredentialsConfig;
 }
 
-/** One optional remediation integration. */
+/** The optional Lightwell remediation integration. */
 export interface LightwellIntegrationConfig {
-  /**
-   * Implementation type. Defaults to the integration id, so a block named
-   * `lightwell` can omit it.
-   *
-   * @default "lightwell"
-   * @visibility backend
-   */
-  type?: 'lightwell';
-
   /**
    * Disables the integration without removing its configuration.
    *
@@ -149,10 +140,13 @@ export interface Config {
     };
 
     /**
-     * Optional remediation providers keyed by instance id. They enrich the
-     * findings from `tpa` but never block them.
+     * Optional remediation integrations. `lightwell` is the only supported key
+     * for this release; it enriches the findings from `tpa` but never blocks
+     * them.
      */
-    integrations?: Record<string, LightwellIntegrationConfig>;
+    integrations?: {
+      lightwell?: LightwellIntegrationConfig;
+    };
 
     devspaces?: {
       /**

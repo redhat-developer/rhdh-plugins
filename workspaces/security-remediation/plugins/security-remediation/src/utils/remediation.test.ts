@@ -36,16 +36,28 @@ describe('primaryRemediation', () => {
     expect(primaryRemediation(pkg)).toBe('1.2.11.rhlw-00001');
   });
 
-  it('falls back to the newest build', () => {
+  it('falls back to the in-place build when the recommendation is unpublished', () => {
     expect(primaryRemediation({ ...pkg, recommendedVersion: '1.9.0' })).toBe(
-      '1.5.18.rhlw-00003',
+      '1.2.11.rhlw-00001',
     );
   });
 });
 
 describe('fixTargets', () => {
-  it('offers only confirmed remediated builds', () => {
-    expect(fixTargets(pkg)).toEqual(['1.5.18.rhlw-00003', '1.2.11.rhlw-00001']);
+  it('offers only confirmed remediated builds, in-place first', () => {
+    expect(fixTargets(pkg)).toEqual(['1.2.11.rhlw-00001', '1.5.18.rhlw-00003']);
+  });
+
+  it('recommends the in-place build when the payload lists the newest first', () => {
+    expect(
+      primaryRemediation({
+        ...pkg,
+        recommendedVersion: undefined,
+        remediation: {
+          builds: ['1.6.1.rhlw-00003', '1.2.11.rhlw-00001'],
+        },
+      }),
+    ).toBe('1.2.11.rhlw-00001');
   });
 
   it('offers the recommended version when no builds are listed', () => {

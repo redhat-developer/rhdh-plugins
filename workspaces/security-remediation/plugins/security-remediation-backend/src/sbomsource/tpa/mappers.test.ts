@@ -22,8 +22,12 @@ const LOGBACK_FIXED =
   'pkg:maven/ch.qos.logback/logback-classic@1.2.11.rhlw-00001';
 const JACKSON = 'pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.13.0';
 
+const LOGBACK_NODE = 'SPDXRef-logback-classic';
+const JACKSON_NODE = 'SPDXRef-jackson-databind';
+
 const packages: TpaPackage[] = [
   {
+    id: LOGBACK_NODE,
     name: 'logback-classic',
     version: '1.2.11',
     group: 'ch.qos.logback',
@@ -31,6 +35,7 @@ const packages: TpaPackage[] = [
     licenses: [{ license_name: 'EPL-1.0' }],
   },
   {
+    id: JACKSON_NODE,
     name: 'jackson-databind',
     version: '2.13.0',
     group: 'com.fasterxml.jackson.core',
@@ -49,28 +54,28 @@ const advisories: TpaAdvisory[] = [
         status: 'Affected',
         scores: [{ severity: 'medium' }, { severity: 'High' }],
         fixed_versions: ['1.2.11.rhlw-00001'],
-        packages: [{ id: LOGBACK }],
+        packages: [{ id: LOGBACK_NODE }],
       },
       {
         identifier: 'CVE-2024-12801',
         status: 'Affected',
         scores: [{ severity: 'low' }],
         fixed_versions: ['1.2.11.rhlw-00001'],
-        packages: [{ id: LOGBACK }],
+        packages: [{ id: LOGBACK_NODE }],
       },
       {
         identifier: 'CVE-2026-10532',
         status: 'Affected',
         scores: [{ severity: 'critical' }],
         fixed_versions: ['1.2.11.rhlw-00001'],
-        packages: [{ id: LOGBACK }],
+        packages: [{ id: LOGBACK_NODE }],
       },
       {
         identifier: 'CVE-2026-19880',
         status: 'Affected',
         scores: [{ severity: 'high' }],
         fixed_versions: ['1.2.11.rhlw-00001'],
-        packages: [{ id: LOGBACK }],
+        packages: [{ id: LOGBACK_NODE }],
       },
     ],
   },
@@ -97,6 +102,10 @@ function summaryWith(
         { package: LOGBACK_FIXED, vulnerabilities: [] },
       ],
     },
+    nodeIdToPurl: new Map([
+      [LOGBACK_NODE, LOGBACK],
+      [JACKSON_NODE, JACKSON],
+    ]),
     now: new Date('2026-10-23T12:00:00.000Z'),
     ...overrides,
   });
@@ -201,6 +210,82 @@ describe('buildSummary', () => {
       advisoryFixedVersions: ['3.0.1+rhlw.1'],
     });
     expect(summary.packages[0].recommendedVersion).toBeUndefined();
+  });
+
+  it('matches advisory statuses by SBOM node id, not by purl', () => {
+    const summary = summaryWith();
+
+    const logback = summary.packages.find(pkg => pkg.purl === LOGBACK);
+    expect(logback?.verdict).toBe('remediated-available');
+    expect(summary.findings[0].affectedPurls).toEqual([LOGBACK]);
+  });
+
+  it('falls back to purl-shaped advisory ids when no node id matches', () => {
+    const summary = summaryWith({
+      nodeIdToPurl: new Map(),
+      advisories: [
+        {
+          identifier: 'RHLW-2026-PURL',
+          status: [
+            {
+              identifier: 'CVE-2024-12798',
+              status: 'Affected',
+              packages: [{ id: LOGBACK }],
+            },
+          ],
+        },
+      ],
+    });
+
+    const logback = summary.packages.find(pkg => pkg.purl === LOGBACK);
+    expect(logback?.verdict).toBe('remediated-available');
+  });
+
+  it('leaves rows clean when a node id cannot be resolved', () => {
+    const summary = summaryWith({ nodeIdToPurl: new Map() });
+
+    const logback = summary.packages.find(pkg => pkg.purl === LOGBACK);
+    expect(logback?.verdict).toBe('clean');
+    expect(summary.findings[0].affectedPurls).toEqual([]);
+  });
+
+  it('does not call a build a fix when TPA still reports it as affected', () => {
+    const summary = summaryWith({
+      recommendations: {
+        [LOGBACK]: [
+          {
+            package: LOGBACK_FIXED,
+            vulnerabilities: [{ id: 'CVE-2026-10532', status: 'Affected' }],
+          },
+        ],
+      },
+    });
+
+    const logback = summary.packages.find(pkg => pkg.purl === LOGBACK);
+    expect(logback?.verdict).toBe('no-remediated-build');
+    expect(logback?.recommendedVersion).toBeUndefined();
+    expect(logback?.advisoryFixedVersions).toEqual(['1.2.11.rhlw-00001']);
+  });
+
+  it('skips an affected candidate and takes the next clean build', () => {
+    const summary = summaryWith({
+      recommendations: {
+        [LOGBACK]: [
+          {
+            package: LOGBACK_FIXED,
+            vulnerabilities: [{ id: 'CVE-2026-10532', status: 'affected' }],
+          },
+          {
+            package: 'pkg:maven/ch.qos.logback/logback-classic@1.5.0',
+            vulnerabilities: [{ id: 'CVE-2026-10532', status: 'NotAffected' }],
+          },
+        ],
+      },
+    });
+
+    const logback = summary.packages.find(pkg => pkg.purl === LOGBACK);
+    expect(logback?.verdict).toBe('remediated-available');
+    expect(logback?.recommendedVersion).toBe('1.5.0');
   });
 
   it('marks unaffected packages clean even when recommendations are empty', () => {

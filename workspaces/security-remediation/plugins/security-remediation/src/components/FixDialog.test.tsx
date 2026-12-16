@@ -192,6 +192,30 @@ describe('FixDialog', () => {
     );
   });
 
+  it('defaults to the in-place swap when the payload is newest-first', () => {
+    render(
+      <FixDialog
+        pkg={{
+          ...mavenPackage,
+          recommendedVersion: undefined,
+          remediation: {
+            builds: ['1.6.1.rhlw-00001', '1.2.11.rhlw-00001'],
+          },
+        }}
+        onClose={jest.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        '1.2.11 → 1.2.11.rhlw-00001 · Suggested change in pom.xml',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: '1.2.11.rhlw-00001' }),
+    ).toBeChecked();
+  });
+
   it('switches the suggestion when another build is selected', () => {
     render(<FixDialog pkg={mavenPackage} onClose={jest.fn()} />);
 

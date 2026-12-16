@@ -14,9 +14,11 @@
  * limitations under the License.
  */
 
-import type {
-  SecurityRemediationPackage,
-  SecurityRemediationSummary,
+import {
+  rankRemediationBuilds,
+  selectRemediationBuild,
+  type SecurityRemediationPackage,
+  type SecurityRemediationSummary,
 } from '@red-hat-developer-hub/backstage-plugin-security-remediation-common';
 
 import { basePurl } from '../purl';
@@ -69,7 +71,8 @@ export function applyRemediationFacts(
     if (!facts) {
       return pkg;
     }
-    const builds = facts.builds ?? [];
+    // Least disruptive first: an in-place vendor build beats a newer line.
+    const builds = rankRemediationBuilds(pkg.version, facts.builds ?? []);
     const verdict =
       pkg.verdict === 'no-remediated-build' && builds.length > 0
         ? 'remediated-available'
@@ -77,8 +80,9 @@ export function applyRemediationFacts(
     return {
       ...pkg,
       verdict,
-      recommendedVersion: pkg.recommendedVersion ?? builds[0],
-      remediation: { provider: enrichment.provider, ...facts },
+      recommendedVersion:
+        pkg.recommendedVersion ?? selectRemediationBuild(pkg.version, builds),
+      remediation: { provider: enrichment.provider, ...facts, builds },
     };
   });
 

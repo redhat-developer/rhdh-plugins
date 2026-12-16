@@ -4,11 +4,18 @@
 
 ```ts
 import { BackendFeature } from '@backstage/backend-plugin-api';
+import { BasicPermission } from '@backstage/plugin-permission-common';
 
 // @public
 const securityRemediationPlugin: BackendFeature;
 export default securityRemediationPlugin;
 export { securityRemediationPlugin };
+
+// @public
+export const securityRemediationSbomReadPermission: BasicPermission;
+
+// @public
+export const securityRemediationSbomUploadPermission: BasicPermission;
 
 // (No @packageDocumentation comment for this package)
 ```

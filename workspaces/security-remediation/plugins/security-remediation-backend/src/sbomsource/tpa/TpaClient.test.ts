@@ -69,6 +69,41 @@ describe('TpaClient error messages', () => {
     }
   });
 
+  it('follows package pages instead of stopping at the first 500', async () => {
+    const total = 501;
+    const all = Array.from({ length: total }, (_, index) => ({
+      id: `node-${index}`,
+      name: `pkg-${index}`,
+      purl: [{ purl: `pkg:npm/pkg-${index}@1.0.${index}` }],
+    }));
+    const offsets: number[] = [];
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async url => {
+        const params = new URL(String(url)).searchParams;
+        const offset = Number(params.get('offset'));
+        const limit = Number(params.get('limit'));
+        offsets.push(offset);
+        return {
+          ok: true,
+          json: async () => ({ items: all.slice(offset, offset + limit) }),
+        } as Response;
+      });
+
+    try {
+      const client = new TpaClient({ baseUrl: 'https://tpa.example' });
+      const packages = await client.getPackages('urn:uuid:big');
+
+      expect(packages).toHaveLength(total);
+      expect(packages[total - 1].purl?.[0]?.purl).toBe(
+        `pkg:npm/pkg-${total - 1}@1.0.${total - 1}`,
+      );
+      expect(offsets).toEqual([0, 500]);
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
   it('describes HTTP failures actionably', async () => {
     const fetchMock = jest
       .spyOn(globalThis, 'fetch')

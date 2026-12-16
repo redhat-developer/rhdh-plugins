@@ -40,8 +40,17 @@ export const securityRemediationPlugin = createBackendPlugin({
         cache: coreServices.cache,
         httpAuth: coreServices.httpAuth,
         catalog: catalogServiceRef,
+        permissions: coreServices.permissions,
       },
-      async init({ httpRouter, logger, config, cache, httpAuth, catalog }) {
+      async init({
+        httpRouter,
+        logger,
+        config,
+        cache,
+        httpAuth,
+        catalog,
+        permissions,
+      }) {
         const runtimeConfig = readConfig(config);
         const { source, providers } = createSecurityRemediation({
           config: runtimeConfig,
@@ -56,6 +65,7 @@ export const securityRemediationPlugin = createBackendPlugin({
           config: runtimeConfig,
           source,
           providers,
+          permissions,
         });
 
         httpRouter.use(router);

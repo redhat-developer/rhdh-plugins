@@ -18,6 +18,7 @@
 export interface TpaSbomComponent {
   id?: string;
   name: string;
+  purl?: string | null;
   group?: string | null;
   version?: string | null;
 }
@@ -37,6 +38,8 @@ export interface TpaSbom {
 
 /** Subset of the TPA SBOM package shape. */
 export interface TpaPackage {
+  /** SBOM node id; advisory statuses reference packages by this id. */
+  id?: string;
   name: string;
   version?: string | null;
   group?: string | null;

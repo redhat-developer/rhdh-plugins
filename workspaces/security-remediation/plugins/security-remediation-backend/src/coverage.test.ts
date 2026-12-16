@@ -56,6 +56,91 @@ function sbom(id: string, overrides: Partial<SbomRecord> = {}): SbomRecord {
   };
 }
 
+describe('cross-ecosystem roots', () => {
+  const componentPurl = 'security-remediation.io/component-purl';
+
+  it('does not bind an npm SBOM to a PyPI component with the same name', () => {
+    const entity = component('requests', {
+      annotations: { [componentPurl]: 'pkg:pypi/requests@2.31.0' },
+    });
+
+    const coverage = buildCoverage({
+      components: [entity],
+      sboms: [
+        sbom('npm-requests', {
+          describedBy: [
+            {
+              name: 'requests',
+              purl: 'pkg:npm/requests@2.88.2',
+            },
+          ],
+        }),
+      ],
+    });
+
+    expect(coverage.rows[0].state).toBe('not-connected');
+    expect(coverage.orphans).toHaveLength(1);
+  });
+
+  it('binds the SBOM whose root purl matches ecosystem, namespace and name', () => {
+    const entity = component('requests', {
+      annotations: { [componentPurl]: 'pkg:pypi/requests@2.31.0' },
+    });
+
+    const coverage = buildCoverage({
+      components: [entity],
+      sboms: [
+        sbom('npm-requests', {
+          describedBy: [{ name: 'requests', purl: 'pkg:npm/requests@2.88.2' }],
+        }),
+        sbom('pypi-requests', {
+          describedBy: [
+            {
+              name: 'requests',
+              purl: 'pkg:pypi/requests@2.31.0',
+            },
+          ],
+        }),
+      ],
+    });
+
+    expect(coverage.rows[0]).toMatchObject({
+      state: 'connected',
+      sbomId: 'pypi-requests',
+    });
+  });
+
+  it('keeps scoped npm packages distinct by namespace', () => {
+    const entity = component('core', {
+      annotations: {
+        [componentPurl]: 'pkg:npm/%40backstage/core@1.2.3',
+      },
+    });
+
+    const coverage = buildCoverage({
+      components: [entity],
+      sboms: [
+        sbom('scoped', {
+          describedBy: [
+            {
+              name: 'core',
+              purl: 'pkg:npm/%40backstage/core@1.2.3',
+            },
+          ],
+        }),
+        sbom('unscoped', {
+          describedBy: [{ name: 'core', purl: 'pkg:npm/core@1.0.0' }],
+        }),
+      ],
+    });
+
+    expect(coverage.rows[0]).toMatchObject({
+      state: 'connected',
+      sbomId: 'scoped',
+    });
+  });
+});
+
 describe('detectEcosystem', () => {
   it('reads an explicit annotation first', () => {
     const entity = component('svc', {

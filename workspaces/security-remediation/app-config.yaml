@@ -258,15 +258,20 @@ security-remediation:
     #     clientSecret: ${OIDC_CLIENT_SECRET}
     #     scopes: [openid, api.read]
     #     tokenEndpointAuthMethod: client_secret_basic
-  # Optional remediation providers. The key is the instance id and `type`
-  # defaults to it. Providers enrich findings but never block them.
+  # Optional remediation provider. `lightwell` is the only supported key for
+  # this release; providers enrich findings but never block them.
   integrations:
     lightwell:
       baseUrl: ${SECURITY_REMEDIATION_LIGHTWELL_URL:-https://console.redhat.com/api/lightwell/v0.1}
       auth:
         # Prefer a short-lived token from the process environment; never commit one.
         token: ${SECURITY_REMEDIATION_TOKEN:-}
-        # Client credentials are also supported and refreshed by the backend.
+        # OR Client credentials are also supported and refreshed by the backend.
+        # clientCredentials:
+        #   tokenUrl: ${LIGHTWELL_TOKEN_URL}
+        #   clientId: ${LIGHTWELL_CLIENT_ID}
+        #   clientSecret: ${LIGHTWELL_CLIENT_SECRET}
+        #   scopes: [openid]
   devspaces:
     baseUrl: ${SECURITY_REMEDIATION_DEVSPACES_URL:-}
     editor: ${SECURITY_REMEDIATION_DEVSPACES_EDITOR:-che-incubator/che-code/latest}

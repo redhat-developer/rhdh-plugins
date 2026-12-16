@@ -35,7 +35,13 @@ export interface SbomRecord {
   /** Free-form labels; the keys `component`/`backstage.io/component` bind an SBOM to an entity. */
   labels?: Record<string, string>;
   /** Root packages described by the SBOM. */
-  describedBy?: Array<{ name: string; group?: string; version?: string }>;
+  describedBy?: Array<{
+    name: string;
+    group?: string;
+    version?: string;
+    /** Root package URL, when the source exposes one. */
+    purl?: string;
+  }>;
   /** Severity counts of the SBOM's advisories, when the source provides them. */
   advisories?: Record<string, number>;
 }

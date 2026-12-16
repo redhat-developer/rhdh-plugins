@@ -344,8 +344,9 @@ export function SecurityRemediationEntityContent() {
                 No SBOM linked yet
               </Text>
               <Text variant="body-small" color="secondary">
-                Select an SBOM. Add the security-remediation.io/sbom-document-id
-                annotation only when you want to pin one SBOM document.
+                {binding?.inventoryTruncated
+                  ? 'The SBOM inventory is larger than the loaded window, so a matching SBOM may not be listed here. Choose an SBOM below, or pin one with the security-remediation.io/sbom-document-id annotation.'
+                  : 'Select an SBOM. Add the security-remediation.io/sbom-document-id annotation only when you want to pin one SBOM document.'}
               </Text>
               <Button variant="primary" onPress={() => setPickerOpen(true)}>
                 Select SBOM

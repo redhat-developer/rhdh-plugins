@@ -22,6 +22,43 @@ in `src/providers/registry.ts`.
 independent from the credentials the backend uses towards TPA and integrations
 (see [Authentication](#authentication)).
 
+## Permissions
+
+Every request is authorized before the cache is read:
+
+| Permission                         | Endpoints                                                     |
+| ---------------------------------- | ------------------------------------------------------------- |
+| `security-remediation.sbom.read`   | `GET /sboms`, `GET /summary`, `GET /binding`, `GET /coverage` |
+| `security-remediation.sbom.upload` | `POST /sbom`                                                  |
+
+Both are exported by this package, so a policy can compare against their
+`name`:
+
+```ts
+import {
+  securityRemediationSbomReadPermission,
+  securityRemediationSbomUploadPermission,
+} from '@red-hat-developer-hub/backstage-plugin-security-remediation-backend';
+
+// inside PermissionPolicy.handle(request, user)
+if (request.permission.name === securityRemediationSbomReadPermission.name) {
+  return { result: AuthorizeResult.ALLOW };
+}
+if (request.permission.name === securityRemediationSbomUploadPermission.name) {
+  const groups = user?.info.ownershipEntityRefs ?? [];
+  return {
+    result: groups.includes('group:default/platform')
+      ? AuthorizeResult.ALLOW
+      : AuthorizeResult.DENY,
+  };
+}
+```
+
+`/summary` also loads the component with the caller's credentials and answers
+`404` when the entity is not visible, including for cached summaries. Without a
+policy the app's default (allow-all in the demo) applies, so every signed-in
+user can read SBOM data.
+
 ## Local development without TPA
 
 The standalone dev backend (`yarn start` in this package) uses an in-memory
@@ -76,8 +113,15 @@ security-remediation:
     editor: che-incubator/che-code/latest
 ```
 
-TPA is always the source; integrations only enrich its findings. An integration
-is enabled when it has credentials, unless `enabled: false` is set explicitly.
+TPA is always the source; integrations only enrich its findings. `lightwell`
+is the only supported integration key for this release — any other key fails
+startup with the supported list — and it is enabled when it has credentials,
+unless `enabled: false` is set explicitly. `baseUrl`, the renovate preset and
+registry, and the token scopes all have defaults, so a deployment usually only
+supplies `auth`.
+
+Adding another provider type means a sibling key under `integrations` plus a
+case in `providers/registry.ts`; the runtime configuration type stays the same.
 
 ## Authentication
 

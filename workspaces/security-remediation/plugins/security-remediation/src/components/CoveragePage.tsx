@@ -30,17 +30,14 @@ import {
   Flex,
   Grid,
   Link,
-  SearchField,
   Table,
   Text,
   useTable,
   type ColumnConfig,
 } from '@backstage/ui';
 import type {
-  SecurityRemediationBindingSource,
   SecurityRemediationCoverage,
   SecurityRemediationCoverageRow,
-  SecurityRemediationCoverageState,
   SecurityRemediationOrphanSbom,
   SecurityRemediationRisk,
 } from '@red-hat-developer-hub/backstage-plugin-security-remediation-common';
@@ -49,14 +46,18 @@ import { securityRemediationApiRef } from '../api';
 import { SBOM_INGEST_DOCS_URL, SOURCE_CONFIG_DOCS_URL } from '../constants';
 import { formatTimestamp } from '../utils/format';
 import { humanizeSourceError, sourceLabel } from '../utils/sourceError';
+import {
+  CoverageComponentTable,
+  RiskChips,
+  ecosystemLabel,
+  type CoverageComponentRow,
+} from './CoverageComponentTable';
 import { CoverageBindingHelpDialog } from './CoverageBindingHelpDialog';
 import { CoverageConfirmDialog } from './CoverageConfirmDialog';
 import { CoverageMetadataDialog } from './CoverageMetadataDialog';
 import { CoverageSourceState } from './CoverageSourceState';
-import { SeverityIcon } from './SeverityIcon';
 import { SourceConfigHelpDialog } from './SourceConfigHelpDialog';
 
-type Row = SecurityRemediationCoverageRow & { id: string };
 type CoverageFilter =
   | 'all'
   | 'confirmed'
@@ -86,106 +87,12 @@ function matchesFilter(
   }
 }
 
-/** Display names for common ecosystems; unknown values fall back to the purl type. */
-const ECOSYSTEM_LABEL: Record<string, string> = {
-  maven: 'Maven',
-  pypi: 'PyPI',
-  npm: 'npm',
-  go: 'Go',
-  gem: 'RubyGems',
-  nuget: 'NuGet',
-  composer: 'Composer',
-  cargo: 'Cargo',
-  docker: 'Docker',
-};
-
-function ecosystemLabel(value: string): string {
-  return ECOSYSTEM_LABEL[value] ?? value;
-}
-
-const BINDING_LABEL: Record<SecurityRemediationBindingSource, string> = {
-  annotation: 'Catalog pin',
-  label: 'SBOM label',
-  purl: 'Component purl',
-  'root-name': 'Root package name',
-  'sbom-name': 'SBOM name',
-};
-
-const STATE_LABEL: Record<SecurityRemediationCoverageState, string> = {
-  connected: 'Connected',
-  ambiguous: 'Ambiguous',
-  unbound: 'Resolved, unconfirmed',
-  'not-connected': 'Not connected',
-  'broken-binding': 'Broken binding',
-  'unknown-ecosystem': 'No ecosystem',
-};
-
-const STATE_COLOR: Record<
-  SecurityRemediationCoverageState,
-  'success' | 'warning' | 'danger' | 'secondary'
-> = {
-  connected: 'success',
-  ambiguous: 'warning',
-  unbound: 'secondary',
-  'not-connected': 'danger',
-  'broken-binding': 'danger',
-  'unknown-ecosystem': 'secondary',
-};
-
 const COMPONENT_LABEL_KEYS = [
   'component',
   'backstage.io/component',
   'backstage-component',
   'security-remediation.io/component',
 ];
-
-const RISK_LEVELS = [
-  { key: 'critical' as const, label: 'critical' },
-  { key: 'high' as const, label: 'high' },
-  { key: 'medium' as const, label: 'medium' },
-  { key: 'low' as const, label: 'low' },
-];
-
-/** Severity summary with one icon per severity that has findings. */
-function RiskChips({ risk }: { risk?: SecurityRemediationRisk }) {
-  if (!risk) {
-    return (
-      <Text variant="body-small" color="secondary">
-        —
-      </Text>
-    );
-  }
-  const chips = RISK_LEVELS.map(item => ({
-    ...item,
-    count: risk[item.key],
-  })).filter(item => item.count > 0);
-  if (chips.length === 0) {
-    return (
-      <Text variant="body-small" color="secondary">
-        Clean
-      </Text>
-    );
-  }
-  return (
-    <Flex gap="2" align="center" style={{ flexWrap: 'wrap' }}>
-      {chips.map(({ key, label, count }) => (
-        <Flex
-          key={key}
-          gap="1"
-          align="center"
-          role="img"
-          aria-label={`${count} ${label}`}
-          title={`${count} ${label}`}
-        >
-          <SeverityIcon severity={key} size={16} />
-          <Text variant="body-small" weight="bold">
-            {count}
-          </Text>
-        </Flex>
-      ))}
-    </Flex>
-  );
-}
 
 function CoverageBar({
   connected,
@@ -408,104 +315,6 @@ function riskScore(risk?: SecurityRemediationRisk): number {
   return risk.critical * 4 + risk.high * 2 + risk.medium;
 }
 
-function entityHref(entityRef: string): string | undefined {
-  const [kind, rest] = entityRef.split(':');
-  const [namespace, name] = (rest ?? '').split('/');
-  if (!kind || !namespace || !name) {
-    return undefined;
-  }
-  return `/catalog/${namespace}/${kind}/${name}`;
-}
-
-const columns: ColumnConfig<Row>[] = [
-  {
-    id: 'component',
-    label: 'Component',
-    isRowHeader: true,
-    cell: row => (
-      <CellText
-        title={row.title ?? row.name}
-        description={row.entityRef}
-        href={entityHref(row.entityRef)}
-      />
-    ),
-  },
-  {
-    id: 'ecosystem',
-    label: 'Ecosystem',
-    cell: row => (
-      <CellText
-        title={
-          row.ecosystem === 'unknown' ? '—' : ecosystemLabel(row.ecosystem)
-        }
-      />
-    ),
-  },
-  {
-    id: 'state',
-    label: 'Status',
-    cell: row => (
-      <Cell>
-        <Text color={STATE_COLOR[row.state]} weight="bold" variant="body-small">
-          {STATE_LABEL[row.state]}
-        </Text>
-      </Cell>
-    ),
-  },
-  {
-    id: 'binding',
-    label: 'Binding',
-    cell: row => (
-      <CellText
-        title={row.binding ? BINDING_LABEL[row.binding] : '—'}
-        description={
-          row.confidence ? `${row.confidence} confidence` : undefined
-        }
-      />
-    ),
-  },
-  {
-    id: 'sbom',
-    label: 'SBOM',
-    cell: row => (
-      <CellText
-        title={row.sbomName ?? row.sbomId ?? '—'}
-        description={
-          [
-            row.sbomCount && row.sbomCount > 1
-              ? `${row.sbomCount} builds`
-              : undefined,
-            row.sbomIngestedAt
-              ? `latest ${formatTimestamp(row.sbomIngestedAt)}`
-              : undefined,
-          ]
-            .filter(Boolean)
-            .join(' · ') || undefined
-        }
-      />
-    ),
-  },
-  {
-    id: 'risk',
-    label: 'Risk',
-    cell: row => (
-      <Cell>
-        <RiskChips risk={row.risk} />
-      </Cell>
-    ),
-  },
-  {
-    id: 'packages',
-    label: 'Packages',
-    cell: row => <CellText title={String(row.sbomPackageCount ?? '—')} />,
-  },
-  {
-    id: 'reason',
-    label: 'Why',
-    cell: row => <CellText title={row.reason ?? '—'} />,
-  },
-];
-
 const orphanColumns: ColumnConfig<SecurityRemediationOrphanSbom>[] = [
   {
     id: 'name',
@@ -642,7 +451,7 @@ export function CoveragePage() {
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState<CoverageFilter>('all');
   const [selectedEntityRef, setSelectedEntityRef] = useState<string>();
-  const [confirmRow, setConfirmRow] = useState<Row>();
+  const [confirmRow, setConfirmRow] = useState<CoverageComponentRow>();
   const [helpOpen, setHelpOpen] = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
   const orphanRef = useRef<HTMLDivElement>(null);
@@ -672,7 +481,7 @@ export function CoveragePage() {
     void load(true);
   }, [load]);
 
-  const rows = useMemo<Row[]>(
+  const rows = useMemo<CoverageComponentRow[]>(
     () => (coverage?.rows ?? []).map(row => ({ ...row, id: row.entityRef })),
     [coverage],
   );
@@ -683,21 +492,15 @@ export function CoveragePage() {
     coverage !== undefined && !sourceUnavailable && coverage.totals.sboms === 0;
   const authRequired =
     (error as { code?: string } | undefined)?.code === 'AUTH_REQUIRED';
-  const targetComponents = rows.length;
-  const matched = rows.filter(
-    row =>
-      row.state === 'connected' ||
-      row.state === 'unbound' ||
-      row.state === 'ambiguous',
-  ).length;
-  const confirmed = rows.filter(row => row.state === 'connected').length;
-  const unbound = rows.filter(row => row.state === 'unbound').length;
-  const ambiguous = rows.filter(row => row.state === 'ambiguous').length;
-  const missing = rows.filter(row => row.state === 'not-connected').length;
-  const broken = rows.filter(row => row.state === 'broken-binding').length;
-  const unknownEcosystemCount = rows.filter(
-    row => row.state === 'unknown-ecosystem',
-  ).length;
+  const totals = coverage?.totals;
+  const targetComponents = totals?.components ?? rows.length;
+  const matched = totals?.matched ?? 0;
+  const confirmed = totals?.connected ?? 0;
+  const unbound = totals?.unbound ?? 0;
+  const ambiguous = totals?.ambiguous ?? 0;
+  const missing = totals?.notConnected ?? 0;
+  const broken = totals?.brokenBinding ?? 0;
+  const unknownEcosystemCount = totals?.unknownEcosystem ?? 0;
   const unconfirmed = unbound + ambiguous;
   const unclassifiedCount = rows.filter(
     row => row.ecosystem === 'unknown',
@@ -755,52 +558,6 @@ export function CoveragePage() {
         ),
     [rows, filter],
   );
-  const componentColumns = useMemo<ColumnConfig<Row>[]>(
-    () => [
-      ...columns,
-      {
-        id: 'action',
-        label: 'Action',
-        cell: row => {
-          if (row.state === 'unbound' || row.state === 'ambiguous') {
-            return (
-              <Cell>
-                <Button
-                  variant="tertiary"
-                  size="small"
-                  aria-label={`Confirm SBOM for ${row.name}`}
-                  onPress={() => setConfirmRow(row)}
-                >
-                  Confirm
-                </Button>
-              </Cell>
-            );
-          }
-          if (row.ecosystem === 'unknown') {
-            return (
-              <Cell>
-                <Button
-                  variant="tertiary"
-                  size="small"
-                  aria-label={`Add metadata for ${row.name}`}
-                  onPress={() => setSelectedEntityRef(row.entityRef)}
-                >
-                  Add metadata
-                </Button>
-              </Cell>
-            );
-          }
-          return <CellText title="—" />;
-        },
-      },
-    ],
-    [],
-  );
-  const { tableProps, search } = useTable({
-    mode: 'complete',
-    data: visibleRows,
-    paginationOptions: { type: 'page', pageSize: 20 },
-  });
   const { tableProps: ecosystemTableProps } = useTable({
     mode: 'complete',
     data: ecosystemRows,
@@ -821,7 +578,6 @@ export function CoveragePage() {
   const toggleFilter = (next: CoverageFilter) => {
     const clearing = filter === next;
     setFilter(clearing ? 'all' : next);
-    search.onChange('');
     if (!clearing) {
       componentTableRef.current?.scrollIntoView?.({
         behavior: 'smooth',
@@ -1195,43 +951,13 @@ export function CoveragePage() {
               </CardBody>
             </Card>
 
-            <div
-              ref={componentTableRef}
-              role="region"
-              aria-label="Components"
-              tabIndex={-1}
-              style={{ scrollMarginTop: 16 }}
-            >
-              <Card>
-                <CardHeader>
-                  <Flex justify="between" align="center" gap="2">
-                    <Text variant="title-small" weight="bold">
-                      Components
-                    </Text>
-                    <SearchField
-                      aria-label="Filter components"
-                      placeholder="Filter components"
-                      value={search.value}
-                      onChange={search.onChange}
-                      style={{ maxWidth: 320 }}
-                    />
-                  </Flex>
-                </CardHeader>
-                <CardBody>
-                  <Table
-                    columnConfig={componentColumns}
-                    {...tableProps}
-                    emptyState={
-                      <Text variant="body-small" color="secondary">
-                        {filter === 'all'
-                          ? 'No components match the current filter.'
-                          : 'No components match this metric and search.'}
-                      </Text>
-                    }
-                  />
-                </CardBody>
-              </Card>
-            </div>
+            <CoverageComponentTable
+              rows={visibleRows}
+              filter={filter}
+              tableRef={componentTableRef}
+              onConfirm={setConfirmRow}
+              onAddMetadata={setSelectedEntityRef}
+            />
 
             {coverage.orphans.length > 0 ? (
               <div

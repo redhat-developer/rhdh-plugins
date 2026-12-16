@@ -259,9 +259,14 @@ is an optional **remediation provider** that enriches those findings with fixes
 if it is unavailable, the summary keeps the TPA data and records
 `remediation.error`.
 
-The key is the instance id and `type` selects the implementation; `type`
-defaults to the key, so a single Lightwell instance needs no `type`. Several
-instances of the same provider type are supported.
+`lightwell` is the only integration key this release supports; any other key is
+rejected at startup with the list of supported integrations. There is no
+`type` and no instance id — the key names the provider, and one Lightwell
+instance is configured per deployment. Everything except the credential block
+has a default, so the snippet above is the whole configuration.
+
+A second provider type (for example `snyk`) becomes a sibling key under
+`integrations` when it is added; the configuration shape does not change.
 
 A new integration implements `RemediationProvider`
 (`plugins/security-remediation-backend/src/providers/types.ts`), lives in its
@@ -305,6 +310,21 @@ yarn tsc           # typecheck
 yarn test          # jest
 ```
 
-The permissions framework is intentionally not wired in this POC: every
-authenticated catalog user sees the tab. Do not deploy it as-is to a shared
-instance without adding a permission policy.
+## Permissions
+
+Reads and uploads are authorized through the Backstage permission framework:
+
+| Permission                         | Guards                                        |
+| ---------------------------------- | --------------------------------------------- |
+| `security-remediation.sbom.read`   | `/sboms`, `/summary`, `/binding`, `/coverage` |
+| `security-remediation.sbom.upload` | `POST /sbom`                                  |
+
+Checks run before any cache lookup, and `/summary` also resolves the component
+with the caller's credentials, so a cached payload is never served to a user
+who cannot see that component.
+
+Both permissions are exported from
+`@red-hat-developer-hub/backstage-plugin-security-remediation-backend` so a
+`PermissionPolicy` can match on them. The bundled demo runs the allow-all
+policy, which means every signed-in user sees the tab; replace it before
+deploying to a shared instance.

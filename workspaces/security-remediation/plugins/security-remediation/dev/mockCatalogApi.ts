@@ -49,12 +49,13 @@ const ENTITIES: Entity[] = [
     apiVersion: 'backstage.io/v1alpha1',
     kind: 'Component',
     metadata: {
-      name: 'python-app',
-      title: 'Python-app',
+      name: 'security-remediation-python-demo',
+      title: 'Security remediation Python demo',
       tags: ['python'],
       annotations: {
         'security-remediation.io/ecosystem': 'pypi',
-        'security-remediation.io/component-purl': 'pkg:pypi/python-app@0.1.0',
+        'security-remediation.io/component-purl':
+          'pkg:pypi/security-remediation-python-demo@0.1.0',
       },
     },
     spec: {

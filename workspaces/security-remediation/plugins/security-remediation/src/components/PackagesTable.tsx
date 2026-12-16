@@ -30,9 +30,10 @@ import {
   Text,
   useTable,
 } from '@backstage/ui';
-import type {
-  SecurityRemediationPackage,
-  PackageVerdict,
+import {
+  rankRemediationBuilds,
+  type SecurityRemediationPackage,
+  type PackageVerdict,
 } from '@red-hat-developer-hub/backstage-plugin-security-remediation-common';
 
 import { fixTargets, primaryRemediation } from '../utils/remediation';
@@ -41,10 +42,16 @@ import { FixDialog } from './FixDialog';
 type Row = SecurityRemediationPackage & { id: string };
 
 function RemediationCell({ row }: { row: Row }) {
+  const [showAdvisory, setShowAdvisory] = useState(false);
   const builds = row.remediation?.builds ?? [];
   const primary = primaryRemediation(row);
-  const advisoryVersions = row.advisoryFixedVersions ?? [];
-  const shownVersion = primary ?? advisoryVersions.join(', ');
+  // Rank advisory versions like builds, so the in-place backport leads.
+  const advisoryVersions = rankRemediationBuilds(
+    row.version,
+    row.advisoryFixedVersions ?? [],
+  );
+  const shownVersion = primary ?? advisoryVersions[0];
+  const moreAdvisory = primary ? [] : advisoryVersions.slice(1);
   const others = builds.filter(build => build !== primary);
 
   return (
@@ -65,6 +72,24 @@ function RemediationCell({ row }: { row: Row }) {
           <Text variant="body-small" color="secondary">
             Not a confirmed remediated build
           </Text>
+        ) : null}
+        {moreAdvisory.length > 0 ? (
+          <>
+            <Button
+              variant="tertiary"
+              aria-expanded={showAdvisory}
+              onPress={() => setShowAdvisory(value => !value)}
+            >
+              {showAdvisory ? 'Hide versions' : `${moreAdvisory.length} more`}
+            </Button>
+            {showAdvisory
+              ? moreAdvisory.map(version => (
+                  <Text key={version} variant="body-small" color="secondary">
+                    {version}
+                  </Text>
+                ))
+              : null}
+          </>
         ) : null}
         {row.remediation?.repository ? (
           <Text variant="body-small" color="secondary">

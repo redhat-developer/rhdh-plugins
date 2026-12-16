@@ -273,6 +273,11 @@ export interface SecurityRemediationBinding
   repositoryUrl?: string;
   /** OpenShift Dev Spaces factory URL for that repository. */
   devspacesUrl?: string;
+  /**
+   * The SBOM inventory was capped, so the matching SBOM may be out of view.
+   * The coverage report reports the same condition in `inventory.truncated`.
+   */
+  inventoryTruncated?: boolean;
 }
 
 /**

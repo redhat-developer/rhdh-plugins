@@ -82,7 +82,8 @@ export class LightwellRemediationProvider implements RemediationProvider {
       .filter(pkg => pkg.purl && pkg.verdict !== 'clean')
       .map(pkg => ({
         basePurl: basePurl(pkg.purl),
-        version: pkg.recommendedVersion,
+        // Anchor on the installed version; the recommended one may be unset.
+        version: pkg.version,
       }));
 
     if (requests.length === 0) {

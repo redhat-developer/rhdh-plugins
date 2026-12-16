@@ -43,15 +43,16 @@ const MOCK_SBOMS: TpaSbom[] = [
     advisories: { critical: 1, high: 1, low: 1 },
   },
   {
-    id: 'urn:uuid:python-app',
+    id: 'urn:uuid:security-remediation-python-demo',
     document_id: '2',
-    name: 'python-app',
+    name: 'security-remediation-python-demo',
     ingested: daysAgo(2),
     number_of_packages: 2,
     described_by: [
       {
-        name: 'python-app',
+        name: 'security-remediation-python-demo',
         version: '0.1.0',
+        purl: 'pkg:pypi/security-remediation-python-demo@0.1.0',
       },
     ],
     advisories: { medium: 1 },
@@ -66,6 +67,7 @@ const MOCK_SBOMS: TpaSbom[] = [
       {
         name: 'example-website',
         version: '1.0.0',
+        purl: 'pkg:npm/example-website@1.0.0',
       },
     ],
     advisories: {},
@@ -97,7 +99,7 @@ const MOCK_PACKAGES: Record<string, TpaPackage[]> = {
       licenses: [{ license_name: 'Apache-2.0' }],
     },
   ],
-  'urn:uuid:python-app': [
+  'urn:uuid:security-remediation-python-demo': [
     {
       name: 'requests',
       version: '2.31.0',
@@ -177,7 +179,7 @@ const MOCK_ADVISORIES: Record<string, TpaAdvisory[]> = {
       ],
     },
   ],
-  'urn:uuid:python-app': [
+  'urn:uuid:security-remediation-python-demo': [
     {
       identifier: 'RHLW-2026-python-demo',
       title: 'urllib3 proxy handling advisory',

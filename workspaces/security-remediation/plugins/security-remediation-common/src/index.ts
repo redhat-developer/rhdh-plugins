@@ -21,6 +21,13 @@
  */
 
 export {
+  compareUpstreamVersions,
+  rankRemediationBuilds,
+  remediationRelease,
+  remediationUpstream,
+  selectRemediationBuild,
+} from './remediationOrder';
+export {
   DEFAULT_RENOVATE_PRESET,
   DEFAULT_RENOVATE_REGISTRY_URL,
   SECURITY_REMEDIATION_COMPONENT_PURL_ANNOTATION,

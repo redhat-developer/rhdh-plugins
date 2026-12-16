@@ -62,6 +62,21 @@ const withStaleRecommendation: SecurityRemediationPackage = {
   recommendedVersion: '1.9.0',
 };
 
+const multiAdvisory: SecurityRemediationPackage = {
+  purl: 'pkg:maven/ch.qos.logback/logback-classic@1.2.11',
+  name: 'logback-classic',
+  version: '1.2.11',
+  ecosystem: 'maven',
+  licenses: [],
+  verdict: 'no-remediated-build',
+  advisoryFixedVersions: [
+    '1.5.16.rhlw-00002',
+    '1.2.11.rhlw-00001',
+    '1.5.9.rhlw-00031',
+    '1.2.12.rhlw-00005',
+  ],
+};
+
 const cleanPackage: SecurityRemediationPackage = {
   purl: 'pkg:maven/com.acme/clean@2.0.0',
   name: 'clean',
@@ -121,11 +136,29 @@ describe('PackagesTable', () => {
     ).toBeChecked();
   });
 
-  it('prefers the newest Lightwell build when the recommendation is not one', () => {
+  it('ignores a recommendation that is not a published build', () => {
     render(<PackagesTable packages={[withStaleRecommendation]} />);
 
-    expect(screen.getByText('1.6.1.rhlw-00001')).toBeInTheDocument();
+    expect(screen.getByText('1.2.11.rhlw-00001')).toBeInTheDocument();
     expect(screen.queryByText('1.9.0')).not.toBeInTheDocument();
+  });
+
+  it('leads with the in-place advisory version and hides the rest behind a toggle', () => {
+    render(<PackagesTable packages={[multiAdvisory]} />);
+
+    expect(screen.getByText('1.2.11.rhlw-00001')).toBeInTheDocument();
+    expect(screen.queryByText('1.5.16.rhlw-00002')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('1.2.11.rhlw-00001, 1.5.16.rhlw-00002'),
+    ).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '3 more' }));
+
+    expect(screen.getByText('1.5.16.rhlw-00002')).toBeInTheDocument();
+    expect(screen.getByText('1.2.12.rhlw-00005')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Hide versions' }),
+    ).toBeInTheDocument();
   });
 
   it('offers Fix only for packages with a confirmed remediated build', () => {

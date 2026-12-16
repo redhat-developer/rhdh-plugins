@@ -91,6 +91,7 @@ export interface TpaClientOptions {
   timeoutMs?: number;
 }
 
+const DEFAULT_PACKAGE_LIMIT = 5_000;
 const DEFAULT_SBOM_INVENTORY_LIMIT = 5_000;
 
 /** Minimal Trustify/TPA v3 client used by the aggregation layer. */
@@ -200,12 +201,37 @@ export class TpaClient {
     };
   }
 
-  /** Loads every package in an SBOM. */
-  async getPackages(sbomId: string): Promise<TpaPackage[]> {
-    const data = await this.request<{ items: TpaPackage[] }>(
-      `/api/v3/sbom/${encodeURIComponent(sbomId)}/packages?limit=500`,
-    );
-    return data.items ?? [];
+  /**
+   * Loads every package in an SBOM.
+   *
+   * TPA pages this endpoint, so a single 500-item request silently dropped the
+   * rest of a larger SBOM. Pages are followed up to a safety cap.
+   */
+  async getPackages(
+    sbomId: string,
+    options: { pageSize?: number; maxItems?: number } = {},
+  ): Promise<TpaPackage[]> {
+    const pageSize = options.pageSize ?? 500;
+    const maxItems = options.maxItems ?? DEFAULT_PACKAGE_LIMIT;
+    const path = `/api/v3/sbom/${encodeURIComponent(sbomId)}/packages`;
+    const items: TpaPackage[] = [];
+
+    while (items.length < maxItems) {
+      const params = new URLSearchParams({
+        limit: String(pageSize),
+        offset: String(items.length),
+      });
+      const page = await this.request<{ items: TpaPackage[] }>(
+        `${path}?${params.toString()}`,
+      );
+      const batch = page.items ?? [];
+      items.push(...batch);
+      if (batch.length < pageSize) {
+        break;
+      }
+    }
+
+    return items.slice(0, maxItems);
   }
 
   /** Lists advisories with optional sorting, filtering and total count. */

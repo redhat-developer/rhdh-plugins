@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-import type { SecurityRemediationPackage } from '@red-hat-developer-hub/backstage-plugin-security-remediation-common';
+import {
+  rankRemediationBuilds,
+  selectRemediationBuild,
+  type SecurityRemediationPackage,
+} from '@red-hat-developer-hub/backstage-plugin-security-remediation-common';
 
 /** The build shown first for one package. */
 export function primaryRemediation(
@@ -24,7 +28,9 @@ export function primaryRemediation(
   if (pkg.recommendedVersion && builds.includes(pkg.recommendedVersion)) {
     return pkg.recommendedVersion;
   }
-  return builds[0] ?? pkg.recommendedVersion;
+  // Rank here as well, so a payload that lists the newest build first still
+  // recommends the in-place swap.
+  return selectRemediationBuild(pkg.version, builds) ?? pkg.recommendedVersion;
 }
 
 /**
@@ -36,11 +42,12 @@ export function primaryRemediation(
 export function fixTargets(pkg: SecurityRemediationPackage): string[] {
   const builds = pkg.remediation?.builds ?? [];
   if (builds.length > 0) {
+    const ranked = rankRemediationBuilds(pkg.version, builds);
     const primary = primaryRemediation(pkg);
-    if (!primary || builds.includes(primary)) {
-      return [...builds];
+    if (!primary || ranked.includes(primary)) {
+      return ranked;
     }
-    return [primary, ...builds];
+    return [primary, ...ranked];
   }
 
   if (pkg.verdict === 'remediated-available' && pkg.recommendedVersion) {

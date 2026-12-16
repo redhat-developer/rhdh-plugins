@@ -251,16 +251,88 @@ function labelsMatch(
   });
 }
 
+interface PurlIdentity {
+  /** purl type, e.g. `pypi` or `npm`. */
+  type: string;
+  /** Decoded namespace segments joined by `/`, when present. */
+  namespace?: string;
+  name: string;
+}
+
+/**
+ * Identity of a purl without its version, qualifiers or subpath.
+ *
+ * The type and the full namespace are part of the identity: a PyPI `requests`
+ * and an npm `requests` are different components that happen to share a name.
+ */
+export function purlIdentity(purl?: string): PurlIdentity | undefined {
+  if (!purl || !purl.startsWith('pkg:')) {
+    return undefined;
+  }
+
+  let body = purl.slice(4);
+  for (const separator of ['#', '?']) {
+    const index = body.indexOf(separator);
+    if (index >= 0) body = body.slice(0, index);
+  }
+
+  const segments = body.split('/');
+  const type = segments.shift()?.toLowerCase();
+  if (!type || segments.length === 0) {
+    return undefined;
+  }
+
+  const versionStart = segments[segments.length - 1].lastIndexOf('@');
+  if (versionStart >= 0) {
+    segments[segments.length - 1] = segments[segments.length - 1].slice(
+      0,
+      versionStart,
+    );
+  }
+
+  const name = segments.pop();
+  if (!name) {
+    return undefined;
+  }
+
+  const namespace = segments
+    .map(segment => {
+      try {
+        return decodeURIComponent(segment);
+      } catch {
+        return segment;
+      }
+    })
+    .join('/');
+
+  return { type, namespace: namespace || undefined, name };
+}
+
 function rootsMatch(sbom: SbomRecord, name: string, purl?: string): boolean {
-  const parts = purlParts(purl);
+  const identity = purlIdentity(purl);
   return (sbom.describedBy ?? []).some(root => {
-    if (parts) {
+    if (!identity) {
+      return root.name === name;
+    }
+
+    const rootIdentity = purlIdentity(root.purl);
+    if (rootIdentity) {
       return (
-        root.name === parts.name &&
-        (!parts.group || (root.group ?? undefined) === parts.group)
+        rootIdentity.type === identity.type &&
+        rootIdentity.name === identity.name &&
+        (rootIdentity.namespace ?? '') === (identity.namespace ?? '')
       );
     }
-    return root.name === name;
+
+    // Older sources only expose group and name. A group is a namespace, so a
+    // matching group plus name is still a strong signal. Without either, the
+    // ecosystem is unknown and a matching name is only a guess: leave that to
+    // the low-confidence tier instead of claiming a high-confidence binding.
+    return (
+      root.name === identity.name &&
+      Boolean(root.group) &&
+      root.group === identity.namespace
+    );
   });
 }
 
@@ -282,7 +354,12 @@ function rootIdentities(sboms: SbomRecord[]): string[] {
   const identities = new Set<string>();
   for (const sbom of sboms) {
     for (const root of sbom.describedBy ?? []) {
-      identities.add(`${root.group ?? ''}/${root.name}`);
+      const identity = purlIdentity(root.purl);
+      identities.add(
+        identity
+          ? `${identity.type}/${identity.namespace ?? ''}/${identity.name}`
+          : `${root.group ?? ''}/${root.name}`,
+      );
     }
   }
   return [...identities];
@@ -316,12 +393,20 @@ function highTiers(
 }
 
 /** Name-only guesses, used only when nothing stronger or pinned matched. */
+function rootNameOnlyMatches(sbom: SbomRecord, name: string): boolean {
+  return (sbom.describedBy ?? []).some(
+    root => !purlIdentity(root.purl) && root.name === name,
+  );
+}
+
 function lowTiers(lookup: SbomLookup, name: string): Tier[] {
   return [
     {
       binding: 'root-name',
       confidence: 'low',
-      items: lookup.sboms.filter(sbom => rootsMatch(sbom, name)),
+      // Only roots without a purl are guessed by name. A root purl that does
+      // not match the component is a different package, not a candidate.
+      items: lookup.sboms.filter(sbom => rootNameOnlyMatches(sbom, name)),
     },
     {
       binding: 'sbom-name',

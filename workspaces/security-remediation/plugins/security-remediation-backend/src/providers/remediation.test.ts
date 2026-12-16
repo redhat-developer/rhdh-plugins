@@ -70,10 +70,10 @@ describe('applyRemediationFacts', () => {
     const logback = summary.packages.find(pkg => pkg.purl === LOGBACK);
     expect(logback).toMatchObject({
       verdict: 'remediated-available',
-      recommendedVersion: '1.2.12.rhlw-00005',
+      recommendedVersion: '1.2.11.rhlw-00001',
       remediation: {
         provider: 'lightwell',
-        builds: ['1.2.12.rhlw-00005', '1.2.11.rhlw-00001'],
+        builds: ['1.2.11.rhlw-00001', '1.2.12.rhlw-00005'],
       },
     });
     expect(summary.signals.remediation).toEqual({
@@ -105,8 +105,36 @@ describe('applyRemediationFacts', () => {
       provider: 'lightwell',
       securityLevel: 'remediated',
       repository: 'https://repo.redhat.com/lightwell',
+      builds: [],
     });
     expect(summary.signals.remediation.coveragePct).toBe(0);
+  });
+
+  it('recommends an in-place swap over a newer release line', () => {
+    const summary = applyRemediationFacts(baseSummary(), {
+      provider: 'lightwell',
+      facts: {
+        'pkg:maven/ch.qos.logback/logback-classic': {
+          securityLevel: 'remediated',
+          repository: 'lightwell/java/remediated',
+          builds: [
+            '1.6.1.rhlw-00003',
+            '1.5.18.rhlw-00003',
+            '1.2.12.rhlw-00005',
+            '1.2.11.rhlw-00001',
+          ],
+        },
+      },
+    });
+
+    const logback = summary.packages.find(pkg => pkg.purl === LOGBACK);
+    expect(logback?.recommendedVersion).toBe('1.2.11.rhlw-00001');
+    expect(logback?.remediation?.builds).toEqual([
+      '1.2.11.rhlw-00001',
+      '1.2.12.rhlw-00005',
+      '1.5.18.rhlw-00003',
+      '1.6.1.rhlw-00003',
+    ]);
   });
 });
 

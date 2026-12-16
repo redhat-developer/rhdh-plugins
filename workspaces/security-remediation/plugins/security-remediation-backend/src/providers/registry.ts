@@ -68,27 +68,24 @@ export function createSecurityRemediation(options: {
           }),
   });
 
-  const providers = (mockTpa ? [] : config.integrations).map(integration => {
-    switch (integration.type) {
-      case 'lightwell':
-        return new LightwellRemediationProvider({
-          id: integration.id,
-          config: integration,
-          logger,
-          tokens: createTokenProvider(integration.credentials),
-          createClient: token =>
-            new LightwellApiClient({
-              enabled: Boolean(token),
-              baseUrl: integration.baseUrl,
-              token,
-            }),
-        });
-      default:
-        throw new Error(
-          `Unsupported integration type for integration "${integration.id}"`,
-        );
-    }
-  });
+  const providers: RemediationProvider[] = [];
+  const lightwell = config.integrations.lightwell;
+  if (!mockTpa && lightwell) {
+    providers.push(
+      new LightwellRemediationProvider({
+        id: 'lightwell',
+        config: lightwell,
+        logger,
+        tokens: createTokenProvider(lightwell.credentials),
+        createClient: token =>
+          new LightwellApiClient({
+            enabled: Boolean(token),
+            baseUrl: lightwell.baseUrl,
+            token,
+          }),
+      }),
+    );
+  }
 
   return { source, providers };
 }

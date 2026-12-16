@@ -20,10 +20,15 @@ import type {
 } from '@backstage/backend-plugin-api';
 import type { Entity } from '@backstage/catalog-model';
 import type { CatalogService } from '@backstage/plugin-catalog-node';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import type { PermissionEvaluator } from '@backstage/plugin-permission-common';
 import express from 'express';
 import request from 'supertest';
 
-import type { SecurityRemediationRuntimeConfig } from './config';
+import type {
+  LightwellIntegrationConfig,
+  SecurityRemediationRuntimeConfig,
+} from './config';
 import { StaticTokenProvider } from './credentials';
 import {
   LightwellApiError,
@@ -92,9 +97,7 @@ const recommendations = {
   ],
 };
 
-const integration: SecurityRemediationRuntimeConfig['integrations'][number] = {
-  id: 'lightwell',
-  type: 'lightwell',
+const integration: LightwellIntegrationConfig = {
   enabled: false,
   baseUrl: 'http://security-remediation.invalid',
   credentials: { type: 'none' },
@@ -112,7 +115,7 @@ const config: SecurityRemediationRuntimeConfig = {
     timeoutMs: 1_000,
     credentials: { type: 'none' },
   },
-  integrations: [integration],
+  integrations: { lightwell: integration },
   devspaces: {
     baseUrl: 'https://devspaces.example',
     editor: 'che-incubator/che-code/latest',
@@ -127,6 +130,7 @@ interface Harness {
   catalog: CatalogService;
   httpAuth: HttpAuthService;
   set: jest.Mock;
+  permissions?: { authorize: jest.Mock };
 }
 
 function createTpa(
@@ -183,6 +187,7 @@ async function createRouterHarness(
     lightwell?: LightwellApiClient;
     cachedSummary?: unknown;
     entities?: Entity[];
+    permissions?: { authorize: jest.Mock };
   } = {},
 ): Promise<{ app: express.Express; harness: Harness }> {
   const store = new Map<string, unknown>();
@@ -220,7 +225,18 @@ async function createRouterHarness(
     createTpaClient: jest.fn(),
     lightwell: options.lightwell ?? createSecurityRemediation(false),
     cache,
-    catalog: createCatalog(options.entities),
+    // Summary and binding both check component access, so the default fixture
+    // includes the entity its tests use. Pass `entities: []` to test the miss.
+    catalog: createCatalog(
+      options.entities ?? [
+        {
+          apiVersion: 'backstage.io/v1alpha1',
+          kind: 'Component',
+          metadata: { name: 'hello-world-app', tags: ['java'] },
+          spec: { type: 'service', lifecycle: 'production', owner: 'guests' },
+        } as Entity,
+      ],
+    ),
     httpAuth,
     set,
   };
@@ -232,7 +248,7 @@ async function createRouterHarness(
     createTpaClient: harness.createTpaClient,
   });
   const provider = new LightwellRemediationProvider({
-    id: integration.id,
+    id: 'lightwell',
     config: {
       ...integration,
       enabled: Boolean(harness.lightwell.isEnabled),
@@ -241,6 +257,11 @@ async function createRouterHarness(
     tokens: new StaticTokenProvider('lightwell-service-token'),
     createClient: () => harness.lightwell,
   });
+
+  const permissions = options.permissions ?? {
+    authorize: jest.fn(async () => [{ result: AuthorizeResult.ALLOW }]),
+  };
+  harness.permissions = permissions;
 
   const app = express();
   app.use(
@@ -252,6 +273,7 @@ async function createRouterHarness(
       config,
       source,
       providers: [provider],
+      permissions: permissions as unknown as PermissionEvaluator,
     }),
   );
 
@@ -259,6 +281,50 @@ async function createRouterHarness(
 }
 
 describe('security-remediation router', () => {
+  it('forbids reading a cached summary without the read permission', async () => {
+    const permissions = {
+      authorize: jest.fn(async () => [{ result: AuthorizeResult.DENY }]),
+    };
+    const { app, harness } = await createRouterHarness({
+      cachedSummary: { packages: [] },
+      permissions,
+    });
+
+    await request(app)
+      .get(
+        `/summary?entityRef=component:default/hello-world-app&sbomId=${SBOM_ID}`,
+      )
+      .expect(403);
+
+    expect(permissions.authorize).toHaveBeenCalled();
+    expect(harness.tpa.getSbom).not.toHaveBeenCalled();
+  });
+
+  it('does not serve a cached summary for an entity the caller cannot see', async () => {
+    const { app } = await createRouterHarness({
+      cachedSummary: { packages: [] },
+      entities: [],
+    });
+
+    await request(app)
+      .get(
+        `/summary?entityRef=component:default/hello-world-app&sbomId=${SBOM_ID}`,
+      )
+      .expect(404);
+  });
+
+  it('forbids uploading an SBOM without the upload permission', async () => {
+    const permissions = {
+      authorize: jest.fn(async () => [{ result: AuthorizeResult.DENY }]),
+    };
+    const { app } = await createRouterHarness({ permissions });
+
+    await request(app)
+      .post('/sbom')
+      .send({ bomFormat: 'CycloneDX', components: [] })
+      .expect(403);
+  });
+
   it('answers health without authentication', async () => {
     const { app } = await createRouterHarness();
 
@@ -286,7 +352,7 @@ describe('security-remediation router', () => {
   });
 
   it('reports catalog coverage and orphan SBOMs', async () => {
-    const { app } = await createRouterHarness();
+    const { app } = await createRouterHarness({ entities: [] });
 
     const response = await request(app).get('/coverage').expect(200);
     expect(response.body.totals.components).toBe(0);
@@ -466,15 +532,18 @@ describe('security-remediation router', () => {
       spec: { type: 'service', lifecycle: 'production', owner: 'guests' },
     } as Entity;
     const tpa = createTpa({
-      listAllSboms: jest.fn(async () => [
-        sboms[0],
-        {
-          ...sboms[0],
-          id: 'urn:uuid:newer',
-          document_id: 'urn:uuid:newer',
-          ingested: '2026-10-24T09:45:55.000Z',
-        },
-      ]),
+      listSbomInventory: jest.fn(async () => ({
+        items: [
+          sboms[0],
+          {
+            ...sboms[0],
+            id: 'urn:uuid:newer',
+            document_id: 'urn:uuid:newer',
+            ingested: '2026-10-24T09:45:55.000Z',
+          },
+        ],
+        truncated: false,
+      })),
     });
     const { app } = await createRouterHarness({ tpa, entities: [entity] });
 
@@ -490,6 +559,28 @@ describe('security-remediation router', () => {
       sbomCount: 2,
     });
     expect(response.body.devspacesUrl).toBeUndefined();
+  });
+
+  it('reports an incomplete SBOM inventory on the entity binding', async () => {
+    const entity = {
+      apiVersion: 'backstage.io/v1alpha1',
+      kind: 'Component',
+      metadata: { name: 'hello-world-app', tags: ['java'] },
+      spec: { type: 'service', lifecycle: 'production', owner: 'guests' },
+    } as Entity;
+    const tpa = createTpa({
+      listSbomInventory: jest.fn(async () => ({ items: [], truncated: true })),
+    });
+    const { app } = await createRouterHarness({ tpa, entities: [entity] });
+
+    const response = await request(app)
+      .get('/binding?entityRef=component:default/hello-world-app')
+      .expect(200);
+
+    expect(response.body).toMatchObject({
+      state: 'not-connected',
+      inventoryTruncated: true,
+    });
   });
 
   it('adds a Dev Spaces URL when the component has a repository', async () => {
@@ -690,7 +781,7 @@ describe('security-remediation router', () => {
     expect(getFacts).toHaveBeenCalledWith([
       {
         basePurl: 'pkg:maven/ch.qos.logback/logback-classic',
-        version: '1.2.11.rhlw-00001',
+        version: '1.2.11',
       },
     ]);
     expect(response.body.remediation).toEqual({

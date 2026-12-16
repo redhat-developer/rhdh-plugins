@@ -81,6 +81,7 @@ function toSbomRecord(sbom: TpaSbom): SbomRecord {
       name: root.name,
       group: root.group ?? undefined,
       version: root.version ?? undefined,
+      purl: root.purl ?? undefined,
     })),
   };
 }
@@ -207,19 +208,36 @@ export class TpaSbomSource implements SbomSource {
         tpa.getAdvisories(sbomId),
       ]);
 
-      const affected = new Set<string>();
+      const nodeIdToPurl = new Map<string, string>();
+      for (const pkg of packages) {
+        const purl = pkg.purl?.[0]?.purl;
+        if (pkg.id && purl) {
+          nodeIdToPurl.set(pkg.id, purl);
+        }
+      }
+
+      // Advisories point at SBOM node ids; recommendations take package URLs.
+      const affectedPurls = new Set<string>();
       for (const advisory of advisories) {
         for (const status of advisory.status ?? []) {
-          if ((status.status ?? '').toLowerCase() === 'affected') {
-            (status.packages ?? []).forEach(pkg => affected.add(pkg.id));
+          if ((status.status ?? '').toLowerCase() !== 'affected') {
+            continue;
+          }
+          for (const pkg of status.packages ?? []) {
+            const purl =
+              nodeIdToPurl.get(pkg.id) ??
+              (pkg.id.startsWith('pkg:') ? pkg.id : undefined);
+            if (purl) {
+              affectedPurls.add(purl);
+            }
           }
         }
       }
 
       let recommendations: Record<string, TpaRecommendEntry[]> = {};
-      if (affected.size) {
+      if (affectedPurls.size) {
         try {
-          recommendations = await tpa.recommend([...affected]);
+          recommendations = await tpa.recommend([...affectedPurls]);
         } catch (error) {
           // TPA disables /purl/recommend until recommend patterns are
           // configured. Findings are still usable without recommendations.
@@ -243,6 +261,7 @@ export class TpaSbomSource implements SbomSource {
         packages,
         advisories,
         recommendations,
+        nodeIdToPurl,
         sourceUrl: this.config.uiBaseUrl,
       });
     });

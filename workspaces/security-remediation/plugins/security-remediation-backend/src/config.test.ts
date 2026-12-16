@@ -37,7 +37,7 @@ describe('readConfig', () => {
     expect(config.tpa.baseUrl).toBe('http://tpa');
     expect(config.tpa.credentials).toEqual({ type: 'none' });
     expect(config.tpa.timeoutMs).toBe(10_000);
-    expect(config.integrations).toEqual([]);
+    expect(config.integrations).toEqual({ lightwell: undefined });
   });
 
   it('reads a static token', () => {
@@ -93,23 +93,31 @@ describe('readConfig', () => {
       },
     });
 
-    expect(config.integrations).toHaveLength(1);
-    expect(config.integrations[0]).toMatchObject({
-      id: 'lightwell',
-      type: 'lightwell',
+    expect(config.integrations.lightwell).toMatchObject({
       enabled: true,
       baseUrl: 'https://console.redhat.com/api/lightwell/v0.1',
     });
-    expect(config.integrations[0].credentials.type).toBe('clientCredentials');
+    expect(config.integrations.lightwell?.credentials.type).toBe(
+      'clientCredentials',
+    );
   });
 
-  it('leaves an integration disabled without credentials', () => {
+  it('rejects an integration this release does not support', () => {
+    expect(() =>
+      read({
+        tpa: { baseUrl: 'http://tpa' },
+        integrations: { snyk: { token: 'x' } },
+      }),
+    ).toThrow(/Unsupported security-remediation integration "snyk"/);
+  });
+
+  it('leaves the integration disabled without credentials', () => {
     const config = read({
       tpa: { baseUrl: 'http://tpa' },
       integrations: { lightwell: {} },
     });
 
-    expect(config.integrations[0].enabled).toBe(false);
+    expect(config.integrations.lightwell?.enabled).toBe(false);
   });
 
   it('rejects an unsupported token endpoint auth method', () => {

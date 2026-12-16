@@ -31,16 +31,26 @@ import {
   type SecurityRemediationSourceSummary,
   type SecurityRemediationSummary,
 } from '@red-hat-developer-hub/backstage-plugin-security-remediation-common';
+import {
+  AuthorizeResult,
+  type BasicPermission,
+  type PermissionEvaluator,
+} from '@backstage/plugin-permission-common';
 import express from 'express';
 import Router from 'express-promise-router';
 
 import type { SecurityRemediationRuntimeConfig } from './config';
+import { resolveEntityBinding } from './binding';
 import { buildCoverage } from './coverage';
 import {
   buildDevSpacesUrl,
   devfilePathFromEntity,
   repositoryUrlFromEntity,
 } from './devspaces';
+import {
+  securityRemediationSbomReadPermission,
+  securityRemediationSbomUploadPermission,
+} from './permissions';
 import {
   ProviderError,
   type SbomRecord,
@@ -63,6 +73,33 @@ export interface RouterOptions {
   source: SbomSource;
   /** Optional remediation providers, in configuration order. */
   providers: RemediationProvider[];
+  /** Permission evaluator; reads and uploads are authorized before any cache. */
+  permissions: PermissionEvaluator;
+}
+
+/**
+ * Checks one permission for the caller.
+ *
+ * The check happens before cache lookups so a cached payload is never served
+ * to a caller that may not read it.
+ */
+type AuthorizeOptions = Parameters<PermissionEvaluator['authorize']>[1];
+
+async function isAllowed(
+  evaluator: PermissionEvaluator,
+  permission: BasicPermission,
+  credentials: BackstageCredentials<BackstageUserPrincipal>,
+): Promise<boolean> {
+  // The credentials are required at runtime: without them the service cannot
+  // mint an on-behalf-of token and the permission backend answers 401.
+  const [decision] = await evaluator.authorize([{ permission }], {
+    credentials,
+  } as AuthorizeOptions);
+  return decision.result === AuthorizeResult.ALLOW;
+}
+
+function sendForbidden(res: express.Response, message: string): void {
+  sendError(res, 403, 'FORBIDDEN', message);
 }
 
 function sendError(
@@ -127,8 +164,16 @@ function sourceStatus(
 export async function createRouter(
   options: RouterOptions,
 ): Promise<express.Router> {
-  const { logger, httpAuth, cache, catalog, config, source, providers } =
-    options;
+  const {
+    logger,
+    httpAuth,
+    cache,
+    catalog,
+    config,
+    source,
+    providers,
+    permissions,
+  } = options;
   const router = Router();
 
   /** Applies every configured remediation provider to a source summary. */
@@ -158,6 +203,16 @@ export async function createRouter(
 
   router.get('/sboms', async (req, res) => {
     const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    if (
+      !(await isAllowed(
+        permissions,
+        securityRemediationSbomReadPermission,
+        credentials,
+      ))
+    ) {
+      sendForbidden(res, 'You do not have permission to read SBOM data');
+      return;
+    }
 
     const q = typeof req.query.q === 'string' ? req.query.q : undefined;
     const requested = Number(req.query.limit ?? 20);
@@ -190,6 +245,16 @@ export async function createRouter(
 
   router.get('/summary', async (req, res) => {
     const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    if (
+      !(await isAllowed(
+        permissions,
+        securityRemediationSbomReadPermission,
+        credentials,
+      ))
+    ) {
+      sendForbidden(res, 'You do not have permission to read SBOM data');
+      return;
+    }
 
     const entityRef =
       typeof req.query.entityRef === 'string' ? req.query.entityRef : '';
@@ -201,6 +266,21 @@ export async function createRouter(
     }
     if (!sbomId) {
       sendError(res, 400, 'SBOM_ID_REQUIRED', 'sbomId is required');
+      return;
+    }
+
+    // Component access is checked before the cache: a cached summary is only
+    // served to a caller who may see the component it belongs to.
+    const entity = await catalog
+      .getEntityByRef(entityRef, { credentials })
+      .catch(() => undefined);
+    if (!entity) {
+      sendError(
+        res,
+        404,
+        'ENTITY_NOT_FOUND',
+        `No catalog entity matches ${entityRef}`,
+      );
       return;
     }
 
@@ -231,6 +311,16 @@ export async function createRouter(
 
   router.get('/coverage', async (req, res) => {
     const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    if (
+      !(await isAllowed(
+        permissions,
+        securityRemediationSbomReadPermission,
+        credentials,
+      ))
+    ) {
+      sendForbidden(res, 'You do not have permission to read SBOM data');
+      return;
+    }
     const refresh = req.query.refresh === '1';
     const cacheKey = `security-remediation:coverage:${userEntityRef(
       credentials,
@@ -327,6 +417,16 @@ export async function createRouter(
 
   router.get('/binding', async (req, res) => {
     const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    if (
+      !(await isAllowed(
+        permissions,
+        securityRemediationSbomReadPermission,
+        credentials,
+      ))
+    ) {
+      sendForbidden(res, 'You do not have permission to read SBOM data');
+      return;
+    }
     const entityRef =
       typeof req.query.entityRef === 'string' ? req.query.entityRef : '';
 
@@ -361,13 +461,14 @@ export async function createRouter(
     }
 
     try {
-      const sboms = await source.listAllSboms();
-      const binding = buildCoverage({
-        components: [entity],
-        sboms,
+      const inventory = await source.listSbomInventory();
+      const { binding, inventoryTruncated } = resolveEntityBinding({
+        entity,
+        sboms: inventory.items,
         provider: source.id,
         sources: [sourceStatus(source)],
-      }).rows[0];
+        inventoryTruncated: inventory.truncated,
+      });
       const repositoryUrl = repositoryUrlFromEntity(entity);
       const devspacesUrl =
         repositoryUrl && config.devspaces.baseUrl
@@ -382,6 +483,7 @@ export async function createRouter(
         ...binding,
         repositoryUrl,
         devspacesUrl,
+        inventoryTruncated: inventoryTruncated || undefined,
       };
 
       await cache.set(cacheKey, payload as unknown as JsonValue, {
@@ -396,7 +498,17 @@ export async function createRouter(
   });
 
   router.post('/sbom', async (req, res) => {
-    await httpAuth.credentials(req, { allow: ['user'] });
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    if (
+      !(await isAllowed(
+        permissions,
+        securityRemediationSbomUploadPermission,
+        credentials,
+      ))
+    ) {
+      sendForbidden(res, 'You do not have permission to upload an SBOM');
+      return;
+    }
 
     const format = req.query.format === 'spdx' ? 'spdx' : 'cyclonedx';
     const document = req.body;

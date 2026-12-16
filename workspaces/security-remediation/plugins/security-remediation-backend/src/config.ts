@@ -39,10 +39,8 @@ export interface TpaSourceConfig {
   credentials: CredentialConfig;
 }
 
-/** Configuration for one Lightwell remediation integration. */
+/** Configuration for the optional Lightwell remediation integration. */
 export interface LightwellIntegrationConfig {
-  id: string;
-  type: 'lightwell';
   enabled: boolean;
   /** Lightwell Network API base URL. */
   baseUrl: string;
@@ -53,15 +51,21 @@ export interface LightwellIntegrationConfig {
   };
 }
 
-/** Every remediation integration type the plugin knows how to build. */
-export type IntegrationConfig = LightwellIntegrationConfig;
+/**
+ * Integrations this release understands.
+ *
+ * The key names the provider; there is one optional Lightwell instance. A
+ * second provider type is a sibling key here, not a new configuration shape.
+ */
+export interface SecurityRemediationIntegrationsConfig {
+  lightwell?: LightwellIntegrationConfig;
+}
 
 /** Normalized runtime configuration for the Security remediation backend. */
 export interface SecurityRemediationRuntimeConfig {
   /** Required: where SBOMs and advisories are stored. */
   tpa: TpaSourceConfig;
-  /** Optional remediation providers, in configuration order. */
-  integrations: IntegrationConfig[];
+  integrations: SecurityRemediationIntegrationsConfig;
   devspaces: {
     baseUrl?: string;
     editor: string;
@@ -124,16 +128,11 @@ function readTpa(config: Config): TpaSourceConfig {
   };
 }
 
-function readLightwellIntegration(
-  id: string,
-  block: Config,
-): LightwellIntegrationConfig {
+function readLightwellIntegration(block: Config): LightwellIntegrationConfig {
   const renovate = block.getOptionalConfig('renovate');
   const credentials = readCredentials(block);
 
   return {
-    id,
-    type: 'lightwell',
     enabled: block.getOptionalBoolean('enabled') ?? credentials.type !== 'none',
     baseUrl: trimTrailingSlashes(
       block.getOptionalString('baseUrl') ?? DEFAULT_LIGHTWELL_API_BASE,
@@ -159,27 +158,22 @@ export function readConfig(config: Config): SecurityRemediationRuntimeConfig {
   );
   const devspacesBaseUrl = devspacesConfig?.getOptionalString('baseUrl');
 
-  const integrations: IntegrationConfig[] = [];
-  for (const id of integrationsConfig?.keys() ?? []) {
-    const block = integrationsConfig!.getConfig(id);
-    const type = block.getOptionalString('type') ?? id;
-    if (block.getOptionalBoolean('enabled') === false) {
-      continue;
-    }
-    switch (type) {
-      case 'lightwell':
-        integrations.push(readLightwellIntegration(id, block));
-        break;
-      default:
-        throw new Error(
-          `Unsupported security-remediation integration type "${type}" for "${id}"`,
-        );
+  for (const key of integrationsConfig?.keys() ?? []) {
+    if (key !== 'lightwell') {
+      throw new Error(
+        `Unsupported security-remediation integration "${key}". Supported integrations: lightwell.`,
+      );
     }
   }
+  const lightwellBlock = integrationsConfig?.getOptionalConfig('lightwell');
 
   return {
     tpa: readTpa(config),
-    integrations,
+    integrations: {
+      lightwell: lightwellBlock
+        ? readLightwellIntegration(lightwellBlock)
+        : undefined,
+    },
     devspaces: {
       baseUrl: devspacesBaseUrl
         ? trimTrailingSlashes(devspacesBaseUrl)

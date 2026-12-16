@@ -41,6 +41,8 @@ export interface BuildSummaryOptions {
   packages: TpaPackage[];
   advisories: TpaAdvisory[];
   recommendations: Record<string, TpaRecommendEntry[]>;
+  /** SBOM node id to package URL, used to resolve advisory statuses. */
+  nodeIdToPurl?: ReadonlyMap<string, string>;
   sourceUrl?: string;
   now?: Date;
 }
@@ -65,13 +67,40 @@ function packagePurl(pkg: TpaPackage): string | undefined {
   return pkg.purl?.[0]?.purl;
 }
 
-/** Picks the suggested replacement for a purl, if TPA returned one. */
+/**
+ * Advisory statuses reference packages by SBOM node id, while package rows are
+ * keyed by package URL. Resolve the id first, and only fall back to treating it
+ * as a purl when the node is not part of the loaded inventory.
+ */
+function purlForNodeId(
+  nodeId: string,
+  nodeIdToPurl?: ReadonlyMap<string, string>,
+): string | undefined {
+  return (
+    nodeIdToPurl?.get(nodeId) ??
+    (nodeId.startsWith('pkg:') ? nodeId : undefined)
+  );
+}
+
+/**
+ * A recommended build is only a fix when TPA does not report it as affected.
+ * The same advisory can list a build that still carries the finding.
+ */
+function isStillAffected(entry: TpaRecommendEntry): boolean {
+  return (entry.vulnerabilities ?? []).some(
+    vulnerability => (vulnerability.status ?? '').toLowerCase() === 'affected',
+  );
+}
+
+/** Picks the suggested replacement for a purl, if TPA returned a clean one. */
 function suggestedFor(
   purl: string,
   recommendations: Record<string, TpaRecommendEntry[]>,
 ): string | undefined {
   const entries = recommendations[purl] ?? [];
-  const replacement = entries.find(entry => entry.package !== purl);
+  const replacement = entries.find(
+    entry => entry.package !== purl && !isStillAffected(entry),
+  );
   return replacement?.package;
 }
 
@@ -99,7 +128,9 @@ export function buildSummary(
       const severity = highestSeverity(
         (status.scores ?? []).map(score => score.severity),
       );
-      const affectedPurls = (status.packages ?? []).map(pkg => pkg.id);
+      const affectedPurls = (status.packages ?? [])
+        .map(pkg => purlForNodeId(pkg.id, options.nodeIdToPurl))
+        .filter((purl): purl is string => Boolean(purl));
       affectedPurls.forEach(purl => {
         affected.add(purl);
         const versions = advisoryFixedVersions.get(purl) ?? new Set<string>();

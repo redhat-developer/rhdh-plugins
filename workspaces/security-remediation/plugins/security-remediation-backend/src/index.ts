@@ -18,3 +18,7 @@ export {
   securityRemediationPlugin as default,
   securityRemediationPlugin,
 } from './plugin';
+export {
+  securityRemediationSbomReadPermission,
+  securityRemediationSbomUploadPermission,
+} from './permissions';
