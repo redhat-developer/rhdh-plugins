@@ -100,16 +100,18 @@ describe('TimeSavedNotificationSender', () => {
   });
 
   // Retries are off unless a test is about them, so one rejected send is one
-  // failed user.
+  // failed user. Concurrency keeps its default; tests about the order of
+  // failures send to one user at a time.
   const createSender = (
     store: FakeStore,
-    options: { retryDelaysMs?: readonly number[] } = {},
+    options: { retryDelaysMs?: readonly number[]; concurrency?: number } = {},
   ) =>
     new TimeSavedNotificationSender({
       store,
       notifications: { send } as unknown as NotificationService,
       logger,
       retryDelaysMs: options.retryDelaysMs ?? [],
+      concurrency: options.concurrency,
     });
 
   const recipients = () =>
@@ -249,7 +251,9 @@ describe('TimeSavedNotificationSender', () => {
     });
     send.mockRejectedValue(new Error('unavailable'));
 
-    const result = await createSender(store).run({ now: NOW });
+    const result = await createSender(store, { concurrency: 1 }).run({
+      now: NOW,
+    });
 
     expect(result).toEqual({
       sent: 0,
@@ -280,7 +284,9 @@ describe('TimeSavedNotificationSender', () => {
       .mockRejectedValueOnce(new Error('x'))
       .mockRejectedValueOnce(new Error('x'));
 
-    const result = await createSender(store).run({ now: NOW });
+    const result = await createSender(store, { concurrency: 1 }).run({
+      now: NOW,
+    });
 
     expect(result).toEqual({ sent: 1, failed: 4, stoppedEarly: false });
   });
@@ -433,6 +439,57 @@ describe('TimeSavedNotificationSender', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  describe('concurrent sends', () => {
+    const tenUsers = Array.from({ length: 10 }, (_, i) =>
+      total(`user:default/u${i}`),
+    );
+
+    it('sends to several users at a time, up to the limit', async () => {
+      const store = new FakeStore({ daily: tenUsers });
+      let inFlight = 0;
+      let maxInFlight = 0;
+      send.mockImplementation(async () => {
+        inFlight++;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await new Promise(resolve => setImmediate(resolve));
+        inFlight--;
+      });
+
+      const result = await createSender(store, { concurrency: 3 }).run({
+        now: NOW,
+      });
+
+      expect(result).toEqual({ sent: 10, failed: 0, stoppedEarly: false });
+      expect(maxInFlight).toBe(3);
+      expect(store.markSent).toHaveBeenCalledTimes(10);
+    });
+
+    it('stops taking new users at the failure limit and counts sends already in flight', async () => {
+      const store = new FakeStore({ daily: tenUsers, weekly: tenUsers });
+      send.mockRejectedValue(new Error('unavailable'));
+      const concurrency = 2;
+
+      const result = await createSender(store, { concurrency }).run({
+        now: NOW,
+      });
+
+      expect(result.stoppedEarly).toBe(true);
+      expect(result.sent).toBe(0);
+      // The limit is reached while up to concurrency - 1 other sends are
+      // still in flight; those finish and are counted too.
+      expect(result.failed).toBeGreaterThanOrEqual(
+        MAX_CONSECUTIVE_SEND_FAILURES,
+      );
+      expect(result.failed).toBeLessThan(
+        MAX_CONSECUTIVE_SEND_FAILURES + concurrency,
+      );
+      expect(send).toHaveBeenCalledTimes(result.failed);
+      expect(store.listCalls.map(c => c.frequency)).toEqual(['daily']);
+      // The stop is logged once, not once per worker.
+      expect(logger.error).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('logs a run that found nobody due at debug level', async () => {
     await createSender(new FakeStore({})).run({ now: NOW });
 
@@ -500,6 +557,7 @@ describe('TimeSavedNotificationSender', () => {
 
       const result = await createSender(store, {
         retryDelaysMs: [0, 0],
+        concurrency: 1,
       }).run({ now: NOW });
 
       expect(result).toEqual({ sent: 1, failed: 1, stoppedEarly: false });
@@ -526,9 +584,10 @@ describe('TimeSavedNotificationSender', () => {
       });
       send.mockRejectedValue(new Error('unavailable'));
 
-      const result = await createSender(store, { retryDelaysMs: [0] }).run({
-        now: NOW,
-      });
+      const result = await createSender(store, {
+        retryDelaysMs: [0],
+        concurrency: 1,
+      }).run({ now: NOW });
 
       expect(result).toEqual({
         sent: 0,

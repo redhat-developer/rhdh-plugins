@@ -51,9 +51,17 @@ export const DEFAULT_SEND_RETRY_DELAYS_MS: readonly number[] = [
 ];
 
 /**
- * After this many users in a row whose send still failed after every retry,
- * the notifications service is treated as unavailable and the run stops,
- * instead of logging one warning per user.
+ * Sends to this many users at a time. Each send is an HTTP call to the
+ * notifications backend, so a large run spends most of its time waiting on
+ * them. A few at a time shortens it by about that factor without flooding the
+ * notifications backend.
+ */
+export const DEFAULT_SEND_CONCURRENCY = 5;
+
+/**
+ * After this many users whose send still failed after every retry, with no
+ * successful send in between, the notifications service is treated as
+ * unavailable and the run stops, instead of logging one warning per user.
  */
 export const MAX_CONSECUTIVE_SEND_FAILURES = 3;
 
@@ -66,6 +74,8 @@ class RunStopped extends Error {}
 type RunState = {
   result: TimeSavedNotificationRunResult;
   consecutiveFailures: number;
+  /** Set when the run stops early, so no worker starts another send. */
+  stopped: boolean;
   signal?: AbortSignal;
 };
 
@@ -74,6 +84,9 @@ type RunState = {
  * weekly, and monthly period one in-app notification per period. The
  * notifications backend drops the ones a user has turned off in their
  * notification settings.
+ *
+ * Frequencies are processed one after another, and within a frequency up to
+ * `concurrency` users are sent to at a time.
  *
  * `run()` never rejects. A failed send is retried a few times with a backoff
  * and then logged. Users who were not sent a summary stay due, so later runs
@@ -89,6 +102,7 @@ export class TimeSavedNotificationSender {
   private readonly notifications: NotificationService;
   private readonly logger: LoggerService;
   private readonly retryDelaysMs: readonly number[];
+  private readonly concurrency: number;
 
   constructor(options: {
     store: Pick<TimeSavedNotificationStore, 'listDueTotals' | 'markSent'>;
@@ -96,11 +110,17 @@ export class TimeSavedNotificationSender {
     logger: LoggerService;
     /** Waits before each retry of a failed send; its length is the retry count. */
     retryDelaysMs?: readonly number[];
+    /** Users sent to at a time. */
+    concurrency?: number;
   }) {
     this.store = options.store;
     this.notifications = options.notifications;
     this.logger = options.logger;
     this.retryDelaysMs = options.retryDelaysMs ?? DEFAULT_SEND_RETRY_DELAYS_MS;
+    this.concurrency = Math.max(
+      1,
+      options.concurrency ?? DEFAULT_SEND_CONCURRENCY,
+    );
   }
 
   async run(
@@ -112,6 +132,7 @@ export class TimeSavedNotificationSender {
     const state: RunState = {
       result: { sent: 0, failed: 0, stoppedEarly: false },
       consecutiveFailures: 0,
+      stopped: false,
       signal: options.signal,
     };
 
@@ -152,7 +173,7 @@ export class TimeSavedNotificationSender {
     period: SummaryPeriod,
     state: RunState,
   ): Promise<void> {
-    this.throwIfAborted(state.signal);
+    this.throwIfAborted(state);
 
     let users: UserTimeSavedTotal[];
     try {
@@ -166,9 +187,31 @@ export class TimeSavedNotificationSender {
       return;
     }
 
-    for (const user of users) {
-      this.throwIfAborted(state.signal);
-      await this.sendSummary(frequency, period, user, state);
+    // Each worker takes the next due user until none are left or the run
+    // stops. Sends already in flight when the run stops still finish and are
+    // counted.
+    let next = 0;
+    const sendToRemainingUsers = async () => {
+      while (!state.stopped && next < users.length) {
+        this.throwIfAborted(state);
+        await this.sendSummary(frequency, period, users[next++], state);
+      }
+    };
+    const workers = Array.from(
+      { length: Math.min(this.concurrency, users.length) },
+      sendToRemainingUsers,
+    );
+
+    const results = await Promise.allSettled(workers);
+    const rejected = results.find(
+      (result): result is PromiseRejectedResult => result.status === 'rejected',
+    );
+    if (rejected) {
+      state.stopped = true;
+      throw rejected.reason;
+    }
+    if (state.stopped) {
+      throw new RunStopped();
     }
   }
 
@@ -193,7 +236,7 @@ export class TimeSavedNotificationSender {
       await this.sendWithRetries(
         { recipients: { type: 'entity', entityRef: user.userRef }, payload },
         { userRef: user.userRef, frequency },
-        state.signal,
+        state,
       );
     } catch (error) {
       if (error instanceof RunStopped) {
@@ -206,11 +249,14 @@ export class TimeSavedNotificationSender {
         frequency,
         error: errorMessage(error),
       });
-      if (state.consecutiveFailures >= MAX_CONSECUTIVE_SEND_FAILURES) {
+      if (
+        state.consecutiveFailures >= MAX_CONSECUTIVE_SEND_FAILURES &&
+        !state.stopped
+      ) {
+        state.stopped = true;
         this.logger.error(
           `Stopping the time-saved notification run after ${state.consecutiveFailures} failed sends in a row; the notifications service appears to be unavailable. Unsent summaries are retried on later runs while their period is still the latest finished one.`,
         );
-        throw new RunStopped();
       }
       return;
     }
@@ -244,7 +290,7 @@ export class TimeSavedNotificationSender {
   private async sendWithRetries(
     options: NotificationSendOptions,
     logContext: { userRef: string; frequency: TimeSavedFrequency },
-    signal?: AbortSignal,
+    state: RunState,
   ): Promise<void> {
     for (let attempt = 0; ; attempt++) {
       try {
@@ -261,29 +307,33 @@ export class TimeSavedNotificationSender {
           delayMs,
           error: errorMessage(error),
         });
-        await this.waitBeforeRetry(delayMs, signal);
+        await this.waitBeforeRetry(delayMs, state);
       }
     }
   }
 
   private async waitBeforeRetry(
     delayMs: number,
-    signal?: AbortSignal,
+    state: RunState,
   ): Promise<void> {
     try {
-      await sleep(delayMs, undefined, { signal });
+      await sleep(delayMs, undefined, { signal: state.signal });
     } catch {
       // The wait only rejects when the run is aborted, handled just below.
     }
-    this.throwIfAborted(signal);
+    this.throwIfAborted(state);
   }
 
-  private throwIfAborted(signal?: AbortSignal): void {
-    if (signal?.aborted) {
+  private throwIfAborted(state: RunState): void {
+    if (!state.signal?.aborted) {
+      return;
+    }
+    if (!state.stopped) {
+      state.stopped = true;
       this.logger.warn(
         'Time-saved notification run was aborted before every due user was processed',
       );
-      throw new RunStopped();
     }
+    throw new RunStopped();
   }
 }
