@@ -62,6 +62,15 @@ const withStaleRecommendation: SecurityRemediationPackage = {
   recommendedVersion: '1.9.0',
 };
 
+const cleanPackage: SecurityRemediationPackage = {
+  purl: 'pkg:maven/com.acme/clean@2.0.0',
+  name: 'clean',
+  version: '2.0.0',
+  ecosystem: 'maven',
+  licenses: ['Apache-2.0'],
+  verdict: 'clean',
+};
+
 describe('PackagesTable', () => {
   it('shows the remediated build next to the package', () => {
     render(<PackagesTable packages={[remediated]} />);
@@ -91,15 +100,25 @@ describe('PackagesTable', () => {
     expect(screen.queryByText('Fix available')).not.toBeInTheDocument();
   });
 
-  it('expands to every available remediation', () => {
+  it('lists every available remediation in the Fix dialog', () => {
     render(<PackagesTable packages={[withRemediations]} />);
 
     expect(screen.queryByText('1.6.1.rhlw-00001')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '2 more' }));
+    expect(screen.getByText('2 more available')).toBeInTheDocument();
 
-    expect(screen.getByText('1.6.1.rhlw-00001')).toBeInTheDocument();
-    expect(screen.getByText('1.2.12.rhlw-00005')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'hide' })).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Fix logback-classic' }),
+    );
+
+    expect(
+      screen.getByRole('radio', { name: '1.6.1.rhlw-00001' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: '1.2.12.rhlw-00005' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: '1.2.11.rhlw-00001' }),
+    ).toBeChecked();
   });
 
   it('prefers the newest Lightwell build when the recommendation is not one', () => {
@@ -109,28 +128,20 @@ describe('PackagesTable', () => {
     expect(screen.queryByText('1.9.0')).not.toBeInTheDocument();
   });
 
-  it('copies a Maven dependency block for the primary remediation', async () => {
-    const writeText = jest.fn().mockResolvedValue(undefined);
-    Object.defineProperty(window.navigator, 'clipboard', {
-      value: { writeText },
-      configurable: true,
-    });
-
-    render(<PackagesTable packages={[withRemediations]} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Copy Maven snippet' }));
-
-    expect(writeText).toHaveBeenCalledWith(
-      [
-        '<dependency>',
-        '  <groupId>ch.qos.logback</groupId>',
-        '  <artifactId>logback-classic</artifactId>',
-        '  <version>1.2.11.rhlw-00001</version>',
-        '</dependency>',
-      ].join('\n'),
+  it('offers Fix only for packages with a confirmed remediated build', () => {
+    render(
+      <PackagesTable
+        packages={[remediated, pythonAdvisory, awaitingBuild, cleanPackage]}
+      />,
     );
+
     expect(
-      await screen.findByRole('button', { name: 'Copied' }),
+      screen.getByRole('button', { name: 'Fix logback-classic' }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Fix PyPDF2' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Fix legacy' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Fix clean' })).toBeNull();
+    expect(screen.queryByText('Copy Maven snippet')).toBeNull();
   });
 
   it('renders an empty state when the SBOM has no packages', () => {

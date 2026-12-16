@@ -27,25 +27,24 @@ export function primaryRemediation(
   return builds[0] ?? pkg.recommendedVersion;
 }
 
-/** A copyable Maven dependency block for the primary remediated build. */
-export function mavenDependencySnippet(
-  pkg: SecurityRemediationPackage,
-): string | undefined {
-  const match = /^pkg:maven\/([^/]+)\/([^@?]+)/.exec(pkg.purl);
-  if (!match) {
-    return undefined;
+/**
+ * Every version a user can move to, primary first.
+ *
+ * Only confirmed remediated builds are offered. Advisory fixed versions are
+ * excluded so the fix action never recommends an unverified artifact.
+ */
+export function fixTargets(pkg: SecurityRemediationPackage): string[] {
+  const builds = pkg.remediation?.builds ?? [];
+  if (builds.length > 0) {
+    const primary = primaryRemediation(pkg);
+    if (!primary || builds.includes(primary)) {
+      return [...builds];
+    }
+    return [primary, ...builds];
   }
 
-  const version = primaryRemediation(pkg);
-  if (!version) {
-    return undefined;
+  if (pkg.verdict === 'remediated-available' && pkg.recommendedVersion) {
+    return [pkg.recommendedVersion];
   }
-
-  return [
-    '<dependency>',
-    `  <groupId>${decodeURIComponent(match[1])}</groupId>`,
-    `  <artifactId>${decodeURIComponent(match[2])}</artifactId>`,
-    `  <version>${version}</version>`,
-    '</dependency>',
-  ].join('\n');
+  return [];
 }

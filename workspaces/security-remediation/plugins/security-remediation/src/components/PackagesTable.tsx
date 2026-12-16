@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import type { ColumnConfig } from '@backstage/ui';
 import {
@@ -35,38 +35,17 @@ import type {
   PackageVerdict,
 } from '@red-hat-developer-hub/backstage-plugin-security-remediation-common';
 
-import {
-  mavenDependencySnippet,
-  primaryRemediation,
-} from '../utils/remediation';
+import { fixTargets, primaryRemediation } from '../utils/remediation';
+import { FixDialog } from './FixDialog';
 
 type Row = SecurityRemediationPackage & { id: string };
 
 function RemediationCell({ row }: { row: Row }) {
-  const [expanded, setExpanded] = useState(false);
-  const [copied, setCopied] = useState(false);
   const builds = row.remediation?.builds ?? [];
   const primary = primaryRemediation(row);
   const advisoryVersions = row.advisoryFixedVersions ?? [];
   const shownVersion = primary ?? advisoryVersions.join(', ');
   const others = builds.filter(build => build !== primary);
-  const snippet = mavenDependencySnippet(row);
-
-  useEffect(() => {
-    if (!copied) {
-      return undefined;
-    }
-    const timer = window.setTimeout(() => setCopied(false), 2_000);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
-
-  const copySnippet = async () => {
-    if (!snippet || !window.navigator.clipboard) {
-      return;
-    }
-    await window.navigator.clipboard.writeText(snippet);
-    setCopied(true);
-  };
 
   return (
     <Cell>
@@ -93,29 +72,39 @@ function RemediationCell({ row }: { row: Row }) {
           </Text>
         ) : null}
         {others.length > 0 ? (
-          <>
-            <Button
-              variant="tertiary"
-              aria-expanded={expanded}
-              onPress={() => setExpanded(value => !value)}
-            >
-              {expanded ? 'hide' : `${others.length} more`}
-            </Button>
-            {expanded
-              ? others.map(build => (
-                  <Text key={build} variant="body-small" color="secondary">
-                    {build}
-                  </Text>
-                ))
-              : null}
-          </>
-        ) : null}
-        {snippet ? (
-          <Button variant="tertiary" onPress={copySnippet}>
-            {copied ? 'Copied' : 'Copy Maven snippet'}
-          </Button>
+          <Text variant="body-small" color="secondary">
+            {others.length} more available
+          </Text>
         ) : null}
       </Flex>
+    </Cell>
+  );
+}
+
+function FixActionCell({ row }: { row: Row }) {
+  const [open, setOpen] = useState(false);
+  const targets = fixTargets(row);
+
+  if (targets.length === 0) {
+    return (
+      <Cell>
+        <Text variant="body-small" color="secondary">
+          —
+        </Text>
+      </Cell>
+    );
+  }
+
+  return (
+    <Cell>
+      <Button
+        variant="secondary"
+        aria-label={`Fix ${row.name}`}
+        onPress={() => setOpen(true)}
+      >
+        Fix
+      </Button>
+      {open ? <FixDialog pkg={row} onClose={() => setOpen(false)} /> : null}
     </Cell>
   );
 }
@@ -183,6 +172,11 @@ const columns: ColumnConfig<Row>[] = [
         title={row.licenses.length > 0 ? row.licenses.join(', ') : '—'}
       />
     ),
+  },
+  {
+    id: 'action',
+    label: 'Action',
+    cell: row => <FixActionCell row={row} />,
   },
 ];
 

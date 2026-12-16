@@ -16,7 +16,7 @@
 
 import type { SecurityRemediationPackage } from '@red-hat-developer-hub/backstage-plugin-security-remediation-common';
 
-import { mavenDependencySnippet, primaryRemediation } from './remediation';
+import { fixTargets, primaryRemediation } from './remediation';
 
 const pkg: SecurityRemediationPackage = {
   purl: 'pkg:maven/ch.qos.logback/logback-classic@1.2.11',
@@ -43,22 +43,25 @@ describe('primaryRemediation', () => {
   });
 });
 
-describe('mavenDependencySnippet', () => {
-  it('builds a copyable dependency block', () => {
-    expect(mavenDependencySnippet(pkg)).toBe(
-      [
-        '<dependency>',
-        '  <groupId>ch.qos.logback</groupId>',
-        '  <artifactId>logback-classic</artifactId>',
-        '  <version>1.2.11.rhlw-00001</version>',
-        '</dependency>',
-      ].join('\n'),
-    );
+describe('fixTargets', () => {
+  it('offers only confirmed remediated builds', () => {
+    expect(fixTargets(pkg)).toEqual(['1.5.18.rhlw-00003', '1.2.11.rhlw-00001']);
   });
 
-  it('ignores non-Maven packages', () => {
+  it('offers the recommended version when no builds are listed', () => {
+    expect(fixTargets({ ...pkg, remediation: undefined })).toEqual([
+      '1.2.11.rhlw-00001',
+    ]);
+  });
+
+  it('offers nothing when only an advisory version is known', () => {
     expect(
-      mavenDependencySnippet({ ...pkg, purl: 'pkg:pypi/requests@2.31.0' }),
-    ).toBeUndefined();
+      fixTargets({
+        ...pkg,
+        remediation: undefined,
+        recommendedVersion: undefined,
+        advisoryFixedVersions: ['1.2.12'],
+      }),
+    ).toEqual([]);
   });
 });
