@@ -1447,6 +1447,28 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@backstage/backend-plugin-api@npm:^1.12.1":
+  version: 1.12.1
+  resolution: "@backstage/backend-plugin-api@npm:1.12.1"
+  dependencies:
+    "@backstage/cli-common": "npm:^0.4.0"
+    "@backstage/config": "npm:^1.3.12"
+    "@backstage/connections": "npm:^0.5.0"
+    "@backstage/errors": "npm:^1.4.1"
+    "@backstage/plugin-auth-node": "npm:^0.8.0"
+    "@backstage/plugin-permission-common": "npm:^0.9.14"
+    "@backstage/plugin-permission-node": "npm:^0.11.7"
+    "@backstage/types": "npm:^1.2.3"
+    "@types/express": "npm:^4.17.6"
+    "@types/json-schema": "npm:^7.0.6"
+    "@types/luxon": "npm:^3.0.0"
+    knex: "npm:^3.0.0"
+    luxon: "npm:^3.0.0"
+    zod: "npm:^3.25.76 || ^4.0.0"
+  checksum: 10c0/9a065e3ec7b61d2dbcebcb33e11feca940ffec865d8ca13dd2d3c56cba7b4d5020a3a8530b3ba02b25bc89556d4f9e71003f11c6aebe5aad4487b58ab7319d8f
+  languageName: node
+  linkType: hard
+
 "@backstage/backend-test-utils@npm:^1.12.0":
   version: 1.12.0
   resolution: "@backstage/backend-test-utils@npm:1.12.0"
@@ -1526,6 +1548,16 @@ __metadata:
     "@backstage/errors": "npm:^1.4.0"
     cross-spawn: "npm:^7.0.3"
   checksum: 10c0/ad0b362c0ed0a6796b1ce45f64046ece18310b8fdf901e3282f6ce72ba3f90bc574075a0ed80f65a55248fdb28906df5de017ef0fa243645a36ce7193f6d63ec
+  languageName: node
+  linkType: hard
+
+"@backstage/cli-common@npm:^0.4.0":
+  version: 0.4.0
+  resolution: "@backstage/cli-common@npm:0.4.0"
+  dependencies:
+    "@backstage/errors": "npm:^1.4.1"
+    cross-spawn: "npm:^7.0.3"
+  checksum: 10c0/2d21fcbb959a28b6e9a11649b6064afbcfa8acbc019eae459248f9b1e8e03ead0e87ce4c2d23adc791c81ba8210f7f0f276e74e9a043f85c8026ec729aca03a1
   languageName: node
   linkType: hard
 
@@ -2789,6 +2821,28 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@backstage/plugin-auth-node@npm:^0.8.0":
+  version: 0.8.0
+  resolution: "@backstage/plugin-auth-node@npm:0.8.0"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.1"
+    "@backstage/catalog-client": "npm:^1.16.5"
+    "@backstage/catalog-model": "npm:^1.10.4"
+    "@backstage/config": "npm:^1.3.12"
+    "@backstage/errors": "npm:^1.4.1"
+    "@backstage/types": "npm:^1.2.3"
+    "@standard-schema/spec": "npm:^1.1.0"
+    "@types/express": "npm:^4.17.6"
+    "@types/passport": "npm:^1.0.3"
+    express: "npm:^4.22.0"
+    jose: "npm:^6.1.0"
+    lodash: "npm:^4.17.21"
+    passport: "npm:^0.7.0"
+    zod: "npm:^4.2.0"
+  checksum: 10c0/bb3602a9580e1bda20f7da95905ec0d714ca39a3b56e74a645f816114db10097fde8da12df6460fa4b53a6a0311bd87579dc22ae1e7d4aad4210a0cb4ddebed8
+  languageName: node
+  linkType: hard
+
 "@backstage/plugin-auth-react@npm:^0.1.34":
   version: 0.1.34
   resolution: "@backstage/plugin-auth-react@npm:0.1.34"
@@ -3286,12 +3340,12 @@ __metadata:
   linkType: hard
 
 "@backstage/plugin-notifications-node@npm:^0.2.32":
-  version: 0.2.32
-  resolution: "@backstage/plugin-notifications-node@npm:0.2.32"
+  version: 0.2.33
+  resolution: "@backstage/plugin-notifications-node@npm:0.2.33"
   dependencies:
-    "@backstage/backend-plugin-api": "npm:^1.12.0"
-    "@backstage/plugin-notifications-common": "npm:^0.2.6"
-  checksum: 10c0/ce6e5f0c75e8af22784b229d2385397afcd2cdad729769ac19a610b1eb6b459366f55f20935f2a58378680831cf7acb56f3d899972c0202134958d76aedf386b
+    "@backstage/backend-plugin-api": "npm:^1.12.1"
+    "@backstage/plugin-notifications-common": "npm:^0.2.7"
+  checksum: 10c0/8f79898a0379a76a3d3aba143788b46ab5bf94fc49489d603be4126289bc355417acd89e12a4b37d4d3ff066b8dd395fd8a85c809ed831a91ace81a6ad32a241
   languageName: node
   linkType: hard
 
@@ -3386,6 +3440,24 @@ __metadata:
     zod: "npm:^3.25.76 || ^4.0.0"
     zod-to-json-schema: "npm:^3.25.1"
   checksum: 10c0/b4c8065869ad6c4b3ddde769e80864b57ab7bf20fe12f7742a15def38a103ef421a7fdfbae35b048c6e0980b1654c7fb53d850444bcf89b29a212cdda3259d35
+  languageName: node
+  linkType: hard
+
+"@backstage/plugin-permission-node@npm:^0.11.7":
+  version: 0.11.7
+  resolution: "@backstage/plugin-permission-node@npm:0.11.7"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.1"
+    "@backstage/config": "npm:^1.3.12"
+    "@backstage/errors": "npm:^1.4.1"
+    "@backstage/plugin-permission-common": "npm:^0.9.14"
+    "@standard-schema/spec": "npm:^1.1.0"
+    "@types/express": "npm:^4.17.6"
+    express: "npm:^4.22.0"
+    express-promise-router: "npm:^4.1.0"
+    zod: "npm:^3.25.76 || ^4.0.0"
+    zod-to-json-schema: "npm:^3.25.1"
+  checksum: 10c0/19b74a1e3f08fff9d242aeab33ce11ad952c2d194abbff58b6df662a120ce9ec65ac06c07497ef0bdc7b44ac2f8331cab06435492a0edff2a70e31f17b8dbfb7
   languageName: node
   linkType: hard
 
@@ -33571,7 +33643,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"zod@npm:^3.25.76 || ^4.0.0, zod@npm:^4.0.0":
+"zod@npm:^3.25.76 || ^4.0.0, zod@npm:^4.0.0, zod@npm:^4.2.0":
   version: 4.6.7
   resolution: "zod@npm:4.6.7"
   checksum: 10c0/4ce2eb14034317b7254e347ca37b5ad591cf8333147030cf05b9b5d31692d45073f7f2747aa50cf8c6b29012194d2b22978cecc89969cf34a0d18e89d0ee7d7b
