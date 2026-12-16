@@ -16,5 +16,8 @@
 
 export * from './validatePullRequests';
 export * from './validatePullRequestQuery';
+export * from './validatePullRequestDetails';
+export * from './validateGetPullRequestQuery';
 export * from './validateScmTokensHeader';
 export * from './constants';
+export * from './schemas';

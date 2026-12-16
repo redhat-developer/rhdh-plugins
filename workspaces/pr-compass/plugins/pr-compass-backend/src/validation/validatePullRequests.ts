@@ -14,58 +14,52 @@
  * limitations under the License.
  */
 
-import { z } from 'zod';
-import {
-  PullRequestBadges,
-  ScmUserAccountTypes,
-  type PullRequest,
-} from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
+import type { PullRequest } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
+import { pullRequestSchema } from './schemas';
 
-export function validatePullRequests(items: unknown[]): {
+/**
+ * Validates pull requests returned by a provider and bounds them to `limit`.
+ */
+export function validatePullRequests(
+  items: unknown,
+  limit: number,
+  expected: {
+    /** SCM provider type that produced the payload, e.g. `github`. */
+    provider: string;
+    host: string;
+  },
+): {
+  /** Pull requests that match the schema. */
   valid: PullRequest[];
+  /** Number of items dropped because they did not match the schema. */
   invalidCount: number;
+  /** Number of items dropped because the result exceeded the limit. */
+  excessCount: number;
 } {
+  if (!Array.isArray(items)) {
+    throw new TypeError(
+      `Expected an array of pull requests, got ${
+        items === null ? 'null' : typeof items
+      }`,
+    );
+  }
+  const boundedItems = items.slice(0, limit);
+  const excessCount = items.length - boundedItems.length;
   const valid: PullRequest[] = [];
   let invalidCount = 0;
 
-  const pullRequestSchema = z
-    .object({
-      id: z.string().min(1),
-      provider: z.string().min(1),
-      host: z.string().min(1),
-      url: z.string().url(),
-      title: z.string(),
-      repo: z.string().min(1),
-      number: z.number().int().positive(),
-      updatedAt: z.string().datetime(),
-      badge: z.nativeEnum(PullRequestBadges),
-      author: z.object({
-        id: z.string().min(1),
-        username: z.string().min(1),
-        accountType: z.nativeEnum(ScmUserAccountTypes),
-        displayName: z.string().optional(),
-        avatarUrl: z.string().optional(),
-      }),
-    })
-    .refine(
-      pullRequest =>
-        pullRequest.id ===
-        `${pullRequest.host}/${pullRequest.repo}#${pullRequest.number}`,
-      {
-        message:
-          "must be 'host/owner/repo#number' and match host, repo and number",
-        path: ['id'],
-      },
-    );
-
-  items.forEach(item => {
+  boundedItems.forEach(item => {
     const result = pullRequestSchema.safeParse(item);
-    if (result.success) {
+    if (
+      result.success &&
+      result.data.provider === expected.provider &&
+      result.data.host.toLowerCase() === expected.host.toLowerCase()
+    ) {
       valid.push(result.data);
     } else {
       invalidCount += 1;
     }
   });
 
-  return { valid, invalidCount };
+  return { valid, invalidCount, excessCount };
 }

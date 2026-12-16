@@ -21,3 +21,6 @@ export const MAX_ALLOWED_PULL_REQUESTS = 1000;
 
 /** Maximum number of owned repositories from the catalog passed to PullRequestProvider. */
 export const MAX_OWNED_REPOSITORIES = 500;
+
+/** Maximum number of recent comments returned for a single pull request. */
+export const RECENT_COMMENTS_LIMIT = 50;
