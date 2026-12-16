@@ -16,6 +16,7 @@
 
 import { mockServices } from '@backstage/backend-test-utils';
 import { GitlabClient } from './GitlabClient';
+import { GitlabGraphqlError } from './graphQL/GitlabGraphqlError';
 import type { GitlabGraphql } from './graphQL/GitlabGraphQL';
 import type { GitlabREST } from './rest/GitlabREST';
 
@@ -229,9 +230,18 @@ describe('GitlabClient', () => {
     it('should fall back to REST when closedAfter is unsupported', async () => {
       const since = new Date('2024-01-01T00:00:00Z');
       mockedGraphql.projectMergeRequestCount.mockRejectedValue(
-        new Error(
-          'GitLab GraphQL errors: Unknown argument "closedAfter" on field "mergeRequests"',
-        ),
+        new GitlabGraphqlError([
+          {
+            message:
+              "Field 'mergeRequests' doesn't accept argument 'closedAfter'",
+            extensions: {
+              code: 'argumentNotAccepted',
+              argumentName: 'closedAfter',
+              name: 'mergeRequests',
+              typeName: 'Field',
+            },
+          },
+        ]),
       );
       mockedRest.mergeRequests.mockImplementation(
         async (_url: string, _slug: string, options: { state?: string }) => {

@@ -32,7 +32,7 @@ import type {
 } from './types';
 import { countIfTimestampInWindow } from './utils/countIfTimestampInWindow';
 import { isTimestampInWindow } from './utils/isTimestampInWindow';
-import { isGraphqlFeatureError } from './utils/isGraphqlFeatureError';
+import { isUnsupportedClosedMrFilterError } from './utils/isUnsupportedClosedMrFilterError';
 import { shouldContinueJobsPaging } from './utils/shouldContinueJobsPaging';
 import { scanPages } from '../utils/scanPages';
 import { ISSUE_STATUSES, MERGE_REQUEST_STATUSES } from './constants';
@@ -180,7 +180,7 @@ export class GitlabClient {
 
       return closedCount + mergedCount;
     } catch (error) {
-      if (!isGraphqlFeatureError(error)) {
+      if (!isUnsupportedClosedMrFilterError(error)) {
         throw error;
       }
 

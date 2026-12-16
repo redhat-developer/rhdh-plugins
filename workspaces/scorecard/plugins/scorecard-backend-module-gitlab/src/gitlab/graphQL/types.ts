@@ -20,8 +20,14 @@ export type GraphqlRequestOptions = {
   variables?: Record<string, unknown>;
 };
 
-type GraphqlError = {
+export type GraphqlError = {
   message?: string;
+  extensions?: {
+    code?: string;
+    argumentName?: string;
+    name?: string;
+    typeName?: string;
+  };
 };
 
 export type GraphqlResponseBody = {

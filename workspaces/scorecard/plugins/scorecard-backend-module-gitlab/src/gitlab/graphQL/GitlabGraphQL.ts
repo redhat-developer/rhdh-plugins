@@ -22,6 +22,7 @@ import {
 } from '@backstage/integration';
 import { isTimestampInWindow } from '../utils/isTimestampInWindow';
 import { scanByCursor } from '../../utils/scanByCursor';
+import { GitlabGraphqlError } from './GitlabGraphqlError';
 import type { GraphqlRequestOptions, GraphqlResponseBody } from './types';
 import {
   PROJECT_ISSUE_COUNT_QUERY,
@@ -96,11 +97,7 @@ export class GitlabGraphql {
     const body = (await response.json()) as GraphqlResponseBody;
 
     if (body.errors?.length) {
-      const messages = body.errors
-        .map(error => error.message ?? 'Unknown GraphQL error')
-        .join('; ');
-
-      throw new Error(`GitLab GraphQL errors: ${messages}`);
+      throw new GitlabGraphqlError(body.errors);
     }
 
     if (body.data === undefined || body.data === null) {

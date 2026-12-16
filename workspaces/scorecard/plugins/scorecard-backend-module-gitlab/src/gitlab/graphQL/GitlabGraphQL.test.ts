@@ -90,19 +90,35 @@ describe('GitlabGraphql', () => {
       );
     });
 
-    it('should throw when GraphQL returns errors', async () => {
+    it('should throw GitlabGraphqlError when GraphQL returns errors', async () => {
+      const graphqlErrors = [
+        {
+          message:
+            "Field 'mergeRequests' doesn't accept argument 'closedAfter'",
+          extensions: {
+            code: 'argumentNotAccepted',
+            argumentName: 'closedAfter',
+            name: 'mergeRequests',
+            typeName: 'Field',
+          },
+        },
+      ];
       fetchSpy.mockResolvedValue({
         ok: true,
         json: async () => ({
-          errors: [{ message: 'Field closedAfter is not defined' }],
+          errors: graphqlErrors,
         }),
       } as Response);
 
       const client = new GitlabGraphql(mockConfig, mockedLogger);
       await expect(
         client.request({ url, query: 'query { project { id } }' }),
-      ).rejects.toThrow(
-        'GitLab GraphQL errors: Field closedAfter is not defined',
+      ).rejects.toEqual(
+        expect.objectContaining({
+          name: 'GitlabGraphqlError',
+          message: `GitLab GraphQL errors: ${graphqlErrors[0].message}`,
+          errors: graphqlErrors,
+        }),
       );
     });
 
