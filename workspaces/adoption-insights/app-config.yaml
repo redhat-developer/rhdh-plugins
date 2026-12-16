@@ -8,6 +8,11 @@ app:
       flushInterval: 5000
       debug: true
       licensedUsers: 100
+      # Uncomment to send time-saved summary notifications. The notifications
+      # backend is already installed in packages/backend. See
+      # plugins/adoption-insights-backend/README.md for details.
+      # notifications:
+      #   enabled: true
 
   packages: all
 
