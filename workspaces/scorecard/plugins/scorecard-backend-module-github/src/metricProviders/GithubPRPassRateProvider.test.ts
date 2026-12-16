@@ -50,8 +50,8 @@ describe('GithubPRPassRateProvider', () => {
   it('should return metrics with percent unit', () => {
     const metrics = provider.getMetrics();
     expect(metrics.map(m => m.id)).toEqual([
-      GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_7D,
-      GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_24H,
+      GITHUB_PR_PASS_RATE_METRIC_IDS.FIRST_TIME_PASS_RATE_7D,
+      GITHUB_PR_PASS_RATE_METRIC_IDS.FIRST_TIME_PASS_RATE_24H,
     ]);
 
     for (const metric of metrics) {
@@ -84,9 +84,13 @@ describe('GithubPRPassRateProvider', () => {
     const results = await provider.calculateMetrics(mockEntity());
 
     // 7d with CI: 2 success / 3 = 67
-    expect(results.get(GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_7D)).toBe(67);
+    expect(
+      results.get(GITHUB_PR_PASS_RATE_METRIC_IDS.FIRST_TIME_PASS_RATE_7D),
+    ).toBe(67);
     // 1d calendar window: only today's SUCCESS with CI
-    expect(results.get(GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_24H)).toBe(100);
+    expect(
+      results.get(GITHUB_PR_PASS_RATE_METRIC_IDS.FIRST_TIME_PASS_RATE_24H),
+    ).toBe(100);
     expect(githubClient.getPullRequestsWithCommitStatuses).toHaveBeenCalledWith(
       'https://github.com/org/orgRepo/tree/main/',
       { owner: 'org', repo: 'orgRepo' },
@@ -106,7 +110,11 @@ describe('GithubPRPassRateProvider', () => {
 
     const results = await provider.calculateMetrics(mockEntity());
 
-    expect(results.has(GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_7D)).toBe(false);
-    expect(results.has(GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_24H)).toBe(false);
+    expect(
+      results.has(GITHUB_PR_PASS_RATE_METRIC_IDS.FIRST_TIME_PASS_RATE_7D),
+    ).toBe(false);
+    expect(
+      results.has(GITHUB_PR_PASS_RATE_METRIC_IDS.FIRST_TIME_PASS_RATE_24H),
+    ).toBe(false);
   });
 });

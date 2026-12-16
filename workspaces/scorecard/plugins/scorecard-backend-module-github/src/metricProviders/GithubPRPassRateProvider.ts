@@ -54,7 +54,7 @@ export class GithubPRPassRateProvider implements MetricProvider<'number'> {
   getMetrics(): Metric<'number'>[] {
     return [
       {
-        id: GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_7D,
+        id: GITHUB_PR_PASS_RATE_METRIC_IDS.FIRST_TIME_PASS_RATE_7D,
         title: 'GitHub PR CI first time pass rate (7d)',
         description:
           'First time pass rate: percentage of PRs opened in the last 7 days where all CI statuses passed on the first push.',
@@ -64,7 +64,7 @@ export class GithubPRPassRateProvider implements MetricProvider<'number'> {
         history: true,
       },
       {
-        id: GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_24H,
+        id: GITHUB_PR_PASS_RATE_METRIC_IDS.FIRST_TIME_PASS_RATE_24H,
         title: 'GitHub PR CI first time pass rate (24h)',
         description:
           'First time pass rate: percentage of PRs opened in the last 24 hours where all CI statuses passed on the first push.',
@@ -104,7 +104,10 @@ export class GithubPRPassRateProvider implements MetricProvider<'number'> {
 
     if (statuses7d.length !== 0) {
       const rate7d = computePassRate(statuses7d);
-      results.set(GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_7D, rate7d);
+      results.set(
+        GITHUB_PR_PASS_RATE_METRIC_IDS.FIRST_TIME_PASS_RATE_7D,
+        rate7d,
+      );
 
       const statuses24h = statuses7d.filter(s =>
         isTimestampInWindow(s.createdAt, since1d),
@@ -112,7 +115,10 @@ export class GithubPRPassRateProvider implements MetricProvider<'number'> {
 
       if (statuses24h.length !== 0) {
         const rate24h = computePassRate(statuses24h);
-        results.set(GITHUB_PR_PASS_RATE_METRIC_IDS.FTPR_24H, rate24h);
+        results.set(
+          GITHUB_PR_PASS_RATE_METRIC_IDS.FIRST_TIME_PASS_RATE_24H,
+          rate24h,
+        );
       }
     }
 

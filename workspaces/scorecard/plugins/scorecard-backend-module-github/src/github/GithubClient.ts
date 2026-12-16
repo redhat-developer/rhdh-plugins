@@ -38,6 +38,7 @@ import {
   GITHUB_BATCH_SIZE,
   GITHUB_DEPLOYMENT_STATUSES_PAGE_SIZE,
   MAX_DEPLOYMENT_STATUS_PAGES,
+  MAX_SEARCH_PAGES,
 } from './constants';
 import {
   buildCommitsPullRequestsQuery,
@@ -119,7 +120,7 @@ export class GithubClient {
     });
   }
 
-  private getFullGraphqlQuery(
+  private buildSearchQuery(
     repository: GithubRepository,
     searchQuery: string,
   ): string {
@@ -176,7 +177,7 @@ export class GithubClient {
   ): Promise<number> {
     const octokit = await this.getOctokitClient(url);
 
-    const fullQuery = this.getFullGraphqlQuery(repository, searchQuery);
+    const fullQuery = this.buildSearchQuery(repository, searchQuery);
 
     const response = await octokit<SearchCountResponse>(SEARCH_COUNT_QUERY, {
       q: fullQuery,
@@ -192,18 +193,13 @@ export class GithubClient {
   ): Promise<PullRequestWithReviews[]> {
     const octokit = await this.getOctokitClient(url);
 
-    const fullQuery = this.getFullGraphqlQuery(
-      repository,
-      `is:pr ${searchQuery}`,
-    );
+    const fullQuery = this.buildSearchQuery(repository, `is:pr ${searchQuery}`);
 
     const allPRs: PullRequestWithReviews[] = [];
 
     let cursor: string | null = null;
 
-    const maxPages = 10;
-
-    for (let page = 0; page < maxPages; page++) {
+    for (let page = 0; page < MAX_SEARCH_PAGES; page++) {
       const response: PullRequestsWithReviewsResponse = await octokit(
         PULL_REQUESTS_WITH_REVIEWS_QUERY,
         {
@@ -220,7 +216,7 @@ export class GithubClient {
 
       cursor = response.search.pageInfo.endCursor;
 
-      if (page === maxPages - 1) {
+      if (page === MAX_SEARCH_PAGES - 1) {
         this.logger.warn(
           `GitHub PR lifecycle fetch truncated at ${allPRs.length} PRs for '${repository.owner}/${repository.repo}'`,
         );
@@ -614,17 +610,13 @@ export class GithubClient {
   ): Promise<PullRequestCommitStatus[]> {
     const octokit = await this.getOctokitClient(url);
 
-    const fullQuery = this.getFullGraphqlQuery(
-      repository,
-      `is:pr ${searchQuery}`,
-    );
+    const fullQuery = this.buildSearchQuery(repository, `is:pr ${searchQuery}`);
 
-    const maxPages = 10;
     const allPRs: PullRequestWithCommitsNode[] = [];
 
     let cursor: string | null = null;
 
-    for (let page = 0; page < maxPages; page++) {
+    for (let page = 0; page < MAX_SEARCH_PAGES; page++) {
       const response: PullRequestsWithCommitStatusesResponse = await octokit(
         PULL_REQUESTS_WITH_COMMIT_STATUSES_QUERY,
         {
@@ -640,7 +632,7 @@ export class GithubClient {
       }
       cursor = response.search.pageInfo.endCursor;
 
-      if (page === maxPages - 1) {
+      if (page === MAX_SEARCH_PAGES - 1) {
         this.logger.warn(
           `GitHub PR CI pass-rate fetch truncated at ${allPRs.length} PRs for '${repository.owner}/${repository.repo}'`,
         );

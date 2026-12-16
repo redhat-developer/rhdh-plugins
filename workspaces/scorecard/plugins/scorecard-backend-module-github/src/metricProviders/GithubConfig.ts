@@ -19,7 +19,7 @@ import { ThresholdConfig } from '@red-hat-developer-hub/backstage-plugin-scoreca
 export const GITHUB_METRIC = 'github';
 
 export const GITHUB_PROVIDER_IDS = {
-  // Left to prevent breaking changes
+  /** Legacy single-metric provider id; keep for existing app-config keys. */
   OPEN_PRS: `${GITHUB_METRIC}.openPRs`,
   ISSUES: `${GITHUB_METRIC}.issues`,
   PULL_REQUESTS: `${GITHUB_METRIC}.pullRequests`,
@@ -54,8 +54,8 @@ export const GITHUB_PR_LIFECYCLE_METRIC_IDS = {
 } as const;
 
 export const GITHUB_PR_PASS_RATE_METRIC_IDS = {
-  FTPR_7D: `${GITHUB_METRIC}.prCiFirstTimePassRate7d`,
-  FTPR_24H: `${GITHUB_METRIC}.prCiFirstTimePassRate24h`,
+  FIRST_TIME_PASS_RATE_7D: `${GITHUB_METRIC}.prCiFirstTimePassRate7d`,
+  FIRST_TIME_PASS_RATE_24H: `${GITHUB_METRIC}.prCiFirstTimePassRate24h`,
 } as const;
 
 export const GITHUB_PERCENTAGE_THRESHOLDS: ThresholdConfig = {
@@ -64,14 +64,14 @@ export const GITHUB_PERCENTAGE_THRESHOLDS: ThresholdConfig = {
     { key: 'warning', expression: '>=50' },
     { key: 'error', expression: '<50' },
   ],
-} as const;
+};
 
 export const GITHUB_ACTIVITY_THRESHOLDS: ThresholdConfig = {
   rules: [
     { key: 'success', expression: '>0' },
     { key: 'warning', expression: '<=0' },
   ],
-} as const;
+};
 
 /** High closed volume indicates healthy throughput. */
 export const GITHUB_THROUGHPUT_THRESHOLDS: ThresholdConfig = {
@@ -80,7 +80,7 @@ export const GITHUB_THROUGHPUT_THRESHOLDS: ThresholdConfig = {
     { key: 'warning', expression: '10-50' },
     { key: 'error', expression: '<10' },
   ],
-} as const;
+};
 
 export const GITHUB_FAILED_COUNT_THRESHOLDS: ThresholdConfig = {
   rules: [
@@ -88,7 +88,7 @@ export const GITHUB_FAILED_COUNT_THRESHOLDS: ThresholdConfig = {
     { key: 'warning', expression: '10-50' },
     { key: 'error', expression: '>50' },
   ],
-} as const;
+};
 
 export const GITHUB_DURATION_THRESHOLDS: ThresholdConfig = {
   rules: [
@@ -96,4 +96,4 @@ export const GITHUB_DURATION_THRESHOLDS: ThresholdConfig = {
     { key: 'warning', expression: '7-14' },
     { key: 'error', expression: '>14' },
   ],
-} as const;
+};
