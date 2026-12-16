@@ -14,9 +14,17 @@
  * limitations under the License.
  */
 
+import { MIN_SUMMARY_MINUTES } from '../types/notification';
 import { formatEstimatedTimeSaved } from './formatTimeSaved';
 
 describe('formatEstimatedTimeSaved', () => {
+  it('starts at the same threshold the store filters on', () => {
+    expect(formatEstimatedTimeSaved(MIN_SUMMARY_MINUTES)).toBe('1 minute');
+    expect(
+      formatEstimatedTimeSaved(MIN_SUMMARY_MINUTES - 0.01),
+    ).toBeUndefined();
+  });
+
   it.each([0, 0.4, -5, Number.NaN, Number.POSITIVE_INFINITY])(
     'returns undefined for %s',
     minutes => {

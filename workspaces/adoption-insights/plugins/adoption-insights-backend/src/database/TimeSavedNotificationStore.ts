@@ -16,20 +16,19 @@
 
 import { Knex } from 'knex';
 import {
+  MIN_SUMMARY_MINUTES,
   SummaryPeriod,
   TimeSavedFrequency,
   UserTimeSavedTotal,
 } from '../types/notification';
+import {
+  scaffolderTaskCreatedFilter,
+  timeSavedMinutesSql,
+} from '../utils/scaffolderTaskCreated';
 
 const SENT_TABLE = 'time_saved_notifications';
 
-/**
- * Smallest total that rounds to one minute. Totals below it would produce a
- * zero-minute summary, so those users are not returned.
- */
-const MIN_SUMMARY_MINUTES = 0.5;
-
-const MINUTES_SUM = 'COALESCE(SUM(CAST(events.value AS DOUBLE PRECISION)), 0)';
+const MINUTES_SUM = timeSavedMinutesSql('events.value');
 
 /**
  * Reads per-user time-saved totals for summary periods and records which
@@ -70,11 +69,7 @@ export class TimeSavedNotificationStore {
         db.raw('CAST(COUNT(*) AS INTEGER) AS runs'),
         db.raw(`${MINUTES_SUM} AS minutes`),
       )
-      .where({
-        'events.plugin_id': 'scaffolder',
-        'events.action': 'create',
-        'events.subject': 'Task has been created',
-      })
+      .where(scaffolderTaskCreatedFilter('events'))
       .andWhere('events.created_at', '>=', period.start)
       .andWhere('events.created_at', '<', period.end)
       .andWhere('events.user_ref', 'like', 'user:%')

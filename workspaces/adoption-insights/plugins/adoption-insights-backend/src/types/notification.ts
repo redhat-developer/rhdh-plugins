@@ -20,6 +20,13 @@ export const TIME_SAVED_FREQUENCIES = ['daily', 'weekly', 'monthly'] as const;
 export type TimeSavedFrequency = (typeof TIME_SAVED_FREQUENCIES)[number];
 
 /**
+ * Smallest total, in minutes, that rounds to one minute. A smaller total would
+ * read "0 minutes", so no summary is sent for it. The store leaves those users
+ * out in SQL, and the formatter checks the same threshold.
+ */
+export const MIN_SUMMARY_MINUTES = 0.5;
+
+/**
  * A finished summary period, `[start, end)`, as ISO 8601 UTC strings in the
  * `Date#toISOString()` format, the same format as stored event timestamps.
  */

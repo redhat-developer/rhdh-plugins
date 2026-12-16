@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { MIN_SUMMARY_MINUTES } from '../types/notification';
+
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 
@@ -24,18 +26,15 @@ const pluralize = (count: number, unit: string): string =>
  * Formats a total estimated time saved, in minutes, as English days, hours,
  * and minutes, for example `1 day 2 hours` or `45 minutes`.
  *
- * Returns `undefined` when the total rounds to less than one minute, so no
- * zero-minute summary can be produced.
+ * Returns `undefined` when the total is below `MIN_SUMMARY_MINUTES`, which
+ * would round to zero, so no zero-minute summary can be produced.
  */
 export function formatEstimatedTimeSaved(minutes: number): string | undefined {
-  if (!Number.isFinite(minutes)) {
+  if (!Number.isFinite(minutes) || minutes < MIN_SUMMARY_MINUTES) {
     return undefined;
   }
 
   const rounded = Math.round(minutes);
-  if (rounded < 1) {
-    return undefined;
-  }
 
   const days = Math.floor(rounded / MINUTES_PER_DAY);
   const hours = Math.floor((rounded % MINUTES_PER_DAY) / MINUTES_PER_HOUR);
