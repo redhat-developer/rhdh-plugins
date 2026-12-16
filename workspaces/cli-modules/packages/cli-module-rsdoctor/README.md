@@ -1,4 +1,4 @@
-# Rsdoctor
+# @red-hat-developer-hub/cli-module-rsdoctor
 
 [Rsdoctor](https://rsdoctor.rs) is a build analyser for Rspack and webpack. It
 records the module graph, chunk graph, package graph, loader timings and
@@ -11,36 +11,42 @@ the regular `package build` / `package start` commands and append
 `RsdoctorRspackPlugin` to the frontend bundler config right before the build.
 Everything else (entry points, `splitChunks`, output) stays as in a normal build.
 
-## Commands
+## Install
+
+Add the module as a root `devDependency` of a Backstage workspace (or any
+project that already uses `@backstage/cli`). `backstage-cli` discovers packages
+with `"backstage": { "role": "cli-module" }` automatically.
 
 ```sh
-backstage-cli rsdoctor build     # Rspack build of the current package with a report
-backstage-cli rsdoctor start     # dev server of the current package with a live report
+yarn add --dev @red-hat-developer-hub/cli-module-rsdoctor
+```
+
+Confirm the commands are registered:
+
+```sh
+backstage-cli rsdoctor --help
+```
+
+You still need `@backstage/cli` (and typically `@backstage/cli-defaults` or the
+other CLI modules your workspace already uses). This package only adds the
+`rsdoctor` command group.
+
+## Commands
+
+Run these inside a frontend package (`packages/app` or a frontend plugin):
+
+```sh
+backstage-cli rsdoctor build     # Rspack build with a report + optional budget checks
+backstage-cli rsdoctor start     # dev server with a live report
 backstage-cli rsdoctor analyze   # re-open the report of a previous build
-backstage-cli rsdoctor check     # check a previous build against the size budgets
+backstage-cli rsdoctor check     # check a previous build against size budgets
 backstage-cli rsdoctor diff      # compare the sizes of two builds
 backstage-cli rsdoctor <command> --help
 ```
 
-Run them inside a frontend package, i.e. `packages/app` or a frontend plugin.
-Convenience scripts exist as well:
-
-```sh
-yarn build:rsdoctor                                            # app (= yarn workspace app build:rsdoctor)
-yarn workspace app start:rsdoctor                              # app dev server
-yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test build:rsdoctor
-yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test start:rsdoctor
-yarn rsdoctor:analyze                                          # re-open the app report
-yarn rsdoctor:analyze --port 4321 --no-open                    # fixed port, no browser
-yarn rsdoctor:check                                            # budgets against the last app build
-yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test check:rsdoctor  # same for the plugin
-yarn rsdoctor:diff --baseline path/to/previous/.rsdoctor       # size changes since a previous build
-```
-
-After `rsdoctor build` Rsdoctor starts a local report server and opens the
-browser (unless disabled, see below). The report data is written to
-`<package>/.rsdoctor/` (gitignored), so it can be re-opened later with
-`rsdoctor analyze`.
+After `rsdoctor build`, Rsdoctor starts a local report server and opens the
+browser (unless disabled). Report data is written to `<package>/.rsdoctor/`
+(gitignored) and can be re-opened with `rsdoctor analyze`.
 
 ### `rsdoctor build`
 
@@ -114,10 +120,52 @@ backstage-cli rsdoctor diff --baseline ../../main-build/.rsdoctor --serve    # i
 | `--html`, `--json`, `--output` | also write Rsdoctor's own bundle diff (needs `manifest.json` of both builds, i.e. normal-mode reports) |
 | `--serve`                      | open Rsdoctor's interactive bundle diff instead of writing a file                                      |
 
+## Pipeline / CI example
+
+When `CI` is set, `rsdoctor build` defaults to **brief** mode: a self-contained
+`rsdoctor-report.html`, no browser open, console summary on, and budget checks
+on when `rsdoctor.budgets.json` exists. Failures exit non-zero.
+
+```sh
+CI=true yarn workspace <frontend-package> backstage-cli rsdoctor build
+# -> <frontend-package>/.rsdoctor/rsdoctor-report.html
+# -> <frontend-package>/.rsdoctor/sizes.json
+```
+
+Optional baseline comparison against a previous main build:
+
+```sh
+CI=true yarn workspace <frontend-package> backstage-cli rsdoctor build \
+  --baseline ./baseline/sizes.json
+```
+
+Example GitHub Actions steps (generate in CI, persist as an artifact — no
+manual upload):
+
+```yaml
+- name: Rsdoctor build
+  run: CI=true yarn workspace <frontend-package> backstage-cli rsdoctor build
+
+- name: Upload Rsdoctor report
+  if: always()
+  uses: actions/upload-artifact@v4
+  with:
+    name: rsdoctor-<frontend-package>
+    path: |
+      path/to/<frontend-package>/.rsdoctor/rsdoctor-report.html
+      path/to/<frontend-package>/.rsdoctor/sizes.json
+```
+
+Rsdoctor reports its lint findings (duplicate packages, cross-chunk packages,
+...) as Rspack warnings. Because the Backstage CLI treats warnings as errors
+when `CI` is set, the module strips those findings from the build warnings on
+CI; they remain in the report. Without `CI` they are printed after the build as
+usual.
+
 ## Size budgets
 
 Put an `rsdoctor.budgets.json` next to the package's `package.json`. All sizes
-are gzipped, matching what the Backstage CLI prints. `packages/app` ships one:
+are gzipped, matching what the Backstage CLI prints:
 
 ```json
 {
@@ -187,38 +235,14 @@ is an initial chunk, and a `key` with the content hash removed so files can be
 matched across builds. Keep it as a CI artifact: it is the baseline for
 `--baseline` and `rsdoctor diff`.
 
-## CI
-
-```sh
-CI=true yarn build:rsdoctor
-# -> packages/app/.rsdoctor/rsdoctor-report.html, packages/app/.rsdoctor/sizes.json
-```
-
-On CI the build prints the summary (sizes, largest files, Rsdoctor findings),
-checks the budgets when `rsdoctor.budgets.json` exists, and fails when a
-budget is exceeded. A typical pull request job downloads the `sizes.json` of
-the last main-branch build and passes it as `--baseline`, then uploads its own
-`.rsdoctor/` as an artifact for the next comparison:
-
-```sh
-CI=true yarn workspace app backstage-cli rsdoctor build --baseline ./baseline/sizes.json
-```
-
-Rsdoctor reports its lint findings (duplicate packages, cross-chunk packages,
-...) as Rspack warnings. Because the Backstage CLI treats warnings as errors
-when `CI` is set, the module strips those findings from the build warnings on
-CI; they remain in the report. Without `CI` they are printed after the build as
-usual.
-
 ## Analysing a single frontend plugin
 
-`yarn build:rsdoctor` reports on the whole app bundle; the plugin's code is
-in there, but mixed with everything else. The regular plugin build
-(`backstage-cli package build`) uses Rollup, so Rsdoctor cannot attach to it.
-Inside a plugin, `rsdoctor build` therefore defaults to the module federation
-remote build, which bundles only the plugin and its dependencies with Rspack
-(output in `<plugin>/dist`, report in `<plugin>/.rsdoctor/`), and
-`rsdoctor start` runs the plugin's dev app from `dev/index.tsx`.
+The regular plugin build (`backstage-cli package build`) uses Rollup, so
+Rsdoctor cannot attach to it. Inside a plugin, `rsdoctor build` therefore
+defaults to the module federation remote build, which bundles only the plugin
+and its dependencies with Rspack (output in `<plugin>/dist`, report in
+`<plugin>/.rsdoctor/`), and `rsdoctor start` runs the plugin's dev app from
+`dev/index.tsx`.
 
 Keep in mind that a module federation remote splits dependencies into async
 chunks and declares shared packages, so its chunk graph is not the one the
@@ -228,9 +252,9 @@ actually load in the app.
 
 ### Plugin size budgets
 
-Budgets work the same way for plugins. `plugins/rsdoctor-test/rsdoctor.budgets.json`
-limits the plugin's module federation build (numbers are gzipped, about 20%
-above the current sizes):
+Budgets work the same way for plugins. In this workspace,
+`plugins/rsdoctor-test/rsdoctor.budgets.json` limits the plugin's module
+federation build (numbers are gzipped, about 20% above the current sizes):
 
 ```json
 {
@@ -267,10 +291,10 @@ dependency chunk limits are the interesting ones: they catch a plugin that
 starts to pull in a new large library or splits into many more chunks.
 
 ```sh
-yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test build:rsdoctor            # build + budgets
-yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test check:rsdoctor            # re-check the last build
+yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test build:rsdoctor
+yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test check:rsdoctor
 yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test backstage-cli rsdoctor diff --baseline ../../previous/.rsdoctor
-CI=true yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test build:rsdoctor    # brief report + checks on CI
+CI=true yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test build:rsdoctor
 ```
 
 ## What to look at for chunk questions
@@ -278,24 +302,22 @@ CI=true yarn workspace @red-hat-developer-hub/backstage-plugin-rsdoctor-test bui
 The **Bundle Size** page lists every emitted asset together with the modules it
 contains and lets you drill into a chunk. The **Bundle > Treemap** view shows
 which packages dominate each chunk, and the **Module Graph** answers why a
-module is in the bundle at all (its import chain). For the plugin chunk
-analysis in `docs/example-plugin-chunk-analysis.md`, search the Bundle Size
-page for `plugins/rsdoctor-test/src` to find the `main` chunk (sync registration)
-and the small async chunk holding `TodoPage`.
+module is in the bundle at all (its import chain). Search the Bundle Size page
+for your plugin source path to find registration vs page chunks.
 
 ## How the module works
 
-- `packages/cli-module-rsdoctor/src/lib/enableRsdoctor.ts` wraps the exported
-  `createConfig` of `@backstage/cli-module-build`'s internal bundler config
-  module. Every frontend config the CLI creates afterwards (build and dev
-  server) gets the plugin appended, except the optional `dist/public` auth
-  bundle, which would otherwise start a second Rsdoctor instance.
+- `src/lib/enableRsdoctor.ts` wraps the exported `createConfig` of
+  `@backstage/cli-module-build`'s internal bundler config module. Every
+  frontend config the CLI creates afterwards (build and dev server) gets the
+  plugin appended, except the optional `dist/public` auth bundle, which would
+  otherwise start a second Rsdoctor instance.
 - The commands then call the CLI's own `package build` / `package start`
   command implementations in the same process with the forwarded arguments.
-- `packages/cli-module-rsdoctor/index.cjs` is the entry `backstage-cli` loads
-  from the workspace. It registers the TypeScript transform of
-  `@backstage/cli-node` before requiring `src/index.ts`, the same way a CLI
-  module's generated `bin` does; a published build would use `dist` instead.
+- Locally, `index.cjs` is the entry `backstage-cli` loads from the workspace. It
+  registers the TypeScript transform of `@backstage/cli-node` before requiring
+  `src/index.ts`. A published package uses `dist/index.cjs.js` instead
+  (`publishConfig.main`).
 - Because this relies on internal paths of `@backstage/cli-module-build`, it
   may need adjusting when that package changes its layout. The commands fail
   at start-up in that case rather than silently building without Rsdoctor.

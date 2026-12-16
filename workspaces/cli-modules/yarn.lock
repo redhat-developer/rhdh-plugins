@@ -5620,6 +5620,8 @@ __metadata:
     "@rsdoctor/rspack-plugin": "npm:^1.6.3"
     "@rsdoctor/types": "npm:^1.6.3"
     cleye: "npm:^2.6.0"
+  bin:
+    cli-module-rsdoctor: bin/backstage-cli-module-rsdoctor
   languageName: unknown
   linkType: soft
 
