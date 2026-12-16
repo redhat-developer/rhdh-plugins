@@ -29,6 +29,10 @@ const IV_LENGTH = 12;
 const AUTH_TAG_LENGTH = 16;
 const ENCRYPTED_PREFIX = 'enc:';
 
+const DEDICATED_KEYS_PATH = 'intelligent-assistant.mcp.tokenEncryption.keys';
+const LEGACY_KEYS_PATH = 'backend.auth.keys';
+const LEGACY_EXTERNAL_ACCESS_PATH = 'backend.auth.externalAccess';
+
 export interface DecryptResult {
   plaintext: string | null;
   needsReEncrypt: boolean;
@@ -56,6 +60,39 @@ function decryptWithKey(key: Buffer, stored: string): string {
   return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString(
     'utf8',
   );
+}
+
+function readKeySecrets(config: Config, path: string): string[] | undefined {
+  const keys = config.getOptionalConfigArray(path);
+  if (!keys?.length) {
+    return undefined;
+  }
+  const secrets = keys
+    .map(k => k.getOptionalString('secret'))
+    .filter((s): s is string => !!s);
+  return secrets.length > 0 ? secrets : undefined;
+}
+
+function readLegacyExternalAccessSecrets(config: Config): string[] | undefined {
+  const entries = config.getOptionalConfigArray(LEGACY_EXTERNAL_ACCESS_PATH);
+  if (!entries?.length) {
+    return undefined;
+  }
+  const secrets = entries
+    .filter(entry => entry.getOptionalString('type') === 'legacy')
+    .map(entry => entry.getOptionalString('options.secret'))
+    .filter((s): s is string => !!s);
+  return secrets.length > 0 ? secrets : undefined;
+}
+
+export function isPlaintextTokenStorageAllowed(config: Config): boolean {
+  const explicit = config.getOptionalBoolean(
+    'intelligent-assistant.mcp.tokenEncryption.allowPlaintext',
+  );
+  if (explicit !== undefined) {
+    return explicit;
+  }
+  return process.env.NODE_ENV !== 'production';
 }
 
 class AesGcmEncryptor implements TokenEncryptor {
@@ -130,22 +167,44 @@ export function createTokenEncryptor(
   config: Config,
   logger: LoggerService,
 ): TokenEncryptor {
-  const keys = config.getOptionalConfigArray('backend.auth.keys');
-  const secrets = keys
-    ?.map(k => k.getOptionalString('secret'))
-    .filter((s): s is string => !!s);
+  const selected = [
+    {
+      secrets: readKeySecrets(config, DEDICATED_KEYS_PATH),
+      source: DEDICATED_KEYS_PATH,
+    },
+    {
+      secrets: readKeySecrets(config, LEGACY_KEYS_PATH),
+      source: LEGACY_KEYS_PATH,
+    },
+    {
+      secrets: readLegacyExternalAccessSecrets(config),
+      source: `${LEGACY_EXTERNAL_ACCESS_PATH} (type: legacy)`,
+    },
+  ].find(candidate => candidate.secrets?.length);
 
-  if (secrets && secrets.length > 0) {
+  if (selected?.secrets) {
     logger.info(
-      `Token encryption enabled — MCP user tokens will be encrypted at rest using backend.auth.keys (${secrets.length} key(s) configured)`,
+      `Token encryption enabled — MCP user tokens will be encrypted at rest using ${selected.source} (${selected.secrets.length} key(s) configured)`,
     );
-    return new AesGcmEncryptor(secrets, logger);
+    return new AesGcmEncryptor(selected.secrets, logger);
+  }
+
+  const keySources =
+    `${DEDICATED_KEYS_PATH} (preferred), ${LEGACY_KEYS_PATH}, ` +
+    `or ${LEGACY_EXTERNAL_ACCESS_PATH} with type: legacy`;
+
+  if (!isPlaintextTokenStorageAllowed(config)) {
+    throw new Error(
+      'MCP user token encryption is required: configure ' +
+        `${keySources}, or set intelligent-assistant.mcp.tokenEncryption.allowPlaintext: true ` +
+        'to explicitly permit plaintext storage.',
+    );
   }
 
   logger.warn(
-    'Token encryption disabled — backend.auth.keys not configured. ' +
-      'MCP user tokens will be stored as plaintext. ' +
-      'Configure backend.auth.keys for production deployments.',
+    'Token encryption disabled — no encryption keys configured ' +
+      `(tried ${keySources}). ` +
+      'MCP user tokens will be stored as plaintext.',
   );
   return new PlaintextPassthrough();
 }
