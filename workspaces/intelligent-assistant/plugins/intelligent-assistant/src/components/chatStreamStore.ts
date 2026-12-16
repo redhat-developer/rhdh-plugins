@@ -21,8 +21,14 @@ import {
 } from '../hooks/toolCallsCacheStore';
 import type { CreateMessageVariables } from '../hooks/useCreateCoversationMessage';
 import { Attachment, ToolCall } from '../types';
-import { normalizeChatUserInput } from '../utils/lightspeed-chatbox-message-utils';
-import { transformDocumentsToSources } from '../utils/lightspeed-chatbox-utils';
+import {
+  normalizeChatUserInput,
+  // CSS-clean mapping only — do not import lightspeed-chatbox-utils.tsx here.
+  // ChatStreamProvider is always mounted; pulling Spinner/RagSourceLabel CSS
+  // into this graph reintroduces css-extract-rspack-plugin "Conflicting order"
+  // failures under CI (same constraint as notebookStreamStore).
+  transformDocumentsToSources,
+} from '../utils/lightspeed-chatbox-message-utils';
 import queryClient from '../utils/queryClient';
 import {
   applyStreamErrorToLastMessage,
@@ -255,6 +261,7 @@ export function createChatStreamStore(): ChatStreamStore {
           selectedModel,
           startedOnTemp,
           toolCallsCacheKeyPrefix,
+          // Keep chat stream store CSS-clean: pure mapping without RagSourceLabel JSX.
           transformDocumentsToSources,
           onStartEvent: ({ requestId, newConversationId }) => {
             onRequestIdReady?.(requestId, newConversationId || undefined);

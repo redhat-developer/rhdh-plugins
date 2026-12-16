@@ -239,7 +239,7 @@ describe('chatStreamStore', () => {
     ).toContain('ok');
   });
 
-  it('attaches inline RAG source labels (headerContent) from referenced_documents', async () => {
+  it('maps referenced_documents to sources with ragSource (no JSX headerContent)', async () => {
     const reader = createMockReader([
       encodeSSE('start', { request_id: 'req-rag' }),
       encodeSSE('token', { token: 'answer' }),
@@ -264,7 +264,8 @@ describe('chatStreamStore', () => {
       };
     };
     expect(last?.sources?.sources?.[0]?.ragSource).toBe('my-knowledge');
-    expect(last?.sources?.sources?.[0]?.headerContent).toBeDefined();
+    // Store stays CSS-clean; RagSourceLabel pills are added in the chat UI layer.
+    expect(last?.sources?.sources?.[0]?.headerContent).toBeUndefined();
   });
 
   it('passes AbortSignal to createMessage and aborts it on stop', async () => {
