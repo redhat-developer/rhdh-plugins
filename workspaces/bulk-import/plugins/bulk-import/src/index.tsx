@@ -37,6 +37,7 @@ import {
 } from './api/BulkImportBackendClient';
 import BulkImportIcon from './components/BulkImportIcon';
 import { bulkImportTranslations } from './translations';
+import { bulkImportTranslationRef } from './translations/ref';
 
 // Avoid MUI v5 class collisions when loaded as an NFS dynamic plugin (RHDHBUGS-4028 / RHDHBUGS-986).
 ClassNameGenerator.configure(componentName => {
@@ -77,7 +78,7 @@ const bulkImportPage = PageBlueprint.make({
   // Re-visit this when we have the custom NavContent Extension in place. Ref Jira: https://redhat.atlassian.net/browse/RHIDP-12094
   if: bulkImportAccess,
   params: {
-    title: 'Bulk import',
+    title: bulkImportTranslationRef('page.title'),
     icon: <BulkImportIcon />,
     path: '/bulk-import',
     routeRef: rootRouteRef,
