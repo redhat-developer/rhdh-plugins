@@ -63,19 +63,50 @@ describe('validatePullRequestDetails', () => {
     safeParse.mockRestore();
   });
 
-  it('accepts a host and repository that differ from the expected only in casing', () => {
-    const details = {
-      ...prDetails({ number: 1 }),
-      host: 'GitHub.com',
-      repo: 'Acme/Repo',
-      id: 'GitHub.com/Acme/Repo#1',
-    };
+  it.each([
+    {
+      name: 'provider casing',
+      requested: { host: 'github.com', repo: 'acme/repo' },
+      providerCasing: { host: 'GitHub.com', repo: 'Acme/Repo' },
+    },
+    {
+      name: 'caller casing',
+      requested: { host: 'GitHub.com', repo: 'Acme/Repo' },
+      providerCasing: { host: 'GitHub.com', repo: 'Acme/Repo' },
+    },
+    {
+      name: 'provider lowercasing',
+      requested: { host: 'GitHub.com', repo: 'Acme/Repo' },
+      providerCasing: { host: 'github.com', repo: 'acme/repo' },
+    },
+  ])(
+    'accepts and echoes the requested host, repo and id back regardless of casing ($name)',
+    ({ requested, providerCasing }) => {
+      const casing = (host: string, repo: string) => ({
+        host,
+        repo,
+        id: `${host}/${repo}#1`,
+      });
 
-    expect(validatePullRequestDetails(details, expected)).toEqual({
-      valid: details,
-      commentsExcessCount: 0,
-    });
-  });
+      const detailsFromProvider = {
+        ...prDetails({ number: 1 }),
+        ...casing(providerCasing.host, providerCasing.repo),
+      };
+
+      expect(
+        validatePullRequestDetails(detailsFromProvider, {
+          ...expected,
+          ...requested,
+        }),
+      ).toEqual({
+        valid: {
+          ...detailsFromProvider,
+          ...casing(requested.host, requested.repo),
+        },
+        commentsExcessCount: 0,
+      });
+    },
+  );
 
   it.each([
     ['provider', { provider: 'gitlab' }],

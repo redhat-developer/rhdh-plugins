@@ -257,7 +257,7 @@ export class PullRequestService {
     let details: PullRequestDetails;
     try {
       details = await prProvider.getPullRequest({
-        host: source.host,
+        host,
         token,
         repo,
         number,
@@ -310,7 +310,7 @@ export class PullRequestService {
 
     const validatedDetails = validatePullRequestDetails(details, {
       provider: source.type,
-      host: source.host,
+      host,
       repo,
       number,
       commentsLimit: RECENT_COMMENTS_LIMIT,

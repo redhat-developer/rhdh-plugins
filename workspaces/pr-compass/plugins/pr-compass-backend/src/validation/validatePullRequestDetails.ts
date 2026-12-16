@@ -45,14 +45,22 @@ export function validatePullRequestDetails(
     return undefined;
   }
 
+  const valid = {
+    ...result.data,
+    // Echo the requested host, repository and id back for consumers as provider may canonize them.
+    host: expected.host,
+    repo: expected.repo,
+    id: `${expected.host}/${expected.repo}#${expected.number}`,
+  };
+
   const { comments } = result.data;
   if (comments.length <= expected.commentsLimit) {
-    return { valid: result.data, commentsExcessCount: 0 };
+    return { valid, commentsExcessCount: 0 };
   }
   const newestComments = comments.slice(-expected.commentsLimit);
   return {
     valid: {
-      ...result.data,
+      ...valid,
       comments: newestComments,
       commentsTruncated: true,
     },

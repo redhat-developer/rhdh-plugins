@@ -888,17 +888,21 @@ describe('PullRequestService', () => {
       expect(gitlab.getPullRequest).not.toHaveBeenCalled();
     });
 
-    it('matches the host case-insensitively', async () => {
+    it('matches the host and repo case-insensitively', async () => {
       github.getPullRequest.mockResolvedValue(prDetails({ number: 1 }));
 
       await service.get({
         scmTokens: { 'github:github.com': 'github-token' },
         ...getOptions,
         host: 'GitHub.com',
+        repo: 'Acme/Repo',
       });
 
       expect(github.getPullRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ host: 'github.com' }),
+        expect.objectContaining({
+          host: 'GitHub.com',
+          repo: 'Acme/Repo',
+        }),
       );
     });
 
