@@ -30,10 +30,10 @@ import {
   GITHUB_PR_LIFECYCLE_METRIC_IDS,
 } from './GithubConfig';
 import {
-  getAverageTimeToFirstReview,
-  getTimeToFirstApproval,
-  getTimeToMerge,
-} from './utils/getAveragePrDuration';
+  getAverageDaysToFirstApproval,
+  getAverageDaysToFirstReview,
+  getAverageDaysToMerge,
+} from './utils/getAverageDays';
 import { FETCH_LOOKBACK_DAYS } from './constants';
 
 export class GithubPRLifecycleProvider implements MetricProvider<'number'> {
@@ -114,12 +114,12 @@ export class GithubPRLifecycleProvider implements MetricProvider<'number'> {
 
     const results = new Map<string, number>();
 
-    const timeToReview = getAverageTimeToFirstReview(prs, since7d);
+    const timeToReview = getAverageDaysToFirstReview(prs, since7d);
     if (timeToReview !== undefined) {
       results.set(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_REVIEW, timeToReview);
     }
 
-    const timeToApprove = getTimeToFirstApproval(prs, since7d);
+    const timeToApprove = getAverageDaysToFirstApproval(prs, since7d);
     if (timeToApprove !== undefined) {
       results.set(
         GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_APPROVE,
@@ -127,7 +127,7 @@ export class GithubPRLifecycleProvider implements MetricProvider<'number'> {
       );
     }
 
-    const timeToMerge = getTimeToMerge(prs, since7d);
+    const timeToMerge = getAverageDaysToMerge(prs, since7d);
     if (timeToMerge !== undefined) {
       results.set(GITHUB_PR_LIFECYCLE_METRIC_IDS.TIME_TO_MERGE, timeToMerge);
     }

@@ -16,10 +16,10 @@
 
 import { PullRequestWithReviews } from '../../github/types';
 import {
-  getAverageTimeToFirstReview,
-  getTimeToFirstApproval,
-  getTimeToMerge,
-} from './getAveragePrDuration';
+  getAverageDaysToFirstApproval,
+  getAverageDaysToFirstReview,
+  getAverageDaysToMerge,
+} from './getAverageDays';
 
 function mockPullRequest(
   overrides: Partial<PullRequestWithReviews> &
@@ -32,13 +32,13 @@ function mockPullRequest(
   };
 }
 
-describe('getAveragePrDuration', () => {
+describe('getAverageDays', () => {
   const since = '2024-01-13T00:00:00.000Z';
 
-  describe('getAverageTimeToFirstReview', () => {
+  describe('getAverageDaysToFirstReview', () => {
     it('should average only PRs whose first review is in the window', () => {
       expect(
-        getAverageTimeToFirstReview(
+        getAverageDaysToFirstReview(
           [
             mockPullRequest({
               createdAt: '2024-01-17T10:00:00.000Z',
@@ -74,7 +74,7 @@ describe('getAveragePrDuration', () => {
 
     it('should return undefined when no reviews fall in the window', () => {
       expect(
-        getAverageTimeToFirstReview(
+        getAverageDaysToFirstReview(
           [
             mockPullRequest({
               createdAt: '2024-01-01T10:00:00.000Z',
@@ -87,10 +87,10 @@ describe('getAveragePrDuration', () => {
     });
   });
 
-  describe('getTimeToFirstApproval', () => {
+  describe('getAverageDaysToFirstApproval', () => {
     it('should use the first APPROVED review only', () => {
       expect(
-        getTimeToFirstApproval(
+        getAverageDaysToFirstApproval(
           [
             mockPullRequest({
               createdAt: '2024-01-17T10:00:00.000Z',
@@ -114,10 +114,10 @@ describe('getAveragePrDuration', () => {
     });
   });
 
-  describe('getTimeToMerge', () => {
+  describe('getAverageDaysToMerge', () => {
     it('should average merge durations for merges in the window', () => {
       expect(
-        getTimeToMerge(
+        getAverageDaysToMerge(
           [
             mockPullRequest({
               createdAt: '2024-01-17T10:00:00.000Z',

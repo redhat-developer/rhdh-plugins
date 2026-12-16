@@ -22,7 +22,7 @@ type ReviewNode = {
   createdAt: string;
 };
 
-export function getAverageTimeToFirstReview(
+export function getAverageDaysToFirstReview(
   pullRequests: PullRequestWithReviews[],
   since: Date | string,
 ): number | undefined {
@@ -34,7 +34,7 @@ export function getAverageTimeToFirstReview(
   return getAveragePrDurationDays(pullRequests, since, getEndpointAt);
 }
 
-export function getTimeToFirstApproval(
+export function getAverageDaysToFirstApproval(
   pullRequests: PullRequestWithReviews[],
   since: Date | string,
 ): number | undefined {
@@ -49,7 +49,7 @@ export function getTimeToFirstApproval(
   return getAveragePrDurationDays(pullRequests, since, getEndpointAt);
 }
 
-export function getTimeToMerge(
+export function getAverageDaysToMerge(
   pullRequests: PullRequestWithReviews[],
   since: Date | string,
 ): number | undefined {
@@ -81,10 +81,10 @@ function getAveragePrDurationDays(
     }
   }
 
-  return getAverageDays(durations);
+  return averageDays(durations);
 }
 
-function getAverageDays(duration: Duration): number | undefined {
+function averageDays(duration: Duration): number | undefined {
   const msPerDay = 1000 * 60 * 60 * 24;
 
   if (duration.count === 0) return undefined;
