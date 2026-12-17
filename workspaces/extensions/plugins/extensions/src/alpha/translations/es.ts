@@ -24,6 +24,7 @@ import { extensionsTranslationRef } from './ref';
 const extensionsTranslationEs = createTranslationMessages({
   ref: extensionsTranslationRef,
   messages: {
+    'page.title': 'Extensiones',
     'header.title': 'Extensiones',
     'header.extensions': 'Extensiones',
     'header.catalog': 'Catálogo',
