@@ -29,11 +29,6 @@ export class GitlabGraphqlError extends CustomErrorBase {
   }
 
   constructor(readonly errors: ReadonlyArray<GraphqlError>, message?: string) {
-    super(
-      message ??
-        `GitLab GraphQL errors: ${errors
-          .map(error => error.message ?? 'Unknown GraphQL error')
-          .join('; ')}`,
-    );
+    super(message ?? 'GitLab GraphQL request failed');
   }
 }

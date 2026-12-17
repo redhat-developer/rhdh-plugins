@@ -74,7 +74,7 @@ describe('isUnsupportedClosedMrFilterError', () => {
   it('should not match auth or generic GraphQL failures', () => {
     expect(
       isUnsupportedClosedMrFilterError(
-        new Error('GitLab GraphQL request failed with status 401 Unauthorized'),
+        new Error('GitLab GraphQL request failed: Unauthorized'),
       ),
     ).toBe(false);
     expect(isUnsupportedClosedMrFilterError(new Error('timeout'))).toBe(false);

@@ -281,12 +281,12 @@ describe('GitlabClient', () => {
     it('should throw on unrelated GraphQL failures', async () => {
       const since = new Date('2024-01-01T00:00:00Z');
       mockedGraphql.projectMergeRequestCount.mockRejectedValue(
-        new Error('GitLab GraphQL request failed with status 401 Unauthorized'),
+        new Error('GitLab GraphQL request failed: Unauthorized'),
       );
 
       await expect(
         gitlabClient.getClosedMergeRequestsCount(url, projectSlug, { since }),
-      ).rejects.toThrow('401 Unauthorized');
+      ).rejects.toThrow('GitLab GraphQL request failed: Unauthorized');
       expect(mockedRest.mergeRequests).not.toHaveBeenCalled();
       expect(mockedLogger.warn).not.toHaveBeenCalled();
     });

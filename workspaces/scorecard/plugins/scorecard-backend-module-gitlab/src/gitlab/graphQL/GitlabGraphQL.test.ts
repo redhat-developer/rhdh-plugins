@@ -116,7 +116,7 @@ describe('GitlabGraphql', () => {
       ).rejects.toEqual(
         expect.objectContaining({
           name: 'GitlabGraphqlError',
-          message: `GitLab GraphQL errors: ${graphqlErrors[0].message}`,
+          message: 'GitLab GraphQL request failed',
           errors: graphqlErrors,
         }),
       );
@@ -132,9 +132,7 @@ describe('GitlabGraphql', () => {
       const client = new GitlabGraphql(mockConfig, mockedLogger);
       await expect(
         client.request({ url, query: 'query { project { id } }' }),
-      ).rejects.toThrow(
-        'GitLab GraphQL request failed with status 401 Unauthorized',
-      );
+      ).rejects.toThrow('GitLab GraphQL request failed: Unauthorized');
     });
 
     it('should throw when integration is missing', async () => {

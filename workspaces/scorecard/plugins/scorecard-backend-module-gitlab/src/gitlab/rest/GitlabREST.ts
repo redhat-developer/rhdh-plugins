@@ -27,7 +27,9 @@ import type {
   JobsRequestParams,
   JobsResponse,
 } from '../types';
+import { getGitlabHttpErrorMessage } from '../utils/getGitlabHttpErrorMessage';
 import { parseJobsResponse } from '../utils/parseJobsResponse';
+import { getGitbeakerErrorStatus } from './utils/getGitbeakerErrorStatus';
 import { parseMergeRequestsResponse } from './utils/parseMergeRequestsResponse';
 
 type JobsAllOptions = NonNullable<Parameters<Gitlab['Jobs']['all']>[1]>;
@@ -74,13 +76,19 @@ export class GitlabREST {
   ): Promise<MRsResponse> {
     const api = await this.getGitlabApi(url);
 
-    const response = await api.MergeRequests.all({
-      projectId: projectSlug,
-      page: 1,
-      ...requestParams,
-    });
+    try {
+      const response = await api.MergeRequests.all({
+        projectId: projectSlug,
+        page: 1,
+        ...requestParams,
+      });
 
-    return parseMergeRequestsResponse(response, this.logger);
+      return parseMergeRequestsResponse(response, this.logger);
+    } catch (error) {
+      throw new Error(
+        getGitlabHttpErrorMessage('REST', getGitbeakerErrorStatus(error)),
+      );
+    }
   }
 
   async jobs(
@@ -100,8 +108,14 @@ export class GitlabREST {
       ...(page !== undefined ? { page } : {}),
     } as JobsAllOptions;
 
-    const response = await api.Jobs.all(projectSlug, jobParams);
+    try {
+      const response = await api.Jobs.all(projectSlug, jobParams);
 
-    return parseJobsResponse(response, this.logger);
+      return parseJobsResponse(response, this.logger);
+    } catch (error) {
+      throw new Error(
+        getGitlabHttpErrorMessage('REST', getGitbeakerErrorStatus(error)),
+      );
+    }
   }
 }

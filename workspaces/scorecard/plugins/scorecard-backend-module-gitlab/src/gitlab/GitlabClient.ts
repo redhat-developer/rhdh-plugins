@@ -184,11 +184,9 @@ export class GitlabClient {
         throw error;
       }
 
-      const message = error instanceof Error ? error.message : String(error);
-
       this.logger.warn(
         `GitLab GraphQL closed merge request filters are unsupported for '${projectSlug}' ` +
-          `(requires GitLab ≥ 18.6 for closedAfter); falling back to REST: ${message}`,
+          `(requires GitLab ≥ 18.6 for closedAfter); falling back to REST`,
       );
 
       return this.getClosedMergeRequestsCountRest(url, projectSlug, options);

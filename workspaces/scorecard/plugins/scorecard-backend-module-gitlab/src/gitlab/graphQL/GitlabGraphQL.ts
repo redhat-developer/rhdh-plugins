@@ -22,6 +22,7 @@ import {
 } from '@backstage/integration';
 import { isTimestampInWindow } from '../utils/isTimestampInWindow';
 import { scanByCursor } from '../../utils/scanByCursor';
+import { getGitlabHttpErrorMessage } from '../utils/getGitlabHttpErrorMessage';
 import { GitlabGraphqlError } from './GitlabGraphqlError';
 import type { GraphqlRequestOptions, GraphqlResponseBody } from './types';
 import {
@@ -89,9 +90,7 @@ export class GitlabGraphql {
     });
 
     if (!response.ok) {
-      throw new Error(
-        `GitLab GraphQL request failed with status ${response.status} ${response.statusText}`,
-      );
+      throw new Error(getGitlabHttpErrorMessage('GraphQL', response.status));
     }
 
     const body = (await response.json()) as GraphqlResponseBody;
