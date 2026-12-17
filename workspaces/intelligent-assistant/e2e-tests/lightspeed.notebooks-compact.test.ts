@@ -165,6 +165,28 @@ for (const mode of ['Overlay', 'Dock to window'] as const) {
       ).toBeVisible();
     });
 
+    test('create modal: cancel leaves the list and a typed name opens the editor', async () => {
+      await switchToCompactNotebooks(sharedPage, translations, mode);
+      const cancelled = 'Compact Cancel';
+      const created = 'Compact Named';
+
+      const modal = await notebooks.openCreateNotebookModalFromEmptyList();
+      await modal.fillName(cancelled);
+      await modal.dismiss();
+      await notebooks.expectNotebookCardAbsent(cancelled);
+
+      const again = await notebooks.openCreateNotebookModalFromEmptyList();
+      await again.fillName(created);
+      await again.confirmCreate(0);
+      await expect(notebooks.uploadResourceHeading()).toBeVisible();
+      await notebooks.ensureDocumentSidebarExpanded();
+      await expect(notebooks.sidebarTitleText()).toContainText(created);
+
+      await notebooks.clickCompactHeaderCloseNotebook();
+      await notebooks.expectNotebookCardDisplayed(created);
+      await notebooks.deleteNotebookCardFromGrid(created);
+    });
+
     test('display mode switch preserves notebooks tab', async () => {
       const otherMode: DisplayMode =
         mode === 'Overlay' ? 'Dock to window' : 'Overlay';
