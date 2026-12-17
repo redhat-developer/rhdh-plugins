@@ -229,7 +229,7 @@
 }
 
 /*
- * Prefer PF danger text (prototype). Theme-aware fallback via
+ * Prefer PF danger text. Theme-aware fallback via
  * --builder-step-stroke-danger (light #b1380b / dark #f89b78) — not
  * --bui-fg-danger, which stays harsh (#ec3b18) on local Backstage.
  */
@@ -281,7 +281,7 @@
   color: var(--step-type-color);
 }
 
-/* Prototype parity: 8×8 gray dots; expand hit target beyond the visual size. */
+/* 8×8 gray dots; expand the hit target beyond the visual size. */
 .stepHandle {
   width: 8px !important;
   height: 8px !important;
