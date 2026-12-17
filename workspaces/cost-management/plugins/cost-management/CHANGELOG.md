@@ -25,6 +25,16 @@
 - Updated dependencies [f6629fc]
   - @red-hat-developer-hub/plugin-cost-management-common@2.5.0
 
+## 2.4.3
+
+### Patch Changes
+
+- 7bdbc9f: Fix scoped RBAC catalog fetch by using direct HCC resource-type URLs when a
+  token is present, and chunk project permission authorize calls to avoid RBAC
+  413 Payload Too Large on large cluster×project products.
+- Updated dependencies [7bdbc9f]
+  - @red-hat-developer-hub/plugin-cost-management-common@2.4.3
+
 ## 2.4.1
 
 ### Patch Changes

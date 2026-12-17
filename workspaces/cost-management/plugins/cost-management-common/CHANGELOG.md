@@ -19,6 +19,14 @@
   token is present, and chunk project permission authorize calls to avoid RBAC
   413 Payload Too Large on large cluster×project products.
 
+## 2.4.3
+
+### Patch Changes
+
+- 7bdbc9f: Fix scoped RBAC catalog fetch by using direct HCC resource-type URLs when a
+  token is present, and chunk project permission authorize calls to avoid RBAC
+  413 Payload Too Large on large cluster×project products.
+
 ## 2.4.1
 
 ## 2.4.0
