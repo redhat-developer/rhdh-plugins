@@ -20,7 +20,7 @@ import {
   renderInTestApp,
   TestApiProvider,
 } from '@backstage/test-utils';
-import { configApiRef } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { QuickstartButton } from './QuickstartButton';
 import { useQuickstartDrawerContext } from '../../hooks/useQuickstartDrawerContext';
 
@@ -58,7 +58,7 @@ describe('QuickstartButton', () => {
 
   const renderWithApi = (configApi = mockConfigApi) => {
     return renderInTestApp(
-      <TestApiProvider apis={[[configApiRef, configApi]]}>
+      <TestApiProvider apis={[[coreApis.config, configApi]]}>
         <QuickstartButton />
       </TestApiProvider>,
     );
@@ -113,7 +113,7 @@ describe('QuickstartButton', () => {
     const { rerender } = await renderWithApi();
 
     rerender(
-      <TestApiProvider apis={[[configApiRef, mockConfigApi]]}>
+      <TestApiProvider apis={[[coreApis.config, mockConfigApi]]}>
         <QuickstartButton onClick={mockOnClick} />
       </TestApiProvider>,
     );
@@ -129,7 +129,7 @@ describe('QuickstartButton', () => {
     const { rerender } = await renderWithApi();
 
     rerender(
-      <TestApiProvider apis={[[configApiRef, mockConfigApi]]}>
+      <TestApiProvider apis={[[coreApis.config, mockConfigApi]]}>
         <QuickstartButton title="Custom Quickstart" />
       </TestApiProvider>,
     );
@@ -142,7 +142,7 @@ describe('QuickstartButton', () => {
     const { rerender } = await renderWithApi();
 
     rerender(
-      <TestApiProvider apis={[[configApiRef, mockConfigApi]]}>
+      <TestApiProvider apis={[[coreApis.config, mockConfigApi]]}>
         <QuickstartButton style={customStyle} />
       </TestApiProvider>,
     );

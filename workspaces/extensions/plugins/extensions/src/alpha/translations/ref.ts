@@ -403,7 +403,7 @@ export const extensionsMessages = {
     earlyStageExperimental: 'An early-stage, experimental plugin',
     addedByAdmin: 'Plugins added by the administrator',
   },
-};
+} as const;
 
 /**
  * Translation reference for extensions plugin

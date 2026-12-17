@@ -23,11 +23,15 @@ import { type ComponentProps, useEffect, useRef } from 'react';
 import {
   type AppNode,
   ExtensionBoundary,
-  IconComponent,
   dialogApiRef,
   useTranslationRef,
 } from '@backstage/frontend-plugin-api';
-import { alertApiRef, useApi, useRouteRef } from '@backstage/core-plugin-api';
+import {
+  type IconComponent,
+  alertApiRef,
+  useApi,
+  useRouteRef,
+} from '@backstage/core-plugin-api';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import { catalogTranslationRef } from '@backstage/plugin-catalog';
 import { catalogEntityDeletePermission } from '@backstage/plugin-catalog-common/alpha';

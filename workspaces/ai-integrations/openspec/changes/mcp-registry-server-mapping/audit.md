@@ -1,9 +1,20 @@
 ## Audit Report: mcp-registry-server-mapping
 
-**Last audited:** 2026-11-10T14:44:19Z (limited task-status reconciliation review)
+**Last audited:** 2026-12-07T21:26:50Z (limited closeout review; see closeout note below)
 
 **Previous full artifact audit:** 2026-09-15T19:51:11Z. Its findings and counts
 below remain historical; this follow-up does not clear them.
+
+### Closeout note (2026-12-07, RHDH 2.1 cleanup #5845)
+
+Limited closeout review for archival, not a new full artifact or implementation
+audit. Task 4.2 remains unchecked: no evidence was found that produced fixtures
+pass runtime validation against the upstream `mcp-server` `API` entity schema.
+TypeScript `McpServerApiEntity` typing and output-field assertions do not count
+as that evidence. A scoped runtime check could not run (workspace dependencies
+not installed). This gap is not a maintainer-accepted limitation, so it blocks
+archival: the change stays active and its delta specs are not synced until that
+evidence is recorded. No tests were run for this closeout.
 
 ### Task-status reconciliation follow-up (RHIDP-18761)
 

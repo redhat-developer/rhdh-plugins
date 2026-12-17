@@ -58,6 +58,14 @@ const intelligentAssistantTranslationFr = createTranslationMessages({
       'Les types de fichiers pris en charge sont : .txt, .yaml et .json. La taille maximale des fichiers est de 25 Mo.',
     'chatbox.header.title': 'Assistant intelligent du centre de développement',
     'chatbox.message.placeholder': 'Saisissez un prompt.',
+    'skills.title': 'Compétences',
+    'skills.loading': 'Chargement des compétences...',
+    'skills.noMatch': 'Aucune compétence correspondante trouvée.',
+    'skills.empty': 'Aucune compétence disponible.',
+    'skills.error':
+      'Impossible de charger les compétences. Vous pouvez poursuivre la conversation.',
+    'skills.permissionDenied':
+      "Vous n'avez pas l'autorisation d'accéder aux compétences. Vous pouvez poursuivre la conversation.",
     'chatbox.provider.other': 'Autre',
     'chatbox.search.placeholder': 'Recherche',
     'chatbox.welcome.description': "Comment puis-je vous aider aujourd'hui ?",
@@ -252,6 +260,13 @@ const intelligentAssistantTranslationFr = createTranslationMessages({
     'notebook.upload.modal.selectedFiles':
       '{{count}} des {{max}} fichiers sélectionnés',
     'notebook.upload.modal.separator': 'ou',
+    'notebook.create.modal.title': 'Créer un nouveau notebook',
+    'notebook.create.modal.nameLabel': 'Nom du notebook',
+    'notebook.create.modal.createButton': 'Créer',
+    'notebook.create.modal.createButtonWithCount': 'Créer ({{count}})',
+    'notebook.create.modal.clearName': 'Effacer le nom du notebook',
+    'notebook.create.error.generic':
+      'Échec de la création du notebook. Veuillez réessayer.',
     'notebook.upload.modal.title': 'Ajouter des ressources',
     'notebook.view.close': 'Fermer le carnet',
     'notebook.view.documents.add': 'Ajouter',
@@ -346,10 +361,19 @@ const intelligentAssistantTranslationFr = createTranslationMessages({
     'settings.displayMode.fullscreen': 'Plein écran',
     'settings.displayMode.label': "Mode d'affichage",
     'settings.displayMode.overlay': 'Recouvrir',
-    'settings.mcp.badge': 'Nouveau',
     'settings.panel.title': 'Paramètres',
-    'settings.mcp.label': 'Paramètres MCP',
-    'settings.prompt.label': 'Paramètres de prompts',
+    'settings.menu.label': 'Paramètres',
+    'settings.menu.badge': 'Nouveau',
+    'settings.preferences.tab.title': 'Préférences',
+    'settings.preferences.pinnedChats.label': 'Discussions épinglées',
+    'settings.preferences.pinnedChats.description':
+      "Afficher les discussions épinglées dans le panneau d'historique des conversations.",
+    'settings.preferences.savedPrompts.label': 'Prompts sauvegardés',
+    'settings.preferences.savedPrompts.description':
+      "Afficher les prompts sauvegardés dans le panneau d'historique des conversations.",
+    'settings.preferences.screenContext.label': "Contexte d'écran",
+    'settings.preferences.screenContext.description':
+      "Partager votre écran actuel avec l'assistant lors de l'envoi de messages. Désactivé par défaut.",
     'settings.pinned.disable': 'Désactiver les discussions épinglées',
     'settings.pinned.disabled.description':
       'Les discussions épinglées sont actuellement désactivées.',

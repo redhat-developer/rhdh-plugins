@@ -1,5 +1,17 @@
 # @red-hat-developer-hub/backstage-plugin-scorecard-common
 
+## 4.8.0
+
+### Minor Changes
+
+- c5f857d: Backstage version bump to v1.57.1
+
+## 4.7.0
+
+### Minor Changes
+
+- 35e4256: Backstage version bump to v1.56.4
+
 ## 4.6.1
 
 ## 4.6.0

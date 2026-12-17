@@ -21,13 +21,14 @@ import {
   StatusRunning,
 } from '@backstage/core-components';
 
+import { BulkImportTranslate } from '../hooks/useTranslation';
 import { WorkflowStatus } from '../types';
 
 export const statusMapKeys = Object.values(WorkflowStatus);
 
 export type StatusMapKey = WorkflowStatus;
 
-export const createStatusMap = (t: (key: string) => string) =>
+export const createStatusMap = (t: BulkImportTranslate) =>
   ({
     [WorkflowStatus.Pending]: t('workflows.workflowPending'),
     [WorkflowStatus.Active]: t('workflows.workflowActive'),
@@ -50,7 +51,7 @@ export const statusIconMap: Record<StatusMapKey, JSX.Element> = {
 
 export const getWorkflowStatusInfo = (
   status: string,
-  t: (key: string) => string,
+  t: BulkImportTranslate,
 ): { workflowLabelText: string; workflowIcon: React.ReactNode | null } => {
   const map = createStatusMap(t);
   if (statusMapKeys.includes(status as StatusMapKey)) {

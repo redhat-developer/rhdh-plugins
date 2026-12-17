@@ -54,7 +54,7 @@ const KeyValueTextField = ({
         helperText={fieldError}
       />
       <FormHelperText style={{ marginLeft: '0.8rem' }}>
-        {t('previewFile.useSemicolonSeparator' as any, {
+        {t('previewFile.useSemicolonSeparator', {
           label: label.toLocaleLowerCase('en-US'),
         })}
       </FormHelperText>

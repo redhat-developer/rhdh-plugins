@@ -20,6 +20,10 @@ import { entityOverviewLayoutExtension } from './entityOverviewLayoutExtension';
 /**
  * Catalog entity page layout overrides for app-defaults (RHIDP-16564).
  *
+ * Overview alerts attach to `entity-content-layout:catalog/rhdh` (not a
+ * stock overview content override), so disabling that layout restores
+ * upstream Overview selection / stock default layout.
+ *
  * @internal
  */
 export const entityPageLayoutExtensions = [

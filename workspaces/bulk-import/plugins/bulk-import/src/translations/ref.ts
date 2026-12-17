@@ -17,6 +17,7 @@
 import { createTranslationRef } from '@backstage/core-plugin-api/alpha';
 
 // CRITICAL: Export messages separately for testing
+// `as const` keeps message literals so TranslationFunction can infer interpolation options
 export const bulkImportMessages = {
   page: {
     title: 'Bulk import',
@@ -105,6 +106,10 @@ export const bulkImportMessages = {
       'No GitHub or GitLab integrations are configured. Please add at least one integration to use the bulk import feature.',
     addIntegrationsToConfig:
       'To resolve this issue, ensure that the integrations are added to your Backstage configuration file (app-config.yaml).',
+    noAuthProvidersConfigured:
+      'SCM integrations are configured, but the matching GitHub or GitLab auth providers are missing. Bulk Import needs both integrations and auth.providers to list repositories.',
+    addAuthProvidersToConfig:
+      'Add the matching auth.providers entries to your Backstage configuration file (app-config.yaml). If GitHub or GitLab is not your primary sign-in provider, configure it as an auxiliary auth provider.',
   },
   validation: {
     componentNameInvalid:
@@ -296,7 +301,7 @@ export const bulkImportMessages = {
     errorFetchingData: 'Error fetching data',
     noActions: 'No import actions found for this repository.',
   },
-};
+} as const;
 
 /**
  * Translation reference for bulk import plugin

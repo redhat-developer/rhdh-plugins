@@ -20,7 +20,6 @@ RUN corepack enable
 WORKDIR /app
 
 COPY package.json yarn.lock .yarnrc.yml backstage.json ./
-COPY .yarn ./.yarn
 
 COPY tsconfig.json .eslintrc.js .eslintignore ./
 

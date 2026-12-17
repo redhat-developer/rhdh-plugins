@@ -184,9 +184,14 @@ export class X2ADatabaseService implements X2ADatabaseServiceApi {
       );
     }
 
-    const permittedIds = sortByComputedField
-      ? result.projects.map(project => project.id)
-      : await this.#projectOps.listPermittedProjectIds(options);
+    // The portfolio describes everything the caller may see, so it must not be
+    // narrowed by the search term. Without a search, the unpaginated result
+    // already holds every permitted project.
+    const hasSearch = !!query.search?.trim();
+    const permittedIds =
+      sortByComputedField && !hasSearch
+        ? result.projects.map(project => project.id)
+        : await this.#projectOps.listPermittedProjectIds(options);
 
     this.#logger.info(
       `this.#projectOps.listProjects finished, adding migration plans to projects`,

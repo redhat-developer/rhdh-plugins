@@ -172,8 +172,12 @@ export function Filters(props: FiltersProps) {
             return [];
         }
         const data = await response.json();
-        // Extract the 'value' property from each object in the data array
-        return (data.data || []).map((item: { value: string }) => item.value);
+        return (data.data || []).map(
+          (item: { value: string; cluster_alias?: string }) =>
+            filterBy === 'cluster'
+              ? item.cluster_alias || item.value
+              : item.value,
+        );
       } catch {
         // Silently return empty array on error
         return [];

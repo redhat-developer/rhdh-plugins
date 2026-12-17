@@ -40,6 +40,9 @@ export type {
   TemplateCardBadgeData,
 } from './templateCard';
 
+export { EntityAlert, EntityAlertBlueprint } from './catalog';
+export type { EntityAlertProps, EntityAlertType } from './catalog';
+
 export { appReactTranslations, appReactTranslationRef } from './translations';
 
 export { SidebarDividerBlueprint } from './sidebar';
@@ -57,3 +60,21 @@ export type {
   SidebarItemData,
   SidebarItemGroupData,
 } from './sidebar';
+
+export { GlobalHeaderComponentBlueprint } from './globalHeader';
+export { GlobalHeaderMenuItemBlueprint } from './globalHeader';
+export {
+  globalHeaderComponentDataRef,
+  globalHeaderMenuItemDataRef,
+} from './globalHeader';
+export {
+  GlobalHeaderProvider,
+  useGlobalHeaderComponents,
+  useGlobalHeaderMenuItems,
+} from './globalHeader';
+export type {
+  GlobalHeaderComponentData,
+  GlobalHeaderMenuItemData,
+  GlobalHeaderMenuItemParams,
+  GlobalHeaderComponentParams,
+} from './globalHeader';

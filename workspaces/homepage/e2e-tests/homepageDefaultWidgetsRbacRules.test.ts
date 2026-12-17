@@ -51,7 +51,7 @@ type RuleCase = {
   checks: PersonaCheck[];
 };
 
-const VISIT_CARDS = ['Recently Visited', 'Top Visited'] as const;
+const VISIT_CARDS = ['Recently Visited', 'My Most Visited'] as const;
 
 const CASES: RuleCase[] = [
   {

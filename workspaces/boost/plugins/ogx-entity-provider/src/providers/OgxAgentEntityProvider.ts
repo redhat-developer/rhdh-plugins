@@ -14,171 +14,83 @@
  * limitations under the License.
  */
 
+import type { LoggerService } from '@backstage/backend-plugin-api';
+import type { DeferredEntity } from '@backstage/plugin-catalog-node';
 import type {
-  LoggerService,
-  SchedulerServiceTaskRunner,
-} from '@backstage/backend-plugin-api';
-import type {
-  EntityProvider,
-  EntityProviderConnection,
-} from '@backstage/plugin-catalog-node';
-import {
-  ANNOTATION_LOCATION,
-  ANNOTATION_ORIGIN_LOCATION,
-} from '@backstage/catalog-model';
-import type { Entity } from '@backstage/catalog-model';
-
-import {
-  AI_ASSET_CATEGORY_ANNOTATION,
-  AI_ASSET_SOURCE_ANNOTATION,
-  AI_ASSET_VERSION_ANNOTATION,
-  normalizeAIAssetVersion,
+  AIAssetIncrementalEntityProvider,
+  EntityIteratorResult,
 } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk';
 
-import type { OgxAgentConfig, OgxEntityProviderConfig } from '../types';
-import {
-  mapLifecycleStage,
-  mapOwner,
-  sanitizeEntityName,
-} from './entityHelpers';
-
-const PROVIDER_ID = 'ogx-agent-entity-provider';
+import type { OgxEntityProviderConfig } from '../types';
+import { buildAgentPage, OGX_AGENT_PROVIDER_NAME } from './ogxEntities';
 
 /**
- * Entity provider that reads configured agents from YAML/admin config
- * and emits them as Backstage catalog entities with kind: AiResource,
- * spec.type: agent.
+ * Burst context of the OGX agent provider: the complete config-backed page.
  *
- * Unlike the model provider which polls an API, agent configurations
- * come from app-config.yaml and are read once at init time.
- *
- * @public
+ * @internal
  */
-export class OgxAgentEntityProvider implements EntityProvider {
+export interface OgxAgentBurstContext {
+  page: DeferredEntity[];
+}
+
+/**
+ * Native incremental OGX agent provider.
+ *
+ * The source is the startup configuration at
+ * `ai-catalog.entityProviders.ogx.agents`; no agent REST API, change feed or
+ * configuration reload is used. `around()` builds the complete page — the
+ * passive source Location `location:default/ai-source-ogx-agents` plus one
+ * `AiResource` (`spec.type: agent`) per configured agent — and `next()`
+ * returns it with `done: true` and no cursor.
+ *
+ * Absent or empty agent configuration is a valid empty enumeration: only the
+ * Location is submitted and prior agents are removed by the module's normal
+ * completed-scan sweep. Agents whose IDs sanitize to the same entity name
+ * are logged and all omitted (see `buildAgentPage`).
+ *
+ * @internal
+ */
+export class OgxAgentEntityProvider implements AIAssetIncrementalEntityProvider<
+  never,
+  OgxAgentBurstContext
+> {
   private readonly config: OgxEntityProviderConfig;
   private readonly logger: LoggerService;
-  private readonly scheduleFn: () => Promise<void>;
-  private connection?: EntityProviderConnection;
 
   constructor(options: {
     config: OgxEntityProviderConfig;
     logger: LoggerService;
-    taskRunner: SchedulerServiceTaskRunner;
   }) {
     this.config = options.config;
-    this.logger = options.logger.child({ target: this.getProviderName() });
-    this.scheduleFn = this.createScheduleFn(options.taskRunner);
-  }
-
-  getProviderName(): string {
-    return PROVIDER_ID;
-  }
-
-  async connect(connection: EntityProviderConnection): Promise<void> {
-    this.connection = connection;
-    await this.scheduleFn();
-  }
-
-  /**
-   * Read agent configs and emit as catalog entities.
-   */
-  async run(): Promise<void> {
-    if (!this.connection) {
-      throw new Error('OgxAgentEntityProvider not initialized');
-    }
-
-    const agents = this.config.agents ?? [];
-
-    this.logger.info(
-      `Refreshing ${agents.length} agent entities from OGX config`,
-    );
-
-    const entities = agents.map(agent => this.agentToEntity(agent));
-
-    await this.connection.applyMutation({
-      type: 'full',
-      entities: entities.map(entity => ({
-        entity,
-        locationKey: PROVIDER_ID,
-      })),
+    // Backstage renders `plugin` as the console prefix; this is a log label,
+    // not a change to the Catalog module or entity-provider identity.
+    this.logger = options.logger.child({
+      plugin: 'ogx-agent-connector',
+      target: OGX_AGENT_PROVIDER_NAME,
     });
   }
 
-  /**
-   * Convert an OGX agent config into a Backstage AiResource entity.
-   */
-  private agentToEntity(agent: OgxAgentConfig): Entity {
-    const entityName = sanitizeEntityName(`ogx-agent-${agent.id}`);
-
-    const entityRef = `airesource:default/${entityName}`;
-
-    const annotations: Record<string, string> = {
-      [ANNOTATION_LOCATION]: `${PROVIDER_ID}:${entityName}`,
-      [ANNOTATION_ORIGIN_LOCATION]: `${PROVIDER_ID}:${entityName}`,
-      [AI_ASSET_CATEGORY_ANNOTATION]: 'agent',
-      [AI_ASSET_SOURCE_ANNOTATION]: 'ogx',
-      [AI_ASSET_VERSION_ANNOTATION]: normalizeAIAssetVersion(
-        agent.version ?? '0.0.0-unknown',
-        { entityRef },
-      ),
-    };
-
-    // Build handoffs for agent-to-agent delegation targets
-    const handoffs: string[] = [];
-    if (agent.handoffs) {
-      for (const target of agent.handoffs) {
-        handoffs.push(
-          `airesource:default/${sanitizeEntityName(`ogx-agent-${target}`)}`,
-        );
-      }
-    }
-
-    const owner = mapOwner(agent.createdBy) ?? 'unknown';
-
-    return {
-      apiVersion: 'backstage.io/v1alpha1',
-      kind: 'AiResource',
-      metadata: {
-        name: entityName,
-        title: agent.name,
-        description: agent.description ?? `OGX agent: ${agent.name}`,
-        annotations,
-      },
-      spec: {
-        type: 'agent',
-        lifecycle: mapLifecycleStage(agent.lifecycleStage),
-        owner,
-        ...(agent.model && { model: agent.model }),
-        ...(agent.tools && agent.tools.length > 0 && { tools: agent.tools }),
-        instructions:
-          agent.instructions ?? agent.description ?? `OGX agent: ${agent.name}`,
-        ...(handoffs.length > 0 && { handoffs }),
-        ...(agent.handoffDescription && {
-          handoffDescription: agent.handoffDescription,
-        }),
-        ...(agent.enableRAG !== undefined && { enableRAG: agent.enableRAG }),
-      },
-    };
+  getProviderName(): string {
+    return OGX_AGENT_PROVIDER_NAME;
   }
 
-  private createScheduleFn(
-    taskRunner: SchedulerServiceTaskRunner,
-  ): () => Promise<void> {
-    return async () => {
-      const taskId = `${this.getProviderName()}:refresh`;
-      return taskRunner.run({
-        id: taskId,
-        fn: async () => {
-          try {
-            await this.run();
-          } catch (error) {
-            this.logger.error(
-              'Error during OGX agent entity refresh',
-              error instanceof Error ? error : undefined,
-            );
-          }
-        },
-      });
-    };
+  async around(
+    burst: (context: OgxAgentBurstContext) => Promise<void>,
+  ): Promise<void> {
+    const agents = this.config.agents ?? [];
+    this.logger.info(
+      `Building ${agents.length} configured OGX agents for native ingestion`,
+    );
+    const page = buildAgentPage(agents, this.logger);
+    this.logger.info(
+      `Built OGX agent page with ${page.length - 1} agents (${page.length} entities)`,
+    );
+    await burst({ page });
+  }
+
+  async next(
+    context: OgxAgentBurstContext,
+  ): Promise<EntityIteratorResult<never>> {
+    return { done: true, entities: context.page };
   }
 }

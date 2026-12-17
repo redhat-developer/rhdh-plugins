@@ -1,0 +1,60 @@
+---
+apiVersion: backstage.io/v1alpha1
+kind: AiResource
+metadata:
+  name: qe-rbac-skill-ogx
+  description: OGX skill used for AI Catalog RBAC allow/deny and category conditions
+  annotations:
+    rhdh.io/ai-asset-category: skill
+    rhdh.io/ai-asset-source: ogx
+    rhdh.io/ai-asset-version: 1.0.0
+    backstage.io/source-location: url:https://ogx.example.com/skills/qe-rbac-skill-ogx
+  labels:
+    team: platform
+spec:
+  type: skill
+  lifecycle: production
+  owner: group:default/team-a
+  usage:
+    instructions: Use this skill for RBAC validation
+    configuration: endpoint=https://skills.example.com/ogx
+
+---
+apiVersion: backstage.io/v1alpha1
+kind: AiResource
+metadata:
+  name: qe-rbac-agent-ogx
+  description: OGX agent used for multi-team conditional views
+  annotations:
+    rhdh.io/ai-asset-category: agent
+    rhdh.io/ai-asset-source: ogx
+    rhdh.io/ai-asset-version: 2.1.0
+    backstage.io/source-location: url:https://ogx.example.com/agents/qe-rbac-agent-ogx
+  labels:
+    team: research
+spec:
+  type: agent
+  lifecycle: production
+  owner: group:default/team-b
+  usage:
+    instructions: Agent instructions visible to authorized readers
+
+---
+apiVersion: backstage.io/v1alpha1
+kind: AiResource
+metadata:
+  name: qe-rbac-skill-github
+  description: GitHub-sourced skill for source-connector conditional policies
+  annotations:
+    rhdh.io/ai-asset-category: skill
+    rhdh.io/ai-asset-source: github
+    rhdh.io/ai-asset-version: 0.3.0
+    backstage.io/source-location: url:https://github.com/example/qe-rbac-skill-github
+  labels:
+    team: platform
+spec:
+  type: skill
+  lifecycle: experimental
+  owner: group:default/team-a
+  usage:
+    instructions: GitHub skill usage docs

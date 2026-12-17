@@ -1,0 +1,64 @@
+/*
+ * Quiet text actions (Add / Edit / Close / Add step): no border, no link blue.
+ */
+.quietAction {
+  --quiet-action-bg: transparent;
+  --bg: var(--quiet-action-bg) !important;
+  --bg-hover: var(--quiet-action-bg) !important;
+  --bg-active: var(--quiet-action-bg) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: var(--quiet-action-bg) !important;
+  border: none !important;
+  border-color: transparent !important;
+  border-radius: var(--bui-radius-2) !important;
+  font-family: var(--bui-font-regular) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.quietAction:hover,
+.quietAction[data-hovered] {
+  --quiet-action-bg: color-mix(in srgb, var(--bui-fg-primary) 8%, transparent);
+  --bg: var(--quiet-action-bg) !important;
+  --bg-hover: var(--quiet-action-bg) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: var(--quiet-action-bg) !important;
+  border: none !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.quietAction:active,
+.quietAction[data-pressed] {
+  --quiet-action-bg: color-mix(in srgb, var(--bui-fg-primary) 12%, transparent);
+  --bg: var(--quiet-action-bg) !important;
+  --bg-active: var(--quiet-action-bg) !important;
+  --fg: var(--bui-fg-primary) !important;
+  background-color: var(--quiet-action-bg) !important;
+  border: none !important;
+  outline: none !important;
+  color: var(--bui-fg-primary) !important;
+}
+
+.quietAction:focus-visible,
+.quietAction[data-focus-visible] {
+  outline: 1px solid var(--bui-fg-primary) !important;
+  outline-offset: 2px;
+}
+
+.quietActionFilled {
+  --quiet-action-bg: var(--builder-recessed);
+}
+
+.quietActionFilled:hover,
+.quietActionFilled[data-hovered] {
+  --quiet-action-bg: color-mix(
+    in srgb,
+    var(--bui-fg-primary) 6%,
+    var(--builder-recessed)
+  );
+}

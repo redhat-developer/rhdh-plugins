@@ -33,6 +33,34 @@ export function filterPermissions(
   }
 }
 
+const SEARCH_COLUMNS = [
+  'name',
+  'source_repo_url',
+  'source_repo_branch',
+  'target_repo_url',
+  'target_repo_branch',
+] as const;
+
+/**
+ * Case-insensitive substring search across the columns shown in the project
+ * table. Blank input is a no-op. `\`, `%` and `_` in the input are escaped so
+ * they match literally. The OR group is wrapped so it ANDs with other filters.
+ */
+export function filterSearch(
+  queryBuilder: Knex.QueryBuilder,
+  search: string | undefined,
+): void {
+  const term = search?.trim().toLocaleLowerCase('en-US');
+  if (!term) return;
+
+  const pattern = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
+  queryBuilder.where(function searchGroup() {
+    for (const column of SEARCH_COLUMNS) {
+      this.orWhereRaw(`lower(??) LIKE ? ESCAPE '\\'`, [column, pattern]);
+    }
+  });
+}
+
 const SORT_COLUMN_MAP: Record<string, string> = {
   createdAt: 'created_at',
   ownedBy: 'owned_by',

@@ -20,6 +20,7 @@ import { RouteRef } from '@backstage/frontend-plugin-api';
 import { SidebarIcon } from '@red-hat-developer-hub/backstage-plugin-app-react';
 import { SidebarItemData } from '@red-hat-developer-hub/backstage-plugin-app-react';
 import { TranslationRef } from '@backstage/frontend-plugin-api';
+import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 import { TranslationResource } from '@backstage/frontend-plugin-api';
 
 // @public
@@ -234,6 +235,47 @@ const aiCatalogPlugin: OverridableFrontendPlugin<
         type?: EntityCardType;
       };
     }>;
+    'entity-card:ai-catalog/source-relations': OverridableExtensionDefinition<{
+      kind: 'entity-card';
+      name: 'source-relations';
+      config: {
+        filter: string | FilterPredicate | undefined;
+        type: 'content' | 'info' | undefined;
+      };
+      configInput: {
+        filter?: string | FilterPredicate | undefined;
+        type?: 'content' | 'info' | undefined;
+      };
+      output:
+        | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
+        | ExtensionDataRef<
+            (entity: Entity) => boolean,
+            'catalog.entity-filter-function',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<
+            string,
+            'catalog.entity-filter-expression',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<
+            EntityCardType,
+            'catalog.entity-card-type',
+            {
+              optional: true;
+            }
+          >;
+      inputs: {};
+      params: {
+        loader: () => Promise<JSX.Element>;
+        filter?: string | FilterPredicate | ((entity: Entity) => boolean);
+        type?: EntityCardType;
+      };
+    }>;
     'entity-card:ai-catalog/usage': OverridableExtensionDefinition<{
       kind: 'entity-card';
       name: 'usage';
@@ -302,6 +344,13 @@ const aiCatalogPlugin: OverridableFrontendPlugin<
             }
           >
         | ExtensionDataRef<
+            TranslationRefTuple<undefined>,
+            'core.titleTranslation',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<
             IconElement,
             'core.icon',
             {
@@ -322,6 +371,13 @@ const aiCatalogPlugin: OverridableFrontendPlugin<
           | ConfigurableExtensionDataRef<
               string,
               'core.title',
+              {
+                optional: true;
+              }
+            >
+          | ConfigurableExtensionDataRef<
+              TranslationRefTuple<undefined>,
+              'core.titleTranslation',
               {
                 optional: true;
               }
@@ -356,7 +412,7 @@ const aiCatalogPlugin: OverridableFrontendPlugin<
       name: 'ai-catalog';
       params: {
         path: string;
-        title?: string;
+        title?: string | TranslationRefTuple<undefined>;
         icon?: IconElement;
         loader?: () => Promise<JSX_2.Element>;
         routeRef?: RouteRef;
@@ -416,6 +472,8 @@ export const aiCatalogTranslationRef: TranslationRef<
     readonly 'catalog.filter.tag': string;
     readonly 'catalog.filter.clearAll': string;
     readonly 'catalog.card.assetDetailsTitle': string;
+    readonly 'catalog.card.sourceTitle': string;
+    readonly 'catalog.card.sourceAssetsTitle': string;
     readonly 'catalog.card.descriptionLabel': string;
     readonly 'catalog.card.viewDetails': string;
     readonly 'catalog.card.tagsLabel': string;

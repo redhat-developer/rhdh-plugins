@@ -199,21 +199,21 @@ export const getErrorMessage = (
   if (reason === ExtensionsStatus.FILE_CONFIG_VALUE_MISSING) {
     return {
       title: t('errors.missingConfigFile'),
-      message: t('errors.missingConfigMessage' as any, { message }),
+      message: t('errors.missingConfigMessage', { message }),
       highlightedLineNumbers: generateFileConfigLineNumbers(),
     };
   }
   if (reason === ExtensionsStatus.INVALID_CONFIG) {
     return {
       title: t('errors.invalidConfigFile'),
-      message: t('errors.invalidConfigMessage' as any, { message }),
+      message: t('errors.invalidConfigMessage', { message }),
     };
   }
 
   if (reason === ExtensionsStatus.FILE_NOT_EXISTS) {
     return {
       title: t('errors.fileNotExists'),
-      message: t('errors.fileNotExistsMessage' as any, { message }),
+      message: t('errors.fileNotExistsMessage', { message }),
       highlightedLineNumbers: generateFilePathLineNumbers(),
     };
   }
@@ -276,7 +276,7 @@ export const getPluginActionTooltipMessage = (
     return t('tooltips.noPermissions');
   }
   if (missingDynamicArtifact) {
-    return t('tooltips.missingDynamicArtifact' as any, {
+    return t('tooltips.missingDynamicArtifact', {
       type: isPlugin ? 'plugin' : 'package',
     });
   }

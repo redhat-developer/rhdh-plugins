@@ -232,8 +232,8 @@ const SavedPromptsSettingsContent = ({
                     variant="error"
                   >
                     {t('savedPrompts.validation.titleMaxLength', {
-                      max: config.max_display_name_length,
-                    } as any)}
+                      max: String(config.max_display_name_length),
+                    })}
                   </HelperTextItem>
                 </HelperText>
               </FormHelperText>
@@ -263,8 +263,8 @@ const SavedPromptsSettingsContent = ({
                     variant="error"
                   >
                     {t('savedPrompts.validation.contentMaxLength', {
-                      max: config.max_content_length,
-                    } as any)}
+                      max: String(config.max_content_length),
+                    })}
                   </HelperTextItem>
                 </HelperText>
               </FormHelperText>

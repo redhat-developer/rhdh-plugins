@@ -15,7 +15,7 @@
  */
 
 /// <reference types="node" />
-import type { Browser, Page } from '@playwright/test';
+import { expect, type Browser, type Page } from '@playwright/test';
 import { models, conversations, mockedShields } from '../fixtures/responses';
 import { openLightspeed, switchToLocale } from './testHelper';
 import {
@@ -53,8 +53,14 @@ export type BootstrapLightspeedE2eOptions = {
 async function waitForLoggedInShell(page: Page) {
   const enter = page.getByRole('button', { name: 'Enter' });
   const catalogTitle = page.locator('.bui-HeaderTitle').first();
-  const settings = page.getByRole('link', { name: 'Settings' });
-  const deadline = Date.now() + 15_000;
+  // Settings may be a sidebar link or a profile-menu button (app-defaults),
+  // and its label is localized after switchToLocale — match either form.
+  const settings = page.getByRole('link', {
+    name: /Settings|Einstellungen|Ajustes|Paramètres|Impostazioni|設定/i,
+  });
+  const profileSettings = page.getByRole('button', { name: /Settings/i });
+  const sidebar = page.getByTestId('sidebar-menu-scroll');
+  const deadline = Date.now() + 30_000;
 
   while (Date.now() < deadline) {
     // Never treat the sign-in page as logged-in (NFS can render titles there).
@@ -66,6 +72,12 @@ async function waitForLoggedInShell(page: Page) {
       return;
     }
     if (await settings.isVisible().catch(() => false)) {
+      return;
+    }
+    if (await profileSettings.isVisible().catch(() => false)) {
+      return;
+    }
+    if (await sidebar.isVisible().catch(() => false)) {
       return;
     }
     await page.waitForTimeout(250);
@@ -111,7 +123,7 @@ export async function loginAsGuest(page: Page) {
       return;
     } catch {
       if (attempt === maxAttempts) throw new Error('loginAsGuest failed');
-      await page.goto('/catalog');
+      await page.goto('/');
       await page.waitForTimeout(2000);
     }
   }
@@ -145,7 +157,7 @@ export async function bootstrapLightspeedE2ePage(
 
   await setupLightspeedApiMocks(page);
 
-  await page.goto('/catalog');
+  await page.goto('/');
   await loginAsGuest(page);
 
   await switchToLocale(page, locale);
@@ -159,6 +171,11 @@ export async function bootstrapLightspeedE2ePage(
 /**
  * Guest session with IA API mocks and a fixed permission matrix.
  * Installs the authorize mock on the browser context before any navigation.
+ *
+ * Cold RBAC webServer pays webpack on the first goto. Arming
+ * waitForIaPermissionAuthorize before that races the 30s waiter against
+ * compile + guest login (flaky on Node 24). Warm the app first, then arm
+ * and reload so the IA authorize POST is observed on a hot bundle.
  */
 export async function bootstrapLightspeedRbacE2ePage(
   browser: Browser,
@@ -174,11 +191,25 @@ export async function bootstrapLightspeedRbacE2ePage(
 
   await waitForRbacBackendReady(page);
 
-  // Arm before navigation so the authorize response cannot race past the waiter.
-  const authorizeSettled = waitForIaPermissionAuthorize(page);
+  // 1) Cold load + login (webpack / auto-guest happen here — no authorize timer).
   await page.goto('/');
   await loginAsGuest(page);
+
+  // 2) Arm waiter, then reload so FAB permission hooks fire again while we listen.
+  //    Session cookie persists; Enter is usually skipped on the second login.
+  const authorizeSettled = waitForIaPermissionAuthorize(page);
+  await page.reload();
+  await loginAsGuest(page);
   await authorizeSettled;
+
+  const fab = page.getByRole('button', {
+    name: translations['tooltip.fab.open'],
+  });
+  if (permissions.chat || permissions.notebooks) {
+    await expect(fab).toBeVisible();
+  } else {
+    await expect(fab).toHaveCount(0);
+  }
 
   return { page, locale: 'en', translations };
 }

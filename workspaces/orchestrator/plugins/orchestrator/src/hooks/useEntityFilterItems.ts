@@ -39,6 +39,8 @@ export const useEntityFilterItems = (options?: {
   const enabled = options?.enabled ?? true;
   const defaultKind = options?.defaultKind ?? 'component';
   const kinds = options?.kinds ?? DEFAULT_KINDS;
+  // Stabilize deps — callers often pass a fresh `['Component']` each render.
+  const kindsKey = kinds.join(',');
 
   useEffect(() => {
     if (!enabled) {
@@ -47,10 +49,11 @@ export const useEntityFilterItems = (options?: {
 
     let cancelled = false;
     setLoading(true);
+    const kindsFilter = kindsKey.split(',').filter(Boolean);
 
     catalogApi
       .getEntities({
-        filter: { kind: kinds },
+        filter: { kind: kindsFilter },
         fields: [
           'metadata.name',
           'kind',
@@ -93,7 +96,7 @@ export const useEntityFilterItems = (options?: {
     return () => {
       cancelled = true;
     };
-  }, [catalogApi, enabled, kinds, defaultKind]);
+  }, [catalogApi, enabled, kindsKey, defaultKind]);
 
   return { items, loading };
 };

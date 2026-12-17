@@ -196,6 +196,64 @@ export default createFrontendPlugin({
 | `to`       | `string`                  | No       | Optional link target for the group entry itself            |
 | `priority` | `number`                  | No       | Ordering, higher renders first (default: `0`)              |
 
+### Contributing Overview Entity Alerts
+
+Use `EntityAlertBlueprint` with the shared `EntityAlert` component so plugin
+alerts match catalog system warnings (`EntityRelationWarning`,
+`EntityOrphanWarning`). Alerts attach to
+`entity-content-layout:catalog/rhdh` and render below system warnings when
+that RHDH Overview layout from app-defaults is installed. Title renders as
+`{plugin}: {title}`. Return `null` when inactive.
+
+`EntityAlert` props: `plugin`, `type` (`critical` | `warning` | `info`),
+`title`, optional `description`. Filter resolution priority: app-config `config.filter` predicate/string, then
+`params.filter` function, then `params.filter` predicate/string. Prefer
+predicate objects; string filters are deprecated.
+
+```tsx
+import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
+import {
+  EntityAlert,
+  EntityAlertBlueprint,
+} from '@red-hat-developer-hub/backstage-plugin-app-react';
+
+const failingMetricsAlert = EntityAlertBlueprint.make({
+  name: 'failing-metrics',
+  params: {
+    filter: {
+      $any: [{ 'spec.type': 'service' }, { 'spec.lifecycle': 'production' }],
+    },
+    loader: async () => (
+      <EntityAlert
+        plugin="Scorecard"
+        type="critical" // 'critical' | 'warning' | 'info'
+        title="2 metrics failing"
+        description="GitHub open PRs and code coverage are below threshold."
+      />
+    ),
+  },
+});
+
+export default createFrontendPlugin({
+  pluginId: 'scorecard',
+  extensions: [failingMetricsAlert],
+});
+```
+
+Disable or override filter from `app-config.yaml`:
+
+```yaml
+app:
+  extensions:
+    - entity-alert:scorecard/failing-metrics: false
+    - entity-alert:scorecard/failing-metrics:
+        config:
+          filter:
+            $any:
+              - spec.type: service
+              - spec.lifecycle: production
+```
+
 ### Contributing Custom Sidebar Elements
 
 Entries that need their own React component, such as the search modal or the
@@ -288,6 +346,62 @@ app:
           submenu: flyout
 ```
 
+## Global header extension APIs
+
+Plugins contribute masthead toolbar items and dropdown entries through
+`GlobalHeaderComponentBlueprint` and `GlobalHeaderMenuItemBlueprint`. The
+default header implementation lives in
+`@red-hat-developer-hub/backstage-plugin-app-defaults`; this package only
+exports the contracts.
+
+### Migrating from `@red-hat-developer-hub/backstage-plugin-global-header`
+
+The standalone global-header package is discontinued. Plugins that contributed
+header items **must** import blueprints, data refs, and hooks from this package
+instead:
+
+```typescript
+// Before (standalone package — do not use)
+import {
+  GlobalHeaderMenuItemBlueprint,
+  globalHeaderMenuItemDataRef,
+} from '@red-hat-developer-hub/backstage-plugin-global-header';
+
+// After
+import {
+  GlobalHeaderMenuItemBlueprint,
+  globalHeaderMenuItemDataRef,
+  useGlobalHeaderMenuItems,
+} from '@red-hat-developer-hub/backstage-plugin-app-react';
+```
+
+`globalHeaderComponentDataRef` (`global-header.component`) and
+`globalHeaderMenuItemDataRef` (`global-header.menu-item`) keep the same string
+IDs as the old package, but they are **different JavaScript objects**. If
+Backstage matches extension inputs by object identity, contributions built
+against the discontinued package’s refs will not attach to the app-defaults
+header module. Switching the import to `app-react` is required — matching the
+string ID alone is not enough.
+
+**Existing `app-config.yaml` does not need changes.** Deployer config such as
+`globalHeader.components`, `globalHeader.menuItems`, and `app.extensions`
+overrides for `gh-component:*` / `gh-menu-item:*` keeps working as before;
+only plugin **code** that imported the discontinued package must update.
+
+`GlobalHeaderProvider` stores its React context on `globalThis` so Module
+Federation bundles that load a second copy of this module still share one
+provider. **Custom header or dropdown UI must use**
+`useGlobalHeaderComponents` / `useGlobalHeaderMenuItems` from this package —
+do not invent a private React context, or duplicate module copies will
+silently see empty menus.
+
+```typescript
+import {
+  GlobalHeaderMenuItemBlueprint,
+  useGlobalHeaderMenuItems,
+} from '@red-hat-developer-hub/backstage-plugin-app-react';
+```
+
 ## Exports
 
 ### Main entry (`@red-hat-developer-hub/backstage-plugin-app-react`)
@@ -304,10 +418,16 @@ app:
 - `TemplateCardBadgeBlueprint` -- blueprint for template card badges
 - `templateCardExtension` -- extensible scaffolder template card component
 - `templateCardModule` -- frontend module (registers the template card)
+- `GlobalHeaderComponentBlueprint` / `globalHeaderComponentDataRef` -- toolbar item blueprint
+- `GlobalHeaderMenuItemBlueprint` / `globalHeaderMenuItemDataRef` -- dropdown item blueprint
+- `GlobalHeaderProvider` / `useGlobalHeaderComponents` / `useGlobalHeaderMenuItems` -- header extension data
 - `useAppDrawer` -- hook to control drawers
 - `AppDrawerContent` / `AppDrawerApi` / `ApplicationDrawerProps` / `DrawerPanelProps` types
 - `TemplateCardActionData` / `TemplateCardActionProps` / `TemplateCardBadgeData` types
 - `SidebarIcon` / `SidebarItemData` / `SidebarItemGroupData` / `SidebarElementData` types
+- `GlobalHeaderComponentData` / `GlobalHeaderMenuItemData` / `GlobalHeaderMenuItemParams` / `GlobalHeaderComponentParams` types
+- `EntityAlertBlueprint` / `EntityAlert` -- Overview entity alerts (shared BUI-matched UI)
+- `EntityAlertProps` / `EntityAlertType` types
 
 ### Legacy entry (`@red-hat-developer-hub/backstage-plugin-app-react/legacy`)
 

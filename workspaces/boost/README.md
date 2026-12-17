@@ -7,6 +7,8 @@ This workspace contains the Boost plugin family for Red Hat Developer Hub.
 | Plugin                         | Package                                                                  | Description                                                                |
 | ------------------------------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
 | ai-catalog                     | `@red-hat-developer-hub/backstage-plugin-ai-catalog`                     | Frontend plugin — AI Catalog browse page and entity extensions             |
+| agentic-chat-backend           | `@red-hat-developer-hub/backstage-plugin-agentic-chat-backend`           | Runs Catalog agents through LCore and proxies conversation history         |
+| agentic-chat-common            | `@red-hat-developer-hub/backstage-plugin-agentic-chat-common`            | Shared chat permission, request schema, and types                          |
 | boost-backend                  | `@red-hat-developer-hub/backstage-plugin-boost-backend`                  | Backend plugin — chat, agent lifecycle, MCP, admin APIs                    |
 | ai-catalog-common              | `@red-hat-developer-hub/backstage-plugin-ai-catalog-common`              | Shared types and permissions                                               |
 | boost-node                     | `@red-hat-developer-hub/backstage-plugin-boost-node`                     | Node library — service refs and extension points                           |
@@ -32,7 +34,8 @@ Update configured frontend extension IDs from `page:boost/ai-catalog` to
 `page:ai-catalog/ai-catalog`, and replace the `boost` namespace in
 `ai-catalog-filter:boost/{category,owner,provider,tags}` and
 `entity-card:boost/{ai-asset-details,agent-instructions,usage}` with `ai-catalog`.
-The route remains `/ai-catalog`; existing catalog entities need no migration.
+The route remains `/ai-catalog`; this frontend extension-ID rename alone does
+not require catalog entity migration.
 Import `aiCatalogTranslationRef`, `aiCatalogTranslations`, and
 `aiCatalogTranslationsModule` instead of their `boost`-prefixed exports.
 The `./translations` entry point still exports the translation module as its
@@ -44,9 +47,37 @@ settings together to `ai-catalog.entityProviders.ogx`. A configured block requir
 `baseUrl`; an absent block retains the localhost default. The old paths are
 ignored, including when old and new values coexist.
 
+OGX native adoption is a major upgrade. The host must install
+`@backstage/plugin-catalog-backend-module-incremental-ingestion` exactly once
+alongside the OGX module; otherwise startup fails. `serverVersion` supplies the
+optional raw model-server version. Existing refresh interval keys now control
+native rest lengths, so the total cycle also includes ingestion time and platform
+backoff. The source annotation changes from `ogx` to
+`location:default/ai-source-ogx-models` or
+`location:default/ai-source-ogx-agents`; update annotation-based policies and
+saved `provider=ogx` filters to the applicable references. Stop old-release
+writers before activating native ingestion. Asset identities are preserved;
+that does not make the annotation/filter migration optional.
+
+RHDH deployments must load the compatible upstream incremental-ingestion module
+once alongside OGX. OGX remains an existing dynamic plugin: updated artifact
+publication/export, dev-cluster configuration and installed-plugin smoke tests
+use the established maintenance pipeline outside RHIDP-19957. Task 3.4's
+repository integration and TypeScript fixtures are complete in PR #5897; no
+separate deployment-qualification coding PR is required. Track rollout defects
+as bugs or new Jiras. See the
+[OGX installation and migration guide](plugins/ogx-entity-provider/README.md).
+
 ## Compatibility
 
-This workspace is aligned with **Backstage 1.54.6** (see [`backstage.json`](backstage.json)).
+This workspace is aligned with **Backstage 1.57.4** (see [`backstage.json`](backstage.json)).
+
+The workspace scopes a frontend API resolution to
+`@red-hat-developer-hub/backstage-plugin-app-react`: its published 1.13.1
+manifest still requests the pre-1.0 frontend API. The resolution keeps its
+sidebar blueprint on the same frontend API as AI Catalog, so generated type
+declarations do not reference a nested dependency. Revisit this resolution
+when upgrading the RHDH app-shell packages.
 
 ## Package releases
 

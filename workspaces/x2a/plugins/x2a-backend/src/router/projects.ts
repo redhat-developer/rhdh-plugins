@@ -91,6 +91,7 @@ export function registerProjectRoutes(
           'ownedBy',
         ])
         .optional(),
+      search: z.string().max(256).optional(),
     });
 
     const parseResult = projectsGetRequestSchema

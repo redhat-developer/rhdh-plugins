@@ -93,7 +93,7 @@ test.describe('Intelligent assistant MCP', () => {
     }
 
     test.beforeEach(async () => {
-      await sharedPage.goto('/catalog');
+      await sharedPage.goto('/');
     });
 
     test.afterEach(async () => {

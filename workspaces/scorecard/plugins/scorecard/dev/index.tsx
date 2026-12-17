@@ -109,9 +109,10 @@ const scorecardDevModule = createFrontendModule({
 
 const devSidebarContent = NavContentBlueprint.make({
   params: {
-    component: ({ items }) => {
+    component: ({ navItems }) => {
+      const items = navItems.rest();
       const homeItem = items.find(
-        item => item.to === '/' || item.title?.toLowerCase() === 'home',
+        item => item.href === '/' || item.title?.toLowerCase() === 'home',
       );
       const orderedItems = homeItem
         ? [homeItem, ...items.filter(item => item !== homeItem)]
@@ -122,7 +123,12 @@ const devSidebarContent = NavContentBlueprint.make({
           <SidebarGroup label="Menu">
             <SidebarScrollWrapper>
               {orderedItems.map((item, index) => (
-                <SidebarItem {...item} key={index} />
+                <SidebarItem
+                  key={`${item.href}-${index}`}
+                  icon={() => item.icon}
+                  to={item.href}
+                  text={item.title}
+                />
               ))}
             </SidebarScrollWrapper>
           </SidebarGroup>

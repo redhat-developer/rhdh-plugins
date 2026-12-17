@@ -58,6 +58,14 @@ const intelligentAssistantTranslationIt = createTranslationMessages({
       'I tipi di file supportati sono: .txt, .yaml e .json. La dimensione massima del file è di 25 MB.',
     'chatbox.header.title': 'Assistente intelligente del Developer Hub',
     'chatbox.message.placeholder': 'Inserisci un prompt.',
+    'skills.title': 'Competenze',
+    'skills.loading': 'Caricamento delle competenze...',
+    'skills.noMatch': 'Nessuna competenza corrispondente trovata.',
+    'skills.empty': 'Nessuna competenza disponibile.',
+    'skills.error':
+      'Impossibile caricare le competenze. Puoi continuare a chattare.',
+    'skills.permissionDenied':
+      'Non hai i permessi per accedere alle competenze. Puoi continuare a chattare.',
     'chatbox.provider.other': 'Altro',
     'chatbox.search.placeholder': 'Cerca',
     'chatbox.welcome.description': 'Come posso aiutarti oggi?',
@@ -252,6 +260,13 @@ const intelligentAssistantTranslationIt = createTranslationMessages({
     'notebook.upload.modal.selectedFiles':
       '{{count}} di {{max}} file selezionati',
     'notebook.upload.modal.separator': 'oppure',
+    'notebook.create.modal.title': 'Crea un nuovo notebook',
+    'notebook.create.modal.nameLabel': 'Nome del notebook',
+    'notebook.create.modal.createButton': 'Crea',
+    'notebook.create.modal.createButtonWithCount': 'Crea ({{count}})',
+    'notebook.create.modal.clearName': 'Cancella nome del notebook',
+    'notebook.create.error.generic':
+      'Creazione del notebook non riuscita. Riprovare.',
     'notebook.upload.modal.title': 'Aggiungi risorse',
     'notebook.view.close': 'Chiudi notebook',
     'notebook.view.documents.add': 'Aggiungi',
@@ -350,10 +365,19 @@ const intelligentAssistantTranslationIt = createTranslationMessages({
     'settings.displayMode.fullscreen': 'Schermo intero',
     'settings.displayMode.label': 'Modalità di visualizzazione',
     'settings.displayMode.overlay': 'Sovrapposizione',
-    'settings.mcp.badge': 'Nuovo',
     'settings.panel.title': 'Impostazioni',
-    'settings.mcp.label': 'Impostazioni MCP',
-    'settings.prompt.label': 'Impostazioni Prompt',
+    'settings.menu.label': 'Impostazioni',
+    'settings.menu.badge': 'Nuovo',
+    'settings.preferences.tab.title': 'Preferenze',
+    'settings.preferences.pinnedChats.label': 'Chat fissate',
+    'settings.preferences.pinnedChats.description':
+      'Mostra le chat fissate nel pannello della cronologia delle conversazioni.',
+    'settings.preferences.savedPrompts.label': 'Prompt salvati',
+    'settings.preferences.savedPrompts.description':
+      'Mostra i prompt salvati nel pannello della cronologia delle conversazioni.',
+    'settings.preferences.screenContext.label': 'Contesto dello schermo',
+    'settings.preferences.screenContext.description':
+      "Condividi lo schermo corrente con l'assistente quando invii messaggi. Disattivato per impostazione predefinita.",
     'settings.pinned.disable': 'Disabilita le chat fissate',
     'settings.pinned.disabled.description':
       'Le chat fissate sono attualmente disabilitate',

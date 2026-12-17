@@ -40,9 +40,10 @@
     "directory": "workspaces/mcp-integrations"
   },
   "devDependencies": {
-    "@backstage/cli": "^0.36.5",
+    "@backstage/cli": "^0.36.8",
+    "@backstage/cli-defaults": "^0.1.8",
     "@backstage/e2e-test-utils": "^0.1.2",
-    "@backstage/repo-tools": "^0.19.0",
+    "@backstage/repo-tools": "^0.19.3",
     "@changesets/cli": "^2.27.1",
     "@jest/environment-jsdom-abstract": "^30.3.0",
     "@types/jest": "^30.0.0",
@@ -52,7 +53,7 @@
     "knip": "^5.27.4",
     "node-gyp": "^9.0.0",
     "prettier": "^2.3.2",
-    "typescript": "~5.5.0"
+    "typescript": "~5.9.0"
   },
   "resolutions": {
     "@types/react": "^18",

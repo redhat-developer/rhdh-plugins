@@ -17,6 +17,7 @@
 import { useState } from 'react';
 
 import { Content, Header, Page, Progress } from '@backstage/core-components';
+import { configApiRef, useApi } from '@backstage/core-plugin-api';
 import { usePermission } from '@backstage/plugin-permission-react';
 
 import Alert from '@mui/material/Alert';
@@ -26,11 +27,13 @@ import { bulkImportPermission } from '@red-hat-developer-hub/backstage-plugin-bu
 
 import { useNumberOfApprovalTools } from '../../hooks';
 import { useTranslation } from '../../hooks/useTranslation';
+import { getBulkImportScmConfigStatus } from '../../utils/scmConfig';
 import { AddRepositoriesForm } from './AddRepositoriesForm';
 import { ConfigurableInstructions } from './ConfigurableInstructions';
 
 export const AddRepositoriesPage = () => {
   const { t } = useTranslation();
+  const configApi = useApi(configApiRef);
   const [formError, setFormError] = useState<any>(null);
 
   const bulkImportViewPermissionResult = usePermission({
@@ -38,10 +41,12 @@ export const AddRepositoriesPage = () => {
   });
 
   const { numberOfApprovalTools } = useNumberOfApprovalTools();
+  const scmConfig = getBulkImportScmConfigStatus(configApi);
 
-  // Show instructions section for all flows now that it's customizable
-  // Only hide if no integrations are configured (missing configurations)
-  const showInstructionsSection = numberOfApprovalTools > 0;
+  // Show instructions when integrations are configured and auth providers are
+  // present. Hide for missing integrations or missing auth.providers guidance.
+  const showInstructionsSection =
+    numberOfApprovalTools > 0 && !scmConfig.hasMissingAuthProviders;
 
   const showContent = () => {
     if (bulkImportViewPermissionResult.loading) {

@@ -85,8 +85,8 @@ export const ExtensionsPackagesTable = () => {
 
   const title =
     !packages.isLoading && packages.data
-      ? t('table.packagesCount' as any, {
-          count: packages.data?.totalItems?.toString(),
+      ? t('table.packagesCount', {
+          count: packages.data?.totalItems ?? 0,
         })
       : t('table.packages');
 

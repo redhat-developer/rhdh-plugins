@@ -24,6 +24,8 @@ import { aiCatalogTranslationRef } from './ref';
 const aiCatalogTranslationEs = createTranslationMessages({
   ref: aiCatalogTranslationRef,
   messages: {
+    'catalog.card.sourceTitle': 'Fuente',
+    'catalog.card.sourceAssetsTitle': 'Recursos de esta fuente',
     'catalog.page.title': 'Catálogo de IA',
     'catalog.toolbar.allPrefix': 'Todos',
     'catalog.toolbar.search': 'Buscar',

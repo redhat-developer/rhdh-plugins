@@ -22,8 +22,5 @@ import { useTranslation } from './useTranslation';
 export const useNotebookWelcomePrompts = (): string[] => {
   const { t } = useTranslation();
 
-  return useMemo(
-    () => NOTEBOOK_PROMPT_KEYS.map(key => t(key as any, { defaultValue: key })),
-    [t],
-  );
+  return useMemo(() => NOTEBOOK_PROMPT_KEYS.map(key => t(key)), [t]);
 };

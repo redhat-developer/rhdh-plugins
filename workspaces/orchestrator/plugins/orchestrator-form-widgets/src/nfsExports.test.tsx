@@ -22,6 +22,6 @@ describe('orchestrator-form-widgets NFS', () => {
   });
 
   it('should have the correct plugin id', () => {
-    expect(plugin.id).toBe('orchestrator-form-widgets');
+    expect(plugin.pluginId).toBe('orchestrator-form-widgets');
   });
 });

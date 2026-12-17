@@ -160,8 +160,8 @@ export const ExtensionsCatalogContent = () => {
     if (count > 1) {
       return (
         <MarkdownContent
-          content={t('alert.multiplePluginRestart' as any, {
-            count: count.toString(),
+          content={t('alert.multiplePluginRestart', {
+            count: count,
           })}
         />
       );
@@ -169,7 +169,7 @@ export const ExtensionsCatalogContent = () => {
 
     return (
       <MarkdownContent
-        content={t('alert.singlePluginRestart' as any, {
+        content={t('alert.singlePluginRestart', {
           pluginName: pluginName || '',
         })}
       />

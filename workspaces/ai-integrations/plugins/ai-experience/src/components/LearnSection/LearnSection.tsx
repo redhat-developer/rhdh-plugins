@@ -52,9 +52,9 @@ export const LearnSection = () => {
           alignItems="center"
         >
           <CardWrapper
-            title={t(item.titleKey as any, {})}
-            description={t(item.descriptionKey as any, {})}
-            buttonText={t(item.buttonTextKey as any, {})}
+            title={t(item.titleKey)}
+            description={t(item.descriptionKey)}
+            buttonText={t(item.buttonTextKey)}
             buttonLink={item.buttonLink}
             target={item.target}
           />

@@ -43,6 +43,16 @@ export interface DeltaResult {
  *   The provider yields only additions, updates, and deletions since
  *   the last cursor position.
  *
+ * This is the retained legacy compatibility surface. It is not Backstage's
+ * native incremental provider contract: `entities()` returns an
+ * `AsyncGenerator<Entity>`, `connect()` takes no catalog connection, and
+ * `delta()` stays optional. No `refresh()` or store-clear method is required.
+ * New native adapters use {@link AIAssetIncrementalEntityProvider} instead.
+ * Adopting providers validate emitted assets with the explicit
+ * {@link validateAIAssetMetadata} target API; migrating an existing provider
+ * to the native path is a planned per-provider migration, not a forced
+ * deprecation.
+ *
  * @public
  */
 export interface AIAssetEntityProvider {

@@ -93,12 +93,12 @@ export const RepositoriesList = () => {
 
   const getTitleWithCount = () => {
     if (gitlabConfigured) {
-      return t('repositories.importedEntitiesCount' as any, {
-        count: importJobs.totalJobs.toString(),
+      return t('repositories.importedEntitiesCount', {
+        count: importJobs.totalJobs,
       });
     }
-    return t('repositories.addedRepositoriesCount' as any, {
-      count: importJobs.totalJobs.toString(),
+    return t('repositories.addedRepositoriesCount', {
+      count: importJobs.totalJobs,
     });
   };
 

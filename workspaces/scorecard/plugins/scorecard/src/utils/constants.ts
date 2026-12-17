@@ -22,9 +22,17 @@ export const SCORECARD_ERROR_STATE_COLOR = 'rhdh.general.cardBorderColor';
 /** Default lookback period for sparkline data. */
 export const TIME_SERIES_DEFAULT_RANGE_DAYS = 30;
 
+type EntitiesTableHeaderLabel =
+  | 'entitiesPage.entitiesTable.header.status'
+  | 'entitiesPage.entitiesTable.header.value'
+  | 'entitiesPage.entitiesTable.header.entity'
+  | 'entitiesPage.entitiesTable.header.owner'
+  | 'entitiesPage.entitiesTable.header.kind'
+  | 'entitiesPage.entitiesTable.header.lastUpdated';
+
 interface HeadCell {
   id: string;
-  label: string;
+  label: EntitiesTableHeaderLabel;
   width: string;
   sortable: boolean;
 }

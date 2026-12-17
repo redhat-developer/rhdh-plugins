@@ -1,5 +1,34 @@
 # @red-hat-developer-hub/backstage-plugin-bulk-import-backend
 
+## 9.3.0
+
+### Minor Changes
+
+- e369f8a: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- 8528660: Remove the deprecated @types/knex devDependency from the bulk-import backend. Knex provides its own TypeScript definitions.
+- Updated dependencies [e369f8a]
+  - @red-hat-developer-hub/backstage-plugin-bulk-import-common@9.3.0
+
+## 9.2.4
+
+### Patch Changes
+
+- @red-hat-developer-hub/backstage-plugin-bulk-import-common@9.2.4
+
+## 9.2.3
+
+### Patch Changes
+
+- 14c06de: Updated dependency `@openapitools/openapi-generator-cli` to `2.42.1`.
+- b319862: Updated dependency `prettier` to `3.10.1`.
+- d25a6bd: Updated dependency `prettier` to `3.10.0`.
+- Updated dependencies [b319862]
+- Updated dependencies [d25a6bd]
+  - @red-hat-developer-hub/backstage-plugin-bulk-import-common@9.2.3
+
 ## 9.2.2
 
 ### Patch Changes

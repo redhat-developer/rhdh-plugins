@@ -1,22 +1,25 @@
 /* Borderless edit-in-place fields in the builder header. */
 .headerField {
-  border: 0;
+  border: 1px solid transparent;
   outline: none;
   background: transparent;
-  padding: var(--bui-space-1, 0.25rem) var(--bui-space-2, 0.5rem);
+  border-radius: var(--bui-radius-2);
+  padding: var(--bui-space-1) var(--bui-space-2);
   margin: 0;
   width: 100%;
-  color: var(--bui-fg-primary, inherit);
+  color: var(--bui-fg-primary);
   font: inherit;
 }
 
-.headerField:focus-visible {
-  outline: 1px solid var(--pf-t--global--color--brand--default, #06c);
-  outline-offset: 0;
+/* Hover shows only a quiet border box (no fill). */
+.headerField:hover {
+  border-color: var(--bui-border-2);
 }
 
-:global([data-theme-mode='dark']) .headerField:focus-visible {
-  outline-color: var(--pf-t--global--color--brand--default, #92c5f9);
+.headerField:focus,
+.headerField:focus-visible {
+  border-color: var(--bui-bg-solid);
+  outline: none;
 }
 
 .nameField {
@@ -25,4 +28,8 @@
 
 .descriptionField {
   color: inherit;
+}
+
+.headerAction {
+  padding: 0 !important;
 }

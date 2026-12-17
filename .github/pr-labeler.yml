@@ -10,13 +10,13 @@ workspace/app-defaults:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/app-defaults/**']
 
-workspace/augment:
-  - changed-files:
-      - any-glob-to-any-file: ['workspaces/augment/**']
-
 workspace/bulk-import:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/bulk-import/**']
+
+workspace/cli-modules:
+  - changed-files:
+      - any-glob-to-any-file: ['workspaces/cli-modules/**']
 
 workspace/cost-management:
   - changed-files:
@@ -29,10 +29,6 @@ workspace/dcm:
 workspace/extensions:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/extensions/**']
-
-workspace/global-header:
-  - changed-files:
-      - any-glob-to-any-file: ['workspaces/global-header/**']
 
 workspace/homepage:
   - changed-files:
@@ -58,6 +54,10 @@ workspace/orchestrator:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/orchestrator/**']
 
+workspace/pr-compass:
+  - changed-files:
+      - any-glob-to-any-file: ['workspaces/pr-compass/**']
+
 workspace/quickstart:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/quickstart/**']
@@ -70,13 +70,9 @@ workspace/scorecard:
   - changed-files:
       - any-glob-to-any-file: ['workspaces/scorecard/**']
 
-workspace/theme:
+workspace/test-plugins:
   - changed-files:
-      - any-glob-to-any-file: ['workspaces/theme/**']
-
-workspace/translations:
-  - changed-files:
-      - any-glob-to-any-file: ['workspaces/translations/**']
+      - any-glob-to-any-file: ['workspaces/test-plugins/**']
 
 workspace/x2a:
   - changed-files:

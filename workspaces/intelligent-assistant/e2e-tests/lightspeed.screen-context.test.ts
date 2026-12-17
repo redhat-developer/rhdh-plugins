@@ -30,7 +30,10 @@ import {
   LIGHTSPEED_E2E_DEFAULT_BOT_QUERY,
 } from './utils/lightspeedE2eSetup';
 import { sendMessage } from './utils/testHelper';
-import { openChatbotSettings } from './utils/chatManagement';
+import {
+  closeSettingsPanel,
+  openPreferencesFromOptionsMenu,
+} from './utils/chatManagement';
 import { mockQuery } from './utils/devMode';
 import {
   disableScreenContextViaKebab,
@@ -57,20 +60,19 @@ test.describe('Intelligent assistant screen context', () => {
   });
 
   test.beforeEach(async () => {
-    await sharedPage.goto('/catalog');
+    await sharedPage.goto('/');
     await openChatbot(sharedPage, translations);
   });
 
   test('kebab Enable shows recording chip; Disable hides it', async () => {
     await expectScreenContextChipHidden(sharedPage);
 
-    // Verify the enable item, then click it in the same open menu.
-    // Escape closes the chatbot panel (not just the menu), so do not dismiss
-    // and reopen Options between verify and enable.
-    await openChatbotSettings(sharedPage, translations);
+    // Options → Settings → Screen context switch → close → recording chip.
+    await openPreferencesFromOptionsMenu(sharedPage, translations);
     await verifyEnableScreenContextOption(sharedPage, translations);
     await selectEnableScreenContext(sharedPage, translations);
-    await expectScreenContextRecordingVisible(sharedPage);
+    await closeSettingsPanel(sharedPage, translations);
+    await expectScreenContextRecordingVisible(sharedPage, translations);
 
     await disableScreenContextViaKebab(sharedPage, translations);
     await expectScreenContextChipHidden(sharedPage);
@@ -78,11 +80,11 @@ test.describe('Intelligent assistant screen context', () => {
 
   test('chip pause/resume toggles Context: paused label', async () => {
     await enableScreenContextViaKebab(sharedPage, translations);
-    await pauseScreenContextChip(sharedPage);
+    await pauseScreenContextChip(sharedPage, translations);
     await expectScreenContextPausedVisible(sharedPage, translations);
 
     await resumeScreenContextChip(sharedPage, translations);
-    await expectScreenContextRecordingVisible(sharedPage);
+    await expectScreenContextRecordingVisible(sharedPage, translations);
 
     await disableScreenContextViaKebab(sharedPage, translations);
   });
@@ -94,15 +96,16 @@ test.describe('Intelligent assistant screen context', () => {
     // Guest sessions do not persist sharing across the fullscreen remount;
     // re-enable so the unavailable chip can render on the new surface.
     // Do not use enableScreenContextViaKebab — it asserts the recording chip.
-    await openChatbotSettings(sharedPage, translations);
+    await openPreferencesFromOptionsMenu(sharedPage, translations);
     await verifyEnableScreenContextOption(sharedPage, translations);
     await selectEnableScreenContext(sharedPage, translations);
+    await closeSettingsPanel(sharedPage, translations);
     await expectScreenContextUnavailableVisible(sharedPage, translations);
   });
 
   test('paused send omits screen-context attachments', async () => {
     await enableScreenContextViaKebab(sharedPage, translations);
-    await pauseScreenContextChip(sharedPage);
+    await pauseScreenContextChip(sharedPage, translations);
     await expectScreenContextPausedVisible(sharedPage, translations);
 
     let capturedAttachments: Array<{ attachment_type?: string }> | undefined;

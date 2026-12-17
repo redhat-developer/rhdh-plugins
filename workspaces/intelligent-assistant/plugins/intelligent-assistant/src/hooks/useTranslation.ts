@@ -21,6 +21,11 @@ import {
 
 import { intelligentAssistantTranslationRef } from '../translations/ref';
 
+/** Typed translation function for the intelligent-assistant plugin. */
+export type IntelligentAssistantTranslate = TranslationFunction<
+  typeof intelligentAssistantTranslationRef.T
+>;
+
 export const useTranslation = (): {
-  t: TranslationFunction<typeof intelligentAssistantTranslationRef.T>;
+  t: IntelligentAssistantTranslate;
 } => useTranslationRef(intelligentAssistantTranslationRef);

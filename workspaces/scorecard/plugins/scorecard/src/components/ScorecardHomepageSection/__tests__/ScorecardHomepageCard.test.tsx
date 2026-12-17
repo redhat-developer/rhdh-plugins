@@ -119,7 +119,7 @@ jest.mock('../../../hooks/useTranslation', () => ({
     t: (key: string, options?: any) => {
       switch (key) {
         case 'metric.homepageEntityHealthRatio':
-          return '{{healthy}}/{{total}} entities';
+          return `${options?.healthy}/${options?.total} entities`;
         case 'thresholds.entities':
           return `${options?.count} entities`;
         case 'metric.someEntitiesNotReportingValues':

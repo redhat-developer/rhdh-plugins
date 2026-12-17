@@ -98,7 +98,7 @@ export const ToolCallContent = ({
       {thinkingTime > 0 && (
         <FlexItem>
           <Content component={ContentVariants.small}>
-            {t('toolCall.thinking' as any, {
+            {t('toolCall.thinking', {
               seconds: String(thinkingTime),
             })}
           </Content>
@@ -172,9 +172,7 @@ export const ToolCallContent = ({
                     }
                   >
                     <DescriptionListTerm>
-                      {t('toolCall.parameters' as any, {
-                        defaultValue: 'Parameters',
-                      }) || 'Parameters'}
+                      {t('toolCall.parameters')}
                     </DescriptionListTerm>
                     <DescriptionListDescription
                       style={{ marginInlineStart: 0 }}

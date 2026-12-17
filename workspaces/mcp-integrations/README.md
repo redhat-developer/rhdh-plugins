@@ -2,6 +2,8 @@
 
 This workspace contains plugins that define MCP actions that interact with the Backstage instance
 
+The `rbac-mcp-extras` plugin provides RBAC actions and requires the RBAC backend plugin (`@backstage-community/plugin-rbac-backend`). It is not part of the sample dev environment, because that environment does not run the RBAC backend. See [its README](plugins/rbac-mcp-extras/README.md) for setup.
+
 A sample dev environment under `packages/` is provided to test the MCP tools. To start the instance:
 
 1. Set `MCP_TOKEN` to some value (8 characters or longer)

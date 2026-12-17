@@ -36,6 +36,8 @@ export type UseWorkflowOverviewsOptions = {
   targetEntity?: string;
   page?: number;
   pageSize?: number;
+  /** When false, no fetch or poll is issued. Defaults to true. */
+  enabled?: boolean;
 };
 
 export const isEntityScopedWorkflowOverviews = (
@@ -80,11 +82,15 @@ const useWorkflowOverviewsFetch = (
     pageSize = 20,
     cacheKey,
     paginated = false,
+    enabled = true,
   } = options;
   const orchestratorApi = useApi(orchestratorApiRef);
   const isEntityScoped = isEntityScopedWorkflowOverviews(options);
 
   const fetchWorkflowOverviews = useCallback(async () => {
+    if (!enabled) {
+      return undefined;
+    }
     if (isEntityScoped) {
       const overviewsResp = await orchestratorApi.getWorkflowsOverviewForEntity(
         targetEntity!,
@@ -113,6 +119,7 @@ const useWorkflowOverviewsFetch = (
     paginated,
     page,
     pageSize,
+    enabled,
   ]);
 
   const { loading, error, value } = usePolling<

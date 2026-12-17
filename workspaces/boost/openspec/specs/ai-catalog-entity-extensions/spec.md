@@ -1,6 +1,6 @@
 # ai-catalog-entity-extensions Specification
 
-> **Status: Implemented** — Current RHDH 2.1 release source of truth.
+> **Status: Implemented** — Entity-page behavior, including the RHDH 2.2 source-navigation addition.
 >
 > **Scope:** `plugins/ai-catalog` entity-page cards for AI catalog assets. Catalog
 > entity visibility remains a Catalog/RHDH concern; this spec covers frontend
@@ -95,7 +95,7 @@ The Usage card MUST expose a safe, type-specific usage action when one can be
 derived from the entity. For skills, it MUST use the connector token in
 `rhdh.io/ai-asset-source` to distinguish OCI sources from other sources. OCI
 skills use the `rhdh.io/oci-skill-ref` annotation for their pull command; other
-skills retain the existing `npx` command behavior. It MUST NOT call a Boost
+skills with registry install metadata use the npx discovery base and index key. Legacy skills retain the existing command. It MUST NOT call a Boost
 backend.
 
 #### Scenario: OCI skill usage
@@ -111,9 +111,20 @@ backend.
   missing or unsafe
 - **THEN** the Usage card is not rendered
 
-#### Scenario: Non-OCI skill usage
+#### Scenario: Imported npx skill usage
 
-- **WHEN** a skill does not have the `oci` connector token and its catalog name
+- **WHEN** an npx skill has `rhdh.io/npx-skill-registry` and `rhdh.io/npx-skill-key`
+- **THEN** Copy uses `npx skills add '<registry>' --skill <key>` with the public HTTPS registry URL quoted as one shell argument
+- **AND** the command selects the index key even when the display name and catalog identifier differ
+
+#### Scenario: Incomplete npx install metadata
+
+- **WHEN** either install annotation is present and the pair is incomplete or invalid
+- **THEN** the Usage card omits the copy action
+
+#### Scenario: Legacy non-OCI skill usage
+
+- **WHEN** a skill does not have the `oci` connector token or npx install metadata and its catalog name
   is safe for a command
 - **THEN** the Usage card exposes the existing `npx skills add` command
 
@@ -159,3 +170,28 @@ through the host application's normal entity-page extensions.
 - **THEN** the host application's standard TechDocs experience remains
   available
 - **AND** the AI Catalog plugin does not add a separate Usage tab for it
+
+### Requirement: Navigable source relations card
+
+The AI Catalog frontend SHALL contribute
+`entity-card:ai-catalog/source-relations`. Assets with `sourcedFrom` relations
+SHALL show a Source card linking to their source Locations; Locations with
+`sourceOf` relations SHALL show Assets from this source links. The card SHALL
+use catalog entity routes, omit duplicate targets and unrelated relations, and
+omit itself when no applicable relations exist. It SHALL NOT classify Locations
+as AI assets or require a discovery target.
+
+#### Scenario: Asset source link
+
+- **WHEN** an asset has a `sourcedFrom` relation
+- **THEN** the card links to the referenced source Location's catalog page
+
+#### Scenario: Source asset links
+
+- **WHEN** a Location has `sourceOf` relations to imported assets
+- **THEN** the card links to each distinct asset's catalog page
+
+#### Scenario: Unrelated entity
+
+- **WHEN** the entity has no applicable source relations
+- **THEN** the source-relations card is not rendered

@@ -30,7 +30,11 @@ import {
 } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
 
 import { mapRowToProject } from './mappers';
-import { filterPermissions, mapSortToDatabaseColumn } from './queryHelpers';
+import {
+  filterPermissions,
+  filterSearch,
+  mapSortToDatabaseColumn,
+} from './queryHelpers';
 import { getUserRef } from '../../router/common';
 import { Project as ProjectVO } from '../Project';
 
@@ -116,7 +120,8 @@ export class ProjectOperations {
           calledByUserRef,
           options.groupsOfUser,
         ),
-      );
+      )
+      .modify(queryBuilder => filterSearch(queryBuilder, query.search));
 
     if (!dbOptions?.skipPagination) {
       rowsQuery
@@ -146,6 +151,9 @@ export class ProjectOperations {
                     calledByUserRef,
                     options.groupsOfUser,
                   ),
+                )
+                .modify(queryBuilder =>
+                  filterSearch(queryBuilder, query.search),
                 )
                 .first()) as { count: string | number }
             )?.count,

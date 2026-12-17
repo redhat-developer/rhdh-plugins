@@ -40,6 +40,10 @@ import {
   prepareDataForOrganizations,
   prepareDataForRepositories,
 } from '../utils/repository-utils';
+import {
+  getBulkImportScmConfigStatus,
+  isApprovalToolMissingAuth,
+} from '../utils/scmConfig';
 
 function isLoginRejectedError(error: unknown): boolean {
   return (
@@ -88,6 +92,21 @@ export const useRepositories = (
     error: tokenFetchError,
   } = useAsync(async (): Promise<ScmTokenFetchResult | undefined> => {
     if (!scmAuth) return undefined;
+
+    // Avoid opening the SCM OAuth login dialog when integrations exist but the
+    // matching auth.providers entry is missing (raw 404 / Unknown auth provider).
+    // The Add Repositories UI should already show MissingConfigurationPage; this
+    // is a safety net for mixed-provider / race cases.
+    const scmConfig = getBulkImportScmConfigStatus(configApi);
+    if (
+      scmConfig.hasMissingAuthProviders ||
+      isApprovalToolMissingAuth(scmConfig, options.approvalTool)
+    ) {
+      throw new Error(
+        'No user SCM credentials could be obtained. Please ensure your SCM OAuth integration is configured.',
+      );
+    }
+
     const hosts = await bulkImportApi.getSCMHosts();
     if (!hosts || hosts instanceof Response || !('github' in hosts))
       return undefined;
@@ -123,7 +142,7 @@ export const useRepositories = (
       );
     }
     return { kind: 'tokens', tokens: tokenRecord };
-  }, [scmAuth, bulkImportApi, options.approvalTool]);
+  }, [scmAuth, bulkImportApi, options.approvalTool, configApi]);
 
   const scmAuthTokens =
     scmTokenFetchResult?.kind === 'tokens'

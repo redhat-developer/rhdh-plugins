@@ -28,15 +28,23 @@ export interface Config {
       /** OGX entity provider connection. */
       ogx?: {
         /**
-         * Base URL of the OGX API endpoint.
+         * Base URL of the OGX API endpoint. Required when this ogx block is present;
+         * localhost:8321 is used only when the entire block is absent.
          * @configScope yaml-only
          */
-        baseUrl?: string;
+        baseUrl: string;
         /**
          * API key for authenticated endpoints.
          * @visibility secret
          */
         apiKey?: string;
+        /**
+         * Raw version of the OGX model server (for example `0.2.1`). Used
+         * as the source token for the model entity's version annotations.
+         * When absent, the entity uses `0.0.0-unknown` with scheme `unknown`.
+         * @configScope yaml-only
+         */
+        serverVersion?: string;
         /**
          * PEM-encoded CA certificate or certificate bundle used to verify the OGX endpoint.
          * @visibility backend
@@ -47,14 +55,32 @@ export interface Config {
          * @configScope yaml-only
          */
         skipTLSVerify?: boolean;
-        /** Upstream refresh interval for model entities, in seconds.
+        /**
+         * Native rest length after a completed model ingestion, in seconds (default 60).
+         * Previously a scheduler refresh interval; total cadence now also includes
+         * ingestion time and platform backoff. Values must be finite and nonnegative;
+         * zero means no rest after a completed scan.
          * @configScope yaml-only
          */
         modelRefreshIntervalSeconds?: number;
-        /** Upstream refresh interval for agent entities, in seconds.
+        /**
+         * Native rest length after a completed agent ingestion, in seconds (default 300).
+         * Previously a scheduler refresh interval; total cadence now also includes
+         * ingestion time and platform backoff. Values must be finite and nonnegative;
+         * zero means no rest after a completed scan.
          * @configScope yaml-only
          */
         agentRefreshIntervalSeconds?: number;
+        /** Native model burst/backoff/removal overrides; omitted values keep current defaults.
+         * restLength uses modelRefreshIntervalSeconds.
+         * @visibility backend
+         */
+        modelIngestion?: NativeIngestionConfig;
+        /** Native agent burst/backoff/removal overrides; omitted values keep current defaults.
+         * restLength uses agentRefreshIntervalSeconds.
+         * @visibility backend
+         */
+        agentIngestion?: NativeIngestionConfig;
         /** ID of the default/entry-point agent.
          * @configScope yaml-only
          */
@@ -83,4 +109,30 @@ export interface Config {
       };
     };
   };
+}
+
+/** Backstage HumanDuration object; values must be finite and nonnegative. */
+interface NativeDuration {
+  years?: number;
+  months?: number;
+  weeks?: number;
+  days?: number;
+  hours?: number;
+  minutes?: number;
+  seconds?: number;
+  milliseconds?: number;
+}
+
+interface NativeIngestionConfig {
+  /** Time between bursts; Backstage enforces a minimum of 5 seconds. */
+  burstInterval?: NativeDuration;
+  /** Positive burst time budget; defaults to 2 minutes for models, 4 for agents. */
+  burstLength?: NativeDuration;
+  /** Nonempty Backstage-owned error backoff sequence; defaults to 1m, 5m, 30m, 3h. */
+  backoff?: NativeDuration[];
+  /** Default false; the upstream check includes passive Locations in entity counts. */
+  rejectEmptySourceCollections?: boolean;
+  /** Nonnegative percentage threshold. Unset or 0 disables the upstream guard.
+   * Upstream divides removed count by current scan count, so the ratio can exceed 100. */
+  rejectRemovalsAbovePercentage?: number;
 }

@@ -1,0 +1,21 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: rhdh-pkg-catalog-techdoc-url-reader-backend
+  title: '@red-hat-developer-hub/backstage-plugin-catalog-techdoc-url-reader-backend'
+  description: Lets TechDocs read model cards from the model serving platforms with KubeFlow Model Catalog integration and documentation from agent skill connectors.
+  tags:
+    - backend-plugin
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-plugins
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/ai-integrations/plugins/catalog-techdoc-url-reader-backend/
+    rhdh.redhat.com/npm-package: '@red-hat-developer-hub/backstage-plugin-catalog-techdoc-url-reader-backend'
+  links:
+    - url: https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/ai-integrations/plugins/catalog-techdoc-url-reader-backend
+      title: Package source
+      icon: github
+spec:
+  type: backstage-backend-plugin
+  lifecycle: active
+  owner: group:default/rhdh-ai
+  subcomponentOf: component:default/ai-integrations

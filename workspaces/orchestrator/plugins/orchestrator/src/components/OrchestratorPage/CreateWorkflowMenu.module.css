@@ -1,0 +1,11 @@
+.createButton {
+  border-radius: calc(0.25rem) !important;
+  font-family: var(--bui-font-regular) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+  /*
+   * RHDH theme forces PatternFly padding (8px 24px) on every .bui-Button.
+   * Restore the stock BUI small-size padding (0 8px) so the Create trigger
+   * matches the prototype.
+   */
+  padding: 0 var(--bui-space-2) !important;
+}

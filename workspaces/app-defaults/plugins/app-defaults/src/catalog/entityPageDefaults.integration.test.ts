@@ -58,6 +58,7 @@ const extensionSpec = (ext: ExtensionDefinition) =>
     kind: string;
     name?: string;
     attachTo: { id: string; input: string };
+    inputs?: Record<string, unknown>;
   };
 
 const filterOf = (
@@ -116,6 +117,9 @@ describe('entity page NFS defaults (integration)', () => {
         },
       }),
     ]);
+    expect(
+      Object.keys(extensionSpec(entityPageLayoutExtensions[0]).inputs ?? {}),
+    ).toEqual(expect.arrayContaining(['alerts']));
 
     expect(entityPageTabExtensions.map(extensionSpec)).toEqual([
       expect.objectContaining({

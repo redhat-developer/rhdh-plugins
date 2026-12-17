@@ -1,0 +1,58 @@
+.inlineAlert {
+  box-shadow: none !important;
+  border: none !important;
+  border-radius: var(--bui-radius-3) !important;
+  background-color: var(--alert-bg) !important;
+  color: var(--alert-fg) !important;
+  font-size: var(--bui-font-size-3) !important;
+  padding: var(--bui-space-3) !important;
+}
+
+.inlineAlert :global(.bui-AlertTitle) {
+  font-size: var(--bui-font-size-3) !important;
+  font-weight: var(--bui-font-weight-bold) !important;
+}
+
+.inlineAlert[data-status='info'] {
+  --alert-bg: #dbeafe;
+  --alert-fg: #173da6;
+}
+
+.inlineAlert[data-status='success'] {
+  --alert-bg: #dcfce7;
+  --alert-fg: #116932;
+}
+
+.inlineAlert[data-status='warning'] {
+  --alert-bg: #ffedd5;
+  --alert-fg: #92310a;
+}
+
+.inlineAlert[data-status='danger'] {
+  --alert-bg: #ffe2e2;
+  --alert-fg: #991919;
+}
+
+:global([data-theme-mode='dark']) .inlineAlert[data-status='info'] {
+  --alert-bg: #132049;
+  --alert-fg: #a3cfff;
+}
+
+:global([data-theme-mode='dark']) .inlineAlert[data-status='success'] {
+  --alert-bg: #042713;
+  --alert-fg: #86efac;
+}
+
+:global([data-theme-mode='dark']) .inlineAlert[data-status='warning'] {
+  --alert-bg: #302008;
+  --alert-fg: #fdba74;
+}
+
+:global([data-theme-mode='dark']) .inlineAlert[data-status='danger'] {
+  --alert-bg: #300c0c;
+  --alert-fg: #fca5a5;
+}
+
+.inlineAlert :global(.bui-AlertIcon) {
+  color: inherit !important;
+}

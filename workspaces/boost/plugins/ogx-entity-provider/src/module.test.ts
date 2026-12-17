@@ -18,9 +18,67 @@ import { ConfigReader } from '@backstage/config';
 import { loadConfigSchema } from '@backstage/config-loader';
 import { resolve } from 'node:path';
 
-import { readOgxEntityProviderConfig } from './module';
+import { readOgxEntityProviderConfig } from './config';
 
 describe('readOgxEntityProviderConfig', () => {
+  describe.each(['modelRefreshIntervalSeconds', 'agentRefreshIntervalSeconds'])(
+    '%s rest length',
+    key => {
+      it.each([
+        -1,
+        Number.NaN,
+        Number.POSITIVE_INFINITY,
+        Number.NEGATIVE_INFINITY,
+      ])('rejects invalid rest length %s', value => {
+        const config = new ConfigReader({
+          'ai-catalog': {
+            entityProviders: {
+              ogx: { baseUrl: 'http://localhost:8321', [key]: value },
+            },
+          },
+        });
+        expect(() => readOgxEntityProviderConfig(config)).toThrow(
+          `${key} must be finite and nonnegative`,
+        );
+      });
+      it.each([0, 0.5, 60])(
+        'allows finite nonnegative rest length %s',
+        value => {
+          const config = new ConfigReader({
+            'ai-catalog': {
+              entityProviders: {
+                ogx: { baseUrl: 'http://localhost:8321', [key]: value },
+              },
+            },
+          });
+          expect(readOgxEntityProviderConfig(config)).toHaveProperty(
+            key,
+            value,
+          );
+        },
+      );
+    },
+  );
+
+  it.each([
+    { backoff: [] },
+    { burstLength: { seconds: 0 } },
+    { burstInterval: { seconds: -1 } },
+    { burstInterval: { invalidUnit: 1 } },
+    { rejectRemovalsAbovePercentage: Number.NaN },
+    { rejectRemovalsAbovePercentage: -1 },
+    { rejectEmptySourceCollections: 'invalid' },
+  ])('rejects invalid native ingestion configuration %j', modelIngestion => {
+    const config = new ConfigReader({
+      'ai-catalog': {
+        entityProviders: {
+          ogx: { baseUrl: 'http://localhost:8321', modelIngestion },
+        },
+      },
+    });
+    expect(() => readOgxEntityProviderConfig(config)).toThrow();
+  });
+
   it('reads TLS settings from ai-catalog.entityProviders.ogx', () => {
     const config = new ConfigReader({
       'ai-catalog': {
@@ -124,6 +182,33 @@ describe('readOgxEntityProviderConfig', () => {
     });
   });
 
+  it('reads serverVersion as the raw configured value', () => {
+    const config = new ConfigReader({
+      'ai-catalog': {
+        entityProviders: {
+          ogx: { baseUrl: 'https://ogx.example.com', serverVersion: 'v0.2.1' },
+        },
+      },
+    });
+
+    expect(readOgxEntityProviderConfig(config).serverVersion).toBe('v0.2.1');
+  });
+
+  it.each([
+    ['absent', {}],
+    ['blank from env substitution', { serverVersion: '' }],
+  ])('leaves serverVersion undefined when %s', (_name, extra) => {
+    const config = new ConfigReader({
+      'ai-catalog': {
+        entityProviders: {
+          ogx: { baseUrl: 'https://ogx.example.com', ...extra },
+        },
+      },
+    });
+
+    expect(readOgxEntityProviderConfig(config).serverVersion).toBeUndefined();
+  });
+
   it('falls back to localhost when no OGX config is present', () => {
     const result = readOgxEntityProviderConfig(new ConfigReader({}));
 
@@ -147,6 +232,14 @@ describe('readOgxEntityProviderConfig', () => {
             apiKey: 'example-key',
             modelRefreshIntervalSeconds: 120,
             agentRefreshIntervalSeconds: 600,
+            modelIngestion: {
+              burstInterval: { seconds: 5 },
+              burstLength: { minutes: 2 },
+              backoff: [{ minutes: 1 }],
+              rejectEmptySourceCollections: false,
+              rejectRemovalsAbovePercentage: 0,
+            },
+            agentIngestion: { burstLength: { minutes: 4 } },
             skipTLSVerify: false,
           },
         },
@@ -220,10 +313,19 @@ describe('standalone OGX configuration schema', () => {
           ogx: {
             baseUrl: 'https://ogx.example.com',
             apiKey: 'example-key',
+            serverVersion: '0.2.1',
             caData: 'example-ca',
             skipTLSVerify: false,
             modelRefreshIntervalSeconds: 120,
             agentRefreshIntervalSeconds: 600,
+            modelIngestion: {
+              burstInterval: { seconds: 5 },
+              burstLength: { minutes: 2 },
+              backoff: [{ minutes: 1 }],
+              rejectEmptySourceCollections: false,
+              rejectRemovalsAbovePercentage: 0,
+            },
+            agentIngestion: { burstLength: { minutes: 4 } },
           },
         },
       },

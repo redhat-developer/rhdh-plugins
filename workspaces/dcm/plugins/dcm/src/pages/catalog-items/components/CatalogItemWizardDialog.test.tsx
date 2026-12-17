@@ -46,20 +46,8 @@ beforeAll(() => {
     configurable: true,
   });
 
-  // jsdom's File class does not inherit Blob#text; polyfill via FileReader.
-  Object.defineProperty(File.prototype, 'text', {
-    value: function text(): Promise<string> {
-      return new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = () =>
-          reject(reader.error ?? new Error('FileReader failed'));
-        reader.readAsText(new Blob([this])); // NOSONAR -- jsdom Blob also lacks .text()
-      });
-    },
-    writable: true,
-    configurable: true,
-  });
+  // Node's global File (what jsdom 28 / jest 30 expose here) already implements
+  // Blob#text(), so no FileReader polyfill is needed.
 });
 
 function Wrapper(

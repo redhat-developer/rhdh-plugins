@@ -190,6 +190,51 @@ describe('ProjectTable', () => {
       });
     });
 
+    it('does not filter rows client-side and only reports the typed term', async () => {
+      const user = userEvent.setup();
+      const mockProjects = createMockProjects(3);
+      const onSearchChange = jest.fn();
+      const onPageChange = jest.fn();
+      const props = defaultTableProps(mockProjects, 30, { page: 2 });
+
+      render(
+        <MemoryRouter>
+          <TestApiProvider
+            apis={[
+              [fetchApiRef, { fetch: fetchApiMock }],
+              [discoveryApiRef, discoveryApiMock],
+              ...backstageTableApis,
+            ]}
+          >
+            <ProjectTable
+              {...props}
+              onSearchChange={onSearchChange}
+              onPageChange={onPageChange}
+            />
+          </TestApiProvider>
+        </MemoryRouter>,
+      );
+
+      // a term that matches none of the visible (rendered) values: the backend
+      // decided these rows match, the table must not hide them again
+      await user.type(
+        screen.getByPlaceholderText('Search projects'),
+        'matches-only-in-repo-url',
+      );
+
+      await waitFor(() => {
+        expect(onSearchChange).toHaveBeenLastCalledWith(
+          'matches-only-in-repo-url',
+        );
+      });
+      expect(onSearchChange).toHaveBeenCalledTimes(1);
+      mockProjects.forEach(p => {
+        expect(screen.getByText(p.name)).toBeInTheDocument();
+      });
+      // page is owned by our state, material-table must not reset it itself
+      expect(onPageChange).not.toHaveBeenCalled();
+    });
+
     it('calls onRowsPerPageChange when changing rows per page', async () => {
       const user = userEvent.setup();
       const mockProjects = createMockProjects(10);

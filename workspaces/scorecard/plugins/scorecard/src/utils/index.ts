@@ -73,4 +73,5 @@ export {
   resolveMetricTranslation,
   extractPluginName,
   getTranslatedTextWithFallback,
+  translateDynamic,
 } from './translationUtils';

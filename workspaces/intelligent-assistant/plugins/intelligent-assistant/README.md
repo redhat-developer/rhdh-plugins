@@ -34,6 +34,8 @@ If you are upgrading from a previous version, the configuration namespace and RB
 
 The Lightspeed plugin has support for the permission framework.
 
+Skills access uses the existing `intelligent-assistant.skills` permission. If a user is denied this permission, typing `/` in the chat input displays a permission-denied message. The user can continue chatting if they have chat access.
+
 - When [RBAC permission](https://github.com/backstage/community-plugins/tree/main/workspaces/rbac/plugins/rbac-backend#installation) framework is enabled, for non-admin users to access lightspeed UI, the role associated with your user should have the following permission policies associated with it. Add the following in your permission policies configuration file named `rbac-policy.csv`:
 
 ```CSV
@@ -155,9 +157,24 @@ Lightspeed is a front-end plugin that enables you to interact with any LLM serve
 1. Open your Backstage application and select the **Intelligent assistant** nav item from the **Navigation**.
 2. Ask your questions to the intelligent assistant chatbot.
 
+### Skills slash commands
+
+When Skills are configured, the chat input offers available commands from the Skills catalog (`GET /v1/skills`), with a name and description for each entry. Long lists can be scrolled. Descriptions display up to two lines; hover over a skill to read its full description in a tooltip.
+
+1. Type `/` at the start of a word, either at the beginning of your message or after whitespace, to open the Skills suggestions.
+2. Continue typing after `/` to filter by skill name or description. Matching is case-insensitive.
+3. Use **Arrow Up** and **Arrow Down** to highlight a skill, then press **Enter** to insert it, or select it with the pointer. Selecting a skill preserves the rest of your message as context; it does not send the message.
+4. Add any further context and send your message when ready. You can insert multiple skills in the same message.
+
+Press **Escape** or **Tab** to close the suggestions without changing your draft. **Shift+Enter** continues to insert a new line. Slashes within URLs do not open the suggestions.
+
+The suggestions display a message while Skills are loading, when no Skills are available, when no Skills match the filter, or when the catalog cannot be loaded. If you lack the `intelligent-assistant.skills` permission, a permission-denied message is displayed. These states leave the input available so you can continue chatting.
+
+The Skills menu and status messages follow the selected application language. Skill command names and descriptions appear as supplied by the server.
+
 ### Display modes and chat continuity
 
-Intelligent assistant supports multiple **display modes** from Settings (for example overlay, docked, embedded, and fullscreen). Switching modes can remount the chat surface; your **current conversation** and **tool-call metadata** for that thread stay with the session so the active chat is not reset. Live streaming text may not update continuously across a mode switch until the assistant response finishes loading.
+Intelligent assistant supports multiple **display modes** from the chatbot options (3-dots) menu (for example overlay, docked, embedded, and fullscreen). Switching modes can remount the chat surface; your **current conversation** and **tool-call metadata** for that thread stay with the session so the active chat is not reset. Live streaming text may not update continuously across a mode switch until the assistant response finishes loading.
 
 ### Screen Context
 
@@ -166,7 +183,7 @@ Screen context attaches structured page content from the current RHDH viewport t
 Enablement has two levels:
 
 1. **Administrator** — set `screen-context.enabled: true` in `app-config.yaml` (default: `false`).
-2. **User** — opt in from the chatbot options (kebab) menu with **Enable screen context**. Sharing is off until the user opts in.
+2. **User** — opt in from **Settings > Preferences** with the **Screen context** toggle. Sharing is off until the user opts in.
 
 When sharing is on, a **context chip** in the message bar shows the current page label and state:
 
@@ -187,7 +204,7 @@ intelligent-assistant:
       maxChars: 8000 # Max characters extracted per page (default: 8000)
 ```
 
-- `screen-context.enabled` — enables the full screen-context feature (DOM extraction and optional screenshots). Users must still opt in via the kebab menu.
+- `screen-context.enabled` — enables the full screen-context feature (DOM extraction and optional screenshots). Users must still opt in via **Settings > Preferences**.
 - `screen-context.screenshots.enabled` — toggles screenshot capture. Screenshots are only attached when the selected model supports vision (`supportsVision`).
 - `screen-context.dom-extraction.enabled` — toggles DOM text extraction independently of screenshots.
 - `screen-context.dom-extraction.maxChars` — caps the extracted text size to control LLM token usage.
@@ -196,8 +213,9 @@ Form fields are emitted as cleaned HTML to preserve label/input structure; all o
 
 ### Settings panel
 
-Open the settings panel from the chatbot options menu (**MCP and Prompt Settings**). The panel has two tabs:
+Open the settings panel from the chatbot options menu (**Settings**). The panel has three tabs; **Preferences** is the default:
 
+- **Preferences** — chat preferences such as Pinned chats, Saved prompts visibility, and Screen context
 - **MCP servers** — manage MCP server connections
 - **Saved prompts** — create, view, and delete reusable prompts
 

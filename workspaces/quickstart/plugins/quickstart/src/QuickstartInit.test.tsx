@@ -20,7 +20,7 @@ import {
   renderInTestApp,
   TestApiProvider,
 } from '@backstage/test-utils';
-import { configApiRef, identityApiRef } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { QuickstartInit } from './QuickstartInit';
 import { QUICKSTART_DRAWER_ID } from './const';
 
@@ -57,6 +57,10 @@ const mockIdentityApi = {
   signOut: jest.fn(),
 };
 
+const mockToastApi = {
+  post: jest.fn(() => ({ close: jest.fn() })),
+};
+
 describe('QuickstartInit', () => {
   const configApi = mockApis.config({
     data: {
@@ -82,8 +86,9 @@ describe('QuickstartInit', () => {
     renderInTestApp(
       <TestApiProvider
         apis={[
-          [configApiRef, configApi],
-          [identityApiRef, mockIdentityApi],
+          [coreApis.config, configApi],
+          [coreApis.identity, mockIdentityApi],
+          [coreApis.toast, mockToastApi],
         ]}
       >
         <QuickstartInit />

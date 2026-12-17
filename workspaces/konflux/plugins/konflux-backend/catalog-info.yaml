@@ -1,0 +1,21 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: rhdh-pkg-konflux-backend
+  title: '@red-hat-developer-hub/backstage-plugin-konflux-backend'
+  description: Fetches and aggregates Konflux resources across clusters and namespaces, with KubeArchive fallback.
+  tags:
+    - backend-plugin
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-plugins
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/konflux/plugins/konflux-backend/
+    rhdh.redhat.com/npm-package: '@red-hat-developer-hub/backstage-plugin-konflux-backend'
+  links:
+    - url: https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/konflux/plugins/konflux-backend
+      title: Package source
+      icon: github
+spec:
+  type: backstage-backend-plugin
+  lifecycle: experimental
+  owner: group:default/rhdh-plugin-team
+  subcomponentOf: component:default/konflux

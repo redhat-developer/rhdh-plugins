@@ -24,6 +24,8 @@ import { aiCatalogTranslationRef } from './ref';
 const aiCatalogTranslationDe = createTranslationMessages({
   ref: aiCatalogTranslationRef,
   messages: {
+    'catalog.card.sourceTitle': 'Quelle',
+    'catalog.card.sourceAssetsTitle': 'Assets aus dieser Quelle',
     'catalog.page.title': 'KI-Katalog',
     'catalog.toolbar.allPrefix': 'Alle',
     'catalog.toolbar.search': 'Suche',

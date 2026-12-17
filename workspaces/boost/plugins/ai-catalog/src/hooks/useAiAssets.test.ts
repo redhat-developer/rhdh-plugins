@@ -23,6 +23,8 @@ import { TestApiProvider } from '@backstage/test-utils';
 import { renderHook, waitFor } from '@testing-library/react';
 import { type ReactNode, createElement } from 'react';
 
+import { buildAiAssetCatalogFilter } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-common';
+
 import type { FilterDefinition } from '../blueprints/AiCatalogFilterBlueprint';
 import {
   categoryFilterDefinition,
@@ -93,7 +95,7 @@ describe('useAiAssets', () => {
     expect(result.current.entities).toEqual([]);
   });
 
-  it('fetches and filters AI asset entities', async () => {
+  it('fetches AI assets through the authorized Catalog filter path', async () => {
     mockCatalogApi.getEntities.mockResolvedValue({
       items: [aiSkill, aiAgent, nonAiComponent],
     });
@@ -107,11 +109,36 @@ describe('useAiAssets', () => {
       expect(result.current.loading).toBe(false);
     });
 
+    expect(mockCatalogApi.getEntities).toHaveBeenCalledWith({
+      filter: buildAiAssetCatalogFilter(),
+    });
     expect(result.current.entities).toHaveLength(2);
     expect(result.current.entities.map(e => e.metadata.name)).toEqual([
       'test-agent',
       'test-skill',
     ]);
+    // Whole-entity visibility: stored description is kept without a second grant.
+    expect(result.current.entities[1].metadata.description).toBe(
+      'A test skill for code review',
+    );
+  });
+
+  it('exposes an empty list when Catalog returns no authorized AI entities', async () => {
+    // Host Catalog + catalog.entity.read already filtered the response.
+    mockCatalogApi.getEntities.mockResolvedValue({ items: [] });
+
+    const { result } = renderHook(
+      () => useAiAssets(undefined, emptyFilters, emptyValues),
+      { wrapper },
+    );
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    expect(result.current.entities).toEqual([]);
+    expect(result.current.allEntities).toEqual([]);
+    expect(result.current.error).toBeUndefined();
   });
 
   it('filters by search term (name, description, tags)', async () => {

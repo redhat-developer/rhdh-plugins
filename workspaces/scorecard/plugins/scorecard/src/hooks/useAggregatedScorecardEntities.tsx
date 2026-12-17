@@ -81,7 +81,7 @@ export const useAggregatedScorecardEntities = (
         if (err instanceof Error) {
           throw err;
         }
-        throw new Error(t('errors.fetchError' as any, { error: String(err) }));
+        throw new Error(t('errors.fetchError', { error: String(err) }));
       }
     },
     enabled: Boolean(metricId) && enabled,

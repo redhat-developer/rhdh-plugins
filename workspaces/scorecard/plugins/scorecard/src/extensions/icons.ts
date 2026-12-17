@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { createElement } from 'react';
+
 import { IconBundleBlueprint } from '@backstage/plugin-app-react';
 import ScorecardSuccessStatusIcon from '@mui/icons-material/CheckCircleOutline';
 import ScorecardWarningStatusIcon from '@mui/icons-material/WarningAmber';
@@ -22,9 +24,15 @@ import ScorecardErrorStatusIcon from '@mui/icons-material/DangerousOutlined';
 export const scorecardIconBundle = IconBundleBlueprint.make({
   params: {
     icons: {
-      scorecardSuccessStatusIcon: ScorecardSuccessStatusIcon,
-      scorecardWarningStatusIcon: ScorecardWarningStatusIcon,
-      scorecardErrorStatusIcon: ScorecardErrorStatusIcon,
+      scorecardSuccessStatusIcon: createElement(ScorecardSuccessStatusIcon, {
+        fontSize: 'inherit',
+      }),
+      scorecardWarningStatusIcon: createElement(ScorecardWarningStatusIcon, {
+        fontSize: 'inherit',
+      }),
+      scorecardErrorStatusIcon: createElement(ScorecardErrorStatusIcon, {
+        fontSize: 'inherit',
+      }),
     },
   },
 });

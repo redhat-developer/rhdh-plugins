@@ -47,6 +47,29 @@ describe('createRouter – projects', () => {
 
   describe('projects endpoints', () => {
     it.each(supportedDatabaseIds)(
+      'GET /projects validates and applies the search query param - %p',
+      async databaseId => {
+        const { client } = await createDatabase(databaseId);
+        const app = await createApp(client);
+
+        const tooLong = await request(app)
+          .get(`/projects?search=${'a'.repeat(257)}`)
+          .send();
+        expect(tooLong.status).toBe(400);
+
+        const ok = await request(app)
+          .get(`/projects?search=${'a'.repeat(256)}`)
+          .send();
+        expect(ok.status).toBe(200);
+        expect(ok.body.totalCount).toBe(0);
+
+        const blank = await request(app).get('/projects?search=%20').send();
+        expect(blank.status).toBe(200);
+      },
+      LONG_TEST_TIMEOUT,
+    );
+
+    it.each(supportedDatabaseIds)(
       'should query empty project list - %p',
       async databaseId => {
         const { client } = await createDatabase(databaseId);

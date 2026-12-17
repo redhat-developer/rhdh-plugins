@@ -81,6 +81,15 @@ export const intelligentAssistantMessages = {
     'Please wait for current uploads to complete before adding more resources.',
   'notebook.upload.failed': '"{{fileName}}" upload failed.',
 
+  // Notebook create modal
+  'notebook.create.modal.title': 'Create a new notebook',
+  'notebook.create.modal.nameLabel': 'Notebook name',
+  'notebook.create.modal.createButton': 'Create',
+  'notebook.create.modal.createButtonWithCount': 'Create ({{count}})',
+  'notebook.create.modal.clearName': 'Clear notebook name',
+  'notebook.create.error.generic':
+    'Failed to create notebook. Please try again.',
+
   // Notebook upload modal
   'notebook.upload.modal.title': 'Add resources',
   'notebook.upload.modal.dragDropTitle':
@@ -222,6 +231,13 @@ export const intelligentAssistantMessages = {
   'chatbox.welcome.greeting': 'Hello, {{userName}}',
   'chatbox.welcome.description': 'How can I help you today?',
   'chatbox.message.placeholder': 'Enter a prompt.',
+  'skills.title': 'Skills',
+  'skills.loading': 'Loading skills...',
+  'skills.noMatch': 'No matching skills found.',
+  'skills.empty': 'No skills are available.',
+  'skills.error': 'Unable to load skills. You can continue chatting.',
+  'skills.permissionDenied':
+    'You do not have permission to access skills. You can continue chatting.',
   'chatbox.fileUpload.failed': 'File upload failed',
   'chatbox.fileUpload.infoText':
     'Supported file types are: .txt, .yaml, and .json. The maximum file size is 25 MB.',
@@ -337,6 +353,18 @@ export const intelligentAssistantMessages = {
   'conversation.category.savedPrompts': 'Saved prompts',
 
   // lightspeed settings
+  'settings.menu.label': 'Settings',
+  'settings.menu.badge': 'New',
+  'settings.preferences.tab.title': 'Preferences',
+  'settings.preferences.pinnedChats.label': 'Pinned chats',
+  'settings.preferences.pinnedChats.description':
+    'Show pinned chats in the conversation history panel.',
+  'settings.preferences.savedPrompts.label': 'Saved prompts',
+  'settings.preferences.savedPrompts.description':
+    'Show saved prompts in the conversation history panel.',
+  'settings.preferences.screenContext.label': 'Screen context',
+  'settings.preferences.screenContext.description':
+    'Share your current screen with the assistant when sending messages. Off by default.',
   'settings.pinned.enable': 'Enable pinned chats',
   'settings.pinned.disable': 'Disable pinned chats',
   'settings.pinned.enabled.description': 'Pinned chats are currently enabled',
@@ -381,9 +409,6 @@ export const intelligentAssistantMessages = {
   'contextChip.aria.pause': 'Pause screen context: {{label}}',
   'contextChip.aria.resume': 'Resume screen context',
   'settings.panel.title': 'Settings',
-  'settings.mcp.label': 'MCP and Prompt Settings',
-  'settings.prompt.label': 'Prompt Settings',
-  'settings.mcp.badge': 'New',
 
   // MCP settings
   'mcp.settings.title': 'MCP servers',
@@ -519,7 +544,11 @@ export const intelligentAssistantMessages = {
   'savedPrompts.sidebar.showLess': 'Show less',
   'savedPrompts.sidebar.openSettings': 'Open saved prompts settings',
   'savedPrompts.sidebar.empty': 'No saved prompts yet',
-};
+} as const;
+
+/** String-literal keys of {@link intelligentAssistantMessages}. */
+export type IntelligentAssistantMessageKey =
+  keyof typeof intelligentAssistantMessages;
 
 /**
  * Translation Reference for Developer Hub Intelligent Assistant

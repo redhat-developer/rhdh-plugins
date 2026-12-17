@@ -36,7 +36,7 @@ describe('adoption-insights NFS exports', () => {
   });
 
   it('should have the correct plugin id', () => {
-    expect(plugin.id).toBe('adoption-insights');
+    expect(plugin.pluginId).toBe('adoption-insights');
   });
 
   it('should have routes defined', () => {
@@ -65,7 +65,24 @@ describe('adoption-insights NFS exports', () => {
     expect(nfsPluginSource).toMatch(
       /PageBlueprint\.make\(\{[\s\S]*?if:\s*adoptionInsightsAccess/,
     );
-    expect(nfsPluginSource).toMatch(
+  });
+
+  it('registers the homepage widgets with an events.read permission if predicate', () => {
+    const homePageCardsSource = readFileSync(
+      resolve(__dirname, 'extensions/homePageCards.tsx'),
+      'utf8',
+    );
+    expect(
+      homePageCardsSource.match(
+        /HomePageWidgetBlueprint\.make\(\{[\s\S]*?if:\s*adoptionInsightsAccess/g,
+      ),
+    ).toHaveLength(4);
+
+    const accessSource = readFileSync(
+      resolve(__dirname, 'permissions/adoptionInsightsAccess.ts'),
+      'utf8',
+    );
+    expect(accessSource).toMatch(
       /\$contains:\s*`\$\{adoptionInsightsEventsReadPermission\.name\}#read`/,
     );
   });
@@ -92,5 +109,34 @@ describe('adoption-insights NFS wiring', () => {
     // point the page renders and every request it makes fails.
     expect(plugin.getExtension('page:adoption-insights')).toBeDefined();
     expect(plugin.getExtension('api:adoption-insights')).toBeDefined();
+  });
+
+  it('registers the Top Plugins and Top Templates homepage widgets', () => {
+    expect(
+      plugin.getExtension(
+        'home-page-widget:adoption-insights/top-plugins-card',
+      ),
+    ).toBeDefined();
+    expect(
+      plugin.getExtension(
+        'home-page-widget:adoption-insights/top-templates-card',
+      ),
+    ).toBeDefined();
+  });
+
+  it('registers the Top Catalog Entities homepage widget', () => {
+    expect(
+      plugin.getExtension(
+        'home-page-widget:adoption-insights/top-catalog-entities-card',
+      ),
+    ).toBeDefined();
+  });
+
+  it('registers the Top TechDocs homepage widget', () => {
+    expect(
+      plugin.getExtension(
+        'home-page-widget:adoption-insights/top-techdocs-card',
+      ),
+    ).toBeDefined();
   });
 });

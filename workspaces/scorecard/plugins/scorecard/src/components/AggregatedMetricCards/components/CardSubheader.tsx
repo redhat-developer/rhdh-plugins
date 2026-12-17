@@ -43,11 +43,11 @@ export const CardSubheader = ({
   );
   const hasCalculationErrors = effectiveErrorCount > 0;
   const healthyEntitiesCount = Math.max(0, totalEntities - effectiveErrorCount);
-  const ratioTemplate = t('metric.homepageEntityHealthRatio');
   const entitiesLabel = hasCalculationErrors
-    ? ratioTemplate
-        .replace('{{healthy}}', String(healthyEntitiesCount))
-        .replace('{{total}}', String(totalEntities))
+    ? t('metric.homepageEntityHealthRatio', {
+        healthy: String(healthyEntitiesCount),
+        total: String(totalEntities),
+      })
     : t('thresholds.entities', { count: entitiesCount });
 
   const linkNode = (

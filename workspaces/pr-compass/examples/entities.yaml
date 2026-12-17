@@ -1,0 +1,45 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: example-service
+  description: An example service for local development.
+spec:
+  type: service
+  owner: group:development/guests
+  lifecycle: experimental
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: github-service
+  description: RHDH plugins repository.
+  annotations:
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-plugins
+spec:
+  type: service
+  owner: group:development/guests
+  lifecycle: experimental
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: gitlab-service
+  description: A GitLab test repository.
+  annotations:
+    backstage.io/source-location: url:https://gitlab.com/gitlab-org/gitlab-test
+spec:
+  type: service
+  owner: group:development/guests
+  lifecycle: experimental
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: different-owner-service
+  description: RHDH repository owned by different group owner.
+  annotations:
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh
+spec:
+  type: service
+  owner: group:development/upstream
+  lifecycle: production

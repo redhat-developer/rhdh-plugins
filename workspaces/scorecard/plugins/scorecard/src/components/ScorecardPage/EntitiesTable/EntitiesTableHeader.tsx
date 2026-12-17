@@ -48,10 +48,10 @@ export const EntitiesTableHeader = ({
                 onClick={() => onSortRequest(header.id)}
                 IconComponent={KeyboardArrowUpIcon}
               >
-                {t(header.label as any, { key: header.label })}
+                {t(header.label)}
               </TableSortLabel>
             ) : (
-              t(header.label as any, { key: header.label })
+              t(header.label)
             )}
           </TableCell>
         ))}

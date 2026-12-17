@@ -57,6 +57,7 @@ describe('AI Catalog NFS exports', () => {
       'entity-card:ai-catalog/ai-asset-details',
       'entity-card:ai-catalog/agent-instructions',
       'entity-card:ai-catalog/usage',
+      'entity-card:ai-catalog/source-relations',
     ] as const;
     for (const id of ids) {
       const [kind, name] = id.split(':ai-catalog/');

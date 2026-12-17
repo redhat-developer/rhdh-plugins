@@ -166,8 +166,8 @@ const recentlyVisited = makeDualHomeWidgets('recently-visited-card', {
 
 const topVisited = makeDualHomeWidgets('top-visited-card', {
   layout: defaultCardLayout,
-  name: 'Top visited',
-  title: 'Top Visited',
+  name: 'My most visited',
+  title: 'My Most Visited',
   description: 'Your most frequently accessed entities and services',
   components: () =>
     import('../components/TranslatedUpstreamHomePageCards').then(m => ({

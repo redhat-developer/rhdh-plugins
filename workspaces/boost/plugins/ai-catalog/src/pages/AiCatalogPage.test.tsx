@@ -123,6 +123,23 @@ describe('AiCatalogPage', () => {
     expect(screen.getByText(msg.empty.learnMore)).toBeInTheDocument();
   });
 
+  it('renders only Catalog-authorized AI entities with full stored details', async () => {
+    // Simulate a conditional/team-scoped Catalog response: agent denied upstream.
+    mockCatalogApi.getEntities.mockResolvedValue({
+      items: [mockEntities[0]],
+    });
+    await renderPage();
+
+    await waitFor(() => {
+      expect(screen.getByText('Code Review Skill')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Automated code review.')).toBeInTheDocument();
+    expect(screen.queryByText('Developer Assistant')).toBeNull();
+    expect(
+      screen.getByText(`${msg.toolbar.allPrefix} (1)`),
+    ).toBeInTheDocument();
+  });
+
   it('refreshes the catalog from the empty state', async () => {
     mockCatalogApi.getEntities
       .mockResolvedValueOnce({ items: [] })

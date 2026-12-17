@@ -1,5 +1,38 @@
 # @red-hat-developer-hub/backstage-plugin-ai-catalog
 
+## 1.3.0
+
+### Minor Changes
+
+- fc39655: Add shared `sourcedFrom` / `sourceOf` catalog relation constants and an SDK
+  `AIAssetSourceRelationsProcessor`. It emits both provenance directions from an
+  AI asset's canonical source annotation while preserving legacy connector labels
+  and ordinary entities. Register the processor once per catalog host. Relation
+  replacement/deletion is owned by normal Backstage processing.
+
+  Add the AI Catalog `source-relations` entity card with routed source links on
+  assets and imported-asset links on source Locations. Custom graph views can
+  include the provenance relation pair explicitly.
+
+### Patch Changes
+
+- Updated dependencies [fc39655]
+  - @red-hat-developer-hub/backstage-plugin-ai-catalog-common@1.3.0
+
+## 1.2.4
+
+### Patch Changes
+
+- b997608: Update the Boost workspace to Backstage 1.57.4.
+- Updated dependencies [b997608]
+  - @red-hat-developer-hub/backstage-plugin-ai-catalog-common@1.2.2
+
+## 1.2.3
+
+### Patch Changes
+
+- 0a9a9a1: Copy a registry-specific install command for imported npx skills using their discovery URL and index key.
+
 ## 1.2.2
 
 ### Patch Changes

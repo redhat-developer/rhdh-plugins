@@ -182,6 +182,9 @@ describe('AgentsTabContent', () => {
       await renderAgentsTab(apis);
 
       const nextBtn = await screen.findByRole('button', { name: /next/i });
+      // Wait for the initial page to load: Next is rendered (disabled) before
+      // the first response arrives, and clicking it then is a no-op.
+      await waitFor(() => expect(nextBtn).toBeEnabled());
       fireEvent.click(nextBtn);
 
       await waitFor(() =>
@@ -219,12 +222,19 @@ describe('AgentsTabContent', () => {
       await renderAgentsTab(apis);
 
       const nextBtn = await screen.findByRole('button', { name: /next/i });
+      // Wait for the initial page to load: Next is rendered (disabled) before
+      // the first response arrives, and clicking it then is a no-op.
+      await waitFor(() => expect(nextBtn).toBeEnabled());
       fireEvent.click(nextBtn);
 
-      await waitFor(() =>
-        expect(
-          screen.getByRole('button', { name: /previous/i }),
-        ).not.toBeDisabled(),
+      // Both pager buttons stay disabled while the page-2 fetch is in flight;
+      // under CI load the default 1s waitFor window can elapse first.
+      await waitFor(
+        () =>
+          expect(
+            screen.getByRole('button', { name: /previous/i }),
+          ).not.toBeDisabled(),
+        { timeout: 5000 },
       );
     });
   });

@@ -17,6 +17,25 @@ import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
 
 import { homepageTranslationRef } from './ref';
 
+type HomepageTranslator = TranslationFunction<typeof homepageTranslationRef.T>;
+
+type UntypedTranslation = (
+  key: string,
+  options?: Record<string, string>,
+) => string;
+
+/**
+ * Looks up a message when the interpolation values are not part of the
+ * generated translation options type.
+ */
+export function translateDynamic(
+  t: HomepageTranslator,
+  key: string,
+  options?: Record<string, string>,
+): string {
+  return (t as unknown as UntypedTranslation)(key, options);
+}
+
 /**
  * Utility function to get translated text with fallback to original text
  *

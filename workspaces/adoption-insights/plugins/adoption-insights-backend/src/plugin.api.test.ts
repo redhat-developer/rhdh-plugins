@@ -345,6 +345,12 @@ const templateCreate = (user: string, entityRef: string, at: string) =>
     context: { entityRef },
   });
 
+const nodejsClickTrend = [
+  { date: '2025-06-03', count: 1 },
+  { date: '2025-06-04', count: 1 },
+];
+const pythonClickTrend = [{ date: '2025-06-05', count: 1 }];
+
 const timeSavedRun = (
   user: string,
   at: string,
@@ -495,6 +501,8 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
           last_used: '2025-06-04T10:00:00Z',
           runs: 0,
           minutes: 0,
+          trend: nodejsClickTrend,
+          trend_percentage: 0,
         },
         {
           entityref: 'template:default/python',
@@ -502,6 +510,8 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
           last_used: '2025-06-05T10:00:00Z',
           runs: 0,
           minutes: 0,
+          trend: pythonClickTrend,
+          trend_percentage: 0,
         },
       ],
     });
@@ -520,9 +530,26 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
           name: 'my-service',
           namespace: 'default',
           site_name: 'my-service',
+          trend: [
+            { date: '2025-06-03', count: 1 },
+            { date: '2025-06-04', count: 1 },
+          ],
+          trend_percentage: 0,
         },
       ],
     });
+  });
+
+  it('exports top_techdocs trend fields as CSV', async () => {
+    const res = await request(server).get(
+      seededEventsUrl('top_techdocs', '&limit=1&format=csv'),
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('text/csv');
+    expect(res.text).toBe(
+      'kind,name,namespace,last_used,count,trend,trend_percentage,site_name\ncomponent,my-service,default,2025-06-04T10:00:00Z,2,"[{""date"":""2025-06-03"",""count"":1},{""date"":""2025-06-04"",""count"":1}]",0,my-service',
+    );
   });
 
   it('returns top_catalog_entities ranked by catalog navigations', async () => {
@@ -540,6 +567,11 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
           namespace: 'default',
           last_used: '2025-06-05T10:00:00Z',
           count: 2,
+          trend: [
+            { date: '2025-06-03', count: 1 },
+            { date: '2025-06-05', count: 1 },
+          ],
+          trend_percentage: 0,
         },
         {
           plugin_id: 'catalog',
@@ -548,6 +580,8 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
           namespace: 'default',
           last_used: '2025-06-04T10:00:00Z',
           count: 1,
+          trend: [{ date: '2025-06-04', count: 1 }],
+          trend_percentage: 0,
         },
       ],
     });
@@ -568,9 +602,23 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
           namespace: 'default',
           last_used: '2025-06-04T10:00:00Z',
           count: 1,
+          trend: [{ date: '2025-06-04', count: 1 }],
+          trend_percentage: 0,
         },
       ],
     });
+  });
+
+  it('exports top_catalog_entities trend fields as CSV', async () => {
+    const res = await request(server).get(
+      seededEventsUrl('top_catalog_entities', '&limit=1&format=csv'),
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('text/csv');
+    expect(res.text).toBe(
+      'plugin_id,kind,name,namespace,last_used,count,trend,trend_percentage\ncatalog,component,my-service,default,2025-06-05T10:00:00Z,2,"[{""date"":""2025-06-03"",""count"":1},{""date"":""2025-06-05"",""count"":1}]",0',
+    );
   });
 
   it('returns top_plugins ranked with a per-day trend', async () => {
@@ -617,6 +665,8 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
           last_used: '2025-06-04T10:00:00Z',
           runs: 0,
           minutes: 0,
+          trend: nodejsClickTrend,
+          trend_percentage: 0,
         },
       ],
     });
@@ -633,6 +683,230 @@ describe('GET /api/adoption-insights/events with seeded data', () => {
       'adoption_insights_top_searches.csv',
     );
     expect(res.text).toBe('date,count\n2025-06-03,2\n2025-06-05,1');
+  });
+});
+
+describe('GET /api/adoption-insights/events?type=top_templates trend percentage', () => {
+  const databases = TestDatabases.create({ ids: ['SQLITE_3'] });
+  let server: Server;
+
+  beforeAll(async () => {
+    const knex = await databases.init('SQLITE_3');
+    ({ server } = await startAdoptionInsightsBackend({ knex }));
+    await knex('events').insert([
+      templateCreate(
+        'alice',
+        'template:default/rising',
+        '2025-06-03T10:00:00.000Z',
+      ),
+      templateCreate(
+        'bob',
+        'template:default/rising',
+        '2025-06-04T10:00:00.000Z',
+      ),
+      templateCreate(
+        'carol',
+        'template:default/rising',
+        '2025-06-04T11:00:00.000Z',
+      ),
+      templateCreate(
+        'alice',
+        'template:default/falling',
+        '2025-06-03T10:00:00.000Z',
+      ),
+      templateCreate(
+        'bob',
+        'template:default/falling',
+        '2025-06-03T11:00:00.000Z',
+      ),
+      templateCreate(
+        'carol',
+        'template:default/falling',
+        '2025-06-04T10:00:00.000Z',
+      ),
+    ]);
+  });
+
+  afterAll(() => {
+    server.close();
+  });
+
+  it('compares unequal first and last Create-click buckets', async () => {
+    const res = await request(server).get(seededEventsUrl('top_templates'));
+
+    expect(res.status).toBe(200);
+    const byRef = Object.fromEntries(
+      res.body.data.map((row: { entityref: string }) => [row.entityref, row]),
+    );
+    expect(byRef['template:default/rising']).toEqual({
+      entityref: 'template:default/rising',
+      count: 3,
+      last_used: '2025-06-04T11:00:00Z',
+      runs: 0,
+      minutes: 0,
+      trend: [
+        { date: '2025-06-03', count: 1 },
+        { date: '2025-06-04', count: 2 },
+      ],
+      trend_percentage: 100,
+    });
+    expect(byRef['template:default/falling']).toEqual({
+      entityref: 'template:default/falling',
+      count: 3,
+      last_used: '2025-06-04T10:00:00Z',
+      runs: 0,
+      minutes: 0,
+      trend: [
+        { date: '2025-06-03', count: 2 },
+        { date: '2025-06-04', count: 1 },
+      ],
+      trend_percentage: -50,
+    });
+  });
+});
+
+describe('GET /api/adoption-insights/events?type=top_catalog_entities trend percentage', () => {
+  const databases = TestDatabases.create({ ids: ['SQLITE_3'] });
+  let server: Server;
+
+  const rising = {
+    kind: 'Component',
+    name: 'rising',
+    namespace: 'team-a',
+  };
+  const falling = {
+    kind: 'API',
+    name: 'falling',
+    namespace: 'team-c',
+  };
+
+  beforeAll(async () => {
+    const knex = await databases.init('SQLITE_3');
+    ({ server } = await startAdoptionInsightsBackend({ knex }));
+    await knex('events').insert([
+      view('catalog', 'alice', rising, '2025-06-03T10:00:00.000Z'),
+      view('catalog', 'bob', rising, '2025-06-04T10:00:00.000Z'),
+      view('catalog', 'carol', rising, '2025-06-04T11:00:00.000Z'),
+      view('catalog', 'alice', falling, '2025-06-03T10:00:00.000Z'),
+      view('catalog', 'bob', falling, '2025-06-03T11:00:00.000Z'),
+      view('catalog', 'carol', falling, '2025-06-04T10:00:00.000Z'),
+    ]);
+  });
+
+  afterAll(() => {
+    server.close();
+  });
+
+  it('compares unequal first and last catalog-visit buckets', async () => {
+    const res = await request(server).get(
+      seededEventsUrl('top_catalog_entities'),
+    );
+
+    expect(res.status).toBe(200);
+    const byName = Object.fromEntries(
+      res.body.data.map((row: { name: string }) => [row.name, row]),
+    );
+    expect(byName.rising).toEqual({
+      plugin_id: 'catalog',
+      kind: 'component',
+      name: 'rising',
+      namespace: 'team-a',
+      count: 3,
+      last_used: '2025-06-04T11:00:00Z',
+      trend: [
+        { date: '2025-06-03', count: 1 },
+        { date: '2025-06-04', count: 2 },
+      ],
+      trend_percentage: 100,
+    });
+    expect(byName.falling).toEqual({
+      plugin_id: 'catalog',
+      kind: 'api',
+      name: 'falling',
+      namespace: 'team-c',
+      count: 3,
+      last_used: '2025-06-04T10:00:00Z',
+      trend: [
+        { date: '2025-06-03', count: 2 },
+        { date: '2025-06-04', count: 1 },
+      ],
+      trend_percentage: -50,
+    });
+  });
+});
+
+describe('GET /api/adoption-insights/events?type=top_techdocs trend percentage', () => {
+  const databases = TestDatabases.create({ ids: ['SQLITE_3'] });
+  let server: Server;
+
+  const rising = {
+    kind: 'Component',
+    name: 'rising',
+    namespace: 'team-a',
+  };
+  const falling = {
+    kind: 'API',
+    name: 'falling',
+    namespace: 'team-c',
+  };
+
+  beforeAll(async () => {
+    const knex = await databases.init('SQLITE_3');
+    ({ server } = await startAdoptionInsightsBackend({
+      knex,
+      discovery: mockServices.discovery.mock({
+        getBaseUrl: async () => {
+          throw new Error('no techdocs backend in test');
+        },
+      }).factory,
+    }));
+    await knex('events').insert([
+      view('techdocs', 'alice', rising, '2025-06-03T10:00:00.000Z'),
+      view('techdocs', 'bob', rising, '2025-06-04T10:00:00.000Z'),
+      view('techdocs', 'carol', rising, '2025-06-04T11:00:00.000Z'),
+      view('techdocs', 'alice', falling, '2025-06-03T10:00:00.000Z'),
+      view('techdocs', 'bob', falling, '2025-06-03T11:00:00.000Z'),
+      view('techdocs', 'carol', falling, '2025-06-04T10:00:00.000Z'),
+    ]);
+  });
+
+  afterAll(() => {
+    server.close();
+  });
+
+  it('compares unequal first and last TechDocs-visit buckets', async () => {
+    const res = await request(server).get(seededEventsUrl('top_techdocs'));
+
+    expect(res.status).toBe(200);
+    const byName = Object.fromEntries(
+      res.body.data.map((row: { name: string }) => [row.name, row]),
+    );
+    expect(byName.rising).toEqual({
+      kind: 'component',
+      name: 'rising',
+      namespace: 'team-a',
+      count: 3,
+      last_used: '2025-06-04T11:00:00Z',
+      site_name: 'rising',
+      trend: [
+        { date: '2025-06-03', count: 1 },
+        { date: '2025-06-04', count: 2 },
+      ],
+      trend_percentage: 100,
+    });
+    expect(byName.falling).toEqual({
+      kind: 'api',
+      name: 'falling',
+      namespace: 'team-c',
+      count: 3,
+      last_used: '2025-06-04T10:00:00Z',
+      site_name: 'falling',
+      trend: [
+        { date: '2025-06-03', count: 2 },
+        { date: '2025-06-04', count: 1 },
+      ],
+      trend_percentage: -50,
+    });
   });
 });
 
@@ -720,6 +994,8 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
           last_used: '2025-06-04T10:00:00Z',
           runs: 3,
           minutes: 135.5,
+          trend: nodejsClickTrend,
+          trend_percentage: 0,
         },
         {
           entityref: 'template:default/python',
@@ -727,6 +1003,8 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
           last_used: '2025-06-05T10:00:00Z',
           runs: 4,
           minutes: 40,
+          trend: pythonClickTrend,
+          trend_percentage: 0,
         },
       ],
     });
@@ -745,6 +1023,8 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
         last_used: '2025-06-04T10:00:00Z',
         runs: 3,
         minutes: 135.5,
+        trend: nodejsClickTrend,
+        trend_percentage: 0,
       },
     ]);
   });
@@ -762,6 +1042,8 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
         last_used: '2025-06-04T10:00:00Z',
         runs: 3,
         minutes: 135.5,
+        trend: nodejsClickTrend,
+        trend_percentage: 0,
       },
     ]);
   });
@@ -779,6 +1061,8 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
         last_used: '2025-06-05T10:00:00Z',
         runs: 4,
         minutes: 40,
+        trend: pythonClickTrend,
+        trend_percentage: 0,
       },
     ]);
   });
@@ -796,6 +1080,8 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
         last_used: '2025-06-05T10:00:00Z',
         runs: 4,
         minutes: 40,
+        trend: pythonClickTrend,
+        trend_percentage: 0,
       },
       {
         entityref: 'template:default/nodejs',
@@ -803,6 +1089,8 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
         last_used: '2025-06-04T10:00:00Z',
         runs: 3,
         minutes: 135.5,
+        trend: nodejsClickTrend,
+        trend_percentage: 0,
       },
       {
         entityref: 'template:default/run-only',
@@ -810,6 +1098,8 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
         last_used: null,
         runs: 1,
         minutes: 200,
+        trend: null,
+        trend_percentage: null,
       },
     ]);
   });
@@ -831,7 +1121,7 @@ describe('GET /api/adoption-insights/events?type=top_templates with runs', () =>
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('text/csv');
     expect(res.text).toBe(
-      'entityref,count,last_used,runs,minutes\ntemplate:default/nodejs,2,2025-06-04T10:00:00Z,3,135.5',
+      'entityref,count,last_used,runs,minutes,trend,trend_percentage\ntemplate:default/nodejs,2,2025-06-04T10:00:00Z,3,135.5,"[{""date"":""2025-06-03"",""count"":1},{""date"":""2025-06-04"",""count"":1}]",0',
     );
   });
 
@@ -976,6 +1266,8 @@ describe('GET /api/adoption-insights/events value aggregation across databases',
           last_used: null,
           runs: 3,
           minutes: 150,
+          trend: null,
+          trend_percentage: null,
         },
       ]);
     });

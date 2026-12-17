@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { Progress, ResponseErrorPanel } from '@backstage/core-components';
 
@@ -40,6 +40,13 @@ export const ProjectList = () => {
   const [orderDirection, setOrderDirection] = useState<OrderDirection>('asc');
   const [page, setPage] = useState<number>(0);
   const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
+  // Debouncing is done by the Table toolbar (options.debounceInterval).
+  const [searchTerm, setSearchTerm] = useState<string>('');
+
+  const handleSearchChange = useCallback((term: string) => {
+    setSearchTerm(term);
+    setPage(0);
+  }, []);
 
   const {
     data: value,
@@ -53,28 +60,48 @@ export const ProjectList = () => {
         sort: mapOrderByToSort(orderBy),
         page,
         pageSize,
+        ...(searchTerm.trim() ? { search: searchTerm.trim() } : {}),
       },
     });
     return await response.json();
-  }, [clientService, orderBy, orderDirection, page, pageSize]);
+  }, [clientService, orderBy, orderDirection, page, pageSize, searchTerm]);
 
-  if (loading) {
+  // Only the initial load replaces the table; later refetches (paging, sorting,
+  // searching) keep it mounted so the search box keeps focus and nothing flickers.
+  if (loading && !value) {
     return <Progress />;
-  } else if (error) {
+  }
+  // Without any data the error is all there is to show. With stale data (a
+  // failed poll) keep the table and search box usable and show the error above.
+  if (error && !value) {
     return <ResponseErrorPanel error={error} />;
   }
+  const errorPanel = error ? <ResponseErrorPanel error={error} /> : null;
 
-  if (!value?.items || value.items.length === 0) {
-    return <EmptyProjectList />;
+  const hasSearch = searchTerm.trim().length > 0;
+  if ((!value?.items || value.items.length === 0) && !hasSearch) {
+    return (
+      <>
+        {errorPanel}
+        <EmptyProjectList />
+      </>
+    );
+  }
+  if (!value) {
+    return <Progress />;
   }
 
   return (
     <>
-      {value.totalCount && value.totalCount > 0 && value.portfolio ? (
+      {errorPanel}
+      {/* totalCount is the filtered count; the portfolio is not filtered, so keep
+          showing it when a search has zero hits. */}
+      {(hasSearch || (value.totalCount && value.totalCount > 0)) &&
+      value.portfolio ? (
         <PortfolioStrip portfolio={value.portfolio} />
       ) : null}
       <ProjectTable
-        projects={value.items}
+        projects={value.items ?? []}
         totalCount={value?.totalCount || 0}
         forceRefresh={forceRefresh}
         orderBy={orderBy}
@@ -85,6 +112,9 @@ export const ProjectList = () => {
         pageSize={pageSize}
         onPageChange={setPage}
         onRowsPerPageChange={setPageSize}
+        searchTerm={searchTerm}
+        onSearchChange={handleSearchChange}
+        isLoading={loading}
       />
     </>
   );

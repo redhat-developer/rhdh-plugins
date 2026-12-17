@@ -90,8 +90,8 @@ export const InstalledPackagesTable = () => {
     if (count > 1) {
       return (
         <MarkdownContent
-          content={t('alert.multiplePackageRestart' as any, {
-            count: count.toString(),
+          content={t('alert.multiplePackageRestart', {
+            count: count,
           })}
         />
       );
@@ -99,7 +99,7 @@ export const InstalledPackagesTable = () => {
 
     return (
       <MarkdownContent
-        content={t('alert.singlePackageRestart' as any, {
+        content={t('alert.singlePackageRestart', {
           packageName: packageName || '',
         })}
       />
@@ -356,8 +356,8 @@ export const InstalledPackagesTable = () => {
       <Table
         tableRef={tableRef}
         key={`${installedQuery.data?.length ?? 0}-${packagesQuery.data?.items?.length ?? 0}`}
-        title={t('installedPackages.table.title' as any, {
-          count: filteredCount.toString(),
+        title={t('installedPackages.table.title', {
+          count: filteredCount,
         })}
         options={{
           search: false,

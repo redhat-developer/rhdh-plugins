@@ -20,12 +20,11 @@ import { useNavigate } from 'react-router-dom';
 import { useRouteRef } from '@backstage/core-plugin-api';
 import { Button, Menu, MenuItem, MenuTrigger } from '@backstage/ui';
 
-import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
-import AttachFileIcon from '@mui/icons-material/AttachFile';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import { RiArrowDownSLine, RiAttachment2, RiNodeTree } from '@remixicon/react';
 
 import { useTranslation } from '../../hooks/useTranslation';
 import { workflowBuilderRouteRef } from '../../routes';
+import styles from './CreateWorkflowMenu.module.css';
 
 export type CreateWorkflowMenuProps = {
   /** Optional; Story 2 will wire Import Local Files. */
@@ -54,7 +53,8 @@ export const CreateWorkflowMenu = ({
     <MenuTrigger>
       <Button
         variant="primary"
-        iconEnd={<ExpandMoreIcon fontSize="small" />}
+        className={styles.createButton}
+        iconEnd={<RiArrowDownSLine size={16} />}
         data-testid="create-workflow-menu-button"
       >
         {t('builder.create.button')}
@@ -62,7 +62,7 @@ export const CreateWorkflowMenu = ({
       <Menu data-testid="create-workflow-menu">
         <MenuItem
           id="start-from-scratch"
-          iconStart={<AccountTreeOutlinedIcon fontSize="small" />}
+          iconStart={<RiNodeTree size={16} />}
           onAction={handleStartFromScratch}
           data-testid="create-workflow-start-from-scratch"
         >
@@ -70,7 +70,7 @@ export const CreateWorkflowMenu = ({
         </MenuItem>
         <MenuItem
           id="import-local-files"
-          iconStart={<AttachFileIcon fontSize="small" />}
+          iconStart={<RiAttachment2 size={16} />}
           // Story 2 wires Import Local Files; keep visible but disabled for now.
           isDisabled
           onAction={handleImport}

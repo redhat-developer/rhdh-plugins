@@ -284,7 +284,7 @@ export const buildConversationHistoryGroups = ({
             id: savedPromptConversationId(prompt.id),
             text: prompt.name,
             icon: <OutlinedBookmarkIcon />,
-            label: t('savedPrompts.actions.menuAriaLabel' as any, {
+            label: t('savedPrompts.actions.menuAriaLabel', {
               name: prompt.name,
             }),
             menuItems: getSavedPromptMenuItems(prompt),

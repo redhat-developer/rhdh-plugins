@@ -1101,6 +1101,281 @@ describe('X2ADatabaseService – projects', () => {
       },
     );
 
+    describe('search', () => {
+      const credentials = mockCredentials.user();
+      const adminOpts = {
+        credentials,
+        canViewAll: true as const,
+        groupsOfUser: [] as string[],
+      };
+
+      async function seed(
+        client: Awaited<ReturnType<typeof createDatabase>>['client'],
+        rows: Array<{
+          name: string;
+          ownedBy?: string;
+          source_repo_url?: string;
+          source_repo_branch?: string;
+          target_repo_url?: string;
+          target_repo_branch?: string;
+        }>,
+      ) {
+        let i = 0;
+        for (const row of rows) {
+          i++;
+          await client('projects').insert({
+            id: `00000000-0000-0000-0000-${String(i).padStart(12, '0')}`,
+            name: row.name,
+            description: 'desc-should-not-match',
+            source_repo_url:
+              row.source_repo_url ?? 'https://github.com/org/src.git',
+            target_repo_url:
+              row.target_repo_url ?? 'https://github.com/org/tgt.git',
+            source_repo_branch: row.source_repo_branch ?? 'main',
+            target_repo_branch: row.target_repo_branch ?? 'main',
+            owned_by: row.ownedBy ?? 'user:default/mock',
+            created_at: new Date(),
+            dir_name: `dir-${i}`,
+          });
+        }
+      }
+
+      it.each(supportedDatabaseIds)(
+        'matches case-insensitively on every shown column and ignores others - %p',
+        async databaseId => {
+          const { client } = await createDatabase(databaseId);
+          const service = createService(client);
+          await seed(client, [
+            { name: 'Alpha' },
+            { name: 'B', source_repo_url: 'https://x.io/SrcNeedle.git' },
+            { name: 'C', source_repo_branch: 'Feature-Needle' },
+            { name: 'D', target_repo_url: 'https://x.io/TgtNeedle.git' },
+            { name: 'E', target_repo_branch: 'rel-NEEDLE' },
+            { name: 'F-nonmatching' },
+          ]);
+
+          const byName = await service.listProjects(
+            { search: 'aLPHa' },
+            adminOpts,
+          );
+          expect(byName.projects.map(p => p.name)).toEqual(['Alpha']);
+          expect(byName.totalCount).toBe(1);
+
+          const needle = await service.listProjects(
+            { search: 'needle', sort: 'name', order: 'asc' },
+            adminOpts,
+          );
+          expect(needle.projects.map(p => p.name)).toEqual([
+            'B',
+            'C',
+            'D',
+            'E',
+          ]);
+          expect(needle.totalCount).toBe(4);
+
+          // description is not shown in the table, so it is not searched
+          const desc = await service.listProjects(
+            { search: 'desc-should' },
+            adminOpts,
+          );
+          expect(desc.totalCount).toBe(0);
+        },
+        LONG_TEST_TIMEOUT,
+      );
+
+      it.each(supportedDatabaseIds)(
+        'treats %, _ and backslash literally - %p',
+        async databaseId => {
+          const { client } = await createDatabase(databaseId);
+          const service = createService(client);
+          await seed(client, [
+            { name: '100% done' },
+            { name: '100 percent' },
+            { name: 'a_b' },
+            { name: 'axb' },
+            { name: 'back\\slash' },
+          ]);
+
+          const percent = await service.listProjects(
+            { search: '100%' },
+            adminOpts,
+          );
+          expect(percent.projects.map(p => p.name)).toEqual(['100% done']);
+
+          const underscore = await service.listProjects(
+            { search: 'a_b' },
+            adminOpts,
+          );
+          expect(underscore.projects.map(p => p.name)).toEqual(['a_b']);
+
+          const backslash = await service.listProjects(
+            { search: '\\' },
+            adminOpts,
+          );
+          expect(backslash.projects.map(p => p.name)).toEqual(['back\\slash']);
+        },
+        LONG_TEST_TIMEOUT,
+      );
+
+      it.each(supportedDatabaseIds)(
+        'ignores blank search and trims the term - %p',
+        async databaseId => {
+          const { client } = await createDatabase(databaseId);
+          const service = createService(client);
+          await seed(client, [{ name: 'One' }, { name: 'Two' }]);
+
+          const blank = await service.listProjects(
+            { search: '   ' },
+            adminOpts,
+          );
+          expect(blank.totalCount).toBe(2);
+
+          const trimmed = await service.listProjects(
+            { search: '  one ' },
+            adminOpts,
+          );
+          expect(trimmed.projects.map(p => p.name)).toEqual(['One']);
+        },
+        LONG_TEST_TIMEOUT,
+      );
+
+      it.each(supportedDatabaseIds)(
+        'ANDs search with permissions and paginates the filtered set - %p',
+        async databaseId => {
+          const { client } = await createDatabase(databaseId);
+          const service = createService(client);
+          await seed(client, [
+            { name: 'match-1' },
+            { name: 'match-2' },
+            { name: 'match-3' },
+            { name: 'match-other-owner', ownedBy: 'user:default/other' },
+            { name: 'nothing' },
+          ]);
+
+          const own = await service.listProjects(
+            { search: 'match', sort: 'name', order: 'asc', pageSize: 2 },
+            { credentials, canViewAll: false, groupsOfUser: [] },
+          );
+          expect(own.totalCount).toBe(3);
+          expect(own.projects.map(p => p.name)).toEqual(['match-1', 'match-2']);
+
+          const page1 = await service.listProjects(
+            {
+              search: 'match',
+              sort: 'name',
+              order: 'asc',
+              pageSize: 2,
+              page: 1,
+            },
+            { credentials, canViewAll: false, groupsOfUser: [] },
+          );
+          expect(page1.projects.map(p => p.name)).toEqual(['match-3']);
+
+          const all = await service.listProjects(
+            { search: 'match' },
+            adminOpts,
+          );
+          expect(all.totalCount).toBe(4);
+        },
+        LONG_TEST_TIMEOUT,
+      );
+
+      it.each(supportedDatabaseIds)(
+        'works with computed sort and keeps the portfolio unfiltered - %p',
+        async databaseId => {
+          const { client } = await createDatabase(databaseId);
+          const service = createService(client);
+          await seed(client, [
+            { name: 'match-a' },
+            { name: 'match-b' },
+            { name: 'other-c' },
+          ]);
+
+          const unfiltered = await service.listProjects(
+            { sort: 'status', order: 'asc' },
+            adminOpts,
+          );
+          const total = (counts: object) =>
+            Object.values(counts).reduce((a, b) => a + (b as number), 0);
+          expect(total(unfiltered.portfolio.projectCounts)).toBe(3);
+
+          const searched = await service.listProjects(
+            { sort: 'status', order: 'asc', search: 'match', pageSize: 1 },
+            adminOpts,
+          );
+          expect(searched.totalCount).toBe(2);
+          expect(searched.projects).toHaveLength(1);
+          expect(total(searched.portfolio.projectCounts)).toBe(3);
+
+          const searchedDbSort = await service.listProjects(
+            { sort: 'name', order: 'asc', search: 'match' },
+            adminOpts,
+          );
+          expect(searchedDbSort.totalCount).toBe(2);
+          expect(total(searchedDbSort.portfolio.projectCounts)).toBe(3);
+
+          // zero hits with a computed sort must still describe the whole portfolio
+          const noHits = await service.listProjects(
+            { sort: 'status', order: 'asc', search: 'no-such-term' },
+            adminOpts,
+          );
+          expect(noHits.totalCount).toBe(0);
+          expect(noHits.projects).toHaveLength(0);
+          expect(total(noHits.portfolio.projectCounts)).toBe(3);
+        },
+        LONG_TEST_TIMEOUT,
+      );
+
+      it.each(supportedDatabaseIds)(
+        'includes group-owned projects of the user when searching - %p',
+        async databaseId => {
+          const { client } = await createDatabase(databaseId);
+          const service = createService(client);
+          await seed(client, [
+            { name: 'match-own' },
+            { name: 'match-team-a', ownedBy: 'group:default/team-a' },
+            { name: 'match-team-b', ownedBy: 'group:default/team-b' },
+            { name: 'nothing-team-a', ownedBy: 'group:default/team-a' },
+          ]);
+
+          const result = await service.listProjects(
+            { search: 'match', sort: 'name', order: 'asc' },
+            {
+              credentials,
+              canViewAll: false,
+              groupsOfUser: ['group:default/team-a'],
+            },
+          );
+          expect(result.projects.map(p => p.name)).toEqual([
+            'match-own',
+            'match-team-a',
+          ]);
+          expect(result.totalCount).toBe(2);
+        },
+        LONG_TEST_TIMEOUT,
+      );
+
+      it.each(supportedDatabaseIds)(
+        'finds a project by a non-ASCII term - %p',
+        async databaseId => {
+          const { client } = await createDatabase(databaseId);
+          const service = createService(client);
+          // Only the stored value is folded by the database: SQLite's lower()
+          // is ASCII-only, so an uppercase non-ASCII stored value is not
+          // guaranteed to match. The term itself is folded in JS.
+          await seed(client, [{ name: 'älpha' }, { name: 'beta' }]);
+
+          const result = await service.listProjects(
+            { search: 'Älpha' },
+            adminOpts,
+          );
+          expect(result.projects.map(p => p.name)).toEqual(['älpha']);
+          expect(result.totalCount).toBe(1);
+        },
+        LONG_TEST_TIMEOUT,
+      );
+    });
+
     describe('sort by status', () => {
       const credentials = mockCredentials.user();
       const listOpts = {

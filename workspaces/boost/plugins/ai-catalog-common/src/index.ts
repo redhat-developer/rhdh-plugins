@@ -22,3 +22,4 @@
 
 export * from './permissions';
 export * from './aiAssetTaxonomy';
+export * from './sourceRelations';

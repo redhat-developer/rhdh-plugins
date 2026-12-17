@@ -1,5 +1,24 @@
 # @red-hat-developer-hub/plugin-cost-management-common
 
+## 2.5.1
+
+### Patch Changes
+
+- 3454221: Remove unused blank table rows from Optimizations when a page contains fewer recommendations than the selected page size.
+- 35834d7: Fix OpenShift Cost exact project/cluster filters for full-access users (RHINENG-31598). The proxy no longer strips client `filter[exact:…]` params when there is no RBAC ceiling to inject. Cluster filter autocomplete now shows `cluster_alias` options from search results instead of UUIDs, and the proxy correctly decodes `+` as spaces so multi-word cluster names (e.g. "Openshift on AWS") search correctly.
+
+## 2.5.0
+
+### Minor Changes
+
+- aa44c81: Bump minor after the release-2.1 cut so main patch versions do not collide with the maintenance line on npm.
+
+### Patch Changes
+
+- f6629fc: Fix scoped RBAC catalog fetch by using direct HCC resource-type URLs when a
+  token is present, and chunk project permission authorize calls to avoid RBAC
+  413 Payload Too Large on large cluster×project products.
+
 ## 2.4.1
 
 ## 2.4.0

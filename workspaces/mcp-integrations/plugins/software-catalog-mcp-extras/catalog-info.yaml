@@ -1,0 +1,21 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: rhdh-pkg-software-catalog-mcp-extras
+  title: '@red-hat-developer-hub/backstage-plugin-software-catalog-mcp-extras'
+  description: Registers an MCP action to query software catalog entities.
+  tags:
+    - backend-plugin
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-plugins
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/mcp-integrations/plugins/software-catalog-mcp-extras/
+    rhdh.redhat.com/npm-package: '@red-hat-developer-hub/backstage-plugin-software-catalog-mcp-extras'
+  links:
+    - url: https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/mcp-integrations/plugins/software-catalog-mcp-extras
+      title: Package source
+      icon: github
+spec:
+  type: backstage-backend-plugin
+  lifecycle: active
+  owner: group:default/rhdh-ai
+  subcomponentOf: component:default/mcp-integrations
