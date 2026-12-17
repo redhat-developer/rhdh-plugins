@@ -33,6 +33,7 @@
 /workspaces/pr-compass                              @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-plugins @redhat-developer/rhdh-ui
 /workspaces/quickstart                              @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-ui @divyanshiGupta @its-mitesh-kumar
 /workspaces/scorecard                               @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-plugins   @redhat-developer/rhdh-ui @christoph-jerolimov @its-mitesh-kumar @eswaraiahsapram
+/workspaces/software-index                          @redhat-developer/rhdh-plugins-maintainers @marcin-michal @sahil143 @JoaoPedroPP @StanislavJochman @janaki29
 /workspaces/test-plugins                            @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-ui @ciiay @divyanshiGupta @debsmita1 @logonoff
 /workspaces/x2a                                     @redhat-developer/rhdh-plugins-maintainers @mareklibra @eloycoto @yray-pixel
 
@@ -46,6 +47,7 @@
 /.github/workflows/fullsend-poll-jira.yml           @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-fullsend
 /.github/workflows/fullsend-ci-repair.yml           @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-fullsend
 /.github/workflows/fullsend-ci-triage.yml           @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-fullsend
+/.github/workflows/fullsend-cve-schedule.yml        @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-fullsend
 /.github/workflows/prioritize.yml                   @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-fullsend
 /docs/fullsend.md                                   @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-fullsend
 /scripts/ci/fullsend-ci-assets.test.cjs             @redhat-developer/rhdh-plugins-maintainers @redhat-developer/rhdh-fullsend

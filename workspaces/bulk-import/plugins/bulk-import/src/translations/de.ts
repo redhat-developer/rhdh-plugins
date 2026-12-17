@@ -65,8 +65,12 @@ const bulkImportTranslationDe = createTranslationMessages({
     'common.select': 'Auswählen',
     'common.update': 'Aktualisieren',
     'common.view': 'Anzeigen',
+    'errors.addAuthProvidersToConfig':
+      'Fügen Sie die entsprechenden auth.providers-Einträge zu Ihrer Backstage-Konfigurationsdatei (app-config.yaml) hinzu. Wenn GitHub oder GitLab nicht Ihr primärer Anmeldeanbieter ist, konfigurieren Sie ihn als zusätzlichen Auth-Provider.',
     'errors.addIntegrationsToConfig':
       'Um dieses Problem zu beheben, stellen Sie sicher, dass die Integrationen Ihrer Backstage-Konfigurationsdatei (app-config.yaml) hinzugefügt werden.',
+    'errors.noAuthProvidersConfigured':
+      'SCM-Integrationen sind konfiguriert, aber die entsprechenden GitHub- oder GitLab-Auth-Provider fehlen. Bulk Import benötigt sowohl integrations als auch auth.providers, um Repositorys aufzulisten.',
     'errors.catalogEntityConflict':
       'Aufgrund eines Konflikts mit einer Katalog-Entity konnte kein neuer PR erstellt werden.',
     'errors.catalogInfoExists':

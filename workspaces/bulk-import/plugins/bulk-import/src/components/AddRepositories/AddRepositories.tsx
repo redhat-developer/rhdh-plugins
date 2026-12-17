@@ -14,15 +14,11 @@
  * limitations under the License.
  */
 
-import { CodeSnippet, Link } from '@backstage/core-components';
 import { configApiRef, useApi } from '@backstage/core-plugin-api';
 
-import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
-import Box from '@mui/material/Box';
 import FormControl from '@mui/material/FormControl';
-import Typography from '@mui/material/Typography';
 import { useFormikContext } from 'formik';
 
 import { useImportFlow } from '../../hooks/useImportFlow';
@@ -33,12 +29,25 @@ import {
   ImportFlow,
   PullRequestPreviewData,
 } from '../../types';
-import { getImageForIconClass } from '../../utils/icons';
 import { getCustomisedErrorMessage } from '../../utils/repository-utils';
+import {
+  getBulkImportScmConfigStatus,
+  isApprovalToolMissingAuth,
+} from '../../utils/scmConfig';
 import { useDrawer } from '../DrawerContext';
 import { PreviewFileSidebar } from '../PreviewFile/PreviewFileSidebar';
 import { AddRepositoriesFormFooter } from './AddRepositoriesFormFooter';
 import { AddRepositoriesTable } from './AddRepositoriesTable';
+import { MissingConfigurationPage } from './MissingConfigurationPage';
+
+const INTEGRATIONS_SNIPPET = `integrations:
+  github:
+    - host: github.com
+      token: \${GITHUB_TOKEN}
+  # or
+  gitlab:
+    - host: gitlab.com
+      token: \${GITLAB_TOKEN}`;
 
 export const AddRepositories = ({ error }: { error?: any }) => {
   const { t } = useTranslation();
@@ -51,10 +60,11 @@ export const AddRepositories = ({ error }: { error?: any }) => {
   const showOrchestratorJobErrors =
     importFlow === ImportFlow.Orchestrator && Object.keys(jobErrors).length > 0;
 
-  // Check if integrations are configured
-  const hasGitHubIntegration = configApi.has('integrations.github');
-  const hasGitLabIntegration = configApi.has('integrations.gitlab');
-  const hasMissingIntegrations = !hasGitHubIntegration && !hasGitLabIntegration;
+  const scmConfig = getBulkImportScmConfigStatus(configApi);
+  const selectedToolMissingAuth = isApprovalToolMissingAuth(
+    scmConfig,
+    values.approvalTool,
+  );
 
   // Parse error message if it exists and is valid JSON
   const errorMessage = (() => {
@@ -80,94 +90,17 @@ export const AddRepositories = ({ error }: { error?: any }) => {
     setOpenDrawer(false);
   };
 
-  // Show missing configuration page if no integrations are configured
-  if (hasMissingIntegrations) {
+  // Full-page guidance only when nothing is selectable (no integrations).
+  // Missing auth for the selected tool is rendered inside AddRepositoriesTable
+  // so the approval-tool selector stays mounted in mixed SCM setups.
+  if (scmConfig.hasMissingIntegrations) {
     return (
-      <Box
-        sx={{ display: 'flex', minHeight: '50vh', padding: 3, paddingLeft: 6 }}
-      >
-        <Box sx={{ flex: 0.8, pr: 2, pt: 8, pl: 3 }}>
-          <Box sx={{ mb: 2, pt: 12 }}>
-            <Typography
-              variant="h3"
-              component="h1"
-              sx={{
-                fontSize: '2rem',
-                fontWeight: 400,
-                margin: '0 0 1rem 0',
-              }}
-            >
-              {t('status.missingConfigurations')}
-            </Typography>
-            <Typography
-              variant="body1"
-              sx={{
-                lineHeight: '1.5',
-                margin: '0 0 1rem 0',
-              }}
-            >
-              {t('errors.noIntegrationsConfigured')}
-            </Typography>
-            <Typography
-              variant="body1"
-              sx={{
-                lineHeight: '1.5',
-                margin: '0 0 2rem 0',
-              }}
-            >
-              {t('errors.addIntegrationsToConfig')}
-            </Typography>
-            <CodeSnippet
-              text={`integrations:
-  github:
-    - host: github.com
-      token: \${GITHUB_TOKEN}
-  # or
-  gitlab:
-    - host: gitlab.com
-      token: \${GITLAB_TOKEN}`}
-              language="yaml"
-              showCopyCodeButton
-              customStyle={{
-                marginBottom: '1rem',
-                fontSize: '0.875rem',
-              }}
-            />
-            <Link
-              to="https://backstage.io/docs/integrations/#configuration"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t('common.documentation')}
-              <OpenInNewIcon
-                style={{ verticalAlign: 'sub', paddingTop: '7px' }}
-              />
-            </Link>
-          </Box>
-        </Box>
-
-        <Box
-          sx={{
-            flex: 1,
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-          }}
-        >
-          <img
-            src={getImageForIconClass('missing-configuration')}
-            alt="Missing configuration"
-            style={{
-              maxWidth: '100%',
-              maxHeight: '100%',
-              width: 'auto',
-              height: 'auto',
-              opacity: 0.8,
-              objectFit: 'contain',
-            }}
-          />
-        </Box>
-      </Box>
+      <MissingConfigurationPage
+        description={t('errors.noIntegrationsConfigured')}
+        resolution={t('errors.addIntegrationsToConfig')}
+        snippet={INTEGRATIONS_SNIPPET}
+        docsUrl="https://backstage.io/docs/integrations/#configuration"
+      />
     );
   }
 
@@ -233,7 +166,7 @@ export const AddRepositories = ({ error }: { error?: any }) => {
         </div>
         <br />
       </FormControl>
-      <AddRepositoriesFormFooter />
+      {!selectedToolMissingAuth && <AddRepositoriesFormFooter />}
       {openDrawer && (
         <PreviewFileSidebar
           open={openDrawer}

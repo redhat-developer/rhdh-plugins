@@ -25,6 +25,19 @@ curl -sS -H 'Authorization: Bearer mock-user-token' \
   http://localhost:7007/api/pr-compass/sources
 ```
 
+Example of rejected credentials:
+
+```sh
+# missing or none credentials: 401
+curl -sS http://localhost:7007/api/pr-compass/sources
+curl -sS -H 'Authorization: Bearer mock-none-token' \
+  http://localhost:7007/api/pr-compass/sources
+
+# service credentials: 403
+curl -sS -H 'Authorization: Bearer mock-service-token' \
+  http://localhost:7007/api/pr-compass/sources
+```
+
 Fetch pull requests by providing a token for each source. The values can be placeholders in this harness:
 
 ```sh
@@ -55,6 +68,40 @@ curl -sS \
 ```
 
 Without `includeOwnedRepositories` (the default), only review requests are returned.
+
+Fetch the pull request details by its ID and provider, both as returned by `GET /pull-requests`:
+
+```sh
+curl -sS \
+  -H 'Authorization: Bearer mock-user-token' \
+  -H 'X-SCM-Tokens: {"github:github.com":"dummy"}' \
+  'http://localhost:7007/api/pr-compass/pull-request?id=github.com/acme/platform%23841&provider=github'
+```
+
+The details endpoint carries the source error code when the SCM produced the error. Example error requests:
+
+```sh
+# malformed id: 400
+curl -sS -H 'Authorization: Bearer mock-user-token' \
+  -H 'X-SCM-Tokens: {"github:github.com":"dummy"}' \
+  'http://localhost:7007/api/pr-compass/pull-request?id=not-an-id&provider=github'
+
+# no source for the host: 404
+curl -sS -H 'Authorization: Bearer mock-user-token' \
+  -H 'X-SCM-Tokens: {"github:github.com":"dummy"}' \
+  'http://localhost:7007/api/pr-compass/pull-request?id=unknown.example/acme/repo%231&provider=github'
+
+# no SCM session: 401 with SCM_SESSION_REQUIRED code
+curl -sS -H 'Authorization: Bearer mock-user-token' \
+  'http://localhost:7007/api/pr-compass/pull-request?id=github.com/acme/platform%23841&provider=github'
+
+# unknown pull request: 404 with NOT_FOUND code
+curl -sS -H 'Authorization: Bearer mock-user-token' \
+  -H 'X-SCM-Tokens: {"github:github.com":"dummy"}' \
+  'http://localhost:7007/api/pr-compass/pull-request?id=github.com/acme/platform%239999&provider=github'
+```
+
+`UNAUTHORIZED`, `FORBIDDEN`, `RATE_LIMITED`, and `FETCH_FAILED` SCM codes require a real SCM provider, and a denied read permission requires the workspace app, see [When this harness is not enough](#when-this-harness-is-not-enough).
 
 ## Tests
 

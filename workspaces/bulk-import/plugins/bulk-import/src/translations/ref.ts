@@ -106,6 +106,10 @@ export const bulkImportMessages = {
       'No GitHub or GitLab integrations are configured. Please add at least one integration to use the bulk import feature.',
     addIntegrationsToConfig:
       'To resolve this issue, ensure that the integrations are added to your Backstage configuration file (app-config.yaml).',
+    noAuthProvidersConfigured:
+      'SCM integrations are configured, but the matching GitHub or GitLab auth providers are missing. Bulk Import needs both integrations and auth.providers to list repositories.',
+    addAuthProvidersToConfig:
+      'Add the matching auth.providers entries to your Backstage configuration file (app-config.yaml). If GitHub or GitLab is not your primary sign-in provider, configure it as an auxiliary auth provider.',
   },
   validation: {
     componentNameInvalid:

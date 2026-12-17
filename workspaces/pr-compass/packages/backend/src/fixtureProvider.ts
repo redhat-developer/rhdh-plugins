@@ -20,10 +20,16 @@ import {
 } from '@backstage/backend-plugin-api';
 import {
   PullRequestBadges,
+  PullRequestCIStates,
   ScmUserAccountTypes,
+  SourceErrorCodes,
   type PullRequest,
 } from '@red-hat-developer-hub/backstage-plugin-pr-compass-common';
-import { prCompassProvidersExtensionPoint } from '@red-hat-developer-hub/backstage-plugin-pr-compass-node';
+import {
+  PullRequestProviderError,
+  prCompassProvidersExtensionPoint,
+  type GetPullRequestOptions,
+} from '@red-hat-developer-hub/backstage-plugin-pr-compass-node';
 
 const badges = [
   PullRequestBadges.NeedsReview,
@@ -95,6 +101,37 @@ export default createBackendModule({
             return {
               items: pullRequests.slice(0, limit),
               truncated: pullRequests.length > limit,
+            };
+          },
+          async getPullRequest({
+            host,
+            repo,
+            number,
+            commentsLimit,
+          }: GetPullRequestOptions) {
+            const pullRequest = (itemsByHost.get(host) ?? []).find(
+              item => item.repo === repo && item.number === number,
+            );
+            if (!pullRequest) {
+              throw new PullRequestProviderError(
+                SourceErrorCodes.NOT_FOUND,
+                `Pull request not found in fixtures: ${host}/${repo}#${number}`,
+              );
+            }
+            const comments = [
+              {
+                id: `${pullRequest.id}/comment/1`,
+                author: pullRequest.author,
+                body: 'Fixture comment body',
+                createdAt: pullRequest.updatedAt,
+              },
+            ];
+            return {
+              ...pullRequest,
+              description: `Description of '${pullRequest.title}'`,
+              ciStatus: { state: PullRequestCIStates.Success },
+              comments: comments.slice(-commentsLimit),
+              commentsTruncated: comments.length > commentsLimit,
             };
           },
         });

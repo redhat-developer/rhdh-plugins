@@ -112,6 +112,8 @@ export const bulkImportTranslationRef: TranslationRef<
     readonly 'errors.errorOccurred': 'Error occurred';
     readonly 'errors.noIntegrationsConfigured': 'No GitHub or GitLab integrations are configured. Please add at least one integration to use the bulk import feature.';
     readonly 'errors.addIntegrationsToConfig': 'To resolve this issue, ensure that the integrations are added to your Backstage configuration file (app-config.yaml).';
+    readonly 'errors.noAuthProvidersConfigured': 'SCM integrations are configured, but the matching GitHub or GitLab auth providers are missing. Bulk Import needs both integrations and auth.providers to list repositories.';
+    readonly 'errors.addAuthProvidersToConfig': 'Add the matching auth.providers entries to your Backstage configuration file (app-config.yaml). If GitHub or GitLab is not your primary sign-in provider, configure it as an auxiliary auth provider.';
     readonly 'validation.componentNameInvalid': '"{{value}}" is not valid; expected a string that is sequences of [a-zA-Z0-9] separated by any of [-_.], at most 63 characters in total. To learn more about catalog file format, visit: https://github.com/backstage/backstage/blob/master/docs/architecture-decisions/adr002-default-catalog-file-format.md';
     readonly 'validation.componentNameRequired': 'Component name is required';
     readonly 'validation.entityOwnerRequired': 'Entity Owner is required';
