@@ -473,8 +473,8 @@ export const StepEditor = ({
     setDeleteConfirmOpen(false);
   }, [step.id]);
 
-  // Keyboard Delete/Backspace → same confirm dialog as the Delete step button
-  // (prototype parity). Ignore while typing in fields.
+  // Keyboard Delete/Backspace → same confirm dialog as the Delete step button.
+  // Ignore while typing in fields.
   useEffect(() => {
     const isEditableTarget = (target: EventTarget | null): boolean => {
       if (!(target instanceof HTMLElement)) {
@@ -2062,12 +2062,25 @@ export const StepEditor = ({
                                     errorType:
                                       (key as WorkflowBuilderHttpErrorCode) ||
                                       '400',
+                                    // Choosing a code replaces a custom ref.
+                                    errorName: undefined,
                                   }
                                 : h,
                             ),
                           })
                         }
-                        options={httpErrorOptions}
+                        options={
+                          handler.errorName
+                            ? httpErrorOptions.map(option =>
+                                option.id === '.*'
+                                  ? {
+                                      ...option,
+                                      label: handler.errorName as string,
+                                    }
+                                  : option,
+                              )
+                            : httpErrorOptions
+                        }
                       />
                       <Select
                         label={t('builder.step.whenThisHappens')}

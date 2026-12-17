@@ -55,6 +55,11 @@ import {
 import { useTranslation } from '../../hooks/useTranslation';
 import quietActionStyles from './builderQuietAction.module.css';
 import {
+  BRANCH_GAP_X,
+  computeStepLayout,
+  LAYOUT_GAP_Y,
+} from './computeStepLayout';
+import {
   addOperationOnConnectDrop,
   addParallelBranchInWorkflow,
   applyCanvasConnectResult,
@@ -75,9 +80,6 @@ import 'reactflow/dist/style.css';
 const STEP_WIDTH = 176;
 /** Default rectangle height — used to center drop-created nodes on the cursor. */
 const STEP_HEIGHT = 72;
-/** Prototype branch child offset from Switch / Parallel parent. */
-const BRANCH_OFFSET_X = 220;
-const BRANCH_OFFSET_Y = 160;
 
 type StepNodeData = {
   label: string;
@@ -319,7 +321,7 @@ const LabeledEdge = ({
 const nodeTypes = { step: StepNode };
 const edgeTypes = { labeled: LabeledEdge };
 
-/** Prototype parity: 2px subtle edges (RF default is 1px). */
+/** 2px subtle edges (RF default is 1px). */
 const EDGE_STYLE = {
   strokeWidth: 2,
   stroke: 'var(--pf-t--global--text--color--subtle, #b1b1b7)',
@@ -365,7 +367,7 @@ const appendSwitchEdges = (
     if (!condition.transitionStepId) {
       continue;
     }
-    // Prototype: empty expression edges read "when true".
+    // Empty expression edges read "when true".
     const label = condition.expression.trim() || whenTrueLabel;
     pushEdge(
       `${step.id}-${condition.id}-${condition.transitionStepId}`,
@@ -463,13 +465,45 @@ export type WorkflowBuilderCanvasProps = {
  */
 type NodePosition = { x: number; y: number };
 
-/** Pass 1: keep existing drag positions, consume drop positions, place roots. */
-const collectBaseNodePositions = (
+type ResolvedPositions = {
+  positions: Map<string, NodePosition>;
+  /** True when most/all nodes were auto-laid out (Edit-files Apply). */
+  didFullLayout: boolean;
+};
+
+/**
+ * Full DAG layout only when every node is new (Edit-files Apply replaces the
+ * graph). Add-step keeps drag positions and places new roots
+ * via the stepsToNodes index grid, fan branch children under the parent —
+ * never auto fitView.
+ */
+const resolveNodePositions = (
   baseNodes: Node<StepNodeData>[],
   steps: WorkflowBuilderStep[],
-  previousById: Map<string, Node<StepNodeData>>,
+  current: Node<StepNodeData>[],
   dropPositions: Map<string, NodePosition>,
-): Map<string, NodePosition> => {
+): ResolvedPositions => {
+  const previousById = new Map(current.map(node => [node.id, node]));
+  const newCount = baseNodes.filter(node => !previousById.has(node.id)).length;
+  // Apply creates all-new ids. Adding Parallel (parent + 2 kids) must NOT
+  // count as a full replace even on a tiny canvas.
+  const useFullLayout = baseNodes.length > 1 && newCount === baseNodes.length;
+
+  if (useFullLayout) {
+    const layout = computeStepLayout(steps);
+    const positions = new Map<string, NodePosition>();
+    for (const node of baseNodes) {
+      const dropPosition = dropPositions.get(node.id);
+      if (dropPosition) {
+        dropPositions.delete(node.id);
+        positions.set(node.id, dropPosition);
+        continue;
+      }
+      positions.set(node.id, layout.get(node.id) ?? node.position);
+    }
+    return { positions, didFullLayout: true };
+  }
+
   const positions = new Map<string, NodePosition>();
   for (const node of baseNodes) {
     const previous = previousById.get(node.id);
@@ -483,21 +517,12 @@ const collectBaseNodePositions = (
       positions.set(node.id, dropPosition);
       continue;
     }
-    // Parent-linked nodes wait for pass 2 — their parent may be new too.
+    // Parent-linked nodes wait for the branch pass (parent may be new too).
     if (!findStepParentLink(steps, node.id)) {
       positions.set(node.id, node.position);
     }
   }
-  return positions;
-};
 
-/** Pass 2: offset branch children from their (now positioned) parent. */
-const applyBranchNodePositions = (
-  baseNodes: Node<StepNodeData>[],
-  steps: WorkflowBuilderStep[],
-  previousById: Map<string, Node<StepNodeData>>,
-  positions: Map<string, NodePosition>,
-): void => {
   for (const node of baseNodes) {
     if (positions.has(node.id)) {
       continue;
@@ -513,27 +538,12 @@ const applyBranchNodePositions = (
     }
     const slot = parentLink.slotIndex - (parentLink.slotCount - 1) / 2;
     positions.set(node.id, {
-      x: parentPosition.x + slot * BRANCH_OFFSET_X,
-      y: parentPosition.y + BRANCH_OFFSET_Y,
+      x: parentPosition.x + slot * BRANCH_GAP_X,
+      y: parentPosition.y + LAYOUT_GAP_Y,
     });
   }
-};
 
-const resolveNodePositions = (
-  baseNodes: Node<StepNodeData>[],
-  steps: WorkflowBuilderStep[],
-  current: Node<StepNodeData>[],
-  dropPositions: Map<string, NodePosition>,
-): Map<string, NodePosition> => {
-  const previousById = new Map(current.map(node => [node.id, node]));
-  const positions = collectBaseNodePositions(
-    baseNodes,
-    steps,
-    previousById,
-    dropPositions,
-  );
-  applyBranchNodePositions(baseNodes, steps, previousById, positions);
-  return positions;
+  return { positions, didFullLayout: false };
 };
 
 export const WorkflowBuilderCanvas = ({
@@ -576,16 +586,26 @@ export const WorkflowBuilderCanvas = ({
   const [edges, setEdges, onEdgesChange] = useEdgesState(
     stepsToEdges(steps, otherwiseLabel, whenTrueLabel),
   );
+  /** Latest RF nodes — used to decide Apply full-layout without reading inside setNodes. */
+  const nodesRef = useRef(nodes);
+  nodesRef.current = nodes;
+  /** Bumped after a full DAG layout (Edit-files Apply) so we can fitView. */
+  const [fitAfterLayoutToken, setFitAfterLayoutToken] = useState(0);
 
   // Rebuild graph + selection, but keep drag positions across edits/selection.
-  // New Switch/Parallel branch children are offset from the parent like the prototype.
-  // Two-pass: resolve parent positions first so Add-step Parallel (parent + both
-  // children created together) still fans out — looking only at prior RF nodes
-  // misses the brand-new parent.
+  // Full DAG layout + fitView only on Apply (all nodes new). Add-step never
+  // refits the viewport. Decide didFullLayout from nodesRef (pre-update) so we
+  // do not rely on React running the setNodes updater eagerly.
   useEffect(() => {
+    const baseNodes = stepsToNodes(steps, selectedStepId);
+    const previous = nodesRef.current;
+    const newCount = baseNodes.filter(
+      node => !previous.some(p => p.id === node.id),
+    ).length;
+    const didFullLayout = baseNodes.length > 1 && newCount === baseNodes.length;
+
     setNodes(current => {
-      const baseNodes = stepsToNodes(steps, selectedStepId);
-      const positionById = resolveNodePositions(
+      const resolved = resolveNodePositions(
         baseNodes,
         steps,
         current,
@@ -593,10 +613,13 @@ export const WorkflowBuilderCanvas = ({
       );
       return baseNodes.map(node => ({
         ...node,
-        position: positionById.get(node.id) ?? node.position,
+        position: resolved.positions.get(node.id) ?? node.position,
       }));
     });
     setEdges(stepsToEdges(steps, otherwiseLabel, whenTrueLabel));
+    if (didFullLayout) {
+      setFitAfterLayoutToken(token => token + 1);
+    }
   }, [
     otherwiseLabel,
     selectedStepId,
@@ -606,9 +629,28 @@ export const WorkflowBuilderCanvas = ({
     whenTrueLabel,
   ]);
 
+  // After Apply replaces the graph, zoom to show every node. Tall workflows
+  // need a low minZoom — otherwise only the top of the DAG is visible.
+  useEffect(() => {
+    if (fitAfterLayoutToken === 0 || !rfInstanceRef.current) {
+      return undefined;
+    }
+    const instance = rfInstanceRef.current;
+    const timer = window.setTimeout(() => {
+      instance.fitView({
+        padding: 0.2,
+        minZoom: 0.15,
+        maxZoom: 1,
+        duration: 0,
+      });
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [fitAfterLayoutToken, nodes]);
+
   // Add step only places a new node — no auto edge. Connect via
   // drag handles or Next Step Link. First step after an empty canvas
-  // becomes Start (prototype parity). Parallel seeds two branch children.
+  // becomes Start. Parallel seeds two branch children.
+  // Position comes from the stepsToNodes index grid — no forced drop / pan / fit.
   const onAddStepOfType = useCallback(
     (type: WorkflowBuilderStepType) => {
       const currentSteps = stepsRef.current;
@@ -628,6 +670,7 @@ export const WorkflowBuilderCanvas = ({
       const created = createStep(type, label);
       const next =
         currentSteps.length === 0 ? { ...created, isStart: true } : created;
+
       let nextSteps = [...currentSteps, next];
       if (type === 'parallel') {
         nextSteps = addParallelBranchInWorkflow(
@@ -666,7 +709,7 @@ export const WorkflowBuilderCanvas = ({
   );
 
   // Block full-Switch / full-Parallel outgoings before the preview snaps.
-  // Cyclic links (A→B→A) are allowed — SW 0.8 transitions, same as prototype.
+  // Cyclic links (A→B→A) are allowed — SW 0.8 transitions.
   const isValidConnection = useCallback((connection: Connection | Edge) => {
     if (!connection.source || !connection.target) {
       return false;
@@ -686,7 +729,7 @@ export const WorkflowBuilderCanvas = ({
     connectSucceededRef.current = false;
   }, []);
 
-  // Prototype: drop connection on empty pane → create End Operation.
+  // Drop connection on empty pane → create End Operation.
   const onConnectEnd = useCallback(
     (event: MouseEvent | TouchEvent) => {
       const sourceId = connectingNodeIdRef.current;
@@ -800,7 +843,12 @@ export const WorkflowBuilderCanvas = ({
   const onInit = useCallback((instance: ReactFlowInstance) => {
     rfInstanceRef.current = instance;
     requestAnimationFrame(() => {
-      instance.fitView({ padding: 0.35, maxZoom: 1, duration: 0 });
+      instance.fitView({
+        padding: 0.35,
+        minZoom: 0.15,
+        maxZoom: 1,
+        duration: 0,
+      });
       setViewReady(true);
     });
   }, []);
@@ -862,7 +910,7 @@ export const WorkflowBuilderCanvas = ({
         defaultEdgeOptions={defaultEdgeOptions}
         connectionLineStyle={EDGE_STYLE}
         defaultViewport={{ x: 0, y: 0, zoom: 1 }}
-        minZoom={0.4}
+        minZoom={0.15}
         maxZoom={1.5}
         elementsSelectable
         selectNodesOnDrag={false}

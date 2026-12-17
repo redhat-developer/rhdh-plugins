@@ -65,14 +65,14 @@ export const STEP_SHAPE_GEOMETRY: Record<StepShapeKind, StepShapeGeometry> = {
     element: 'polygon',
     points: '48,6 152,6 194,60 152,114 48,114 6,60',
   },
-  /** Flat left + rounded right (prototype Sleep). */
+  /** Flat left + rounded right (Sleep). */
   sleep: {
     kind: 'sleep',
     viewBox: '0 0 200 120',
     element: 'path',
     path: 'M 8,6 H 116 A 54,54 0 0 1 116,114 H 8 Z',
   },
-  /** Rounded rect with side rails (prototype Callback). */
+  /** Rounded rect with side rails (Callback). */
   callback: {
     kind: 'callback',
     viewBox: '0 0 200 120',
@@ -82,7 +82,7 @@ export const STEP_SHAPE_GEOMETRY: Record<StepShapeKind, StepShapeGeometry> = {
 
 /**
  * Types that use SVG body chrome on the canvas.
- * Operation stays a CSS rounded rect (prototype parity).
+ * Operation stays a CSS rounded rect.
  */
 export const CANVAS_BODY_SHAPE_TYPES: ReadonlySet<WorkflowBuilderStepType> =
   new Set([

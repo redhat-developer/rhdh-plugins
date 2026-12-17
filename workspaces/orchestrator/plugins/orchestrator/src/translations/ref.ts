@@ -625,8 +625,7 @@ export const orchestratorMessages = {
       version: 'Version',
       versionHelper: 'sw.yaml version (e.g. 1.0)',
       specVersion: 'Workflow specification version',
-      specVersionHelper:
-        'CNCF Serverless Workflow specification version (MVP: 0.8)',
+      specVersionHelper: 'CNCF Serverless Workflow specification version',
     },
     catalog: {
       searchPlaceholder: 'Search...',
@@ -973,13 +972,88 @@ export const orchestratorMessages = {
       outputSchemaAlertTitle: 'Output schema (optional)',
       outputSchemaAlertDescription:
         'Describe the data this workflow returns. The workflow can still be built and run without an output schema.',
-      starterWarning:
-        'This is a basic starter structure. Add workflow details before applying changes.',
+      notReadyTitle: 'Not ready to download yet',
+      notReadyAriaLabel: 'Not ready',
+      notReadyMissingFunction:
+        'Choose a function for each operation action, or create one. Go to the Actions tab on a step.',
+      notReadyMissingComponent:
+        'Catalog component (componentRef) is needed. Go to the Catalog tab.',
+      readyWorkflow: 'Workflow YAML looks ready to apply.',
+      readyTemplate: 'Template YAML looks ready to apply.',
+      readyInputSchema: 'Input schema JSON looks ready to apply.',
+      readyOutputSchema: 'Output schema JSON looks ready to apply.',
       copy: 'Copy',
       copied: 'Copied',
       download: 'Download',
       downloadZip: 'Download ZIP',
       applyChanges: 'Apply changes',
+      validationErrorTitle: '{{count}} validation error',
+      validationErrorTitlePlural: '{{count}} validation errors',
+      validation: {
+        invalidYaml: 'Invalid YAML',
+        invalidYamlReason: 'Invalid YAML: {{reason}}',
+        invalidYamlAtLine: 'Invalid YAML: {{reason}} (line {{line}}{{column}})',
+        invalidJson: 'Invalid JSON',
+        invalidJsonReason: 'Invalid JSON: {{reason}}',
+        rootMustBeYamlObject: 'Root value must be a YAML object',
+        rootMustBeJsonObject: 'Root value must be a JSON object',
+        inputSchemaMustBeObject: 'Input schema type must be "object"',
+        unsupportedSpecVersion:
+          'Unsupported specVersion "{{version}}" (expected {{expected}})',
+        statesArrayRequired:
+          'Workflow must include a states array (use states: [] for empty)',
+        statesMustBeArray: 'Workflow states must be an array',
+        stateMustBeObject: 'Each workflow state must be an object',
+        stateNeedsName: 'Each workflow state needs a name',
+        duplicateStateName: 'Duplicate state name "{{name}}"',
+        unsupportedStateType: 'Unsupported state type "{{type}}" on "{{name}}"',
+        endAndTransition:
+          'State "{{name}}" cannot have both end and transition',
+        operationRequiresActions: 'Operation state "{{name}}" requires actions',
+        foreachRequiresActions: 'ForEach state "{{name}}" requires actions',
+        foreachRequiresInputCollection:
+          'ForEach state "{{name}}" requires inputCollection',
+        injectRequiresData: 'Inject state "{{name}}" requires a data object',
+        injectStringValuesOnly:
+          'Inject state "{{name}}" only supports string values in the builder',
+        eventSwitchUnsupported:
+          'Event-based switches are not supported by the builder ("{{name}}")',
+        switchRequiresDataConditions:
+          'Switch state "{{name}}" requires dataConditions',
+        switchConditionNeedsTarget:
+          'Switch state "{{name}}" requires a transition or end on each data condition',
+        switchDefaultNeedsTarget:
+          'Switch state "{{name}}" defaultCondition requires a transition or end',
+        eventRequiresOnEvents: 'Event state "{{name}}" requires onEvents',
+        eventMultipleOnEvents:
+          'Event state "{{name}}" has multiple onEvents entries; the builder supports one',
+        eventNeedsSingleRef:
+          'Event state "{{name}}" must reference exactly one event',
+        eventNeedsName: 'Event state "{{name}}" requires an event name',
+        eventNotDefined: 'Event "{{event}}" is not defined in events',
+        parallelRequiresBranches: 'Parallel state "{{name}}" requires branches',
+        parallelInvalidBranch:
+          'Parallel state "{{name}}" has an invalid branch',
+        parallelBranchAtMostOneAction:
+          'Parallel branch "{{branch}}" must have at most one action in the builder',
+        callbackRequiresAction: 'Callback state "{{name}}" requires an action',
+        callbackRequiresEventRef: 'Callback state "{{name}}" requires eventRef',
+        sleepRequiresDuration: 'Sleep state "{{name}}" requires a duration',
+        onErrorsInvalidEntry: 'State "{{name}}" has an invalid onErrors entry',
+        onErrorsUnsupportedError:
+          'State "{{name}}" references an unsupported error "{{error}}"',
+        onErrorsNeedsTarget:
+          'State "{{name}}" onErrors "{{error}}" requires end or transition',
+        unknownTargetTransition:
+          'Unknown transition target "{{target}}" (from "{{state}}")',
+        unknownTargetOtherwise:
+          'Unknown transition target "{{target}}" (otherwise of "{{state}}")',
+        unknownTargetCondition:
+          'Unknown transition target "{{target}}" (condition of "{{state}}")',
+        unknownTargetOnErrors:
+          'Unknown transition target "{{target}}" (onErrors of "{{state}}")',
+        startNotAState: 'start "{{name}}" does not match a state name',
+      },
     },
     unsavedChanges: {
       title: 'Close workflow builder?',

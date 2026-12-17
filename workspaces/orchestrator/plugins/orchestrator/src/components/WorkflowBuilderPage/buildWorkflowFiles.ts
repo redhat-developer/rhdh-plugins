@@ -28,6 +28,7 @@ import type {
   WorkflowBuilderAdvancedSettings,
   WorkflowBuilderCatalog,
   WorkflowBuilderDataField,
+  WorkflowBuilderErrorHandler,
   WorkflowBuilderFiles,
   WorkflowBuilderFunction,
   WorkflowBuilderIdentity,
@@ -258,6 +259,10 @@ export const derivedCallbackEventName = (
 ): string => {
   const stateSteps = stepsForWorkflowStates(steps);
   const names = uniqueStateNamesById(stateSteps);
+  const stored = (step.callbackEventName ?? '').trim();
+  if (stored) {
+    return stored;
+  }
   const name = names.get(step.id) ?? (step.name.trim() || 'State');
   return callbackEventNameForState(name);
 };
@@ -301,9 +306,19 @@ type WorkflowErrorDefinition = {
   code?: string;
 };
 
+/** SW `errorRef` for a handler: raw custom name, else the HTTP code name. */
+const errorRefForHandler = (handler: WorkflowBuilderErrorHandler): string =>
+  handler.errorName?.trim() || workflowErrorNameForCode(handler.errorType);
+
+/** SW `errors[].name` for an advanced-settings error entry. */
+const errorDefinitionName = (error: WorkflowBuilderWorkflowError): string =>
+  error.name?.trim() ||
+  (error.code === '.*' ? '*' : workflowErrorNameForCode(error.code));
+
 /**
  * Named workflow errors referenced by handlers (SW 0.8 top-level `errors:`).
  * Catch-all `.*` → name `*` with no `code` (schema: should not define code for `*`).
+ * Custom (non-HTTP) errors keep their authored name/code.
  */
 const collectErrorDefinitions = (
   steps: WorkflowBuilderStep[],
@@ -312,8 +327,10 @@ const collectErrorDefinitions = (
   const byName = new Map<string, WorkflowErrorDefinition>();
   for (const step of steps) {
     for (const handler of step.errorHandlers ?? []) {
-      const name = workflowErrorNameForCode(handler.errorType);
-      if (isCatchAllWorkflowErrorCode(handler.errorType)) {
+      const name = errorRefForHandler(handler);
+      if (handler.errorName?.trim()) {
+        byName.set(name, { name });
+      } else if (isCatchAllWorkflowErrorCode(handler.errorType)) {
         byName.set(name, { name });
       } else {
         byName.set(name, { name, code: handler.errorType });
@@ -321,8 +338,13 @@ const collectErrorDefinitions = (
     }
   }
   for (const error of workflowErrors) {
-    const name = workflowErrorNameForCode(error.code);
-    if (isCatchAllWorkflowErrorCode(error.code)) {
+    const name = errorDefinitionName(error);
+    if (error.name?.trim()) {
+      byName.set(
+        name,
+        error.rawCode !== undefined ? { name, code: error.rawCode } : { name },
+      );
+    } else if (isCatchAllWorkflowErrorCode(error.code)) {
       byName.set(name, { name });
     } else {
       byName.set(name, { name, code: error.code });
@@ -510,7 +532,7 @@ const emitErrorHandlers = (
   if (handlers.length > 0) {
     lines.push(indent(2, 'onErrors:'));
     for (const handler of handlers) {
-      const errorRef = workflowErrorNameForCode(handler.errorType);
+      const errorRef = errorRefForHandler(handler);
       lines.push(indent(3, `- errorRef: ${yamlDoubleQuoted(errorRef)}`));
       if (handler.action === 'transition') {
         emitOnErrorsTransitionOrEnd(
@@ -531,8 +553,7 @@ const emitErrorHandlers = (
   }
   lines.push(indent(2, 'onErrors:'));
   for (const error of workflowErrors) {
-    const errorRef =
-      error.code === '.*' ? '*' : workflowErrorNameForCode(error.code);
+    const errorRef = errorDefinitionName(error);
     lines.push(indent(3, `- errorRef: ${yamlDoubleQuoted(errorRef)}`));
     if (error.action === 'transition') {
       emitOnErrorsTransitionOrEnd(lines, steps, names, error.transitionStepId);
@@ -587,15 +608,20 @@ const serializeEvents = (
   const events = new Map<string, SerializedEventDef>();
   for (const step of steps) {
     if (step.type === 'event') {
-      const name = step.eventRefName?.trim() ?? '';
-      if (name && !events.has(name)) {
+      // Same fallback as the state's `onEvents` ref so the definition always
+      // exists for the emitted state (an unnamed event is incomplete, not
+      // invalid YAML).
+      const name = step.eventRefName?.trim() || 'Event';
+      if (!events.has(name)) {
         events.set(name, {
           source: resolveConsumedEventSource(step.eventSource),
           type: resolveConsumedEventType(step.eventType, name),
         });
       }
     } else if (step.type === 'callback') {
-      const name = callbackEventNameForState(stateName(stateNames, step));
+      const name =
+        (step.callbackEventName ?? '').trim() ||
+        callbackEventNameForState(stateName(stateNames, step));
       if (!events.has(name)) {
         events.set(name, {
           source: resolveConsumedEventSource(step.callbackEventSource),
@@ -796,7 +822,9 @@ const serializeState = (
       if (fnName) {
         emitFunctionRef(lines, 3, fnName, []);
       }
-      const eventRef = callbackEventNameForState(stateName(names, step));
+      const eventRef =
+        (step.callbackEventName ?? '').trim() ||
+        callbackEventNameForState(stateName(names, step));
       lines.push(indent(2, `eventRef: ${yamlDoubleQuoted(eventRef)}`));
       const eventTimeout = (step.callbackEventTimeout ?? '').trim();
       if (eventTimeout) {
@@ -1498,7 +1526,7 @@ export const buildWorkflowFiles = ({
         ]
       : [];
 
-  // Empty canvas is intentional (prototype parity). Do not emit a phantom
+  // Empty canvas is intentional. Do not emit a phantom
   // start: "Start" with states: [] — that is an invalid Serverless Workflow.
   const startAndStates =
     stateSteps.length === 0 || !startName

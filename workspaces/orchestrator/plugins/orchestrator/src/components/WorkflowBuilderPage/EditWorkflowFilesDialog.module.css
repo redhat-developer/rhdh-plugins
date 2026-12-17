@@ -217,6 +217,26 @@
   line-height: 1.25;
 }
 
+.fileTabLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/*
+ * Match builderInlineAlert danger title/icon (--alert-fg): #991919 light,
+ * #fecaca dark — not --bui-fg-danger, which reads more orange on RHDH.
+ */
+.fileTabNotReadyIcon {
+  flex-shrink: 0;
+  color: var(--bui-fg-danger-on-bg, #991919);
+  fill: currentColor;
+}
+
+:global([data-theme-mode='dark']) .fileTabNotReadyIcon {
+  color: var(--bui-fg-danger-on-bg, #fecaca);
+}
+
 .previewColumn {
   display: flex;
   flex-direction: column;

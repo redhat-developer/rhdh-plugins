@@ -79,7 +79,7 @@ const typeDefaults = (
       };
     case 'parallel':
       // Branches + canvas children are seeded in addParallelBranchInWorkflow /
-      // changeStepTypeInWorkflow (two Branch stubs like the prototype).
+      // changeStepTypeInWorkflow (two Branch stubs).
       return {
         parallelBranches: [],
         parallelCompletionType: 'allOf',
@@ -469,8 +469,8 @@ export const hasFreeOutgoingConnectSlot = (
 
 /**
  * Model + preview guard for canvas connect.
- * Loops (A→B→A) are allowed — SW 0.8 expresses them as normal transitions,
- * matching the prototype. Self-edges (A→A) stay blocked; Next Step Link also
+ * Loops (A→B→A) are allowed — SW 0.8 expresses them as normal transitions.
+ * Self-edges (A→A) stay blocked; Next Step Link also
  * lists other steps only.
  */
 export const isCanvasConnectAllowed = (
@@ -492,7 +492,7 @@ export const isCanvasConnectAllowed = (
 };
 
 /**
- * Prototype-style unique canvas step name: keep `desired` when free, else
+ * Unique canvas step name: keep `desired` when free, else
  * `desired 2`, `desired 3`, … so a second Parallel does not reuse "Branch 1".
  */
 export const uniqueStepNameAmong = (
@@ -976,7 +976,7 @@ export const applyCanvasConnect = (
   applyCanvasConnectResult(steps, sourceId, targetId).steps;
 
 /**
- * Prototype: dropping a connection on empty canvas creates an End Operation
+ * Dropping a connection on empty canvas creates an End Operation
  * and wires source → new step (same rules as handle-to-handle connect).
  * If the source cannot accept another outgoing (e.g. full Switch), the new
  * node is discarded — no orphan.
@@ -1063,12 +1063,18 @@ export const findStepParentLink = (
       if (link) {
         return link;
       }
+      // Fall through: Switch `transition:` is unused; join targets use default /
+      // conditions only. Keep looking at other parents.
       continue;
     }
     if (step.type === 'parallel') {
       const link = findParallelParentLink(step, childId);
       if (link) {
         return link;
+      }
+      // Parallel join next (`transition:` after branches) — not a branch slot.
+      if (step.transitionStepId === childId) {
+        return { parentId: step.id, slotIndex: 0, slotCount: 1 };
       }
       continue;
     }
@@ -1181,7 +1187,7 @@ export const removeStep = (
     );
 
   if (remaining.length === 0) {
-    // Prototype parity: last-step delete leaves an empty canvas.
+    // Last-step delete leaves an empty canvas.
     return [];
   }
 

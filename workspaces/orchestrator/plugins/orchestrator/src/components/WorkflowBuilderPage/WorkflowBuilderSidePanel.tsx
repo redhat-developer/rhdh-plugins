@@ -1696,11 +1696,27 @@ export const WorkflowBuilderSidePanel = ({
                             ) as WorkflowBuilderHttpErrorCode;
                             updateAdvanced({
                               errors: advancedSettings.errors.map(item =>
-                                item.id === error.id ? { ...item, code } : item,
+                                item.id === error.id
+                                  ? {
+                                      ...item,
+                                      code,
+                                      // Choosing a code replaces a custom error.
+                                      name: undefined,
+                                      rawCode: undefined,
+                                    }
+                                  : item,
                               ),
                             });
                           }}
-                          options={httpErrorOptions}
+                          options={
+                            error.name
+                              ? httpErrorOptions.map(option =>
+                                  option.id === '.*'
+                                    ? { ...option, label: error.name as string }
+                                    : option,
+                                )
+                              : httpErrorOptions
+                          }
                         />
                         <Select
                           label={t('builder.advanced.errorWhenOccurs')}

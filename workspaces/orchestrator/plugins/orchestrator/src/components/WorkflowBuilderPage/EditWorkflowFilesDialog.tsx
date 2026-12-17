@@ -30,9 +30,21 @@ import {
   TooltipTrigger,
 } from '@backstage/ui';
 
-import { RiCodeLine, RiDownloadLine, RiFileCopyLine } from '@remixicon/react';
+import {
+  RiCodeLine,
+  RiDownloadLine,
+  RiErrorWarningLine,
+  RiFileCopyLine,
+} from '@remixicon/react';
 
 import { useTranslation } from '../../hooks/useTranslation';
+import {
+  applyEditedWorkflowFiles,
+  collectFileAuthoringWarnings,
+  validateEditedWorkflowFiles,
+  type AppliedBuilderSession,
+  type FileValidationError,
+} from './applyEditedWorkflowFiles';
 import inlineAlertStyles from './builderInlineAlert.module.css';
 import styles from './EditWorkflowFilesDialog.module.css';
 import { getBuilderFileName } from './starterFiles';
@@ -49,29 +61,70 @@ const FILE_TABS: FileTabKey[] = [
   'outputSchemaJson',
 ];
 
+const cloneFiles = (files: WorkflowBuilderFiles): WorkflowBuilderFiles => ({
+  workflowYaml: files.workflowYaml,
+  templateYaml: files.templateYaml,
+  inputSchemaJson: files.inputSchemaJson,
+  outputSchemaJson: files.outputSchemaJson,
+});
+
+const filesEqual = (
+  a: WorkflowBuilderFiles,
+  b: WorkflowBuilderFiles,
+): boolean =>
+  a.workflowYaml === b.workflowYaml &&
+  a.templateYaml === b.templateYaml &&
+  a.inputSchemaJson === b.inputSchemaJson &&
+  a.outputSchemaJson === b.outputSchemaJson;
+
+/** Translate a validation message and fill in its `{{placeholder}}` tokens. */
+const translateValidationError = (
+  t: ReturnType<typeof useTranslation>['t'],
+  error: FileValidationError,
+): string => {
+  let text: string = t(error.messageKey);
+  for (const [name, value] of Object.entries(error.messageParams ?? {})) {
+    text = text.split(`{{${name}}}`).join(value);
+  }
+  return text;
+};
+
 export type EditWorkflowFilesDialogProps = {
   open: boolean;
   files: WorkflowBuilderFiles;
   workflowId: string;
   onClose: () => void;
+  /**
+   * Apply validated drafts to the live session. Parent should set `files` to
+   * the returned drafts (exact text, comments preserved) and update session
+   * state — without calling rebuildFiles.
+   */
+  onApply: (
+    nextFiles: WorkflowBuilderFiles,
+    session: AppliedBuilderSession,
+  ) => void;
 };
 
 /**
- * Story 1: view starter files. Copy / Download work for the active file.
- * Download ZIP + Apply changes are shown disabled (wired in later stories).
+ * Edit all four builder files, validate, and Apply into the open session.
+ * Download ZIP stays disabled (later story).
  */
 export const EditWorkflowFilesDialog = ({
   open,
   files,
   workflowId,
   onClose,
+  onApply,
 }: EditWorkflowFilesDialogProps) => {
   const { t } = useTranslation();
   const [activeFile, setActiveFile] = useState<FileTabKey>('workflowYaml');
-  const [draftContent, setDraftContent] = useState('');
+  const [drafts, setDrafts] = useState<WorkflowBuilderFiles>(() =>
+    cloneFiles(files),
+  );
   const [copied, setCopied] = useState(false);
   const [copyTooltipOpen, setCopyTooltipOpen] = useState(false);
   const copiedResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const baselineRef = useRef<WorkflowBuilderFiles>(cloneFiles(files));
 
   const fileLabels = useMemo(
     () => ({
@@ -84,8 +137,49 @@ export const EditWorkflowFilesDialog = ({
   );
 
   const activeFileName = getBuilderFileName(activeFile, workflowId);
-  const sourceContent = files[activeFile];
-  const fileAlert = useMemo(() => {
+  const draftContent = drafts[activeFile];
+  const isDirty = !filesEqual(drafts, baselineRef.current);
+
+  /** Live validation — Apply is disabled while any draft is invalid. */
+  const validationErrors = useMemo(
+    () => validateEditedWorkflowFiles(drafts),
+    [drafts],
+  );
+  const canApply = isDirty && validationErrors.length === 0;
+
+  const authoringWarnings = useMemo(
+    () => collectFileAuthoringWarnings(drafts),
+    [drafts],
+  );
+
+  const authoringWarningByFile = useMemo(() => {
+    const map = new Map(
+      authoringWarnings.map(warning => [warning.file, warning] as const),
+    );
+    return map;
+  }, [authoringWarnings]);
+
+  const filesWithValidationErrors = useMemo(() => {
+    const set = new Set(validationErrors.map(error => error.file));
+    return set;
+  }, [validationErrors]);
+
+  const activeFileErrors = useMemo(
+    () => validationErrors.filter(error => error.file === activeFile),
+    [validationErrors, activeFile],
+  );
+
+  const validationErrorTitle = useMemo(() => {
+    const count = String(activeFileErrors.length);
+    const key =
+      activeFileErrors.length === 1
+        ? 'builder.files.validationErrorTitle'
+        : 'builder.files.validationErrorTitlePlural';
+    return t(key).replace('{{count}}', count);
+  }, [activeFileErrors.length, t]);
+
+  // Always show for schema tabs — validation / ready banners stack below.
+  const schemaInfoAlert = useMemo(() => {
     if (activeFile === 'inputSchemaJson') {
       return {
         status: 'info' as const,
@@ -104,18 +198,64 @@ export const EditWorkflowFilesDialog = ({
         className: styles.schemaFileAlert,
       };
     }
-    return {
-      status: 'warning' as const,
-      title: t('builder.files.starterWarning'),
-      description: undefined as string | undefined,
-      testId: 'builder-files-starter-warning',
-      className: inlineAlertStyles.inlineAlert,
-    };
+    return null;
   }, [activeFile, t]);
 
+  /**
+   * Status banner only when the active file has content.
+   * Empty drafts (esp. optional output schema) get no “ready” success strip.
+   */
+  const readyAlert = useMemo(() => {
+    if (activeFileErrors.length > 0) {
+      return null;
+    }
+    if (!draftContent.trim()) {
+      return null;
+    }
+    const authoring = authoringWarningByFile.get(activeFile);
+    if (authoring) {
+      return {
+        status: 'danger' as const,
+        title: t('builder.files.notReadyTitle'),
+        description: t(authoring.messageKey),
+        testId: 'builder-files-not-ready-alert',
+        className: inlineAlertStyles.inlineAlert,
+      };
+    }
+    const readyTitleKey = {
+      workflowYaml: 'builder.files.readyWorkflow',
+      templateYaml: 'builder.files.readyTemplate',
+      inputSchemaJson: 'builder.files.readyInputSchema',
+      outputSchemaJson: 'builder.files.readyOutputSchema',
+    }[activeFile] as
+      | 'builder.files.readyWorkflow'
+      | 'builder.files.readyTemplate'
+      | 'builder.files.readyInputSchema'
+      | 'builder.files.readyOutputSchema';
+    return {
+      status: 'success' as const,
+      title: t(readyTitleKey),
+      description: undefined as string | undefined,
+      testId: 'builder-files-ready-alert',
+      className: inlineAlertStyles.inlineAlert,
+    };
+  }, [
+    activeFile,
+    activeFileErrors.length,
+    authoringWarningByFile,
+    draftContent,
+    t,
+  ]);
+
   useEffect(() => {
-    setDraftContent(sourceContent);
-  }, [sourceContent, activeFile]);
+    if (!open) {
+      return;
+    }
+    const next = cloneFiles(files);
+    baselineRef.current = next;
+    setDrafts(next);
+    setActiveFile('workflowYaml');
+  }, [open, files]);
 
   const clearCopiedTimer = useCallback(() => {
     if (copiedResetRef.current) {
@@ -171,6 +311,21 @@ export const EditWorkflowFilesDialog = ({
     URL.revokeObjectURL(url);
   }, [draftContent, activeFileName]);
 
+  const handleApply = useCallback(() => {
+    if (!canApply) {
+      return;
+    }
+    const result = applyEditedWorkflowFiles(drafts);
+    if (!result.ok) {
+      const firstErrorFile = result.errors[0]?.file;
+      if (firstErrorFile) {
+        setActiveFile(firstErrorFile);
+      }
+      return;
+    }
+    onApply(result.files, result.session);
+  }, [canApply, drafts, onApply]);
+
   if (!open) {
     return null;
   }
@@ -204,28 +359,79 @@ export const EditWorkflowFilesDialog = ({
                 }
               }}
             >
-              {FILE_TABS.map(key => (
-                <ListRow
-                  key={key}
-                  id={key}
-                  description={getBuilderFileName(key, workflowId)}
-                  data-testid={`builder-file-tab-${key}`}
-                >
-                  {fileLabels[key]}
-                </ListRow>
-              ))}
+              {FILE_TABS.map(key => {
+                const showNotReadyIcon =
+                  authoringWarningByFile.has(key) ||
+                  filesWithValidationErrors.has(key);
+                return (
+                  <ListRow
+                    key={key}
+                    id={key}
+                    description={getBuilderFileName(key, workflowId)}
+                    data-testid={`builder-file-tab-${key}`}
+                  >
+                    <span className={styles.fileTabLabel}>
+                      {showNotReadyIcon ? (
+                        <RiErrorWarningLine
+                          size={16}
+                          className={styles.fileTabNotReadyIcon}
+                          aria-label={t('builder.files.notReadyAriaLabel')}
+                          data-testid={`builder-file-tab-not-ready-${key}`}
+                        />
+                      ) : null}
+                      {fileLabels[key]}
+                    </span>
+                  </ListRow>
+                );
+              })}
             </List>
           </div>
 
           <div className={styles.previewColumn}>
-            <Alert
-              status={fileAlert.status}
-              icon
-              title={fileAlert.title}
-              description={fileAlert.description}
-              className={fileAlert.className}
-              data-testid={fileAlert.testId}
-            />
+            {schemaInfoAlert ? (
+              <Alert
+                status={schemaInfoAlert.status}
+                icon
+                title={schemaInfoAlert.title}
+                description={schemaInfoAlert.description}
+                className={schemaInfoAlert.className}
+                data-testid={schemaInfoAlert.testId}
+              />
+            ) : null}
+            {readyAlert ? (
+              <Alert
+                status={readyAlert.status}
+                icon
+                title={readyAlert.title}
+                {...(readyAlert.description
+                  ? { description: readyAlert.description }
+                  : {})}
+                className={readyAlert.className}
+                data-testid={readyAlert.testId}
+              />
+            ) : null}
+            {activeFileErrors.length > 0 ? (
+              <Alert
+                status="danger"
+                icon
+                title={validationErrorTitle}
+                description={
+                  <div>
+                    {activeFileErrors.map(error => (
+                      <div
+                        key={`${error.messageKey}:${JSON.stringify(
+                          error.messageParams ?? {},
+                        )}`}
+                      >
+                        {translateValidationError(t, error)}
+                      </div>
+                    ))}
+                  </div>
+                }
+                className={inlineAlertStyles.inlineAlert}
+                data-testid="builder-files-validation-errors"
+              />
+            ) : null}
             <div className={styles.previewBox}>
               <div className={styles.previewToolbar}>
                 <div className={styles.previewActions}>
@@ -276,7 +482,10 @@ export const EditWorkflowFilesDialog = ({
                 )}
                 rows={18}
                 value={draftContent}
-                onChange={event => setDraftContent(event.target.value)}
+                onChange={event => {
+                  const value = event.target.value;
+                  setDrafts(current => ({ ...current, [activeFile]: value }));
+                }}
                 spellCheck={false}
               />
             </div>
@@ -308,8 +517,9 @@ export const EditWorkflowFilesDialog = ({
               variant="primary"
               size="small"
               className={`${styles.dialogBtn} ${styles.dialogBtnPrimary}`}
-              isDisabled
+              isDisabled={!canApply}
               iconStart={<RiCodeLine size={16} />}
+              onClick={handleApply}
               data-testid="builder-files-apply"
             >
               {t('builder.files.applyChanges')}
