@@ -765,7 +765,7 @@ const buildParallelFields: StepFieldBuilder = rawState => {
   return {
     parallelBranches:
       branchesRaw.length > 0
-        ? branchesRaw.map(buildParallelBranch)
+        ? branchesRaw.map((branch, index) => buildParallelBranch(branch, index))
         : [createDefaultBranch('branch1'), createDefaultBranch('branch2')],
     parallelCompletionType:
       rawState.completionType === 'atLeast' ? 'atLeast' : 'allOf',
