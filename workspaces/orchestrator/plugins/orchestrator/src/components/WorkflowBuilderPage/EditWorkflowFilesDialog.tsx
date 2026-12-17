@@ -403,9 +403,7 @@ export const EditWorkflowFilesDialog = ({
                 status={readyAlert.status}
                 icon
                 title={readyAlert.title}
-                {...(readyAlert.description
-                  ? { description: readyAlert.description }
-                  : {})}
+                description={readyAlert.description}
                 className={readyAlert.className}
                 data-testid={readyAlert.testId}
               />

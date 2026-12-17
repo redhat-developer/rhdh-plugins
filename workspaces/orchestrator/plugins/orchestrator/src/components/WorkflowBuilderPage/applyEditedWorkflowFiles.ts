@@ -325,6 +325,227 @@ const validationMessage = (
   messageParams?: Record<string, string>,
 ): FileValidationMessage => ({ messageKey, messageParams });
 
+type StateValidationContext = {
+  name: string;
+  eventDefs: Map<string, ParsedEventDefinition>;
+};
+
+type StateValidator = (
+  rawState: Record<string, unknown>,
+  context: StateValidationContext,
+) => FileValidationMessage | undefined;
+
+const stateHasActions = (rawState: Record<string, unknown>): boolean =>
+  Array.isArray(rawState.actions) && rawState.actions.length > 0;
+
+const validateOperationState: StateValidator = (rawState, { name }) =>
+  stateHasActions(rawState)
+    ? undefined
+    : validationMessage('builder.files.validation.operationRequiresActions', {
+        name,
+      });
+
+const validateForeachState: StateValidator = (rawState, { name }) => {
+  if (!stateHasActions(rawState)) {
+    return validationMessage(
+      'builder.files.validation.foreachRequiresActions',
+      {
+        name,
+      },
+    );
+  }
+  if (!asString(rawState.inputCollection).trim()) {
+    return validationMessage(
+      'builder.files.validation.foreachRequiresInputCollection',
+      { name },
+    );
+  }
+  return undefined;
+};
+
+const validateInjectState: StateValidator = (rawState, { name }) => {
+  if (!isRecord(rawState.data)) {
+    return validationMessage('builder.files.validation.injectRequiresData', {
+      name,
+    });
+  }
+  if (Object.values(rawState.data).some(value => typeof value !== 'string')) {
+    return validationMessage(
+      'builder.files.validation.injectStringValuesOnly',
+      { name },
+    );
+  }
+  return undefined;
+};
+
+/** A Switch data condition must transition or end. */
+const isConditionComplete = (condition: unknown): boolean =>
+  isRecord(condition) &&
+  (Boolean(transitionTargetName(condition.transition)) ||
+    condition.end === true);
+
+const validateSwitchDefault = (
+  rawState: Record<string, unknown>,
+  name: string,
+): FileValidationMessage | undefined => {
+  const defaultCondition = rawState.defaultCondition;
+  if (!isRecord(defaultCondition)) {
+    return undefined;
+  }
+  if (
+    transitionTargetName(defaultCondition.transition) ||
+    defaultCondition.end === true
+  ) {
+    return undefined;
+  }
+  return validationMessage(
+    'builder.files.validation.switchDefaultNeedsTarget',
+    { name },
+  );
+};
+
+const validateSwitchState: StateValidator = (rawState, { name }) => {
+  if (
+    Array.isArray(rawState.eventConditions) &&
+    rawState.eventConditions.length > 0
+  ) {
+    return validationMessage(
+      'builder.files.validation.eventSwitchUnsupported',
+      { name },
+    );
+  }
+  const conditions = rawState.dataConditions;
+  if (!Array.isArray(conditions)) {
+    return validationMessage(
+      'builder.files.validation.switchRequiresDataConditions',
+      { name },
+    );
+  }
+  // A condition may end the workflow instead of transitioning (the builder
+  // emits `end: true` for conditions without a target).
+  if (conditions.some(condition => !isConditionComplete(condition))) {
+    return validationMessage(
+      'builder.files.validation.switchConditionNeedsTarget',
+      { name },
+    );
+  }
+  return validateSwitchDefault(rawState, name);
+};
+
+const validateEventState: StateValidator = (rawState, { name, eventDefs }) => {
+  const onEvents = rawState.onEvents;
+  if (!Array.isArray(onEvents) || onEvents.length === 0) {
+    return validationMessage('builder.files.validation.eventRequiresOnEvents', {
+      name,
+    });
+  }
+  if (onEvents.length > 1) {
+    return validationMessage('builder.files.validation.eventMultipleOnEvents', {
+      name,
+    });
+  }
+  const first = onEvents[0];
+  const refs =
+    isRecord(first) && Array.isArray(first.eventRefs) ? first.eventRefs : [];
+  if (refs.length !== 1) {
+    return validationMessage('builder.files.validation.eventNeedsSingleRef', {
+      name,
+    });
+  }
+  const eventName = asString(refs[0]).trim();
+  if (!eventName) {
+    return validationMessage('builder.files.validation.eventNeedsName', {
+      name,
+    });
+  }
+  if (!eventDefs.has(eventName)) {
+    return validationMessage('builder.files.validation.eventNotDefined', {
+      event: eventName,
+    });
+  }
+  return undefined;
+};
+
+/** A Parallel branch must be an object with at most one action. */
+const validateParallelBranch = (
+  branch: unknown,
+  name: string,
+): FileValidationMessage | undefined => {
+  if (!isRecord(branch)) {
+    return validationMessage('builder.files.validation.parallelInvalidBranch', {
+      name,
+    });
+  }
+  const actions = Array.isArray(branch.actions) ? branch.actions : [];
+  if (actions.length > 1) {
+    return validationMessage(
+      'builder.files.validation.parallelBranchAtMostOneAction',
+      { branch: asString(branch.name, '(unnamed)') },
+    );
+  }
+  return undefined;
+};
+
+const validateParallelState: StateValidator = (rawState, { name }) => {
+  const branches = rawState.branches;
+  if (!Array.isArray(branches) || branches.length === 0) {
+    return validationMessage(
+      'builder.files.validation.parallelRequiresBranches',
+      { name },
+    );
+  }
+  for (const branch of branches) {
+    const error = validateParallelBranch(branch, name);
+    if (error) {
+      return error;
+    }
+  }
+  return undefined;
+};
+
+const validateCallbackState: StateValidator = (
+  rawState,
+  { name, eventDefs },
+) => {
+  if (!isRecord(rawState.action)) {
+    return validationMessage(
+      'builder.files.validation.callbackRequiresAction',
+      { name },
+    );
+  }
+  const eventRef = asString(rawState.eventRef).trim();
+  if (!eventRef) {
+    return validationMessage(
+      'builder.files.validation.callbackRequiresEventRef',
+      { name },
+    );
+  }
+  if (!eventDefs.has(eventRef)) {
+    return validationMessage('builder.files.validation.eventNotDefined', {
+      event: eventRef,
+    });
+  }
+  return undefined;
+};
+
+const validateSleepState: StateValidator = (rawState, { name }) =>
+  asString(rawState.duration).trim()
+    ? undefined
+    : validationMessage('builder.files.validation.sleepRequiresDuration', {
+        name,
+      });
+
+const STATE_VALIDATORS: Record<WorkflowBuilderStepType, StateValidator> = {
+  operation: validateOperationState,
+  foreach: validateForeachState,
+  inject: validateInjectState,
+  switch: validateSwitchState,
+  event: validateEventState,
+  parallel: validateParallelState,
+  callback: validateCallbackState,
+  sleep: validateSleepState,
+};
+
 /** Structural checks for the 0.8 subset the builder can round-trip. */
 const validateStateShape = (
   rawState: Record<string, unknown>,
@@ -339,187 +560,7 @@ const validateStateShape = (
       name,
     });
   }
-
-  switch (type) {
-    case 'operation':
-      if (!Array.isArray(rawState.actions) || rawState.actions.length === 0) {
-        return validationMessage(
-          'builder.files.validation.operationRequiresActions',
-          { name },
-        );
-      }
-      break;
-    case 'foreach':
-      if (!Array.isArray(rawState.actions) || rawState.actions.length === 0) {
-        return validationMessage(
-          'builder.files.validation.foreachRequiresActions',
-          { name },
-        );
-      }
-      if (!asString(rawState.inputCollection).trim()) {
-        return validationMessage(
-          'builder.files.validation.foreachRequiresInputCollection',
-          { name },
-        );
-      }
-      break;
-    case 'inject':
-      if (!isRecord(rawState.data)) {
-        return validationMessage(
-          'builder.files.validation.injectRequiresData',
-          { name },
-        );
-      }
-      if (
-        Object.values(rawState.data).some(value => typeof value !== 'string')
-      ) {
-        return validationMessage(
-          'builder.files.validation.injectStringValuesOnly',
-          { name },
-        );
-      }
-      break;
-    case 'switch': {
-      if (
-        Array.isArray(rawState.eventConditions) &&
-        rawState.eventConditions.length > 0
-      ) {
-        return validationMessage(
-          'builder.files.validation.eventSwitchUnsupported',
-          { name },
-        );
-      }
-      const conditions = rawState.dataConditions;
-      if (!Array.isArray(conditions)) {
-        return validationMessage(
-          'builder.files.validation.switchRequiresDataConditions',
-          { name },
-        );
-      }
-      // A condition may end the workflow instead of transitioning (the builder
-      // emits `end: true` for conditions without a target).
-      if (
-        conditions.some(
-          condition =>
-            !isRecord(condition) ||
-            (!transitionTargetName(condition.transition) &&
-              condition.end !== true),
-        )
-      ) {
-        return validationMessage(
-          'builder.files.validation.switchConditionNeedsTarget',
-          { name },
-        );
-      }
-      if (isRecord(rawState.defaultCondition)) {
-        if (
-          !transitionTargetName(rawState.defaultCondition.transition) &&
-          rawState.defaultCondition.end !== true
-        ) {
-          return validationMessage(
-            'builder.files.validation.switchDefaultNeedsTarget',
-            { name },
-          );
-        }
-      }
-      break;
-    }
-    case 'event': {
-      const onEvents = rawState.onEvents;
-      if (!Array.isArray(onEvents) || onEvents.length === 0) {
-        return validationMessage(
-          'builder.files.validation.eventRequiresOnEvents',
-          { name },
-        );
-      }
-      if (onEvents.length > 1) {
-        return validationMessage(
-          'builder.files.validation.eventMultipleOnEvents',
-          { name },
-        );
-      }
-      const first = onEvents[0];
-      const refs =
-        isRecord(first) && Array.isArray(first.eventRefs)
-          ? first.eventRefs
-          : [];
-      if (refs.length !== 1) {
-        return validationMessage(
-          'builder.files.validation.eventNeedsSingleRef',
-          { name },
-        );
-      }
-      const eventName = asString(refs[0]).trim();
-      if (!eventName) {
-        return validationMessage('builder.files.validation.eventNeedsName', {
-          name,
-        });
-      }
-      if (!eventDefs.has(eventName)) {
-        return validationMessage('builder.files.validation.eventNotDefined', {
-          event: eventName,
-        });
-      }
-      break;
-    }
-    case 'parallel': {
-      const branches = rawState.branches;
-      if (!Array.isArray(branches) || branches.length === 0) {
-        return validationMessage(
-          'builder.files.validation.parallelRequiresBranches',
-          { name },
-        );
-      }
-      for (const branch of branches) {
-        if (!isRecord(branch)) {
-          return validationMessage(
-            'builder.files.validation.parallelInvalidBranch',
-            { name },
-          );
-        }
-        const actions = Array.isArray(branch.actions) ? branch.actions : [];
-        if (actions.length > 1) {
-          return validationMessage(
-            'builder.files.validation.parallelBranchAtMostOneAction',
-            { branch: asString(branch.name, '(unnamed)') },
-          );
-        }
-      }
-      break;
-    }
-    case 'callback': {
-      if (!isRecord(rawState.action)) {
-        return validationMessage(
-          'builder.files.validation.callbackRequiresAction',
-          { name },
-        );
-      }
-      const eventRef = asString(rawState.eventRef).trim();
-      if (!eventRef) {
-        return validationMessage(
-          'builder.files.validation.callbackRequiresEventRef',
-          { name },
-        );
-      }
-      if (!eventDefs.has(eventRef)) {
-        return validationMessage('builder.files.validation.eventNotDefined', {
-          event: eventRef,
-        });
-      }
-      break;
-    }
-    case 'sleep':
-      if (!asString(rawState.duration).trim()) {
-        return validationMessage(
-          'builder.files.validation.sleepRequiresDuration',
-          { name },
-        );
-      }
-      break;
-    default:
-      break;
-  }
-  return undefined;
+  return STATE_VALIDATORS[type](rawState, { name, eventDefs });
 };
 
 /** Map a 0.8 error name/code (`HTTP_503`, `503`, `*`) to a builder code. */
@@ -629,302 +670,337 @@ const parseWorkflowErrors = (raw: unknown): WorkflowBuilderWorkflowError[] => {
   });
 };
 
-const parseStatesToSteps = (
-  states: unknown,
-  startName: string | undefined,
+type StepDraft = {
+  step: WorkflowBuilderStep;
+  transitionName?: string;
+  switchDefaultName?: string;
+  switchConditionTargets: Array<string | undefined>;
+  errorHandlers: ParsedErrorHandler[];
+};
+
+type StepFieldBuilder = (
+  rawState: Record<string, unknown>,
+  type: WorkflowBuilderStepType,
   eventDefs: Map<string, ParsedEventDefinition>,
-  definedErrorNames: Set<string>,
-): { steps?: WorkflowBuilderStep[]; error?: FileValidationMessage } => {
-  if (states === undefined || states === null) {
+) => Partial<WorkflowBuilderStep>;
+
+const buildOperationFields: StepFieldBuilder = (rawState, type) => ({
+  actions: Array.isArray(rawState.actions)
+    ? rawState.actions.map(parseAction)
+    : [createDefaultAction()],
+  ...(type === 'foreach'
+    ? {
+        foreachCollection: asString(rawState.inputCollection, ''),
+        foreachMode:
+          rawState.mode === 'parallel'
+            ? ('parallel' as const)
+            : ('sequential' as const),
+      }
+    : {}),
+});
+
+const buildInjectFields: StepFieldBuilder = rawState => {
+  const data = isRecord(rawState.data) ? rawState.data : {};
+  const dataFields = Object.entries(data).map(([key, value]) => ({
+    ...createDefaultDataField(key),
+    source: 'literal' as const,
+    literalValue: typeof value === 'string' ? value : JSON.stringify(value),
+  }));
+  return {
+    dataFields,
+    injectDataJson: JSON.stringify(data),
+  };
+};
+
+const buildSwitchFields: StepFieldBuilder = rawState => {
+  const conditionsRaw = Array.isArray(rawState.dataConditions)
+    ? rawState.dataConditions
+    : [];
+  return {
+    switchConditions: conditionsRaw.map(condition => {
+      const base = createDefaultSwitchCondition();
+      if (!isRecord(condition)) {
+        return base;
+      }
+      return {
+        ...base,
+        expression: asString(condition.condition, ''),
+      };
+    }),
+  };
+};
+
+const buildEventFields: StepFieldBuilder = (rawState, _type, eventDefs) => {
+  const onEvents = Array.isArray(rawState.onEvents) ? rawState.onEvents : [];
+  const first = isRecord(onEvents[0]) ? onEvents[0] : undefined;
+  const eventRefs = Array.isArray(first?.eventRefs) ? first.eventRefs : [];
+  const eventName = asString(eventRefs[0], DEFAULT_EVENT_NAME);
+  const actions = Array.isArray(first?.actions) ? first.actions : [];
+  const parsedAction = actions[0] ? parseAction(actions[0]) : undefined;
+  const definition = eventDefs.get(eventName);
+  return {
+    eventRefName: eventName,
+    eventSource: definition?.source ?? DEFAULT_EVENT_SOURCE,
+    eventType: definition?.type ?? '',
+    eventFunctionRefName: parsedAction?.functionRefName,
+  };
+};
+
+const buildParallelBranch = (branch: unknown, index: number) => {
+  const base = createDefaultBranch(
+    isRecord(branch)
+      ? asString(branch.name, `branch${index + 1}`)
+      : `branch${index + 1}`,
+  );
+  if (!isRecord(branch)) {
+    return base;
+  }
+  const actions = Array.isArray(branch.actions) ? branch.actions : [];
+  const first = actions[0] ? parseAction(actions[0]) : undefined;
+  return { ...base, functionRefName: first?.functionRefName };
+};
+
+const buildParallelFields: StepFieldBuilder = rawState => {
+  const branchesRaw = Array.isArray(rawState.branches) ? rawState.branches : [];
+  return {
+    parallelBranches:
+      branchesRaw.length > 0
+        ? branchesRaw.map(buildParallelBranch)
+        : [createDefaultBranch('branch1'), createDefaultBranch('branch2')],
+    parallelCompletionType:
+      rawState.completionType === 'atLeast' ? 'atLeast' : 'allOf',
+    parallelMinBranches:
+      typeof rawState.numCompleted === 'number' ? rawState.numCompleted : 1,
+  };
+};
+
+const buildSleepFields: StepFieldBuilder = rawState => ({
+  sleepDuration: asString(rawState.duration, 'PT5S'),
+});
+
+const buildCallbackFields: StepFieldBuilder = (rawState, _type, eventDefs) => {
+  const action = isRecord(rawState.action) ? rawState.action : {};
+  const parsed = parseAction(action);
+  const timeouts = isRecord(rawState.timeouts) ? rawState.timeouts : {};
+  const eventRef = asString(rawState.eventRef).trim();
+  const definition = eventDefs.get(eventRef);
+  return {
+    callbackEventName: eventRef,
+    callbackFunctionRefName: parsed.functionRefName,
+    callbackEventSource: definition?.source ?? DEFAULT_EVENT_SOURCE,
+    callbackEventType: definition?.type ?? '',
+    callbackEventTimeout: asString(timeouts.eventTimeout, ''),
+  };
+};
+
+const STEP_FIELD_BUILDERS: Record<WorkflowBuilderStepType, StepFieldBuilder> = {
+  operation: buildOperationFields,
+  foreach: buildOperationFields,
+  inject: buildInjectFields,
+  switch: buildSwitchFields,
+  event: buildEventFields,
+  parallel: buildParallelFields,
+  callback: buildCallbackFields,
+  sleep: buildSleepFields,
+};
+
+const buildTypeFields = (
+  rawState: Record<string, unknown>,
+  type: WorkflowBuilderStepType,
+  eventDefs: Map<string, ParsedEventDefinition>,
+): Partial<WorkflowBuilderStep> =>
+  STEP_FIELD_BUILDERS[type](rawState, type, eventDefs);
+
+const stateDescription = (
+  rawState: Record<string, unknown>,
+): string | undefined =>
+  isRecord(rawState.metadata) &&
+  typeof rawState.metadata.description === 'string'
+    ? rawState.metadata.description
+    : undefined;
+
+const collectSwitchTargets = (
+  rawState: Record<string, unknown>,
+  type: WorkflowBuilderStepType,
+): Pick<StepDraft, 'switchDefaultName' | 'switchConditionTargets'> => {
+  if (type !== 'switch') {
+    return { switchConditionTargets: [] };
+  }
+  const conditions = Array.isArray(rawState.dataConditions)
+    ? rawState.dataConditions
+    : [];
+  return {
+    switchConditionTargets: conditions.map(condition =>
+      isRecord(condition)
+        ? transitionTargetName(condition.transition)
+        : undefined,
+    ),
+    switchDefaultName: isRecord(rawState.defaultCondition)
+      ? transitionTargetName(rawState.defaultCondition.transition)
+      : undefined,
+  };
+};
+
+type ParseStateContext = {
+  eventDefs: Map<string, ParsedEventDefinition>;
+  definedErrorNames: Set<string>;
+  seenNames: Set<string>;
+};
+
+const parseOneState = (
+  rawState: unknown,
+  context: ParseStateContext,
+): { draft?: StepDraft; error?: FileValidationMessage } => {
+  if (!isRecord(rawState)) {
     return {
-      error: validationMessage('builder.files.validation.statesArrayRequired'),
+      error: validationMessage('builder.files.validation.stateMustBeObject'),
     };
   }
-  if (!Array.isArray(states)) {
+  const name = asString(rawState.name).trim();
+  if (!name) {
     return {
-      error: validationMessage('builder.files.validation.statesMustBeArray'),
+      error: validationMessage('builder.files.validation.stateNeedsName'),
     };
   }
-
-  const draft: Array<{
-    step: WorkflowBuilderStep;
-    transitionName?: string;
-    switchDefaultName?: string;
-    switchConditionTargets: Array<string | undefined>;
-    errorHandlers: ParsedErrorHandler[];
-  }> = [];
-
-  const seenNames = new Set<string>();
-  for (const rawState of states) {
-    if (!isRecord(rawState)) {
-      return {
-        error: validationMessage('builder.files.validation.stateMustBeObject'),
-      };
-    }
-    const name = asString(rawState.name).trim();
-    if (!name) {
-      return {
-        error: validationMessage('builder.files.validation.stateNeedsName'),
-      };
-    }
-    if (seenNames.has(name)) {
-      return {
-        error: validationMessage(
-          'builder.files.validation.duplicateStateName',
-          {
-            name,
-          },
-        ),
-      };
-    }
-    seenNames.add(name);
-    const typeRaw = asString(rawState.type).trim();
-    if (!isSupportedStepType(typeRaw)) {
-      return {
-        error: validationMessage(
-          'builder.files.validation.unsupportedStateType',
-          { type: typeRaw || '(missing)', name },
-        ),
-      };
-    }
-    const shapeError = validateStateShape(rawState, typeRaw, name, eventDefs);
-    if (shapeError) {
-      return { error: shapeError };
-    }
-    const parsedHandlers = parseErrorHandlers(
-      rawState.onErrors,
-      name,
-      definedErrorNames,
-    );
-    if (parsedHandlers.error) {
-      return { error: parsedHandlers.error };
-    }
-
-    const description =
-      isRecord(rawState.metadata) &&
-      typeof rawState.metadata.description === 'string'
-        ? rawState.metadata.description
-        : undefined;
-
-    const step = withConfiguredFlag({
-      id: newId('step'),
-      name,
-      description,
-      type: typeRaw,
-      configured: false,
-      isStart: false,
-      end: parseEndFlag(rawState.end),
-      ...(() => {
-        switch (typeRaw) {
-          case 'operation':
-          case 'foreach':
-            return {
-              actions: Array.isArray(rawState.actions)
-                ? rawState.actions.map(parseAction)
-                : [createDefaultAction()],
-              ...(typeRaw === 'foreach'
-                ? {
-                    foreachCollection: asString(rawState.inputCollection, ''),
-                    foreachMode:
-                      rawState.mode === 'parallel'
-                        ? ('parallel' as const)
-                        : ('sequential' as const),
-                  }
-                : {}),
-            };
-          case 'inject': {
-            const data = isRecord(rawState.data) ? rawState.data : {};
-            const dataFields = Object.entries(data).map(([key, value]) => ({
-              ...createDefaultDataField(key),
-              source: 'literal' as const,
-              literalValue:
-                typeof value === 'string' ? value : JSON.stringify(value),
-            }));
-            return {
-              dataFields,
-              injectDataJson: JSON.stringify(data),
-            };
-          }
-          case 'switch': {
-            const conditionsRaw = Array.isArray(rawState.dataConditions)
-              ? rawState.dataConditions
-              : [];
-            const switchConditions =
-              conditionsRaw.length > 0
-                ? conditionsRaw.map(condition => {
-                    const base = createDefaultSwitchCondition();
-                    if (!isRecord(condition)) {
-                      return base;
-                    }
-                    return {
-                      ...base,
-                      expression: asString(condition.condition, ''),
-                    };
-                  })
-                : [];
-            return { switchConditions };
-          }
-          case 'event': {
-            const onEvents = Array.isArray(rawState.onEvents)
-              ? rawState.onEvents
-              : [];
-            const first = isRecord(onEvents[0]) ? onEvents[0] : undefined;
-            const eventRefs = Array.isArray(first?.eventRefs)
-              ? first.eventRefs
-              : [];
-            const eventName = asString(eventRefs[0], DEFAULT_EVENT_NAME);
-            const actions = Array.isArray(first?.actions) ? first.actions : [];
-            const firstAction = actions[0];
-            const parsedAction = firstAction
-              ? parseAction(firstAction)
-              : undefined;
-            const definition = eventDefs.get(eventName);
-            return {
-              eventRefName: eventName,
-              eventSource: definition?.source ?? DEFAULT_EVENT_SOURCE,
-              eventType: definition?.type ?? '',
-              eventFunctionRefName: parsedAction?.functionRefName,
-            };
-          }
-          case 'parallel': {
-            const branchesRaw = Array.isArray(rawState.branches)
-              ? rawState.branches
-              : [];
-            const parallelBranches =
-              branchesRaw.length > 0
-                ? branchesRaw.map((branch, index) => {
-                    const base = createDefaultBranch(
-                      isRecord(branch)
-                        ? asString(branch.name, `branch${index + 1}`)
-                        : `branch${index + 1}`,
-                    );
-                    if (!isRecord(branch)) {
-                      return base;
-                    }
-                    const actions = Array.isArray(branch.actions)
-                      ? branch.actions
-                      : [];
-                    const first = actions[0]
-                      ? parseAction(actions[0])
-                      : undefined;
-                    return {
-                      ...base,
-                      functionRefName: first?.functionRefName,
-                    };
-                  })
-                : [
-                    createDefaultBranch('branch1'),
-                    createDefaultBranch('branch2'),
-                  ];
-            return {
-              parallelBranches,
-              parallelCompletionType:
-                rawState.completionType === 'atLeast' ? 'atLeast' : 'allOf',
-              parallelMinBranches:
-                typeof rawState.numCompleted === 'number'
-                  ? rawState.numCompleted
-                  : 1,
-            };
-          }
-          case 'sleep':
-            return {
-              sleepDuration: asString(rawState.duration, 'PT5S'),
-            };
-          case 'callback': {
-            const action = isRecord(rawState.action) ? rawState.action : {};
-            const parsed = parseAction(action);
-            const timeouts = isRecord(rawState.timeouts)
-              ? rawState.timeouts
-              : {};
-            const eventRef = asString(rawState.eventRef).trim();
-            const definition = eventDefs.get(eventRef);
-            return {
-              callbackEventName: eventRef,
-              callbackFunctionRefName: parsed.functionRefName,
-              callbackEventSource: definition?.source ?? DEFAULT_EVENT_SOURCE,
-              callbackEventType: definition?.type ?? '',
-              callbackEventTimeout: asString(timeouts.eventTimeout, ''),
-            };
-          }
-          default:
-            return {};
-        }
-      })(),
-    });
-
-    const switchConditionTargets: Array<string | undefined> = [];
-    if (typeRaw === 'switch' && Array.isArray(rawState.dataConditions)) {
-      for (const condition of rawState.dataConditions) {
-        switchConditionTargets.push(
-          isRecord(condition)
-            ? transitionTargetName(condition.transition)
-            : undefined,
-        );
-      }
-    }
-
-    let switchDefaultName: string | undefined;
-    if (typeRaw === 'switch' && isRecord(rawState.defaultCondition)) {
-      switchDefaultName = transitionTargetName(
-        rawState.defaultCondition.transition,
-      );
-    }
-
-    draft.push({
-      step,
-      transitionName: transitionTargetName(rawState.transition),
-      switchDefaultName,
-      switchConditionTargets,
-      errorHandlers: parsedHandlers.handlers ?? [],
-    });
-  }
-
-  const byName = new Map(draft.map(entry => [entry.step.name, entry.step.id]));
-  for (const entry of draft) {
-    if (entry.transitionName && !byName.has(entry.transitionName)) {
-      return {
-        error: validationMessage(
-          'builder.files.validation.unknownTargetTransition',
-          { target: entry.transitionName, state: entry.step.name },
-        ),
-      };
-    }
-    if (entry.switchDefaultName && !byName.has(entry.switchDefaultName)) {
-      return {
-        error: validationMessage(
-          'builder.files.validation.unknownTargetOtherwise',
-          { target: entry.switchDefaultName, state: entry.step.name },
-        ),
-      };
-    }
-    for (const target of entry.switchConditionTargets) {
-      if (target && !byName.has(target)) {
-        return {
-          error: validationMessage(
-            'builder.files.validation.unknownTargetCondition',
-            { target, state: entry.step.name },
-          ),
-        };
-      }
-    }
-    for (const handler of entry.errorHandlers) {
-      if (handler.targetName && !byName.has(handler.targetName)) {
-        return {
-          error: validationMessage(
-            'builder.files.validation.unknownTargetOnErrors',
-            { target: handler.targetName, state: entry.step.name },
-          ),
-        };
-      }
-    }
-  }
-  if (startName && !byName.has(startName)) {
+  if (context.seenNames.has(name)) {
     return {
-      error: validationMessage('builder.files.validation.startNotAState', {
-        name: startName,
+      error: validationMessage('builder.files.validation.duplicateStateName', {
+        name,
       }),
     };
   }
+  context.seenNames.add(name);
+
+  const typeRaw = asString(rawState.type).trim();
+  if (!isSupportedStepType(typeRaw)) {
+    return {
+      error: validationMessage(
+        'builder.files.validation.unsupportedStateType',
+        { type: typeRaw || '(missing)', name },
+      ),
+    };
+  }
+  const shapeError = validateStateShape(
+    rawState,
+    typeRaw,
+    name,
+    context.eventDefs,
+  );
+  if (shapeError) {
+    return { error: shapeError };
+  }
+  const parsedHandlers = parseErrorHandlers(
+    rawState.onErrors,
+    name,
+    context.definedErrorNames,
+  );
+  if (parsedHandlers.error) {
+    return { error: parsedHandlers.error };
+  }
+
+  const step = withConfiguredFlag({
+    id: newId('step'),
+    name,
+    description: stateDescription(rawState),
+    type: typeRaw,
+    configured: false,
+    isStart: false,
+    end: parseEndFlag(rawState.end),
+    ...buildTypeFields(rawState, typeRaw, context.eventDefs),
+  });
+
+  return {
+    draft: {
+      step,
+      transitionName: transitionTargetName(rawState.transition),
+      ...collectSwitchTargets(rawState, typeRaw),
+      errorHandlers: parsedHandlers.handlers ?? [],
+    },
+  };
+};
+
+const unknownTargetError = (
+  entry: StepDraft,
+  names: Set<string>,
+): FileValidationMessage | undefined => {
+  if (entry.transitionName && !names.has(entry.transitionName)) {
+    return validationMessage(
+      'builder.files.validation.unknownTargetTransition',
+      { target: entry.transitionName, state: entry.step.name },
+    );
+  }
+  if (entry.switchDefaultName && !names.has(entry.switchDefaultName)) {
+    return validationMessage(
+      'builder.files.validation.unknownTargetOtherwise',
+      { target: entry.switchDefaultName, state: entry.step.name },
+    );
+  }
+  for (const target of entry.switchConditionTargets) {
+    if (target && !names.has(target)) {
+      return validationMessage(
+        'builder.files.validation.unknownTargetCondition',
+        { target, state: entry.step.name },
+      );
+    }
+  }
+  for (const handler of entry.errorHandlers) {
+    if (handler.targetName && !names.has(handler.targetName)) {
+      return validationMessage(
+        'builder.files.validation.unknownTargetOnErrors',
+        { target: handler.targetName, state: entry.step.name },
+      );
+    }
+  }
+  return undefined;
+};
+
+const validateDraftTargets = (
+  draft: StepDraft[],
+  startName: string | undefined,
+): FileValidationMessage | undefined => {
+  const names = new Set(draft.map(entry => entry.step.name));
+  for (const entry of draft) {
+    const error = unknownTargetError(entry, names);
+    if (error) {
+      return error;
+    }
+  }
+  if (startName && !names.has(startName)) {
+    return validationMessage('builder.files.validation.startNotAState', {
+      name: startName,
+    });
+  }
+  return undefined;
+};
+
+const buildErrorHandlers = (
+  handlers: ParsedErrorHandler[],
+  resolveId: (name: string | undefined) => string | undefined,
+) =>
+  handlers.map(handler => {
+    const stepId = resolveId(handler.targetName);
+    const base = {
+      id: newId('err'),
+      errorType: handler.errorType,
+      ...(handler.errorName ? { errorName: handler.errorName } : {}),
+    };
+    return stepId
+      ? {
+          ...base,
+          action: 'transition' as const,
+          transitionStepId: stepId,
+        }
+      : {
+          ...base,
+          action: 'end' as const,
+        };
+  });
+
+const materializeSteps = (
+  draft: StepDraft[],
+  startName: string | undefined,
+): WorkflowBuilderStep[] => {
+  const byName = new Map(draft.map(entry => [entry.step.name, entry.step.id]));
   const resolveId = (name: string | undefined): string | undefined =>
     name ? byName.get(name) : undefined;
 
@@ -945,36 +1021,57 @@ const parseStatesToSteps = (
       );
     }
     if (entry.errorHandlers.length > 0) {
-      next.errorHandlers = entry.errorHandlers.map(handler => {
-        const stepId = resolveId(handler.targetName);
-        const base = {
-          id: newId('err'),
-          errorType: handler.errorType,
-          ...(handler.errorName ? { errorName: handler.errorName } : {}),
-        };
-        return stepId
-          ? {
-              ...base,
-              action: 'transition' as const,
-              transitionStepId: stepId,
-            }
-          : {
-              ...base,
-              action: 'end' as const,
-            };
-      });
+      next.errorHandlers = buildErrorHandlers(entry.errorHandlers, resolveId);
     }
     return withConfiguredFlag(next);
   });
 
   const start =
     (startName && steps.find(step => step.name === startName)) || steps[0];
-  return {
-    steps: steps.map(step => ({
-      ...step,
-      isStart: start ? step.id === start.id : false,
-    })),
+  return steps.map(step => ({
+    ...step,
+    isStart: start ? step.id === start.id : false,
+  }));
+};
+
+const parseStatesToSteps = (
+  states: unknown,
+  startName: string | undefined,
+  eventDefs: Map<string, ParsedEventDefinition>,
+  definedErrorNames: Set<string>,
+): { steps?: WorkflowBuilderStep[]; error?: FileValidationMessage } => {
+  if (states === undefined || states === null) {
+    return {
+      error: validationMessage('builder.files.validation.statesArrayRequired'),
+    };
+  }
+  if (!Array.isArray(states)) {
+    return {
+      error: validationMessage('builder.files.validation.statesMustBeArray'),
+    };
+  }
+
+  const context: ParseStateContext = {
+    eventDefs,
+    definedErrorNames,
+    seenNames: new Set<string>(),
   };
+  const draft: StepDraft[] = [];
+  for (const rawState of states) {
+    const parsed = parseOneState(rawState, context);
+    if (parsed.error) {
+      return { error: parsed.error };
+    }
+    if (parsed.draft) {
+      draft.push(parsed.draft);
+    }
+  }
+
+  const targetError = validateDraftTargets(draft, startName);
+  if (targetError) {
+    return { error: targetError };
+  }
+  return { steps: materializeSteps(draft, startName) };
 };
 
 const parseFunctions = (raw: unknown): WorkflowBuilderFunction[] => {

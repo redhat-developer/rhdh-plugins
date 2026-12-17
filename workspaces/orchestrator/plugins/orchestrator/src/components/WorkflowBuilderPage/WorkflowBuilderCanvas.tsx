@@ -477,33 +477,64 @@ type ResolvedPositions = {
  * via the stepsToNodes index grid, fan branch children under the parent —
  * never auto fitView.
  */
-const resolveNodePositions = (
+/** Positions for a replaced graph (Apply): DAG layout, drop points win. */
+const fullLayoutPositions = (
+  baseNodes: Node<StepNodeData>[],
+  steps: WorkflowBuilderStep[],
+  dropPositions: Map<string, NodePosition>,
+): Map<string, NodePosition> => {
+  const layout = computeStepLayout(steps);
+  const positions = new Map<string, NodePosition>();
+  for (const node of baseNodes) {
+    const dropPosition = dropPositions.get(node.id);
+    if (dropPosition) {
+      dropPositions.delete(node.id);
+      positions.set(node.id, dropPosition);
+      continue;
+    }
+    positions.set(node.id, layout.get(node.id) ?? node.position);
+  }
+  return positions;
+};
+
+/** Second pass: place nodes linked to a parent (parent may be new too). */
+const applyParentPositions = (
+  baseNodes: Node<StepNodeData>[],
+  steps: WorkflowBuilderStep[],
+  positions: Map<string, NodePosition>,
+  previousById: Map<string, Node<StepNodeData>>,
+): Map<string, NodePosition> => {
+  const next = new Map(positions);
+  for (const node of baseNodes) {
+    if (next.has(node.id)) {
+      continue;
+    }
+    const parentLink = findStepParentLink(steps, node.id);
+    const parentPosition = parentLink
+      ? (next.get(parentLink.parentId) ??
+        previousById.get(parentLink.parentId)?.position)
+      : undefined;
+    if (!parentLink || !parentPosition) {
+      next.set(node.id, node.position);
+      continue;
+    }
+    const slot = parentLink.slotIndex - (parentLink.slotCount - 1) / 2;
+    next.set(node.id, {
+      x: parentPosition.x + slot * BRANCH_GAP_X,
+      y: parentPosition.y + LAYOUT_GAP_Y,
+    });
+  }
+  return next;
+};
+
+/** Positions for incremental edits: keep drag positions, fan out new children. */
+const incrementalPositions = (
   baseNodes: Node<StepNodeData>[],
   steps: WorkflowBuilderStep[],
   current: Node<StepNodeData>[],
   dropPositions: Map<string, NodePosition>,
-): ResolvedPositions => {
+): Map<string, NodePosition> => {
   const previousById = new Map(current.map(node => [node.id, node]));
-  const newCount = baseNodes.filter(node => !previousById.has(node.id)).length;
-  // Apply creates all-new ids. Adding Parallel (parent + 2 kids) must NOT
-  // count as a full replace even on a tiny canvas.
-  const useFullLayout = baseNodes.length > 1 && newCount === baseNodes.length;
-
-  if (useFullLayout) {
-    const layout = computeStepLayout(steps);
-    const positions = new Map<string, NodePosition>();
-    for (const node of baseNodes) {
-      const dropPosition = dropPositions.get(node.id);
-      if (dropPosition) {
-        dropPositions.delete(node.id);
-        positions.set(node.id, dropPosition);
-        continue;
-      }
-      positions.set(node.id, layout.get(node.id) ?? node.position);
-    }
-    return { positions, didFullLayout: true };
-  }
-
   const positions = new Map<string, NodePosition>();
   for (const node of baseNodes) {
     const previous = previousById.get(node.id);
@@ -522,28 +553,31 @@ const resolveNodePositions = (
       positions.set(node.id, node.position);
     }
   }
+  return applyParentPositions(baseNodes, steps, positions, previousById);
+};
 
-  for (const node of baseNodes) {
-    if (positions.has(node.id)) {
-      continue;
-    }
-    const parentLink = findStepParentLink(steps, node.id);
-    const parentPosition = parentLink
-      ? (positions.get(parentLink.parentId) ??
-        previousById.get(parentLink.parentId)?.position)
-      : undefined;
-    if (!parentLink || !parentPosition) {
-      positions.set(node.id, node.position);
-      continue;
-    }
-    const slot = parentLink.slotIndex - (parentLink.slotCount - 1) / 2;
-    positions.set(node.id, {
-      x: parentPosition.x + slot * BRANCH_GAP_X,
-      y: parentPosition.y + LAYOUT_GAP_Y,
-    });
+const resolveNodePositions = (
+  baseNodes: Node<StepNodeData>[],
+  steps: WorkflowBuilderStep[],
+  current: Node<StepNodeData>[],
+  dropPositions: Map<string, NodePosition>,
+): ResolvedPositions => {
+  const previousIds = new Set(current.map(node => node.id));
+  const newCount = baseNodes.filter(node => !previousIds.has(node.id)).length;
+  // Apply creates all-new ids. Adding Parallel (parent + 2 kids) must NOT
+  // count as a full replace even on a tiny canvas.
+  const useFullLayout = baseNodes.length > 1 && newCount === baseNodes.length;
+
+  if (useFullLayout) {
+    return {
+      positions: fullLayoutPositions(baseNodes, steps, dropPositions),
+      didFullLayout: true,
+    };
   }
-
-  return { positions, didFullLayout: false };
+  return {
+    positions: incrementalPositions(baseNodes, steps, current, dropPositions),
+    didFullLayout: false,
+  };
 };
 
 export const WorkflowBuilderCanvas = ({

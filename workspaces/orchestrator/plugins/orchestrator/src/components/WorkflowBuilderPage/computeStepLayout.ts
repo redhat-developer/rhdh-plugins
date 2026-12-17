@@ -103,21 +103,31 @@ const buildLayoutGraph = (steps: WorkflowBuilderStep[]): LayoutGraph => {
  * Longest-path rank from start along primary edges. Error-only nodes are
  * ranked from their error parents after the primary pass.
  */
-const assignRanks = (
+/** Highest rank among `ids` (ignores unranked ids). */
+const maxRankOf = (
+  ids: Iterable<string>,
+  ranks: Map<string, number>,
+): number => {
+  let max = -1;
+  for (const id of ids) {
+    const rank = ranks.get(id);
+    if (rank !== undefined) {
+      max = Math.max(max, rank);
+    }
+  }
+  return max;
+};
+
+/** Longest-path ranks from Start along primary edges (capped for cycles). */
+const rankReachableSteps = (
+  startId: string,
   steps: WorkflowBuilderStep[],
   graph: LayoutGraph,
-): Map<string, number> => {
-  const ranks = new Map<string, number>();
-  const start =
-    steps.find(step => step.isStart)?.id ?? steps[0]?.id ?? undefined;
-  if (!start) {
-    return ranks;
-  }
-
-  const queue: string[] = [start];
-  ranks.set(start, 0);
-  // Cap relaxation so A→B→A (allowed by the canvas) cannot grow forever.
+  ranks: Map<string, number>,
+): void => {
   const rankCap = Math.max(1, steps.length);
+  const queue: string[] = [startId];
+  ranks.set(startId, 0);
 
   while (queue.length > 0) {
     const id = queue.shift()!;
@@ -134,21 +144,16 @@ const assignRanks = (
       }
     }
   }
+};
 
-  // Error sinks: sit one layer below their highest error source (or stay if
-  // already reached via a primary path).
+/** Error sinks sit one layer below their highest error source. */
+const applyErrorSinkRanks = (
+  steps: WorkflowBuilderStep[],
+  graph: LayoutGraph,
+  ranks: Map<string, number>,
+): void => {
   for (const step of steps) {
-    const sources = graph.errorIn.get(step.id) ?? [];
-    if (sources.length === 0) {
-      continue;
-    }
-    let maxSource = -1;
-    for (const sourceId of sources) {
-      const sourceRank = ranks.get(sourceId);
-      if (sourceRank !== undefined) {
-        maxSource = Math.max(maxSource, sourceRank);
-      }
-    }
+    const maxSource = maxRankOf(graph.errorIn.get(step.id) ?? [], ranks);
     if (maxSource < 0) {
       continue;
     }
@@ -158,19 +163,37 @@ const assignRanks = (
       ranks.set(step.id, errorRank);
     }
   }
+};
 
-  // Orphans (no path from start): place after the deepest known layer.
-  let maxRank = 0;
-  for (const rank of ranks.values()) {
-    maxRank = Math.max(maxRank, rank);
-  }
+/** Orphans (no path from start) go after the deepest known layer. */
+const applyOrphanRanks = (
+  steps: WorkflowBuilderStep[],
+  ranks: Map<string, number>,
+): void => {
+  let maxRank = maxRankOf(
+    steps.map(step => step.id),
+    ranks,
+  );
   for (const step of steps) {
     if (!ranks.has(step.id)) {
       maxRank += 1;
       ranks.set(step.id, maxRank);
     }
   }
+};
 
+const assignRanks = (
+  steps: WorkflowBuilderStep[],
+  graph: LayoutGraph,
+): Map<string, number> => {
+  const ranks = new Map<string, number>();
+  const start = steps.find(step => step.isStart)?.id ?? steps[0]?.id;
+  if (!start) {
+    return ranks;
+  }
+  rankReachableSteps(start, steps, graph, ranks);
+  applyErrorSinkRanks(steps, graph, ranks);
+  applyOrphanRanks(steps, ranks);
   return ranks;
 };
 
@@ -209,6 +232,65 @@ const orderLayer = (
   return ordered;
 };
 
+/** Fan-out X for a Switch condition or default slot. */
+const switchSlotX = (
+  parent: WorkflowBuilderStep,
+  childId: string,
+  parentX: number,
+): number | undefined => {
+  const conditions = parent.switchConditions ?? [];
+  const hasDefault = Boolean(parent.switchDefaultTransitionStepId);
+  if (conditions.length + (hasDefault ? 1 : 0) <= 0) {
+    return undefined;
+  }
+  const conditionIndex = conditions.findIndex(
+    condition => condition.transitionStepId === childId,
+  );
+  let slotIndex = conditionIndex;
+  if (slotIndex < 0 && parent.switchDefaultTransitionStepId === childId) {
+    slotIndex = conditions.length;
+  }
+  if (slotIndex < 0) {
+    return undefined;
+  }
+  // Deduplicate slots that share the same target (multi-condition → one step).
+  const uniqueTargets: string[] = [];
+  for (const condition of conditions) {
+    pushUnique(uniqueTargets, condition.transitionStepId);
+  }
+  pushUnique(uniqueTargets, parent.switchDefaultTransitionStepId);
+  if (uniqueTargets.length <= 1) {
+    return parentX;
+  }
+  const uniqueIndex = uniqueTargets.indexOf(childId);
+  if (uniqueIndex < 0) {
+    return undefined;
+  }
+  return (
+    parentX + (uniqueIndex - (uniqueTargets.length - 1) / 2) * BRANCH_GAP_X
+  );
+};
+
+/** Fan-out X for a Parallel branch slot. */
+const parallelSlotX = (
+  parent: WorkflowBuilderStep,
+  childId: string,
+  parentX: number,
+): number | undefined => {
+  const targets: string[] = [];
+  for (const branch of parent.parallelBranches ?? []) {
+    pushUnique(targets, branch.transitionStepId);
+  }
+  const branchIndex = targets.indexOf(childId);
+  if (branchIndex < 0) {
+    return undefined;
+  }
+  if (targets.length <= 1) {
+    return parentX;
+  }
+  return parentX + (branchIndex - (targets.length - 1) / 2) * BRANCH_GAP_X;
+};
+
 /**
  * Fan-out X for a child of Switch / Parallel based on slot index.
  * Join / linear children use the barycenter of primary parents instead.
@@ -219,55 +301,11 @@ const branchSlotX = (
   parentX: number,
 ): number | undefined => {
   if (parent.type === 'switch') {
-    const conditions = parent.switchConditions ?? [];
-    const hasDefault = Boolean(parent.switchDefaultTransitionStepId);
-    const slotCount = conditions.length + (hasDefault ? 1 : 0);
-    if (slotCount <= 0) {
-      return undefined;
-    }
-    const conditionIndex = conditions.findIndex(
-      condition => condition.transitionStepId === childId,
-    );
-    let slotIndex = conditionIndex;
-    if (slotIndex < 0 && parent.switchDefaultTransitionStepId === childId) {
-      slotIndex = conditions.length;
-    }
-    if (slotIndex < 0) {
-      return undefined;
-    }
-    // Deduplicate slots that share the same target (multi-condition → one step).
-    const uniqueTargets: string[] = [];
-    for (const condition of conditions) {
-      pushUnique(uniqueTargets, condition.transitionStepId);
-    }
-    pushUnique(uniqueTargets, parent.switchDefaultTransitionStepId);
-    if (uniqueTargets.length <= 1) {
-      return parentX;
-    }
-    const uniqueIndex = uniqueTargets.indexOf(childId);
-    if (uniqueIndex < 0) {
-      return undefined;
-    }
-    const slot = uniqueIndex - (uniqueTargets.length - 1) / 2;
-    return parentX + slot * BRANCH_GAP_X;
+    return switchSlotX(parent, childId, parentX);
   }
-
   if (parent.type === 'parallel') {
-    const branches = parent.parallelBranches ?? [];
-    const targets: string[] = [];
-    for (const branch of branches) {
-      pushUnique(targets, branch.transitionStepId);
-    }
-    const branchIndex = targets.indexOf(childId);
-    if (branchIndex < 0 || targets.length <= 1) {
-      return targets.length === 1 && targets[0] === childId
-        ? parentX
-        : undefined;
-    }
-    const slot = branchIndex - (targets.length - 1) / 2;
-    return parentX + slot * BRANCH_GAP_X;
+    return parallelSlotX(parent, childId, parentX);
   }
-
   return undefined;
 };
 
@@ -294,90 +332,108 @@ const findUnreachableIds = (
   return new Set(steps.filter(step => !reachable.has(step.id)).map(s => s.id));
 };
 
-const resolveLayerXs = (
-  orderedIds: string[],
+/** X of the disconnected-steps column, right of the connected graph. */
+const unreachableColumnX = (
+  positions: Map<string, StepLayoutPosition>,
+  unreachableIds: Set<string>,
+): number => {
+  let maxX: number = LAYOUT_ORIGIN.x;
+  for (const [placedId, position] of positions) {
+    if (!unreachableIds.has(placedId)) {
+      maxX = Math.max(maxX, position.x);
+    }
+  }
+  return maxX + LAYOUT_GAP_X;
+};
+
+/** Error-only sinks park to the right of their error sources. */
+const errorSinkX = (
+  errorParents: string[],
+  positions: Map<string, StepLayoutPosition>,
+): number => {
+  let maxX: number = LAYOUT_ORIGIN.x;
+  for (const parentId of errorParents) {
+    const parentPos = positions.get(parentId);
+    if (parentPos) {
+      maxX = Math.max(maxX, parentPos.x);
+    }
+  }
+  return maxX + LAYOUT_GAP_X;
+};
+
+/** Branch slot X when this node is a direct Switch/Parallel target. */
+const branchSlotForNode = (
+  id: string,
+  graph: LayoutGraph,
+  positions: Map<string, StepLayoutPosition>,
+): number | undefined => {
+  for (const parentId of graph.primaryIn.get(id) ?? []) {
+    const parent = graph.byId.get(parentId);
+    const parentPos = positions.get(parentId);
+    if (!parent || !parentPos) {
+      continue;
+    }
+    const candidate = branchSlotX(parent, id, parentPos.x);
+    if (candidate !== undefined) {
+      return candidate;
+    }
+  }
+  return undefined;
+};
+
+/** Barycenter of placed primary parents from shallower layers. */
+const barycenterX = (
+  id: string,
+  graph: LayoutGraph,
+  positions: Map<string, StepLayoutPosition>,
+  ranks: Map<string, number>,
+): number => {
+  let sum = 0;
+  let count = 0;
+  for (const parentId of graph.primaryIn.get(id) ?? []) {
+    const parentPos = positions.get(parentId);
+    if (!parentPos) {
+      continue;
+    }
+    // Parents in a shallower layer only — same-layer edges are rare.
+    if ((ranks.get(parentId) ?? 0) < (ranks.get(id) ?? 0)) {
+      sum += parentPos.x;
+      count += 1;
+    }
+  }
+  return count > 0 ? sum / count : LAYOUT_ORIGIN.x;
+};
+
+/** X for one node, based on its column role. */
+const xForNode = (
+  id: string,
   graph: LayoutGraph,
   positions: Map<string, StepLayoutPosition>,
   ranks: Map<string, number>,
   unreachableIds: Set<string>,
-): Map<string, number> => {
-  const xs = new Map<string, number>();
-
-  for (const id of orderedIds) {
-    const primaryParents = graph.primaryIn.get(id) ?? [];
-    const errorParents = graph.errorIn.get(id) ?? [];
-    const isErrorOnly = primaryParents.length === 0 && errorParents.length > 0;
-
-    if (unreachableIds.has(id)) {
-      // Disconnected steps get their own column to the right of the connected
-      // graph, instead of extending the main spine with empty rows.
-      let maxX: number = LAYOUT_ORIGIN.x;
-      for (const [placedId, position] of positions) {
-        if (!unreachableIds.has(placedId)) {
-          maxX = Math.max(maxX, position.x);
-        }
-      }
-      xs.set(id, maxX + LAYOUT_GAP_X);
-      continue;
-    }
-
-    if (isErrorOnly) {
-      // Park error-only sinks to the right of their sources.
-      let maxX: number = LAYOUT_ORIGIN.x;
-      for (const parentId of errorParents) {
-        const parentPos = positions.get(parentId);
-        if (parentPos) {
-          maxX = Math.max(maxX, parentPos.x);
-        }
-      }
-      xs.set(id, maxX + LAYOUT_GAP_X);
-      continue;
-    }
-
-    if (primaryParents.length === 0) {
-      xs.set(id, LAYOUT_ORIGIN.x);
-      continue;
-    }
-
-    // Prefer branch slot from a Switch/Parallel parent when this node is a
-    // direct branch target (not the join `transition:`).
-    let slotX: number | undefined;
-    for (const parentId of primaryParents) {
-      const parent = graph.byId.get(parentId);
-      const parentPos = positions.get(parentId);
-      if (!parent || !parentPos) {
-        continue;
-      }
-      const candidate = branchSlotX(parent, id, parentPos.x);
-      if (candidate !== undefined) {
-        slotX = candidate;
-        break;
-      }
-    }
-    if (slotX !== undefined) {
-      xs.set(id, slotX);
-      continue;
-    }
-
-    // Join / linear: barycenter of primary parents that already have coords.
-    let sum = 0;
-    let count = 0;
-    for (const parentId of primaryParents) {
-      const parentPos = positions.get(parentId);
-      if (!parentPos) {
-        continue;
-      }
-      // Parents in a shallower layer only — same-layer edges are rare.
-      if ((ranks.get(parentId) ?? 0) < (ranks.get(id) ?? 0)) {
-        sum += parentPos.x;
-        count += 1;
-      }
-    }
-    xs.set(id, count > 0 ? sum / count : LAYOUT_ORIGIN.x);
+): number => {
+  if (unreachableIds.has(id)) {
+    return unreachableColumnX(positions, unreachableIds);
   }
+  const primaryParents = graph.primaryIn.get(id) ?? [];
+  const errorParents = graph.errorIn.get(id) ?? [];
+  if (primaryParents.length === 0 && errorParents.length > 0) {
+    return errorSinkX(errorParents, positions);
+  }
+  if (primaryParents.length === 0) {
+    return LAYOUT_ORIGIN.x;
+  }
+  return (
+    branchSlotForNode(id, graph, positions) ??
+    barycenterX(id, graph, positions, ranks)
+  );
+};
 
-  // Push overlapping nodes apart left→right while preserving relative order.
-  const minGap = LAYOUT_GAP_X;
+/** Push overlapping nodes apart left→right, preserving relative order. */
+const pushOverlapsApart = (
+  orderedIds: string[],
+  xs: Map<string, number>,
+): void => {
   const sorted = [...orderedIds].sort(
     (a, b) => (xs.get(a) ?? 0) - (xs.get(b) ?? 0),
   );
@@ -386,11 +442,24 @@ const resolveLayerXs = (
     const curr = sorted[i]!;
     const prevX = xs.get(prev) ?? 0;
     const currX = xs.get(curr) ?? 0;
-    if (currX - prevX < minGap) {
-      xs.set(curr, prevX + minGap);
+    if (currX - prevX < LAYOUT_GAP_X) {
+      xs.set(curr, prevX + LAYOUT_GAP_X);
     }
   }
+};
 
+const resolveLayerXs = (
+  orderedIds: string[],
+  graph: LayoutGraph,
+  positions: Map<string, StepLayoutPosition>,
+  ranks: Map<string, number>,
+  unreachableIds: Set<string>,
+): Map<string, number> => {
+  const xs = new Map<string, number>();
+  for (const id of orderedIds) {
+    xs.set(id, xForNode(id, graph, positions, ranks, unreachableIds));
+  }
+  pushOverlapsApart(orderedIds, xs);
   return xs;
 };
 

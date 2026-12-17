@@ -315,6 +315,35 @@ const errorDefinitionName = (error: WorkflowBuilderWorkflowError): string =>
   error.name?.trim() ||
   (error.code === '.*' ? '*' : workflowErrorNameForCode(error.code));
 
+/** Definition for an `onErrors` handler (custom names keep no code). */
+const errorDefinitionForHandler = (
+  handler: WorkflowBuilderErrorHandler,
+): WorkflowErrorDefinition => {
+  const name = errorRefForHandler(handler);
+  if (
+    handler.errorName?.trim() ||
+    isCatchAllWorkflowErrorCode(handler.errorType)
+  ) {
+    return { name };
+  }
+  return { name, code: handler.errorType };
+};
+
+/** Definition for an advanced-settings error entry. */
+const errorDefinitionForWorkflowError = (
+  error: WorkflowBuilderWorkflowError,
+): WorkflowErrorDefinition => {
+  const name = errorDefinitionName(error);
+  if (error.name?.trim()) {
+    return error.rawCode !== undefined
+      ? { name, code: error.rawCode }
+      : { name };
+  }
+  return isCatchAllWorkflowErrorCode(error.code)
+    ? { name }
+    : { name, code: error.code };
+};
+
 /**
  * Named workflow errors referenced by handlers (SW 0.8 top-level `errors:`).
  * Catch-all `.*` → name `*` with no `code` (schema: should not define code for `*`).
@@ -327,28 +356,13 @@ const collectErrorDefinitions = (
   const byName = new Map<string, WorkflowErrorDefinition>();
   for (const step of steps) {
     for (const handler of step.errorHandlers ?? []) {
-      const name = errorRefForHandler(handler);
-      if (handler.errorName?.trim()) {
-        byName.set(name, { name });
-      } else if (isCatchAllWorkflowErrorCode(handler.errorType)) {
-        byName.set(name, { name });
-      } else {
-        byName.set(name, { name, code: handler.errorType });
-      }
+      const definition = errorDefinitionForHandler(handler);
+      byName.set(definition.name, definition);
     }
   }
   for (const error of workflowErrors) {
-    const name = errorDefinitionName(error);
-    if (error.name?.trim()) {
-      byName.set(
-        name,
-        error.rawCode !== undefined ? { name, code: error.rawCode } : { name },
-      );
-    } else if (isCatchAllWorkflowErrorCode(error.code)) {
-      byName.set(name, { name });
-    } else {
-      byName.set(name, { name, code: error.code });
-    }
+    const definition = errorDefinitionForWorkflowError(error);
+    byName.set(definition.name, definition);
   }
   return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
 };

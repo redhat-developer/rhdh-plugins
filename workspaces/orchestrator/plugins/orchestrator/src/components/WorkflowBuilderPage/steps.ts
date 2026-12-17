@@ -1052,34 +1052,42 @@ const findParallelParentLink = (
   };
 };
 
+/** Straight transition link (`transition:` → child). */
+const linearParentLink = (
+  step: WorkflowBuilderStep,
+  childId: string,
+): StepParentLink | undefined =>
+  step.transitionStepId === childId
+    ? { parentId: step.id, slotIndex: 0, slotCount: 1 }
+    : undefined;
+
+/** Parent link contributed by one step, if any. */
+const parentLinkForStep = (
+  step: WorkflowBuilderStep,
+  childId: string,
+): StepParentLink | undefined => {
+  if (step.type === 'switch') {
+    // Switch join targets use default / conditions, not a state transition.
+    return findSwitchParentLink(step, childId);
+  }
+  if (step.type === 'parallel') {
+    // Branch slot first, then the join `transition:` after the branches.
+    return (
+      findParallelParentLink(step, childId) ?? linearParentLink(step, childId)
+    );
+  }
+  return linearParentLink(step, childId);
+};
+
 /** Parent that links to `childId` via transition / switch / parallel. */
 export const findStepParentLink = (
   steps: WorkflowBuilderStep[],
   childId: string,
 ): StepParentLink | undefined => {
   for (const step of steps) {
-    if (step.type === 'switch') {
-      const link = findSwitchParentLink(step, childId);
-      if (link) {
-        return link;
-      }
-      // Fall through: Switch `transition:` is unused; join targets use default /
-      // conditions only. Keep looking at other parents.
-      continue;
-    }
-    if (step.type === 'parallel') {
-      const link = findParallelParentLink(step, childId);
-      if (link) {
-        return link;
-      }
-      // Parallel join next (`transition:` after branches) — not a branch slot.
-      if (step.transitionStepId === childId) {
-        return { parentId: step.id, slotIndex: 0, slotCount: 1 };
-      }
-      continue;
-    }
-    if (step.transitionStepId === childId) {
-      return { parentId: step.id, slotIndex: 0, slotCount: 1 };
+    const link = parentLinkForStep(step, childId);
+    if (link) {
+      return link;
     }
   }
   return undefined;
