@@ -967,10 +967,9 @@ export const LightspeedChat = ({
   const [notebookUploadModalOpen, setNotebookUploadModalOpen] = useState(false);
   const [createNotebookModalOpen, setCreateNotebookModalOpen] = useState(false);
   const [conversationId, setConversationId] = useState<string>('');
-  const [requestId, setRequestId] = useState<string>('');
   const [newChatCreated, setNewChatCreated] = useState<boolean>(false);
-  const [isSendButtonDisabled, setIsSendButtonDisabled] =
-    useState<boolean>(false);
+  /** True only while building attachments before the store takes over streaming. */
+  const [isPreparingSend, setIsPreparingSend] = useState<boolean>(false);
   const [targetConversationId, setTargetConversationId] = useState<string>('');
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
   const [isRenameModalOpen, setIsRenameModalOpen] = useState<boolean>(false);
@@ -1465,12 +1464,7 @@ export const LightspeedChat = ({
     setCurrentConversationId(conv_id);
   };
 
-  const onRequestIdReady = (request_id: string) => {
-    setRequestId(request_id);
-  };
-
   const onComplete = (message: string) => {
-    setIsSendButtonDisabled(false);
     if (!wasStoppedByUserRef.current) {
       setAnnouncement(`Message from Bot: ${message}`);
     }
@@ -1487,8 +1481,10 @@ export const LightspeedChat = ({
   const {
     conversationMessages,
     handleInputPrompt,
+    stopStreaming,
     scrollToBottomRef,
-    streamingConversationId,
+    isStreaming,
+    streamRequestId,
   } = useConversationMessages(
     viewConversationId,
     userName,
@@ -1497,8 +1493,6 @@ export const LightspeedChat = ({
     avatar,
     onComplete,
     onStart,
-    undefined,
-    onRequestIdReady,
   );
 
   // Restore MessageBar model from the active conversation's messages.
@@ -1523,10 +1517,9 @@ export const LightspeedChat = ({
     handleSelectedModel,
   ]);
 
-  const streamingUiMatchesView =
-    isSendButtonDisabled &&
-    streamingConversationId !== null &&
-    viewConversationId === streamingConversationId;
+  // Stop/send UI is driven only from the chat stream store (survives remounts).
+  const streamingUiMatchesView = isStreaming;
+  const isSendButtonDisabled = isPreparingSend || isStreaming;
 
   const [messages, setMessages] =
     useState<MessageProps[]>(conversationMessages);
@@ -1545,29 +1538,34 @@ export const LightspeedChat = ({
     );
 
     const messageText = message.toString();
-    setIsSendButtonDisabled(true);
+    setIsPreparingSend(true);
 
     void (async () => {
       const allAttachments = getAttachments(fileContents);
       try {
-        const screenAttachments = await buildScreenContextAttachments({
-          adminEnabled: screenContextEnabled,
-          sharingEnabled: isScreenContextSharingEnabled,
-          paused: isScreenContextPaused,
-          isFullscreen: isFullscreenMode,
-          domEnabled: domExtractionEnabled,
-          screenshotsEnabled,
-          supportsVision: selectedModelSupportsVision,
-          domExtractionMaxChars,
-        });
-        allAttachments.push(...screenAttachments);
-      } catch {
-        // Screen context failure is non-fatal
-      }
+        try {
+          const screenAttachments = await buildScreenContextAttachments({
+            adminEnabled: screenContextEnabled,
+            sharingEnabled: isScreenContextSharingEnabled,
+            paused: isScreenContextPaused,
+            isFullscreen: isFullscreenMode,
+            domEnabled: domExtractionEnabled,
+            screenshotsEnabled,
+            supportsVision: selectedModelSupportsVision,
+            domExtractionMaxChars,
+          });
+          allAttachments.push(...screenAttachments);
+        } catch {
+          // Screen context failure is non-fatal
+        }
 
-      handleInputPrompt(messageText, allAttachments);
-      setFileContents([]);
-      setDraftMessage('');
+        handleInputPrompt(messageText, allAttachments);
+        setFileContents([]);
+        setDraftMessage('');
+      } finally {
+        // Store isStreaming takes over; clear prep-only disable.
+        setIsPreparingSend(false);
+      }
     })();
   };
 
@@ -2113,11 +2111,11 @@ export const LightspeedChat = ({
 
   const handleStopButton = () => {
     wasStoppedByUserRef.current = true;
-    if (requestId) {
-      stopConversation(requestId);
-      setRequestId('');
+    if (streamRequestId) {
+      stopConversation(streamRequestId);
     }
-    setIsSendButtonDisabled(false);
+    stopStreaming();
+    setIsPreparingSend(false);
     setAnnouncement(t('conversation.announcement.responseStopped'));
     const lastUserMessage = [...conversationMessages]
       .reverse()
@@ -2181,7 +2179,7 @@ export const LightspeedChat = ({
           key={messageBarKey}
           isPrimary={!useFloatingSecondaryChrome}
           onSendMessage={sendMessage}
-          isSendButtonDisabled={isSendButtonDisabled}
+          isSendButtonDisabled={isSendButtonDisabled || isStreaming}
           hasAttachButton
           attachButtonPosition="start"
           handleAttach={handleAttach}
@@ -2216,7 +2214,9 @@ export const LightspeedChat = ({
                   selectedModel={selectedModel}
                   models={models}
                   onSelect={handleSelectedModel}
-                  disabled={isSendButtonDisabled || messages.length > 0}
+                  disabled={
+                    isSendButtonDisabled || isStreaming || messages.length > 0
+                  }
                   disabledTooltip={t('modelSelector.disabledTooltip')}
                 />
               </MessageBarModelActionItem>

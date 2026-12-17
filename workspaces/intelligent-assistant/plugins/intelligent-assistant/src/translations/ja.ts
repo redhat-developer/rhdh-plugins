@@ -77,6 +77,8 @@ const intelligentAssistantTranslationJa = createTranslationMessages({
     'common.retry': '再試行してください',
     'conversation.addToPinnedChats': '固定',
     'conversation.announcement.responseStopped': '応答が停止しました。',
+    'conversation.stream.error':
+      '応答の生成中に問題が発生しました。もう一度お試しください。',
     'conversation.announcement.userMessage':
       'ユーザーからのメッセージ: {{prompt}}。ボットからのメッセージを読み込んでいます。',
     'conversation.category.pinnedChats': 'ピン留めされたチャット',
