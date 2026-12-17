@@ -672,6 +672,29 @@ case "${PHASE}" in
       exit 1
     fi
 
+    # Register the pushed repository with AAP and request a project sync.
+    if [[ ! -d /app ]] || [[ ! -f /app/app.py ]]; then
+      ERROR_MESSAGE="/app/app.py not found - x2a tool is required"
+      exit 1
+    fi
+
+    echo ""
+    echo "=== Publishing to AAP ==="
+    cd /app
+    run_x2a uv run app.py publish-aap \
+      --target-repo "${TARGET_REPO_URL}" \
+      --target-branch "${TARGET_REPO_BRANCH}" \
+      --project-id "${PROJECT_DIR}"
+
+    # Link to the AAP Project returned by the sync command.
+    AAP_PROJECT_ID=$(echo "${X2A_OUTPUT}" | grep -oP 'ID: \K[0-9]+' | tail -1)
+    if [ -n "${AAP_PROJECT_ID}" ]; then
+      ARTIFACTS+=("ansible_project:${AAP_CONTROLLER_URL}/execution/projects/${AAP_PROJECT_ID}/details")
+    else
+      echo "WARNING: Could not parse AAP project ID from publish-aap output"
+      ARTIFACTS+=("ansible_project:${AAP_CONTROLLER_URL}/execution/projects")
+    fi
+
     ARTIFACTS+=("aap_config:${PROJECT_DIR}/ansible/collections/ansible_collections/x2a/project/roles/${AAP_CONFIG_MODULE_NAME}/aap-configuration")
     ;;
 
