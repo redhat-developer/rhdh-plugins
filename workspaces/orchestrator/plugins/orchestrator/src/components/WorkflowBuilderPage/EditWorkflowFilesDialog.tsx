@@ -51,6 +51,8 @@ import { getBuilderFileName } from './starterFiles';
 import type { WorkflowBuilderFiles } from './types';
 
 const COPIED_TOOLTIP_MS = 5000;
+/** Wait for typing to settle before re-parsing/validating the drafts. */
+const VALIDATION_DEBOUNCE_MS = 300;
 
 type FileTabKey = keyof WorkflowBuilderFiles;
 
@@ -140,16 +142,29 @@ export const EditWorkflowFilesDialog = ({
   const draftContent = drafts[activeFile];
   const isDirty = !filesEqual(drafts, baselineRef.current);
 
-  /** Live validation — Apply is disabled while any draft is invalid. */
+  // Validate drafts after typing settles — parsing four files per keystroke is
+  // unnecessary. Apply re-validates synchronously, so a click can never apply
+  // stale invalid text.
+  const [validationDrafts, setValidationDrafts] =
+    useState<WorkflowBuilderFiles>(() => cloneFiles(files));
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setValidationDrafts(drafts),
+      VALIDATION_DEBOUNCE_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [drafts]);
+
+  /** Debounced validation — Apply is disabled while any draft is invalid. */
   const validationErrors = useMemo(
-    () => validateEditedWorkflowFiles(drafts),
-    [drafts],
+    () => validateEditedWorkflowFiles(validationDrafts),
+    [validationDrafts],
   );
   const canApply = isDirty && validationErrors.length === 0;
 
   const authoringWarnings = useMemo(
-    () => collectFileAuthoringWarnings(drafts),
-    [drafts],
+    () => collectFileAuthoringWarnings(validationDrafts),
+    [validationDrafts],
   );
 
   const authoringWarningByFile = useMemo(() => {
@@ -254,6 +269,7 @@ export const EditWorkflowFilesDialog = ({
     const next = cloneFiles(files);
     baselineRef.current = next;
     setDrafts(next);
+    setValidationDrafts(next);
     setActiveFile('workflowYaml');
   }, [open, files]);
 

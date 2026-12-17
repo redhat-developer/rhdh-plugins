@@ -141,6 +141,8 @@ const orchestratorTranslationDe = createTranslationMessages({
       'Invalid YAML: {{reason}} (line {{line}}{{column}})',
     'builder.files.validation.invalidJson': 'Invalid JSON',
     'builder.files.validation.invalidJsonReason': 'Invalid JSON: {{reason}}',
+    'builder.files.validation.circularYaml':
+      'Circular references are not supported in YAML (check anchors and aliases)',
     'builder.files.validation.rootMustBeYamlObject':
       'Root value must be a YAML object',
     'builder.files.validation.rootMustBeJsonObject':
@@ -191,6 +193,8 @@ const orchestratorTranslationDe = createTranslationMessages({
       'Event state "{{name}}" requires an event name',
     'builder.files.validation.eventNotDefined':
       'Event "{{event}}" is not defined in events',
+    'builder.files.validation.functionNotDefined':
+      'State "{{name}}" uses function "{{function}}" which is not defined in functions',
     'builder.files.validation.parallelRequiresBranches':
       'Parallel state "{{name}}" requires branches',
     'builder.files.validation.parallelInvalidBranch':
@@ -239,6 +243,8 @@ const orchestratorTranslationDe = createTranslationMessages({
       'Choose a function for each operation action, or create one. Go to the Actions tab on a step.',
     'builder.files.notReadyMissingComponent':
       'Catalog component (componentRef) is needed. Go to the Catalog tab.',
+    'builder.files.notReadyWizardStepsCapped':
+      'Wizard step count is capped at 100; extra steps are ignored.',
     'builder.files.readyWorkflow': 'Workflow YAML looks ready to apply.',
     'builder.files.readyTemplate': 'Template YAML looks ready to apply.',
     'builder.files.readyInputSchema': 'Input schema JSON looks ready to apply.',

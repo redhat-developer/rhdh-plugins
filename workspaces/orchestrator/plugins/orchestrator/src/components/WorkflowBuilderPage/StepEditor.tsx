@@ -52,6 +52,12 @@ import inlineAlertStyles from './builderInlineAlert.module.css';
 import quietActionStyles from './builderQuietAction.module.css';
 import { derivedCallbackEventName } from './buildWorkflowFiles';
 import {
+  customErrorNameFromOption,
+  isCustomErrorOption,
+  selectedErrorOptionId,
+  withCustomErrorOption,
+} from './errorOptions';
+import {
   changeInjectDataFieldSource,
   dataFieldsToInjectJson,
   questionPropertyKeys,
@@ -2050,37 +2056,44 @@ export const StepEditor = ({
                       <Select
                         label={t('builder.step.errorType')}
                         size="small"
-                        selectedKey={handler.errorType}
-                        onSelectionChange={key =>
+                        selectedKey={selectedErrorOptionId(
+                          handler.errorType,
+                          handler.errorName,
+                        )}
+                        onSelectionChange={key => {
+                          if (!key) {
+                            return;
+                          }
+                          const selected = String(key);
                           update({
                             errorHandlers: (
                               stepRef.current.errorHandlers ?? []
-                            ).map(h =>
-                              h.id === handler.id
-                                ? {
-                                    ...h,
-                                    errorType:
-                                      (key as WorkflowBuilderHttpErrorCode) ||
-                                      '400',
-                                    // Choosing a code replaces a custom ref.
-                                    errorName: undefined,
-                                  }
-                                : h,
-                            ),
-                          })
-                        }
-                        options={
-                          handler.errorName
-                            ? httpErrorOptions.map(option =>
-                                option.id === '.*'
-                                  ? {
-                                      ...option,
-                                      label: handler.errorName as string,
-                                    }
-                                  : option,
-                              )
-                            : httpErrorOptions
-                        }
+                            ).map(h => {
+                              if (h.id !== handler.id) {
+                                return h;
+                              }
+                              if (isCustomErrorOption(selected)) {
+                                return {
+                                  ...h,
+                                  errorName:
+                                    customErrorNameFromOption(selected),
+                                };
+                              }
+                              return {
+                                ...h,
+                                errorType:
+                                  (selected as WorkflowBuilderHttpErrorCode) ||
+                                  '400',
+                                // Choosing a code replaces a custom ref.
+                                errorName: undefined,
+                              };
+                            }),
+                          });
+                        }}
+                        options={withCustomErrorOption(
+                          httpErrorOptions,
+                          handler.errorName,
+                        )}
                       />
                       <Select
                         label={t('builder.step.whenThisHappens')}

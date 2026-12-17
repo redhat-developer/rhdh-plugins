@@ -60,6 +60,7 @@ export type FileValidationMessageKey =
   | 'builder.files.validation.invalidYamlAtLine'
   | 'builder.files.validation.invalidJson'
   | 'builder.files.validation.invalidJsonReason'
+  | 'builder.files.validation.circularYaml'
   | 'builder.files.validation.rootMustBeYamlObject'
   | 'builder.files.validation.rootMustBeJsonObject'
   | 'builder.files.validation.inputSchemaMustBeObject'
@@ -94,6 +95,7 @@ export type FileValidationMessageKey =
   | 'builder.files.validation.onErrorsInvalidEntry'
   | 'builder.files.validation.onErrorsUnsupportedError'
   | 'builder.files.validation.onErrorsNeedsTarget'
+  | 'builder.files.validation.functionNotDefined'
   | 'builder.files.validation.unknownTargetTransition'
   | 'builder.files.validation.unknownTargetOtherwise'
   | 'builder.files.validation.unknownTargetCondition'
@@ -110,6 +112,9 @@ export type FileValidationMessage = {
 export type FileValidationError = {
   file: BuilderFileKey;
 } & FileValidationMessage;
+
+/** Safety cap for `x-orchestrator-wizard-step-count` from untrusted schemas. */
+const MAX_WIZARD_STEPS = 100;
 
 export type AppliedBuilderSession = {
   identity: WorkflowBuilderIdentity;
@@ -169,12 +174,41 @@ const yamlParseReason = (error: unknown): YamlParseReason => {
   return { reason };
 };
 
+/** True when YAML anchors/aliases created a self-referencing object graph. */
+const hasCircularReference = (
+  value: unknown,
+  ancestors: Set<object> = new Set(),
+  visited: Set<object> = new Set(),
+): boolean => {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+  if (ancestors.has(value)) {
+    return true;
+  }
+  // Shared aliases may appear many times; walk each object only once.
+  if (visited.has(value)) {
+    return false;
+  }
+  ancestors.add(value);
+  const children = Array.isArray(value) ? value : Object.values(value);
+  for (const child of children) {
+    if (hasCircularReference(child, ancestors, visited)) {
+      return true;
+    }
+  }
+  ancestors.delete(value);
+  visited.add(value);
+  return false;
+};
+
 const parseYamlDocument = (
   raw: string,
   file: BuilderFileKey,
 ): { data?: unknown; error?: FileValidationError } => {
+  let data: unknown;
   try {
-    return { data: yaml.load(raw) };
+    data = yaml.load(raw);
   } catch (error) {
     const { reason, line, column } = yamlParseReason(error);
     if (!reason) {
@@ -203,6 +237,14 @@ const parseYamlDocument = (
       },
     };
   }
+  // yaml.load expands anchors/aliases; `&x { self: *x }` yields a cycle that
+  // would make JSON.stringify (constants/inject rebuilding) throw at runtime.
+  if (hasCircularReference(data)) {
+    return {
+      error: { file, messageKey: 'builder.files.validation.circularYaml' },
+    };
+  }
+  return { data };
 };
 
 /** Both builder JSON files (input and output schema) may be empty. */
@@ -841,9 +883,69 @@ const collectSwitchTargets = (
   };
 };
 
+/** Raw actions that may carry a functionRef, per state type. */
+const functionActions = (
+  rawState: Record<string, unknown>,
+  type: WorkflowBuilderStepType,
+): unknown[] => {
+  if (type === 'operation' || type === 'foreach') {
+    return Array.isArray(rawState.actions) ? rawState.actions : [];
+  }
+  if (type === 'callback') {
+    return isRecord(rawState.action) ? [rawState.action] : [];
+  }
+  if (type === 'event') {
+    const first = Array.isArray(rawState.onEvents)
+      ? rawState.onEvents[0]
+      : undefined;
+    return isRecord(first) && Array.isArray(first.actions) ? first.actions : [];
+  }
+  if (type === 'parallel') {
+    const branches = Array.isArray(rawState.branches) ? rawState.branches : [];
+    return branches.flatMap(branch =>
+      isRecord(branch) && Array.isArray(branch.actions) ? branch.actions : [],
+    );
+  }
+  return [];
+};
+
+const actionFunctionRefName = (action: unknown): string | undefined => {
+  if (!isRecord(action)) {
+    return undefined;
+  }
+  const ref = action.functionRef;
+  if (typeof ref === 'string') {
+    return ref.trim() || undefined;
+  }
+  if (isRecord(ref)) {
+    return asString(ref.refName).trim() || undefined;
+  }
+  return undefined;
+};
+
+/** Every present `functionRef` must name a defined top-level function. */
+const validateFunctionRefs = (
+  rawState: Record<string, unknown>,
+  type: WorkflowBuilderStepType,
+  stateName: string,
+  functionNames: Set<string>,
+): FileValidationMessage | undefined => {
+  for (const action of functionActions(rawState, type)) {
+    const functionName = actionFunctionRefName(action);
+    if (functionName && !functionNames.has(functionName)) {
+      return validationMessage('builder.files.validation.functionNotDefined', {
+        name: stateName,
+        function: functionName,
+      });
+    }
+  }
+  return undefined;
+};
+
 type ParseStateContext = {
   eventDefs: Map<string, ParsedEventDefinition>;
   definedErrorNames: Set<string>;
+  functionNames: Set<string>;
   seenNames: Set<string>;
 };
 
@@ -888,6 +990,15 @@ const parseOneState = (
   );
   if (shapeError) {
     return { error: shapeError };
+  }
+  const functionError = validateFunctionRefs(
+    rawState,
+    typeRaw,
+    name,
+    context.functionNames,
+  );
+  if (functionError) {
+    return { error: functionError };
   }
   const parsedHandlers = parseErrorHandlers(
     rawState.onErrors,
@@ -1039,6 +1150,7 @@ const parseStatesToSteps = (
   startName: string | undefined,
   eventDefs: Map<string, ParsedEventDefinition>,
   definedErrorNames: Set<string>,
+  functionNames: Set<string>,
 ): { steps?: WorkflowBuilderStep[]; error?: FileValidationMessage } => {
   if (states === undefined || states === null) {
     return {
@@ -1054,6 +1166,7 @@ const parseStatesToSteps = (
   const context: ParseStateContext = {
     eventDefs,
     definedErrorNames,
+    functionNames,
     seenNames: new Set<string>(),
   };
   const draft: StepDraft[] = [];
@@ -1170,11 +1283,14 @@ const parseWorkflowYaml = (
       return name ? [name] : [];
     }),
   );
+  const functions = parseFunctions(doc.functions);
+  const functionNames = new Set(functions.map(fn => fn.name));
   const statesResult = parseStatesToSteps(
     doc.states,
     asString(doc.start).trim() || undefined,
     parseEventDefinitions(doc.events),
     definedErrorNames,
+    functionNames,
   );
   if (statesResult.error) {
     return {
@@ -1193,7 +1309,7 @@ const parseWorkflowYaml = (
     session: {
       identity,
       steps,
-      functions: parseFunctions(doc.functions),
+      functions,
       advancedSettings: parseAdvancedSettings(doc, steps),
     },
   };
@@ -1275,10 +1391,13 @@ const parseInputSchema = (
     ? doc['x-orchestrator-wizard-step-names']
     : {};
   const stepCountRaw = doc['x-orchestrator-wizard-step-count'];
-  const stepCount =
+  const requestedStepCount =
     typeof stepCountRaw === 'number' && stepCountRaw > 0
       ? Math.floor(stepCountRaw)
       : Math.max(1, Object.keys(stepNamesRaw).length || 1);
+  // Clamp untrusted schema input so a huge count cannot freeze the tab while
+  // building the wizard step list.
+  const stepCount = Math.min(requestedStepCount, MAX_WIZARD_STEPS);
 
   const questionSteps: WorkflowBuilderQuestionStep[] = [];
   for (let index = 1; index <= stepCount; index += 1) {
@@ -1451,7 +1570,8 @@ const parseOutputSchema = (
 
 export type FileAuthoringWarningKey =
   | 'builder.files.notReadyMissingFunction'
-  | 'builder.files.notReadyMissingComponent';
+  | 'builder.files.notReadyMissingComponent'
+  | 'builder.files.notReadyWizardStepsCapped';
 
 export type FileAuthoringWarning = {
   file: BuilderFileKey;
@@ -1470,6 +1590,20 @@ const actionHasFunctionRef = (action: unknown): boolean => {
     return asString(functionRef.refName).trim() !== '';
   }
   return false;
+};
+
+/** True when the schema asks for more wizard steps than the builder allows. */
+const hasCappedWizardStepCount = (raw: string): boolean => {
+  try {
+    const schema: unknown = JSON.parse(raw.trim() || '{}');
+    if (!isRecord(schema)) {
+      return false;
+    }
+    const count = schema['x-orchestrator-wizard-step-count'];
+    return typeof count === 'number' && count > MAX_WIZARD_STEPS;
+  } catch {
+    return false;
+  }
 };
 
 /**
@@ -1510,6 +1644,13 @@ export const collectFileAuthoringWarnings = (
     warnings.push({
       file: 'templateYaml',
       messageKey: 'builder.files.notReadyMissingComponent',
+    });
+  }
+
+  if (hasCappedWizardStepCount(files.inputSchemaJson)) {
+    warnings.push({
+      file: 'inputSchemaJson',
+      messageKey: 'builder.files.notReadyWizardStepsCapped',
     });
   }
 

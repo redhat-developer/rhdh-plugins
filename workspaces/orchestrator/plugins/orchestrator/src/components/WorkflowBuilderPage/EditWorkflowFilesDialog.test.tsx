@@ -16,7 +16,7 @@
 
 import '@testing-library/jest-dom';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { EditWorkflowFilesDialog } from './EditWorkflowFilesDialog';
 import { createStarterWorkflowFiles } from './starterFiles';
@@ -28,7 +28,7 @@ jest.mock('../../hooks/useTranslation', () => ({
 }));
 
 describe('EditWorkflowFilesDialog', () => {
-  it('keeps drafts when switching tabs and applies exact text', () => {
+  it('keeps drafts when switching tabs and applies exact text', async () => {
     const onApply = jest.fn();
     const files = createStarterWorkflowFiles();
     render(
@@ -58,13 +58,16 @@ describe('EditWorkflowFilesDialog', () => {
       `${files.workflowYaml}\n# keep-me\n`,
     );
 
+    await waitFor(() =>
+      expect(screen.getByTestId('builder-files-apply')).toBeEnabled(),
+    );
     fireEvent.click(screen.getByTestId('builder-files-apply'));
     expect(onApply).toHaveBeenCalledTimes(1);
     const [appliedFiles] = onApply.mock.calls[0];
     expect(appliedFiles.workflowYaml).toContain('# keep-me');
   });
 
-  it('shows live validation errors and disables Apply for invalid YAML', () => {
+  it('shows live validation errors and disables Apply for invalid YAML', async () => {
     const onApply = jest.fn();
     const files = createStarterWorkflowFiles();
     render(
@@ -82,7 +85,7 @@ describe('EditWorkflowFilesDialog', () => {
     });
 
     expect(
-      screen.getByTestId('builder-files-validation-errors'),
+      await screen.findByTestId('builder-files-validation-errors'),
     ).toBeInTheDocument();
     expect(screen.getByTestId('builder-files-apply')).toBeDisabled();
 
@@ -98,6 +101,10 @@ version: "1.0"
 specVersion: "0.8"
 name: "New workflow"
 start: "Start"
+functions:
+  - name: "sysout"
+    type: custom
+    operation: "sysout"
 states:
   - name: "Start"
     type: operation
@@ -216,7 +223,7 @@ states:
     ).not.toBeInTheDocument();
   });
 
-  it('keeps the input schema info alert when validation fails', () => {
+  it('keeps the input schema info alert when validation fails', async () => {
     render(
       <EditWorkflowFilesDialog
         open
@@ -236,7 +243,7 @@ states:
       screen.getByTestId('builder-files-input-schema-alert'),
     ).toBeInTheDocument();
     expect(
-      screen.getByTestId('builder-files-validation-errors'),
+      await screen.findByTestId('builder-files-validation-errors'),
     ).toBeInTheDocument();
     expect(
       screen.queryByTestId('builder-files-ready-alert'),
@@ -331,7 +338,7 @@ spec:
     );
   });
 
-  it('allows applying when the input schema is empty', () => {
+  it('allows applying when the input schema is empty', async () => {
     const onApply = jest.fn();
     const files = {
       ...createStarterWorkflowFiles(),
@@ -358,6 +365,8 @@ spec:
     fireEvent.change(screen.getByTestId('builder-file-content'), {
       target: { value: `${files.workflowYaml}\n# edited\n` },
     });
-    expect(screen.getByTestId('builder-files-apply')).toBeEnabled();
+    await waitFor(() =>
+      expect(screen.getByTestId('builder-files-apply')).toBeEnabled(),
+    );
   });
 });

@@ -659,6 +659,7 @@ export const orchestratorTranslationRef: TranslationRef<
     readonly 'builder.files.notReadyAriaLabel': string;
     readonly 'builder.files.notReadyMissingFunction': string;
     readonly 'builder.files.notReadyMissingComponent': string;
+    readonly 'builder.files.notReadyWizardStepsCapped': string;
     readonly 'builder.files.readyWorkflow': string;
     readonly 'builder.files.readyTemplate': string;
     readonly 'builder.files.readyInputSchema': string;
@@ -675,6 +676,7 @@ export const orchestratorTranslationRef: TranslationRef<
     readonly 'builder.files.validation.invalidYamlAtLine': string;
     readonly 'builder.files.validation.invalidJson': string;
     readonly 'builder.files.validation.invalidJsonReason': string;
+    readonly 'builder.files.validation.circularYaml': string;
     readonly 'builder.files.validation.rootMustBeYamlObject': string;
     readonly 'builder.files.validation.rootMustBeJsonObject': string;
     readonly 'builder.files.validation.inputSchemaMustBeObject': string;
@@ -700,6 +702,7 @@ export const orchestratorTranslationRef: TranslationRef<
     readonly 'builder.files.validation.eventNeedsSingleRef': string;
     readonly 'builder.files.validation.eventNeedsName': string;
     readonly 'builder.files.validation.eventNotDefined': string;
+    readonly 'builder.files.validation.functionNotDefined': string;
     readonly 'builder.files.validation.parallelRequiresBranches': string;
     readonly 'builder.files.validation.parallelInvalidBranch': string;
     readonly 'builder.files.validation.parallelBranchAtMostOneAction': string;

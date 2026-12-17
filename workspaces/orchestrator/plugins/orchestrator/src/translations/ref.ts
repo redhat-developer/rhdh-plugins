@@ -978,6 +978,8 @@ export const orchestratorMessages = {
         'Choose a function for each operation action, or create one. Go to the Actions tab on a step.',
       notReadyMissingComponent:
         'Catalog component (componentRef) is needed. Go to the Catalog tab.',
+      notReadyWizardStepsCapped:
+        'Wizard step count is capped at 100; extra steps are ignored.',
       readyWorkflow: 'Workflow YAML looks ready to apply.',
       readyTemplate: 'Template YAML looks ready to apply.',
       readyInputSchema: 'Input schema JSON looks ready to apply.',
@@ -995,6 +997,8 @@ export const orchestratorMessages = {
         invalidYamlAtLine: 'Invalid YAML: {{reason}} (line {{line}}{{column}})',
         invalidJson: 'Invalid JSON',
         invalidJsonReason: 'Invalid JSON: {{reason}}',
+        circularYaml:
+          'Circular references are not supported in YAML (check anchors and aliases)',
         rootMustBeYamlObject: 'Root value must be a YAML object',
         rootMustBeJsonObject: 'Root value must be a JSON object',
         inputSchemaMustBeObject: 'Input schema type must be "object"',
@@ -1031,6 +1035,8 @@ export const orchestratorMessages = {
           'Event state "{{name}}" must reference exactly one event',
         eventNeedsName: 'Event state "{{name}}" requires an event name',
         eventNotDefined: 'Event "{{event}}" is not defined in events',
+        functionNotDefined:
+          'State "{{name}}" uses function "{{function}}" which is not defined in functions',
         parallelRequiresBranches: 'Parallel state "{{name}}" requires branches',
         parallelInvalidBranch:
           'Parallel state "{{name}}" has an invalid branch',

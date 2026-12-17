@@ -625,6 +625,8 @@ export const WorkflowBuilderCanvas = ({
   nodesRef.current = nodes;
   /** Bumped after a full DAG layout (Edit-files Apply) so we can fitView. */
   const [fitAfterLayoutToken, setFitAfterLayoutToken] = useState(0);
+  /** True only until the one-shot fit after Apply has run. */
+  const pendingFitRef = useRef(false);
 
   // Rebuild graph + selection, but keep drag positions across edits/selection.
   // Full DAG layout + fitView only on Apply (all nodes new). Add-step never
@@ -664,13 +666,22 @@ export const WorkflowBuilderCanvas = ({
   ]);
 
   // After Apply replaces the graph, zoom to show every node. Tall workflows
-  // need a low minZoom — otherwise only the top of the DAG is visible.
+  // need a low minZoom — otherwise only the top of the DAG is visible. Only a
+  // pending Apply fit runs here; later node changes (drags/selection) keep the
+  // user's viewport.
   useEffect(() => {
-    if (fitAfterLayoutToken === 0 || !rfInstanceRef.current) {
+    if (fitAfterLayoutToken > 0) {
+      pendingFitRef.current = true;
+    }
+  }, [fitAfterLayoutToken]);
+
+  useEffect(() => {
+    if (!pendingFitRef.current || !rfInstanceRef.current) {
       return undefined;
     }
     const instance = rfInstanceRef.current;
     const timer = window.setTimeout(() => {
+      pendingFitRef.current = false;
       instance.fitView({
         padding: 0.2,
         minZoom: 0.15,
@@ -679,7 +690,7 @@ export const WorkflowBuilderCanvas = ({
       });
     }, 50);
     return () => window.clearTimeout(timer);
-  }, [fitAfterLayoutToken, nodes]);
+  }, [nodes]);
 
   // Add step only places a new node — no auto edge. Connect via
   // drag handles or Next Step Link. First step after an empty canvas
@@ -883,6 +894,9 @@ export const WorkflowBuilderCanvas = ({
         maxZoom: 1,
         duration: 0,
       });
+      // The initial fit already frames the graph; never leave a stale pending
+      // fit that a later drag could trigger.
+      pendingFitRef.current = false;
       setViewReady(true);
     });
   }, []);

@@ -454,6 +454,13 @@ start: "Generating the Source Code Component"
 errors:
   - name: "Error on Action"
     code: "500"
+functions:
+  - name: "generate-source"
+    type: custom
+    operation: "generateSource"
+  - name: "handle-error"
+    type: custom
+    operation: "handleError"
 states:
   - name: "Generating the Source Code Component"
     type: operation
@@ -963,5 +970,123 @@ states:
       messageKey: 'builder.files.validation.onErrorsNeedsTarget',
       messageParams: { name: 'Start', error: 'HTTP_503' },
     });
+  });
+});
+
+describe('input robustness', () => {
+  it('rejects circular YAML anchors without throwing', () => {
+    const files = {
+      ...validFiles(),
+      workflowYaml: `id: "circular"
+constants:
+  loop: &x
+    self: *x
+`,
+    };
+
+    const errors = validateEditedWorkflowFiles(files);
+    expect(errors[0]).toMatchObject({
+      file: 'workflowYaml',
+      messageKey: 'builder.files.validation.circularYaml',
+    });
+    expect(() => applyEditedWorkflowFiles(files)).not.toThrow();
+  });
+
+  it('rejects functionRefs that are not defined in functions', () => {
+    const files = {
+      ...validFiles(),
+      workflowYaml: `id: "functions"
+version: "1.0"
+specVersion: "0.8"
+name: "Functions"
+start: "Start"
+functions:
+  - name: "known"
+    type: custom
+    operation: "known"
+states:
+  - name: "Start"
+    type: operation
+    actions:
+      - name: "run"
+        functionRef:
+          refName: "missing"
+    end: true
+`,
+    };
+
+    expect(validateEditedWorkflowFiles(files)[0]).toMatchObject({
+      messageKey: 'builder.files.validation.functionNotDefined',
+      messageParams: { name: 'Start', function: 'missing' },
+    });
+  });
+
+  it('accepts functionRefs that match a defined function', () => {
+    const files = {
+      ...validFiles(),
+      workflowYaml: `id: "functions"
+version: "1.0"
+specVersion: "0.8"
+name: "Functions"
+start: "Start"
+functions:
+  - name: "known"
+    type: custom
+    operation: "known"
+states:
+  - name: "Start"
+    type: operation
+    actions:
+      - name: "run"
+        functionRef:
+          refName: "known"
+    end: true
+`,
+    };
+
+    expect(validateEditedWorkflowFiles(files)).toEqual([]);
+  });
+
+  it('clamps a huge wizard step count instead of freezing', () => {
+    const files = {
+      ...validFiles(),
+      inputSchemaJson: JSON.stringify(
+        {
+          type: 'object',
+          'x-orchestrator-wizard-step-count': 100000000,
+          properties: {},
+        },
+        null,
+        2,
+      ),
+    };
+
+    const result = applyOrThrow(files);
+    expect(result.session.questionSteps).toHaveLength(100);
+    expect(collectFileAuthoringWarnings(files)).toEqual(
+      expect.arrayContaining([
+        {
+          file: 'inputSchemaJson',
+          messageKey: 'builder.files.notReadyWizardStepsCapped',
+        },
+      ]),
+    );
+  });
+
+  it('does not warn for a normal wizard step count', () => {
+    const files = {
+      ...validFiles(),
+      inputSchemaJson: JSON.stringify({
+        type: 'object',
+        'x-orchestrator-wizard-step-count': 3,
+        properties: {},
+      }),
+    };
+
+    expect(
+      collectFileAuthoringWarnings(files).some(
+        warning => warning.file === 'inputSchemaJson',
+      ),
+    ).toBe(false);
   });
 });
