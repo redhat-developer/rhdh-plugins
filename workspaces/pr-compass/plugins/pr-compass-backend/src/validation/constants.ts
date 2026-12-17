@@ -20,4 +20,4 @@ export const SCM_TOKENS_MAX_BYTES = 4096;
 
 export const DEFAULT_PAGE_SIZE = 20;
 
-export const MAX_PAGE_SIZE = 50;
+export const MAX_PAGE_SIZE = 100;
