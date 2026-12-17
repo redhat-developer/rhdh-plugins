@@ -3,7 +3,9 @@
 '@red-hat-developer-hub/backstage-plugin-scorecard': minor
 ---
 
-Add GitHub scorecard metrics with rolling 7d/24h windows and omitted empty ratios:
+Add 15 new GitHub scorecard metrics (16 total including existing `github.openPRs`) with rolling 7d/24h windows and omitted empty ratios.
+
+**Backend** (`scorecard-backend-module-github`):
 
 **Issue counts** (`github.issues`; shipped `github.openPRs` unchanged):
 
@@ -34,3 +36,5 @@ Add GitHub scorecard metrics with rolling 7d/24h windows and omitted empty ratio
 
 - First-time CI pass rate for 7 days (percentage)
 - First-time CI pass rate for 24 hours (percentage)
+
+**Frontend** (`scorecard`): add English translation keys and de/es/fr/it/ja locale strings for the new GitHub metric titles and descriptions so the UI can display them.
