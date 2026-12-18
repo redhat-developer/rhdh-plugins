@@ -12,7 +12,7 @@ For **testing on rhdh-local**, see [`testing-cost-management-on-rhdh-local.md`](
 
 | Target RHDH                     | RHDH frontend                        | Cost Management image tag | Build with rhdh-cli                  | Frontend packaging                                                                        |
 | ------------------------------- | ------------------------------------ | ------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------- |
-| **2.1** (latest / Full Support) | New frontend system (NFS) by default | `2.4.3`                   | `2.1.x`                              | Standard Module Federation under `dist/` (`remoteEntry.js`); `/alpha` export              |
+| **2.1** (latest / Full Support) | New frontend system (NFS) by default | `2.4.4`                   | `2.1.x`                              | Standard Module Federation under `dist/` (`remoteEntry.js`); `/alpha` export              |
 | **1.10** (Maintenance Support)  | Default Scalprum shell               | `2.2.2`                   | `1.10.x` or pre-`2.1` (e.g. `2.0.x`) | Scalprum-compatible frontend assets; root (`.`) export + `dynamicPlugins.frontend` config |
 
 RHDH **1.9** and earlier are EOL and are not supported.
