@@ -11223,9 +11223,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@red-hat-developer-hub/backstage-plugin-orchestrator-form-api@npm:^2.14.0, @red-hat-developer-hub/backstage-plugin-orchestrator-form-api@npm:^2.14.1":
-  version: 2.14.1
-  resolution: "@red-hat-developer-hub/backstage-plugin-orchestrator-form-api@npm:2.14.1"
+"@red-hat-developer-hub/backstage-plugin-orchestrator-form-api@npm:^2.14.1, @red-hat-developer-hub/backstage-plugin-orchestrator-form-api@npm:^2.14.2":
+  version: 2.14.2
+  resolution: "@red-hat-developer-hub/backstage-plugin-orchestrator-form-api@npm:2.14.2"
   dependencies:
     "@backstage/core-plugin-api": "npm:^1.13.0"
     "@backstage/types": "npm:^1.2.2"
@@ -11235,19 +11235,19 @@ __metadata:
     json-schema: "npm:^0.4.0"
   peerDependencies:
     react: ^16.13.1 || ^17.0.0 || ^18.0.0
-  checksum: 10c0/c4363b115814fba3ad9d685b866060d0ca1e96dcefa53e9f24fdf9dee31d5f8ba9a4cdf403afd3e61f0757960a73de70f10ae9b7c18b15b541d32dad7d35f70e
+  checksum: 10c0/3f0b9e0f7fd4625075503f681a1c29714671c0dfbf8bbb33e2886ce8a5626561363abbc2ab7294271e37565060908c38b31073b87a1aec9b277016c221a0e575
   languageName: node
   linkType: hard
 
-"@red-hat-developer-hub/backstage-plugin-orchestrator-form-react@npm:^2.15.0":
-  version: 2.15.1
-  resolution: "@red-hat-developer-hub/backstage-plugin-orchestrator-form-react@npm:2.15.1"
+"@red-hat-developer-hub/backstage-plugin-orchestrator-form-react@npm:^2.15.1":
+  version: 2.15.2
+  resolution: "@red-hat-developer-hub/backstage-plugin-orchestrator-form-react@npm:2.15.2"
   dependencies:
     "@backstage/core-components": "npm:^0.18.16"
     "@backstage/types": "npm:^1.2.2"
     "@mui/material": "npm:^5.17.1"
     "@red-hat-developer-hub/backstage-plugin-orchestrator-common": "npm:^3.14.0"
-    "@red-hat-developer-hub/backstage-plugin-orchestrator-form-api": "npm:^2.14.1"
+    "@red-hat-developer-hub/backstage-plugin-orchestrator-form-api": "npm:^2.14.2"
     "@rjsf/core": "npm:^5.21.2"
     "@rjsf/material-ui": "npm:^5.21.2"
     "@rjsf/utils": "npm:^5.21.2"
@@ -11258,13 +11258,13 @@ __metadata:
     tss-react: "npm:^4.9.18"
   peerDependencies:
     react: ^16.13.1 || ^17.0.0 || ^18.0.0
-  checksum: 10c0/b6ad3b6e446a48272fe8d2d5d056e5c6d8ccbde40903c0dd57ce27b574c5e2b7fccc6181775689176b0bee2ab74f1c00dabe1a3e6fd7e65c03e4541d74e0cb83
+  checksum: 10c0/7eb85e49ad9bad894e7f0df00a25cb7f23230e39bc03db48b7640f1bab672a02247db334d134ebe6b6b25553a1aec04b4bc733034504220a6eff0c0d6333671e
   languageName: node
   linkType: hard
 
-"@red-hat-developer-hub/backstage-plugin-orchestrator-form-widgets@npm:2.6.1":
-  version: 2.6.1
-  resolution: "@red-hat-developer-hub/backstage-plugin-orchestrator-form-widgets@npm:2.6.1"
+"@red-hat-developer-hub/backstage-plugin-orchestrator-form-widgets@npm:2.6.2":
+  version: 2.6.2
+  resolution: "@red-hat-developer-hub/backstage-plugin-orchestrator-form-widgets@npm:2.6.2"
   dependencies:
     "@backstage/core-components": "npm:^0.18.16"
     "@backstage/core-plugin-api": "npm:^1.13.0"
@@ -11272,8 +11272,8 @@ __metadata:
     "@backstage/types": "npm:^1.2.2"
     "@mui/icons-material": "npm:^5.17.1"
     "@red-hat-developer-hub/backstage-plugin-orchestrator-common": "npm:^3.14.0"
-    "@red-hat-developer-hub/backstage-plugin-orchestrator-form-api": "npm:^2.14.0"
-    "@red-hat-developer-hub/backstage-plugin-orchestrator-form-react": "npm:^2.15.0"
+    "@red-hat-developer-hub/backstage-plugin-orchestrator-form-api": "npm:^2.14.1"
+    "@red-hat-developer-hub/backstage-plugin-orchestrator-form-react": "npm:^2.15.1"
     "@rjsf/utils": "npm:^5.21.2"
     clsx: "npm:^2.1.1"
     json-schema: "npm:^0.4.0"
@@ -11287,7 +11287,7 @@ __metadata:
     react: ^16.13.1 || ^17.0.0 || ^18.0.0
     react-dom: ^16.13.1 || ^17.0.0 || ^18.0.0
     react-router-dom: ^6.3.0
-  checksum: 10c0/aecbadb5ebdea9b330c502bb551d26623390abadc82953fd55511edbe1aeb9d33bbfc08666c8ebb9f227a78bdbeccd0dc4e2a3023ae0fb7d510461bea77965a1
+  checksum: 10c0/9375ac8f958fa25f1773e752fa393c1a7749138d7dbf17e5e1919b132cb3ef851c81368ec709111083f32b07087fefbdc0147ecdcd42ce5833048fcf8ba48ae6
   languageName: node
   linkType: hard
 
@@ -11301,9 +11301,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@red-hat-developer-hub/backstage-plugin-orchestrator@npm:6.6.0":
-  version: 6.6.0
-  resolution: "@red-hat-developer-hub/backstage-plugin-orchestrator@npm:6.6.0"
+"@red-hat-developer-hub/backstage-plugin-orchestrator@npm:6.6.1":
+  version: 6.6.1
+  resolution: "@red-hat-developer-hub/backstage-plugin-orchestrator@npm:6.6.1"
   dependencies:
     "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/core-components": "npm:^0.18.16"
@@ -11323,8 +11323,8 @@ __metadata:
     "@mui/material": "npm:^5.17.1"
     "@red-hat-developer-hub/backstage-plugin-app-react": "npm:^1.8.1"
     "@red-hat-developer-hub/backstage-plugin-orchestrator-common": "npm:^3.14.0"
-    "@red-hat-developer-hub/backstage-plugin-orchestrator-form-api": "npm:^2.14.0"
-    "@red-hat-developer-hub/backstage-plugin-orchestrator-form-react": "npm:^2.15.0"
+    "@red-hat-developer-hub/backstage-plugin-orchestrator-form-api": "npm:^2.14.1"
+    "@red-hat-developer-hub/backstage-plugin-orchestrator-form-react": "npm:^2.15.1"
     "@remixicon/react": "npm:>=4.6.0 <4.9.0"
     axios: "npm:^1.15.0"
     js-yaml: "npm:^4.1.0"
@@ -11343,7 +11343,7 @@ __metadata:
     react: ^16.13.1 || ^17.0.0 || ^18.0.0
     react-dom: ^16.13.1 || ^17.0.0 || ^18.0.0
     react-router-dom: ^6.3.0
-  checksum: 10c0/14b1a552a5467e8fd479cd8f3c7cf2c6c8ebe295dfff4be4a0b42121e4fceb953e7a80b95bf8ea3efdfeccd39c3e48eae88c5b519a1d764869b3e9c670b86a4e
+  checksum: 10c0/01edb087b86abea3a49f3479d0418da134e7d436e8b077e857ec206854980d2e189128f57cb776dc6610c7622479c2a549349ef248d87871d8484bae9ce81740
   languageName: node
   linkType: hard
 
@@ -16472,8 +16472,8 @@ __metadata:
     "@playwright/test": "npm:1.66.0"
     "@red-hat-developer-hub/backstage-plugin-bulk-import": "workspace:^"
     "@red-hat-developer-hub/backstage-plugin-bulk-import-common": "workspace:^"
-    "@red-hat-developer-hub/backstage-plugin-orchestrator": "npm:6.6.0"
-    "@red-hat-developer-hub/backstage-plugin-orchestrator-form-widgets": "npm:2.6.1"
+    "@red-hat-developer-hub/backstage-plugin-orchestrator": "npm:6.6.1"
+    "@red-hat-developer-hub/backstage-plugin-orchestrator-form-widgets": "npm:2.6.2"
     "@red-hat-developer-hub/backstage-plugin-theme": "npm:^1.4.1"
     "@spotify/prettier-config": "npm:^15.0.0"
     "@tanstack/react-query": "npm:^4.29.21"
