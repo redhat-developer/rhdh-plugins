@@ -25,6 +25,16 @@
 - Updated dependencies [f6629fc]
   - @red-hat-developer-hub/plugin-cost-management-common@2.5.0
 
+## 2.4.4
+
+### Patch Changes
+
+- 44504dc: Remove unused blank table rows from Optimizations when a page contains fewer recommendations than the selected page size.
+- 44504dc: Fix OpenShift Cost exact project/cluster filters for full-access users (RHINENG-31598). The proxy no longer strips client `filter[exact:…]` params when there is no RBAC ceiling to inject. Cluster filter autocomplete now shows `cluster_alias` options from search results instead of UUIDs, and the proxy correctly decodes `+` as spaces so multi-word cluster names (e.g. "Openshift on AWS") search correctly.
+- Updated dependencies [44504dc]
+- Updated dependencies [44504dc]
+  - @red-hat-developer-hub/plugin-cost-management-common@2.4.4
+
 ## 2.4.3
 
 ### Patch Changes

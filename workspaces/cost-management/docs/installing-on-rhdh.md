@@ -12,7 +12,7 @@ RHDH support levels below follow the official [Red Hat Developer Hub Life Cycle]
 
 | RHDH version     | RHDH support level  | Cost Management plugin image tag | Install section                              |
 | ---------------- | ------------------- | -------------------------------- | -------------------------------------------- |
-| **2.1** (latest) | Full Support        | `2.4.3`                          | [Install on RHDH 2.1](#install-on-rhdh-21)   |
+| **2.1** (latest) | Full Support        | `2.4.4`                          | [Install on RHDH 2.1](#install-on-rhdh-21)   |
 | **1.10**         | Maintenance Support | `2.2.2`                          | [Install on RHDH 1.10](#install-on-rhdh-110) |
 
 RHDH **1.9** and earlier are end of life and are not supported for this plugin. Life cycle dates and phase definitions can change; always confirm the current status on the [Red Hat Developer Hub Life Cycle](https://access.redhat.com/support/policy/updates/developerhub) page.
@@ -34,7 +34,7 @@ RHDH **1.9** and earlier are end of life and are not supported for this plugin. 
 
 Official guides: [Install dynamic plugins (2.1)](https://docs.redhat.com/en/documentation/red_hat_developer_hub/2.1/extend-con_install_dynamic_plugins) · [Install with the Operator](https://docs.redhat.com/en/documentation/red_hat_developer_hub/2.1/extend-con_install_with_operator) · [Install with the Helm chart](https://docs.redhat.com/en/documentation/red_hat_developer_hub/2.1/extend-con_install_with_helm_chart)
 
-Use plugin image tag **`2.4.3`**. Do **not** copy the RHDH 1.10 frontend route and menu configuration from the section below — on RHDH 2.1 those pages are registered automatically.
+Use plugin image tag **`2.4.4`**. Do **not** copy the RHDH 1.10 frontend route and menu configuration from the section below — on RHDH 2.1 those pages are registered automatically.
 
 1. Add Cost Management credentials to your `secrets-rhdh` Secret (base64-encoded values):
 
@@ -52,9 +52,9 @@ Use plugin image tag **`2.4.3`**. Do **not** copy the RHDH 1.10 frontend route a
    ```yaml
    # Add to dynamic-plugins-rhdh ConfigMap
 
-   - package: oci://quay.io/redhat-resource-optimization/dynamic-plugins:2.4.3!red-hat-developer-hub-plugin-cost-management
+   - package: oci://quay.io/redhat-resource-optimization/dynamic-plugins:2.4.4!red-hat-developer-hub-plugin-cost-management
      disabled: false
-   - package: oci://quay.io/redhat-resource-optimization/dynamic-plugins:2.4.3!red-hat-developer-hub-plugin-cost-management-backend
+   - package: oci://quay.io/redhat-resource-optimization/dynamic-plugins:2.4.4!red-hat-developer-hub-plugin-cost-management-backend
      disabled: false
      pluginConfig:
        costManagement:
