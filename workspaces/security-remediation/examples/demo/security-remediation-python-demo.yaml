@@ -1,0 +1,16 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: security-remediation-python-demo
+  description: Python component showing a remediated build in a second ecosystem
+  tags:
+    - python
+    - pypi
+    - security-remediation
+  annotations:
+    security-remediation.io/ecosystem: pypi
+    security-remediation.io/component-purl: pkg:pypi/security-remediation-python-demo@0.1.0
+spec:
+  type: service
+  lifecycle: experimental
+  owner: guests
