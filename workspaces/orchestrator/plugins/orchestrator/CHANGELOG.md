@@ -1,5 +1,18 @@
 # @red-hat-developer-hub/backstage-plugin-orchestrator
 
+## 6.7.0
+
+### Minor Changes
+
+- f599d3f: Add Workflow Builder file editing: edit, validate and apply the workflow YAML, catalog template, input schema and output schema to the current session.
+
+### Patch Changes
+
+- 7ce48d8: Updated dependency `prettier` to `3.10.3`.
+- Updated dependencies [7ce48d8]
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-form-api@2.14.2
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-form-react@2.15.2
+
 ## 6.6.1
 
 ### Patch Changes
