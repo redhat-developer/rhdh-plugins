@@ -27,6 +27,7 @@ import {
   TimeSavedFrequency,
   UserTimeSavedTotal,
 } from '../types/notification';
+import { errorLogFields } from '../utils/errors';
 import { buildTimeSavedNotification } from './buildTimeSavedNotification';
 import { getSummaryPeriod } from './summaryPeriods';
 
@@ -157,9 +158,10 @@ export class TimeSavedNotificationSender {
       // Only an unexpected error gets here; failed sends and aborts stop the
       // run through `state.stopped`.
       state.stopped = true;
-      this.logger.error('Time-saved notification run failed', {
-        error: errorMessage(error),
-      });
+      this.logger.error(
+        'Time-saved notification run failed',
+        errorLogFields(error),
+      );
     }
     state.result.stoppedEarly = state.stopped;
 
@@ -194,7 +196,7 @@ export class TimeSavedNotificationSender {
       // Skip this frequency; its users stay due.
       this.logger.error('Failed to read time-saved totals', {
         frequency,
-        error: errorMessage(error),
+        ...errorLogFields(error),
       });
       return;
     }
@@ -294,7 +296,7 @@ export class TimeSavedNotificationSender {
       // second one, but marks it as unread again.
       this.logger.error(
         'Sent a time-saved notification but failed to record it',
-        { userRef: user.userRef, frequency, error: errorMessage(error) },
+        { userRef: user.userRef, frequency, ...errorLogFields(error) },
       );
     }
   }

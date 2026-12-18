@@ -307,7 +307,11 @@ describe('TimeSavedNotificationSender', () => {
     ]);
     expect(logger.error).toHaveBeenCalledWith(
       'Failed to read time-saved totals',
-      { frequency: 'daily', error: 'db down' },
+      {
+        frequency: 'daily',
+        error: 'db down',
+        stack: expect.stringContaining('Error: db down'),
+      },
     );
   });
 
@@ -326,6 +330,7 @@ describe('TimeSavedNotificationSender', () => {
         userRef: 'user:default/alice',
         frequency: 'daily',
         error: 'write failed',
+        stack: expect.stringContaining('Error: write failed'),
       },
     );
   });

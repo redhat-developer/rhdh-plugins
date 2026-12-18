@@ -28,6 +28,7 @@ import EventApiController from './controllers/EventApiController';
 import { schedulePartition } from './database/partition';
 import { TimeSavedNotificationStore } from './database/TimeSavedNotificationStore';
 import { getConfigurationOptions } from './utils/config';
+import { errorLogFields } from './utils/errors';
 import { TimeSavedNotificationSender } from './notifications/TimeSavedNotificationSender';
 import { scheduleTimeSavedNotifications } from './notifications/scheduleTimeSavedNotifications';
 
@@ -115,9 +116,10 @@ export const adoptionInsightsPlugin = createBackendPlugin({
             }),
           });
         } catch (error) {
-          logger.error('Failed to schedule time-saved notifications', {
-            error: error instanceof Error ? error.message : String(error),
-          });
+          logger.error(
+            'Failed to schedule time-saved notifications',
+            errorLogFields(error),
+          );
         }
 
         httpRouter.use(
