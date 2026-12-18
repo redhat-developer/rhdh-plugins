@@ -41,6 +41,61 @@ app:
         enabled: false # Optional: Send time-saved summary notifications (default: false)
 ```
 
+#### Permission Framework Support
+
+The Adoption Insights Backend plugin has support for the permission framework. The frontend NFS page uses an `if` predicate on `adoption-insights.events.read` so unauthorized users do not see the page or navigation entry.
+
+- When [RBAC permission](https://github.com/backstage/community-plugins/tree/main/workspaces/rbac/plugins/rbac-backend#installation) framework is enabled, for non-admin users to access Adoption Insights backend API, the role associated with your user should have the following permission policies associated with it. Add the following in your permission policies configuration file named `rbac-policy.csv`:
+
+  ```CSV
+  p, role:default/team_a, adoption-insights.events.read, read, allow
+
+  g, user:default/<your-user-name>, role:default/team_a
+
+  ```
+
+  You can specify the path to this configuration file in your application configuration:
+
+  ```yaml
+  permission:
+    enabled: true
+    rbac:
+      policies-csv-file: /some/path/rbac-policy.csv
+      policyFileReload: true
+  ```
+
+- When using the [permission policy](https://backstage.io/docs/permissions/writing-a-policy/) framework. To test the permission policy, we have created a AdoptionInsightsTestPermissionPolicy and a permissionsPolicyExtension.
+
+  1. add the policy extension module in the `workspaces/adoption-insights/packages/backend/src/index.ts` and comment the Allow all Permission policy module as shown below.
+
+     ```diff
+     backend.add(import('@backstage/plugin-permission-backend'));
+     // See https://backstage.io/docs/permissions/getting-started for how to create your own permission policy
+     -backend.add(
+     -  import('@backstage/plugin-permission-backend-module-allow-all-policy'),
+     -);
+
+     +backend.add(import('./extensions/PermissionPolicyExtension'));
+
+     // search plugin
+     backend.add(import('@backstage/plugin-search-backend'));
+     ```
+
+  2. Make a simple change to our [AdoptionInsightsTestPermissionPolicy](https://github.com/redhat-developer/rhdh-plugins/blob/main/workspaces/adoption-insights/packages/backend/src/extensions/PermissionPolicyExtension.ts) to confirm that policy is indeed wired up correctly. With the below change all the event API requests will fail with `Unauthorized` error.
+
+     ```diff
+     class AdoptionInsightsTestPermissionPolicy implements PermissionPolicy {
+           isPermission(request.permission, adoptionInsightsEventsReadPermission)
+         ) {
+           return {
+     -        result: AuthorizeResult.ALLOW,
+     +        result: AuthorizeResult.DENY,
+           };
+         }
+     ```
+
+  3. start the application by running `yarn start` from `workspaces/adoption-insights` directory.
+
 ## Time-saved summary notifications
 
 When `app.analytics.adoptionInsights.notifications.enabled` is `true`, a scheduled job sends each user an in-app summary of their own Scaffolder runs and estimated time saved after every day, week, and month, for example:
@@ -121,61 +176,6 @@ notifications:
           - weekly-time-saved-summary
           - monthly-time-saved-summary
 ```
-
-#### Permission Framework Support
-
-The Adoption Insights Backend plugin has support for the permission framework. The frontend NFS page uses an `if` predicate on `adoption-insights.events.read` so unauthorized users do not see the page or navigation entry.
-
-- When [RBAC permission](https://github.com/backstage/community-plugins/tree/main/workspaces/rbac/plugins/rbac-backend#installation) framework is enabled, for non-admin users to access Adoption Insights backend API, the role associated with your user should have the following permission policies associated with it. Add the following in your permission policies configuration file named `rbac-policy.csv`:
-
-  ```CSV
-  p, role:default/team_a, adoption-insights.events.read, read, allow
-
-  g, user:default/<your-user-name>, role:default/team_a
-
-  ```
-
-  You can specify the path to this configuration file in your application configuration:
-
-  ```yaml
-  permission:
-    enabled: true
-    rbac:
-      policies-csv-file: /some/path/rbac-policy.csv
-      policyFileReload: true
-  ```
-
-- When using the [permission policy](https://backstage.io/docs/permissions/writing-a-policy/) framework. To test the permission policy, we have created a AdoptionInsightsTestPermissionPolicy and a permissionsPolicyExtension.
-
-  1. add the policy extension module in the `workspaces/adoption-insights/packages/backend/src/index.ts` and comment the Allow all Permission policy module as shown below.
-
-     ```diff
-     backend.add(import('@backstage/plugin-permission-backend'));
-     // See https://backstage.io/docs/permissions/getting-started for how to create your own permission policy
-     -backend.add(
-     -  import('@backstage/plugin-permission-backend-module-allow-all-policy'),
-     -);
-
-     +backend.add(import('./extensions/PermissionPolicyExtension'));
-
-     // search plugin
-     backend.add(import('@backstage/plugin-search-backend'));
-     ```
-
-  2. Make a simple change to our [AdoptionInsightsTestPermissionPolicy](https://github.com/redhat-developer/rhdh-plugins/blob/main/workspaces/adoption-insights/packages/backend/src/extensions/PermissionPolicyExtension.ts) to confirm that policy is indeed wired up correctly. With the below change all the event API requests will fail with `Unauthorized` error.
-
-     ```diff
-     class AdoptionInsightsTestPermissionPolicy implements PermissionPolicy {
-           isPermission(request.permission, adoptionInsightsEventsReadPermission)
-         ) {
-           return {
-     -        result: AuthorizeResult.ALLOW,
-     +        result: AuthorizeResult.DENY,
-           };
-         }
-     ```
-
-  3. start the application by running `yarn start` from `workspaces/adoption-insights` directory.
 
 ## Development
 
