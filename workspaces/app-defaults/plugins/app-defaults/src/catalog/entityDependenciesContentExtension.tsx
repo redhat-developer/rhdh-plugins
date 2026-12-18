@@ -28,6 +28,7 @@ import {
 } from '@backstage/plugin-catalog-react/alpha';
 import { useEntity } from '@backstage/plugin-catalog-react';
 
+import { appDefaultsTranslationRef } from '../translations/ref';
 import { buildEntityFilterFn } from './buildEntityFilterFn';
 import { EntityDependenciesLayout } from './entityDependenciesLayout';
 
@@ -55,7 +56,7 @@ export const entityDependenciesContentExtension =
     factory(originalFactory, { node, inputs }) {
       return originalFactory({
         path: '/dependencies',
-        title: 'Dependencies',
+        title: appDefaultsTranslationRef('catalogEntityTabs.dependencies'),
         filter: isKind('component'),
         loader: async () => {
           const DefaultLayoutComponent = (props: EntityContentLayoutProps) => (

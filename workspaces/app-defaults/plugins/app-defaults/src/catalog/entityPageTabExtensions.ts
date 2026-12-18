@@ -17,6 +17,7 @@
 import { isKind } from '@backstage/plugin-catalog';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 
+import { appDefaultsTranslationRef } from '../translations/ref';
 import { entityDependenciesContentExtension } from './entityDependenciesContentExtension';
 import { legacyTabLoader } from './entityPage/legacyTabLoader';
 
@@ -24,7 +25,7 @@ const systemDiagramTab = EntityContentBlueprint.make({
   name: 'rhdh-system-diagram',
   params: {
     path: '/system',
-    title: 'System Diagram',
+    title: appDefaultsTranslationRef('catalogEntityTabs.systemDiagram'),
     filter: isKind('system'),
     loader: legacyTabLoader(() =>
       import('./entityPage/DiagramTabContent').then(m => ({
