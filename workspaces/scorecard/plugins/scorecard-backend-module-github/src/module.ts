@@ -21,10 +21,16 @@ import {
   scorecardCollectorsExtensionPoint,
   scorecardMetricsExtensionPoint,
 } from '@red-hat-developer-hub/backstage-plugin-scorecard-node';
+import { GithubClient } from './github/GithubClient';
 import { GithubDeploymentPullRequestsCollector } from './collectors/GithubDeploymentPullRequestsCollector';
 import { GithubDeploymentWorkflowRunsCollector } from './collectors/GithubDeploymentWorkflowRunsCollector';
 import { GithubDeploymentsCollector } from './collectors/GithubDeploymentsCollector';
 import { GithubOpenPRsProvider } from './metricProviders/GithubOpenPRsProvider';
+import { GithubIssuesProvider } from './metricProviders/GithubIssuesProvider';
+import { GithubPullRequestsProvider } from './metricProviders/GithubPullRequestsProvider';
+import { GithubActionsProvider } from './metricProviders/GithubActionsProvider';
+import { GithubPRLifecycleProvider } from './metricProviders/GithubPRLifecycleProvider';
+import { GithubPRPassRateProvider } from './metricProviders/GithubPRPassRateProvider';
 
 /** @public */
 export const scorecardModuleGithub = createBackendModule({
@@ -44,8 +50,16 @@ export const scorecardModuleGithub = createBackendModule({
           GithubDeploymentWorkflowRunsCollector.fromConfig(config, { logger }),
           GithubDeploymentPullRequestsCollector.fromConfig(config, { logger }),
         );
+
+        const githubClient = new GithubClient(config, logger);
+
         metrics.addMetricProvider(
           GithubOpenPRsProvider.fromConfig(config, { logger }),
+          GithubIssuesProvider.create(githubClient),
+          GithubPullRequestsProvider.create(githubClient),
+          GithubActionsProvider.create(githubClient),
+          GithubPRLifecycleProvider.create(githubClient),
+          GithubPRPassRateProvider.create(githubClient),
         );
       },
     });

@@ -16,3 +16,5 @@
 
 export { daysToMilliseconds } from './daysToMilliseconds';
 export { parseDate } from './parseDate';
+export { DateHelper } from './relativeDates';
+export { isTimestampInWindow } from './isTimestampInWindow';

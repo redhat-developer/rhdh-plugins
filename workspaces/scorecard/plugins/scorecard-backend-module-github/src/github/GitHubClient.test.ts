@@ -23,6 +23,7 @@ import { GithubRepository } from './types';
 const mockedGraphqlClient = jest.fn();
 const mockedListRepoWorkflows = jest.fn();
 const mockedListWorkflowRuns = jest.fn();
+const mockedListWorkflowRunsForRepo = jest.fn();
 const mockedCompareCommitsWithBasehead = jest.fn();
 const mockedPaginate = jest.fn();
 
@@ -37,6 +38,7 @@ jest.mock('@octokit/rest', () => ({
     actions: {
       listRepoWorkflows: mockedListRepoWorkflows,
       listWorkflowRuns: mockedListWorkflowRuns,
+      listWorkflowRunsForRepo: mockedListWorkflowRunsForRepo,
     },
     repos: {
       compareCommitsWithBasehead: mockedCompareCommitsWithBasehead,
@@ -45,6 +47,7 @@ jest.mock('@octokit/rest', () => ({
       actions: {
         listRepoWorkflows: mockedListRepoWorkflows,
         listWorkflowRuns: mockedListWorkflowRuns,
+        listWorkflowRunsForRepo: mockedListWorkflowRunsForRepo,
       },
     },
     paginate: mockedPaginate,
