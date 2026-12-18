@@ -19,6 +19,8 @@ import {
   type HomePageWidgetBlueprintParams,
 } from '@backstage/plugin-home-react/alpha';
 
+import { sbomReadPredicate } from '../permissionPredicates';
+
 const params: HomePageWidgetBlueprintParams = {
   name: 'security-remediation-component-health',
   title: 'Security remediation component health',
@@ -37,6 +39,7 @@ const params: HomePageWidgetBlueprintParams = {
 /** Widget for the upstream Backstage Home page used by the demo app. */
 export const securityRemediationHomeWidget = HomePageWidgetBlueprint.make({
   name: 'component-health',
+  if: sbomReadPredicate,
   params,
 });
 
@@ -44,6 +47,7 @@ export const securityRemediationHomeWidget = HomePageWidgetBlueprint.make({
 export const securityRemediationAdvisoriesWidget = HomePageWidgetBlueprint.make(
   {
     name: 'advisories',
+    if: sbomReadPredicate,
     params: {
       name: 'security-remediation-advisories',
       title: 'Security advisories',
@@ -66,6 +70,7 @@ export const securityRemediationRhdhAdvisoriesWidget =
   HomePageWidgetBlueprint.make({
     name: 'advisories-rhdh',
     attachTo: { id: 'page:homepage', input: 'widgets' },
+    if: sbomReadPredicate,
     params: {
       name: 'security-remediation-advisories',
       title: 'Security advisories',
@@ -86,5 +91,6 @@ export const securityRemediationRhdhAdvisoriesWidget =
 export const securityRemediationRhdhHomeWidget = HomePageWidgetBlueprint.make({
   name: 'component-health-rhdh',
   attachTo: { id: 'page:homepage', input: 'widgets' },
+  if: sbomReadPredicate,
   params,
 });

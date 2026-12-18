@@ -13,4 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-export { homeModule } from './homeModule';
+
+/**
+ * Extension predicate for anything that renders SBOM data.
+ *
+ * The `#read` suffix supplies the permission action: without it the app
+ * authorizes with the default action `use`, which no RBAC policy matches, and
+ * the extension disappears for everyone including permitted users.
+ *
+ * The predicate is evaluated per session, so extensions carrying it are not
+ * registered at all for users without the permission — no tab, page or widget.
+ */
+export const sbomReadPredicate = {
+  permissions: { $contains: 'security-remediation.sbom.read#read' },
+} as const;

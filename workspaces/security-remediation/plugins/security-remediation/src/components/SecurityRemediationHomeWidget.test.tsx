@@ -172,7 +172,8 @@ describe('SecurityRemediationHomeWidget', () => {
 
     render(<SecurityRemediationHomeWidget />);
 
-    expect(await screen.findByText('2 / 5')).toBeInTheDocument();
+    expect(await screen.findByText('4 / 5')).toBeInTheDocument();
+    expect(screen.getByText('2 confirmed · 2 to confirm')).toBeInTheDocument();
     expect(screen.queryByText('Needs verification')).not.toBeInTheDocument();
     expect(screen.queryByText('Missing or broken')).not.toBeInTheDocument();
     expect(
@@ -244,7 +245,7 @@ describe('SecurityRemediationHomeWidget', () => {
       'href',
       '/security-remediation/coverage',
     );
-    expect(screen.queryByText('SBOM connected')).not.toBeInTheDocument();
+    expect(screen.queryByText('SBOM coverage')).not.toBeInTheDocument();
   });
 
   it('shows an ingestion state when the source has no SBOMs', async () => {
@@ -262,7 +263,7 @@ describe('SecurityRemediationHomeWidget', () => {
     expect(
       await screen.findByText('No SBOMs ingested yet'),
     ).toBeInTheDocument();
-    expect(screen.queryByText('SBOM connected')).not.toBeInTheDocument();
+    expect(screen.queryByText('SBOM coverage')).not.toBeInTheDocument();
   });
 
   it('shows no vulnerability result when nothing is connected', async () => {

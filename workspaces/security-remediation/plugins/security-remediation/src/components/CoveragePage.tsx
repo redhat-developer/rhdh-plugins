@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { useApi } from '@backstage/core-plugin-api';
+import { usePermission } from '@backstage/plugin-permission-react';
 import {
   Alert,
   Button,
@@ -35,11 +36,12 @@ import {
   useTable,
   type ColumnConfig,
 } from '@backstage/ui';
-import type {
-  SecurityRemediationCoverage,
-  SecurityRemediationCoverageRow,
-  SecurityRemediationOrphanSbom,
-  SecurityRemediationRisk,
+import {
+  securityRemediationSbomReadPermission,
+  type SecurityRemediationCoverage,
+  type SecurityRemediationCoverageRow,
+  type SecurityRemediationOrphanSbom,
+  type SecurityRemediationRisk,
 } from '@red-hat-developer-hub/backstage-plugin-security-remediation-common';
 
 import { securityRemediationApiRef } from '../api';
@@ -134,6 +136,14 @@ function CoverageBar({
     </div>
   );
 }
+
+const FILTER_LABEL: Record<CoverageFilter, string> = {
+  all: 'all components',
+  confirmed: 'confirmed',
+  'needs-verification': 'needs confirmation',
+  'not-covered': 'not covered',
+  unclassified: 'unclassified',
+};
 
 const LEGEND_COLOR = {
   confirmed: '#3e8635',
@@ -446,6 +456,10 @@ function OrphanTable({
 /** Catalog-to-SBOM coverage report. */
 export function CoveragePage() {
   const client = useApi(securityRemediationApiRef);
+  const readPermission = usePermission({
+    permission: securityRemediationSbomReadPermission,
+  });
+  const canRead = readPermission.allowed;
   const [coverage, setCoverage] = useState<SecurityRemediationCoverage>();
   const [error, setError] = useState<Error>();
   const [loading, setLoading] = useState(false);
@@ -478,8 +492,11 @@ export function CoveragePage() {
   );
 
   useEffect(() => {
+    if (readPermission.loading || !canRead) {
+      return;
+    }
     void load(true);
-  }, [load]);
+  }, [load, canRead, readPermission.loading]);
 
   const rows = useMemo<CoverageComponentRow[]>(
     () => (coverage?.rows ?? []).map(row => ({ ...row, id: row.entityRef })),
@@ -605,6 +622,18 @@ export function CoveragePage() {
   }
   if (error && !coverage) {
     metaLabel = 'Coverage unavailable';
+  }
+
+  if (!readPermission.loading && !canRead) {
+    return (
+      <Container py="4">
+        <CoverageSourceState
+          variant="auth"
+          title="No access to SBOM data"
+          description="Your account is not a member of the group allowed to read SBOM data for this instance. Ask an administrator to add you to the security team."
+        />
+      </Container>
+    );
   }
 
   return (
@@ -954,6 +983,8 @@ export function CoveragePage() {
             <CoverageComponentTable
               rows={visibleRows}
               filter={filter}
+              filterLabel={FILTER_LABEL[filter]}
+              onClearFilter={() => setFilter('all')}
               tableRef={componentTableRef}
               onConfirm={setConfirmRow}
               onAddMetadata={setSelectedEntityRef}

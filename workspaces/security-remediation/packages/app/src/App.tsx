@@ -15,10 +15,30 @@
  */
 import { createApp } from '@backstage/frontend-defaults';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
-import { navModule } from './modules/nav';
+import { appAuthModule } from '@red-hat-developer-hub/backstage-plugin-app-auth';
+import appDefaultsFeatureLoader from '@red-hat-developer-hub/backstage-plugin-app-defaults';
+import { appIntegrationsModule } from '@red-hat-developer-hub/backstage-plugin-app-integrations';
+import {
+  homepagePlugin,
+  homepageTranslationsModule,
+} from '@red-hat-developer-hub/backstage-plugin-homepage';
 import securityRemediationPlugin from '@red-hat-developer-hub/backstage-plugin-security-remediation';
-import { homeModule } from './modules/home';
 
+/**
+ * RHDH demo app.
+ *
+ * `appDefaultsFeatureLoader` brings the RHDH sidebar, global header, theme and
+ * common icons; `appAuthModule` provides the multi-provider sign-in page
+ * (`signInPage` in app-config) and `appIntegrationsModule` the SCM integrations.
+ */
 export default createApp({
-  features: [catalogPlugin, securityRemediationPlugin, navModule, homeModule],
+  features: [
+    appDefaultsFeatureLoader,
+    appAuthModule,
+    appIntegrationsModule,
+    homepagePlugin,
+    homepageTranslationsModule,
+    catalogPlugin,
+    securityRemediationPlugin,
+  ],
 });

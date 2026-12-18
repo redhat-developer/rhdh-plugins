@@ -16,6 +16,7 @@
 
 import { PageBlueprint } from '@backstage/frontend-plugin-api';
 
+import { sbomReadPredicate } from '../permissionPredicates';
 import { coverageRouteRef } from '../routes';
 
 const CoverageIcon = () => (
@@ -33,6 +34,7 @@ const CoverageIcon = () => (
 /** Catalog-wide view of which components are wired to a Security remediation SBOM. */
 export const securityRemediationCoveragePage = PageBlueprint.make({
   name: 'coverage',
+  if: sbomReadPredicate,
   params: {
     path: '/security-remediation/coverage',
     title: 'Security remediation coverage',

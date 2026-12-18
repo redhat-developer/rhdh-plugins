@@ -13,10 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { createFrontendModule } from '@backstage/frontend-plugin-api';
-import { SidebarContent } from './Sidebar';
+import { sbomReadPredicate } from '../permissionPredicates';
 
-export const navModule = createFrontendModule({
-  pluginId: 'app',
-  extensions: [SidebarContent],
+describe('SBOM read predicate', () => {
+  it('references the read permission with its action', () => {
+    // Without the `#read` suffix the app authorizes with the default action
+    // "use", which no RBAC policy matches and the widgets disappear for
+    // everyone, including members of the security team.
+    expect(sbomReadPredicate).toEqual({
+      permissions: { $contains: 'security-remediation.sbom.read#read' },
+    });
+  });
 });

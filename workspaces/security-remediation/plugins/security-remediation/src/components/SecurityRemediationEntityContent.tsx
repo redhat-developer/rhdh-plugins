@@ -18,7 +18,9 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/core-plugin-api';
+import { RiExternalLinkLine } from '@remixicon/react';
 import { useEntity } from '@backstage/plugin-catalog-react';
+import { usePermission } from '@backstage/plugin-permission-react';
 import {
   Alert,
   Button,
@@ -29,6 +31,8 @@ import {
   Text,
 } from '@backstage/ui';
 import {
+  securityRemediationSbomReadPermission,
+  securityRemediationSbomUploadPermission,
   type SecurityRemediationBinding,
   type SecurityRemediationBindingSource,
   type SbomListItem,
@@ -91,6 +95,14 @@ function describeBinding(row: SecurityRemediationBinding): string {
 export function SecurityRemediationEntityContent() {
   const { entity } = useEntity();
   const client = useApi(securityRemediationApiRef);
+  const readPermission = usePermission({
+    permission: securityRemediationSbomReadPermission,
+  });
+  const uploadPermission = usePermission({
+    permission: securityRemediationSbomUploadPermission,
+  });
+  const canRead = readPermission.allowed;
+  const canUpload = uploadPermission.allowed;
   const entityRef = stringifyEntityRef(entity);
   const [overrideId, setOverrideId] = useState<string | undefined>();
   const [binding, setBinding] = useState<SecurityRemediationBinding>();
@@ -103,6 +115,10 @@ export function SecurityRemediationEntityContent() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (readPermission.loading || !canRead) {
+      setResolving(false);
+      return undefined;
+    }
     let cancelled = false;
     setResolving(true);
     client
@@ -126,7 +142,7 @@ export function SecurityRemediationEntityContent() {
     return () => {
       cancelled = true;
     };
-  }, [client, entityRef, bindingToken]);
+  }, [client, entityRef, bindingToken, canRead, readPermission.loading]);
 
   useEffect(() => {
     const onFocus = () => setBindingToken(token => token + 1);
@@ -216,6 +232,25 @@ export function SecurityRemediationEntityContent() {
     }
   };
 
+  if (!readPermission.loading && !canRead) {
+    return (
+      <Card>
+        <CardBody>
+          <Flex direction="column" gap="2" align="start">
+            <Text variant="title-small" weight="bold">
+              No access to SBOM data
+            </Text>
+            <Text variant="body-small" color="secondary">
+              Your account is not a member of the group allowed to read SBOM
+              data for this instance. Ask an administrator to add you to the
+              security team.
+            </Text>
+          </Flex>
+        </CardBody>
+      </Card>
+    );
+  }
+
   return (
     <Flex direction="column" gap="4">
       <Flex justify="between" align="center" gap="2">
@@ -260,13 +295,15 @@ export function SecurityRemediationEntityContent() {
           >
             Refresh
           </Button>
-          <Button
-            variant="secondary"
-            onPress={() => fileInput.current?.click()}
-            isPending={uploading}
-          >
-            Upload SBOM
-          </Button>
+          {canUpload ? (
+            <Button
+              variant="secondary"
+              onPress={() => fileInput.current?.click()}
+              isPending={uploading}
+            >
+              Upload SBOM
+            </Button>
+          ) : null}
           <Button
             variant="tertiary"
             onPress={copySnippet}
@@ -278,7 +315,9 @@ export function SecurityRemediationEntityContent() {
             <ButtonLink
               href={summary.sourceUrl}
               target="_blank"
-              variant="tertiary"
+              rel="noopener noreferrer"
+              variant="secondary"
+              iconEnd={<RiExternalLinkLine size={16} />}
             >
               Open in source
             </ButtonLink>
@@ -286,13 +325,15 @@ export function SecurityRemediationEntityContent() {
         </Flex>
       </Flex>
 
-      <input
-        ref={fileInput}
-        type="file"
-        accept=".json,application/json"
-        style={{ display: 'none' }}
-        onChange={upload}
-      />
+      {canUpload ? (
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".json,application/json"
+          style={{ display: 'none' }}
+          onChange={upload}
+        />
+      ) : null}
 
       {notice ? <Alert status={notice.status} title={notice.message} /> : null}
 

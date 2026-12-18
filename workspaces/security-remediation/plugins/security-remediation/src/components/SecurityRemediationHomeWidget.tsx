@@ -159,9 +159,21 @@ export function SecurityRemediationHomeWidget() {
   const inventoryEmpty =
     coverage !== undefined && !sourceUnavailable && coverage.totals.sboms === 0;
   const componentRows = coverage?.rows ?? [];
-  const confirmed = componentRows.filter(
-    row => row.state === 'connected',
-  ).length;
+  const totals = coverage?.totals;
+  // Same definitions as the coverage page: `matched` is confirmed plus the
+  // matches that still need confirmation; `connected` is strictly confirmed.
+  const matched =
+    totals?.matched ??
+    componentRows.filter(
+      row =>
+        row.state === 'connected' ||
+        row.state === 'unbound' ||
+        row.state === 'ambiguous',
+    ).length;
+  const confirmed =
+    totals?.connected ??
+    componentRows.filter(row => row.state === 'connected').length;
+  const needsConfirmation = Math.max(0, matched - confirmed);
   const findingsFailed = recent.some(item => !item.summary);
   const highCritical = recent.reduce(
     (sum, item) => sum + (item.summary ? severeCount(item.summary) : 0),
@@ -229,9 +241,13 @@ export function SecurityRemediationHomeWidget() {
         <>
           <div className={styles.metrics}>
             <Metric
-              label="SBOM connected"
-              value={`${confirmed} / ${componentRows.length}`}
-              detail="Catalog components"
+              label="SBOM coverage"
+              value={`${matched} / ${componentRows.length}`}
+              detail={
+                needsConfirmation > 0
+                  ? `${confirmed} confirmed · ${needsConfirmation} to confirm`
+                  : `${confirmed} confirmed`
+              }
             />
             <Metric
               label="High / critical findings"
@@ -294,9 +310,9 @@ export function SecurityRemediationHomeWidget() {
                   >
                     {!summary
                       ? 'Findings unavailable'
-                      : `${severeCount(summary)} high / critical · ${
+                      : `${severeCount(summary)} high/critical of ${
                           summary.findings.length
-                        } total`}
+                        } findings`}
                   </Text>
                 </li>
               ))}

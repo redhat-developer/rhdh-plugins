@@ -4,18 +4,17 @@
 
 ```ts
 import { BackendFeature } from '@backstage/backend-plugin-api';
-import { BasicPermission } from '@backstage/plugin-permission-common';
+import { securityRemediationSbomReadPermission } from '@red-hat-developer-hub/backstage-plugin-security-remediation-common';
+import { securityRemediationSbomUploadPermission } from '@red-hat-developer-hub/backstage-plugin-security-remediation-common';
 
 // @public
 const securityRemediationPlugin: BackendFeature;
 export default securityRemediationPlugin;
 export { securityRemediationPlugin };
 
-// @public
-export const securityRemediationSbomReadPermission: BasicPermission;
+export { securityRemediationSbomReadPermission };
 
-// @public
-export const securityRemediationSbomUploadPermission: BasicPermission;
+export { securityRemediationSbomUploadPermission };
 
 // (No @packageDocumentation comment for this package)
 ```

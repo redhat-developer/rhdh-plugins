@@ -239,6 +239,10 @@ export interface CoverageComponentTableProps {
   rows: CoverageComponentRow[];
   /** Active metric filter; changing it clears the component search. */
   filter: string;
+  /** Human label for the active filter, shown next to the reset action. */
+  filterLabel?: string;
+  /** Resets the metric filter back to all components. */
+  onClearFilter?: () => void;
   tableRef?: Ref<HTMLDivElement>;
   onConfirm: (row: CoverageComponentRow) => void;
   onAddMetadata: (entityRef: string) => void;
@@ -248,6 +252,8 @@ export interface CoverageComponentTableProps {
 export function CoverageComponentTable({
   rows,
   filter,
+  filterLabel,
+  onClearFilter,
   tableRef,
   onConfirm,
   onAddMetadata,
@@ -316,9 +322,25 @@ export function CoverageComponentTable({
       <Card>
         <CardHeader>
           <Flex justify="between" align="center" gap="2">
-            <Text variant="title-small" weight="bold">
-              Components
-            </Text>
+            <Flex gap="2" align="center" style={{ flexWrap: 'wrap' }}>
+              <Text variant="title-small" weight="bold">
+                Components
+              </Text>
+              {filter !== 'all' ? (
+                <Flex gap="2" align="center">
+                  <Text variant="body-small" color="secondary">
+                    Showing {filterLabel ?? filter}
+                  </Text>
+                  <Button
+                    variant="tertiary"
+                    size="small"
+                    onPress={onClearFilter}
+                  >
+                    Clear filter
+                  </Button>
+                </Flex>
+              ) : null}
+            </Flex>
             <SearchField
               aria-label="Filter components"
               placeholder="Filter components"
