@@ -24,6 +24,8 @@ backend.add(
 
 If the Catalog backend is already registered, keep its existing registration and add only the Adoption Insights backend plugin.
 
+[Time-saved summary notifications](#time-saved-summary-notifications) are off by default. To enable them, your backend also needs the notifications backend (`@backstage/plugin-notifications-backend`), and the signals backend (`@backstage/plugin-signals-backend`) for live updates.
+
 ## Configuration
 
 The following optional configuration parameters are available to fine tune adoption analytics events:
