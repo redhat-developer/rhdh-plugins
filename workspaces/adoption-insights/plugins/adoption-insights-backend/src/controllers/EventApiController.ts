@@ -24,6 +24,7 @@ import { EventBatchProcessor } from '../domain/EventBatchProcessor';
 import { Event } from '../models/Event';
 import { QueryParams, QueryType } from '../types/event-request';
 import { toEndOfDayUTC, toStartOfDayUTC } from '../utils/date';
+import { isScaffolderTaskCreatedEvent } from '../utils/scaffolderTaskCreated';
 import { EventSchema } from '../validation/event';
 import { EventRequestSchema } from '../validation/event-request';
 import { ValidationError } from '../validation/ValidationError';
@@ -98,14 +99,6 @@ class EventApiController {
     this.logger = logger;
   }
 
-  private isScaffolderCreateEvent(event: AnalyticsEvent): boolean {
-    return (
-      event.action === 'create' &&
-      event.subject === 'Task has been created' &&
-      event.context?.pluginId === 'scaffolder'
-    );
-  }
-
   private async getTimeSavedMinutes(
     entityRef: string,
     credentials: BackstageCredentials,
@@ -169,7 +162,7 @@ class EventApiController {
     for (const event of events) {
       const entityRef = event.context?.entityRef;
       if (
-        this.isScaffolderCreateEvent(event) &&
+        isScaffolderTaskCreatedEvent(event) &&
         typeof entityRef === 'string' &&
         entityRef
       ) {
@@ -225,7 +218,7 @@ class EventApiController {
     // Enrich the validated events from the lookup table and persist them.
     for (const event of candidateEvents) {
       let value = event.value;
-      if (this.isScaffolderCreateEvent(event)) {
+      if (isScaffolderTaskCreatedEvent(event)) {
         const entityRef = event.context?.entityRef;
         if (typeof entityRef === 'string' && entityRef) {
           value = timeSavedByRef.get(entityRef);

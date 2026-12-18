@@ -60,6 +60,9 @@ backend.add(import('@backstage/plugin-search-backend-module-techdocs'));
 // kubernetes
 backend.add(import('@backstage/plugin-kubernetes-backend'));
 
+// notifications plugin (time-saved summary notifications)
+backend.add(import('@backstage/plugin-notifications-backend'));
+
 backend.add(
   import('@red-hat-developer-hub/backstage-plugin-adoption-insights-backend'),
 );

@@ -43,6 +43,13 @@ export const getLicensedUsersCount = (config: RootConfigService) => {
   );
 };
 
+export const isTimeSavedNotificationsEnabled = (
+  config: RootConfigService,
+): boolean =>
+  config.getOptionalBoolean(
+    'app.analytics.adoptionInsights.notifications.enabled',
+  ) ?? false;
+
 export const getMaxEventsPerRequest = (config: RootConfigService) => {
   const maxEventsPerRequest = config.getOptionalNumber(
     'app.analytics.adoptionInsights.maxEventsPerRequest',
