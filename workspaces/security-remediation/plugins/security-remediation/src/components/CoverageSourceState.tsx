@@ -45,7 +45,8 @@ export function CoverageSourceState({
   title: string;
   description: string;
   detail?: string;
-  onRetry: () => void;
+  /** Omitted for states a retry cannot fix, such as a permission denial. */
+  onRetry?: () => void;
   onConfigure?: () => void;
   docsHref?: string;
   docsLabel?: string;
@@ -77,12 +78,14 @@ export function CoverageSourceState({
                 How to configure
               </Button>
             ) : null}
-            <Button
-              variant={onConfigure ? 'secondary' : 'primary'}
-              onPress={onRetry}
-            >
-              Retry
-            </Button>
+            {onRetry ? (
+              <Button
+                variant={onConfigure ? 'secondary' : 'primary'}
+                onPress={onRetry}
+              >
+                Retry
+              </Button>
+            ) : null}
             {docsHref && docsLabel ? (
               <ButtonLink href={docsHref} target="_blank" variant="tertiary">
                 {docsLabel}

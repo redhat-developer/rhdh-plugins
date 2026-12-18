@@ -41,6 +41,7 @@
     "dist"
   ],
   "dependencies": {
-    "@backstage/core-plugin-api": "^1.13.0"
+    "@backstage/core-plugin-api": "^1.13.0",
+    "@backstage/plugin-permission-common": "^0.9.13"
   }
 }

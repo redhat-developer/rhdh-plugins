@@ -16,11 +16,13 @@
 
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 
+import { sbomReadPredicate } from '../permissionPredicates';
 import { rootRouteRef } from '../routes';
 
 /** Security remediation tab shown on catalog entity pages. */
 export const securityRemediationEntityContent = EntityContentBlueprint.make({
   name: 'entity-content-security-remediation',
+  if: sbomReadPredicate,
   params: {
     path: '/security-remediation',
     title: 'Security remediation',

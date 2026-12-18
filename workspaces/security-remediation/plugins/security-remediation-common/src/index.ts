@@ -21,6 +21,10 @@
  */
 
 export {
+  securityRemediationSbomReadPermission,
+  securityRemediationSbomUploadPermission,
+} from './permissions';
+export {
   compareUpstreamVersions,
   rankRemediationBuilds,
   remediationRelease,

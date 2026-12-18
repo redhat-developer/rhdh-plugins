@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import { useApi } from '@backstage/core-plugin-api';
+import { usePermission } from '@backstage/plugin-permission-react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
@@ -27,6 +28,17 @@ jest.mock('@backstage/core-plugin-api', () => ({
   ...jest.requireActual('@backstage/core-plugin-api'),
   useApi: jest.fn(),
 }));
+
+jest.mock('@backstage/plugin-permission-react', () => ({
+  usePermission: jest.fn(),
+}));
+
+beforeEach(() => {
+  (usePermission as jest.Mock).mockReturnValue({
+    allowed: true,
+    loading: false,
+  });
+});
 
 const coverage: SecurityRemediationCoverage = {
   generatedAt: '2026-10-29T00:00:00Z',
@@ -546,5 +558,43 @@ describe('CoveragePage', () => {
       screen.getByText('No components in the catalog'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Confirmed 0' })).toBeNull();
+  });
+
+  it('shows a no-access state when the read permission is denied', async () => {
+    const getCoverage = jest.fn();
+    (useApi as jest.Mock).mockReturnValue({ getCoverage });
+    (usePermission as jest.Mock).mockReturnValue({
+      allowed: false,
+      loading: false,
+    });
+
+    render(<CoveragePage />);
+
+    expect(
+      await screen.findByText('No access to SBOM data'),
+    ).toBeInTheDocument();
+    expect(getCoverage).not.toHaveBeenCalled();
+  });
+
+  it('offers a reset in the component table when a metric filter is active', async () => {
+    const getCoverage = jest.fn(async () => ({
+      ...coverage,
+      inventory: { sbomEntries: 8, truncated: false },
+    }));
+    (useApi as jest.Mock).mockReturnValue({ getCoverage });
+    const user = userEvent.setup();
+    render(<CoveragePage />);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Not covered 4' }),
+    );
+
+    expect(screen.getByText('Showing not covered')).toBeInTheDocument();
+    expect(screen.queryByText('java-connected')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Clear filter' }));
+
+    expect(screen.queryByText('Showing not covered')).not.toBeInTheDocument();
+    expect(screen.getByText('java-connected')).toBeInTheDocument();
   });
 });

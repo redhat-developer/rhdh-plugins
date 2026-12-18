@@ -20,6 +20,13 @@ It is built with `@backstage/ui` components (`Card`, `Grid`, `Table`, `Alert`,
 - SBOM picker and upload, plus an optional generated Renovate rule.
 - An inline warning when the optional Lightwell token expired.
 
+The tab, the coverage page and the home widgets are only registered for users
+allowed `security-remediation.sbom.read`, and **Upload SBOM** additionally
+requires `security-remediation.sbom.upload`. When the page or tab component is
+mounted directly without those permissions it renders a "No access to SBOM data"
+card. Both permissions come from
+`@red-hat-developer-hub/backstage-plugin-security-remediation-common`.
+
 ## Coverage page
 
 **Security remediation coverage** (`/security-remediation/coverage`) joins every catalog component to

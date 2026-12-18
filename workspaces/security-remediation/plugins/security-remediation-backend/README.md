@@ -31,8 +31,9 @@ Every request is authorized before the cache is read:
 | `security-remediation.sbom.read`   | `GET /sboms`, `GET /summary`, `GET /binding`, `GET /coverage` |
 | `security-remediation.sbom.upload` | `POST /sbom`                                                  |
 
-Both are exported by this package, so a policy can compare against their
-`name`:
+They are defined in
+`@red-hat-developer-hub/backstage-plugin-security-remediation-common` and
+re-exported by this package, so a policy can compare against their `name`:
 
 ```ts
 import {
@@ -55,9 +56,11 @@ if (request.permission.name === securityRemediationSbomUploadPermission.name) {
 ```
 
 `/summary` also loads the component with the caller's credentials and answers
-`404` when the entity is not visible, including for cached summaries. Without a
-policy the app's default (allow-all in the demo) applies, so every signed-in
-user can read SBOM data.
+`404` when the entity is not visible, including for cached summaries. The demo
+app runs the RBAC backend with `packages/backend/rbac-policies.csv`, which grants
+both permissions to `role:default/security-team`. With
+`permission.enabled: false` the RBAC module installs an allow-all policy
+instead, so every signed-in user can read SBOM data.
 
 ## Local development without TPA
 

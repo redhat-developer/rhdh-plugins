@@ -14,26 +14,13 @@
  * limitations under the License.
  */
 
-import { createPermission } from '@backstage/plugin-permission-common';
-
 /**
- * Read SBOM data: the SBOM list, an entity binding, a summary and the
- * coverage report.
+ * The permissions live in the common package so frontend and backend share the
+ * same definitions. Re-exported here for existing backend imports.
  *
  * @public
  */
-export const securityRemediationSbomReadPermission = createPermission({
-  name: 'security-remediation.sbom.read',
-  attributes: { action: 'read' },
-});
-
-/**
- * Upload an SBOM document. The backend uses its own TPA service account for
- * the upload, so this permission is what decides whether a user may ask for it.
- *
- * @public
- */
-export const securityRemediationSbomUploadPermission = createPermission({
-  name: 'security-remediation.sbom.upload',
-  attributes: { action: 'create' },
-});
+export {
+  securityRemediationSbomReadPermission,
+  securityRemediationSbomUploadPermission,
+} from '@red-hat-developer-hub/backstage-plugin-security-remediation-common';

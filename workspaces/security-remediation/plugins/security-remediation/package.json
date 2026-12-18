@@ -40,6 +40,7 @@
     "@backstage/frontend-plugin-api": "^1.0.0",
     "@backstage/plugin-catalog-react": "^4.0.0",
     "@backstage/plugin-home-react": "^0.1.44",
+    "@backstage/plugin-permission-react": "^0.5.7",
     "@backstage/ui": "^0.20.0",
     "@red-hat-developer-hub/backstage-plugin-security-remediation-common": "workspace:^",
     "@remixicon/react": ">=4.6.0 <4.9.0",

@@ -27,8 +27,8 @@ Prerequisites: Node 22 or 24 and Yarn 4. A TPA instance with the Lightwell
 advisory feed ingested is optional when you use the mock mode below.
 
 ```bash
-# 1. Start TPA (separate terminal)
-~/Documents/lightwell/lightwell-rhda-stack/start-stack.sh
+# 1. Point the backend at TPA (defaults to http://localhost:8080)
+export SECURITY_REMEDIATION_TPA_URL='https://tpa.example.com'
 
 # 2. Optional: enable Lightwell Network API enrichment
 export SECURITY_REMEDIATION_TOKEN='<short-lived bearer token>'
@@ -125,6 +125,11 @@ not used for upstream TPA authorization.
 
 ## Demo path
 
+The demo restricts SBOM access to the security team, so sign in as a member of
+`group:default/security-team` first; see
+[Restricting SBOM access in this demo](#restricting-sbom-access-in-this-demo). A
+guest has no Security remediation tab and no coverage page at all.
+
 1. Open `Catalog → hello-world-app → Security remediation`.
 2. Select **Upload SBOM** and choose `examples/demo/sbom.cdx.json`.
    The demo component's package URL annotation matches the SBOM root, so the
@@ -152,9 +157,6 @@ Renovate remains available as an automation path when Dev Spaces is not used:
    `.rhlw-NNNNN` build.
 4. Rebuild, then re-upload the new SBOM. The vulnerabilities disappear from
    this tab.
-
-`lightwell-rhda-stack/demo-renovate.sh` performs those steps against the local
-stack end to end.
 
 SBOMs are a time series: every build produces a new document, and ingesting the
 same document again produces a new TPA id. The plugin therefore resolves a
@@ -323,8 +325,127 @@ Checks run before any cache lookup, and `/summary` also resolves the component
 with the caller's credentials, so a cached payload is never served to a user
 who cannot see that component.
 
-Both permissions are exported from
-`@red-hat-developer-hub/backstage-plugin-security-remediation-backend` so a
-`PermissionPolicy` can match on them. The bundled demo runs the allow-all
-policy, which means every signed-in user sees the tab; replace it before
-deploying to a shared instance.
+Both permissions are defined in
+`@red-hat-developer-hub/backstage-plugin-security-remediation-common` and
+re-exported from
+`@red-hat-developer-hub/backstage-plugin-security-remediation-backend`, so a
+frontend `usePermission` check and a backend `PermissionPolicy` match on the same
+definitions.
+
+### Home page widgets
+
+The demo home page is the RHDH homepage plugin
+(`@red-hat-developer-hub/backstage-plugin-homepage` + `-backend`), mounted at
+`/`. The upstream community home page is not mounted (`page:home: false`) and
+`homepageHomeModule` is not installed, so the homepage plugin owns the only home
+route. Widgets come from
+`homepage.defaultWidgets`, and the homepage backend filters them per user before
+the frontend renders anything:
+
+```yaml
+homepage:
+  defaultWidgets:
+    - id: security-remediation-component-health
+      ref: component-health-rhdh
+      if:
+        groups: [group:default/security-team]
+```
+
+`ref` is the widget extension name, the last segment of
+`home-page-widget:<plugin>/<extension>` — here `component-health-rhdh` or
+`advisories-rhdh`. It is not the widget `name`
+(`security-remediation-component-health`): a default widget whose `ref` matches
+no registered extension is skipped without an error.
+
+The layout is customizable (`customizable: true`), so `homepage.defaultWidgets`
+is the initial layout. A user who never edits the grid sees exactly those
+widgets; a saved layout, including an empty one, takes precedence over them. Set
+`customizable: false` for a strictly read-only home page where the config always
+wins.
+
+`if` accepts `users`, `groups` and `permissions` (OR logic) plus an `unless`
+denylist — plain config, no code. Both security remediation widgets use the
+group rule, so a guest never receives them and a catalog member of
+`security-team` does.
+
+`defaultWidgets` only shapes the default layout. Each widget extension also
+declares `if: { permissions: { $contains: 'security-remediation.sbom.read#read' } }`,
+so a user without the permission does not get the widget registered at all — it
+never appears in the "Add widget" picker either. Default widgets from the homepage plugin (onboarding,
+entities, templates, quick access, recently and most visited) are listed next to
+them.
+
+## Restricting SBOM access in this demo
+
+The demo app runs the RBAC backend plugin
+(`@backstage-community/plugin-rbac-backend`) and loads roles, users and groups
+from a Casbin CSV file. `permission.enabled` is the switch:
+
+```yaml
+permission:
+  enabled: true # false -> RBAC installs an allow-all policy
+  rbac:
+    policies-csv-file: ./rbac-policies.csv # relative to packages/backend
+    policyFileReload: true
+    admin:
+      users:
+        - name: group:default/security-team
+    defaultPermissions: # RBAC denies by default; keep the catalog browsable
+      defaultRole: role:default/authenticated
+      basicPermissions:
+        - permission: catalog.entity.read
+          action: read
+        - permission: catalog-entity
+          action: read
+        # Homepage reads its default widget list with this permission.
+        - permission: homepage.default-widgets.read
+          action: read
+```
+
+`packages/backend/rbac-policies.csv` grants both SBOM permissions to one role and
+assigns it to the security team and to one user:
+
+```
+p, role:default/security-team, security-remediation.sbom.read, read, allow
+p, role:default/security-team, security-remediation.sbom.upload, create, allow
+g, group:default/security-team, role:default/security-team
+g, user:default/karthikjeeyar, role:default/security-team
+```
+
+Group membership comes from the catalog (`examples/org.yaml`):
+`user:default/karthikjeeyar` belongs to `group:default/security-team`.
+
+The sign-in page comes from the RHDH `app-auth` module and offers **Guest** and
+**GitHub**:
+
+```yaml
+auth:
+  environment: development # guest is only offered in development
+signInPage: [guest, github] # omit to follow the auth.providers keys
+```
+
+Provider credentials are backend-only, so export both variables before starting:
+
+```bash
+export AUTH_GITHUB_CLIENT_ID=...
+export AUTH_GITHUB_CLIENT_SECRET=...
+yarn start
+```
+
+The GitHub OAuth App callback is
+`http://localhost:7007/api/auth/github/handler/frame`.
+
+Sign in as guest to see the denied state. The entity tab, the coverage page and
+the home page widgets are gated extensions, so a user without
+`security-remediation.sbom.read` gets none of them: the entity page shows no
+Security remediation tab, `/security-remediation/coverage` is not routed, the
+widgets are absent from the home page, and the API answers `403`. The "No access
+to SBOM data" card is what the page and tab render when their component is
+mounted without that gate, such as in tests; the new frontend app never
+registers the extensions for a denied user.
+
+To turn the restriction off for a demo, set `permission.enabled: false` and
+restart — the RBAC module then installs an allow-all policy.
+
+> The backend also depends on `mongodb` even though this demo uses SQLite:
+> `typeorm-adapter`, used by RBAC, requires the module at import time.
