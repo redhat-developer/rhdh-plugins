@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-orchestrator-backend
 
+## 8.16.3
+
+### Patch Changes
+
+- 7ce48d8: Updated dependency `prettier` to `3.10.3`.
+
 ## 8.16.2
 
 ### Patch Changes
