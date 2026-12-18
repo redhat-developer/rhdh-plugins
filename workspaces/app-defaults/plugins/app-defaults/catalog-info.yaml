@@ -1,0 +1,21 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: rhdh-pkg-app-defaults
+  title: '@red-hat-developer-hub/backstage-plugin-app-defaults'
+  description: Provides the default app layout, global header, extensible drawer, and light and dark themes for the new frontend system.
+  tags:
+    - frontend-plugin
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-plugins
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/app-defaults/plugins/app-defaults/
+    rhdh.redhat.com/npm-package: '@red-hat-developer-hub/backstage-plugin-app-defaults'
+  links:
+    - url: https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/app-defaults/plugins/app-defaults
+      title: Package source
+      icon: github
+spec:
+  type: backstage-frontend-plugin
+  lifecycle: experimental
+  owner: group:default/rhdh-ui-team
+  subcomponentOf: component:default/app-defaults
