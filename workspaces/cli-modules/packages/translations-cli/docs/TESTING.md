@@ -150,14 +150,14 @@ Since you mentioned testing across multiple repos:
 
 ```bash
 # Link globally once
-cd /Users/yicai/redhat/translations-cli
+cd /path/to/rhdh-plugins/workspaces/cli-modules/packages/translations-cli
 npm run link
 
 # Then test in each repo
-cd /Users/yicai/redhat/rhdh-plugins/workspaces/global-header/plugins/global-header
+cd /path/to/rhdh-plugins/workspaces/app-defaults/plugins/app-defaults
 translations-cli i18n generate
 
-cd /Users/yicai/redhat/rhdh/packages/app
+cd /path/to/rhdh/packages/app
 translations-cli i18n generate
 
 # etc.

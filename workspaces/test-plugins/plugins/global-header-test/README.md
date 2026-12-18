@@ -1,8 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-global-header-test
 
-A plugin to test `@red-hat-developer-hub/backstage-plugin-global-header`
-([GitHub](https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/global-header/plugins/global-header),
-[Npm](https://www.npmjs.com/package/@red-hat-developer-hub/backstage-plugin-global-header))
+A plugin to test global-header contributions against the app-defaults stack
+([docs](https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/app-defaults/plugins/app-defaults#global-header),
+[app-react migration notes](https://github.com/redhat-developer/rhdh-plugins/blob/main/workspaces/app-defaults/plugins/app-react/README.md#migrating-from-red-hat-developer-hubbackstage-plugin-global-header)).
+
+The standalone `@red-hat-developer-hub/backstage-plugin-global-header` package is
+discontinued; header APIs now live in `app-react` / `app-defaults`.
 
 It exposes multiple test components like `TestHeader` and `TestButton`. See bundled `app-config.dynamic.yaml`.
 
