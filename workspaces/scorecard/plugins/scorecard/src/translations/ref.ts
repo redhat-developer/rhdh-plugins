@@ -22,6 +22,9 @@ import { createTranslationRef } from '@backstage/core-plugin-api/alpha';
  * @public
  */
 export const scorecardMessages = {
+  entityTab: {
+    title: 'Scorecard',
+  },
   // Empty state
   emptyState: {
     title: 'No scorecards added yet',

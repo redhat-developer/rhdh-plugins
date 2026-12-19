@@ -24,6 +24,7 @@ import { scorecardTranslationRef } from './ref';
 const scorecardTranslationEs = createTranslationMessages({
   ref: scorecardTranslationRef,
   messages: {
+    'entityTab.title': 'Tarjeta de puntuación',
     'common.loading': 'Cargando',
     'common.current': 'actual',
     'card.menuAriaLabel': 'Más opciones',

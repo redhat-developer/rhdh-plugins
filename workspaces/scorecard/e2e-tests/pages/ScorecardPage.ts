@@ -41,7 +41,10 @@ export class ScorecardPage {
   }
 
   async openTab() {
-    const scorecardTab = this.page.getByText('Scorecard', { exact: true });
+    const scorecardTab = this.page.getByText(
+      this.translations.entityTab.title,
+      { exact: true },
+    );
     await expect(scorecardTab).toBeVisible();
     const responsePromise = waitUntilApiCallSucceeds(this.page);
     await scorecardTab.click();
