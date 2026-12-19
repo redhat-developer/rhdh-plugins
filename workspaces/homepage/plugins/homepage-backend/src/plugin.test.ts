@@ -91,10 +91,20 @@ describe('homepagePlugin', () => {
       ],
     });
 
-    const res = await request(server).get('/api/homepage/default-widgets');
+    const res = await request(server)
+      .get('/api/homepage/default-widgets')
+      .query({
+        widgetRef: [
+          'rhdh.onboarding',
+          'admin-card-1',
+          'rhdh.platform',
+          'third-party',
+        ],
+      });
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
+      unconfiguredRefs: ['third-party'],
       items: [
         { id: 'onboarding', ref: 'rhdh.onboarding' },
         { id: 'dev-card-1', ref: 'dev-card-1' },
@@ -160,6 +170,27 @@ describe('homepagePlugin', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({});
+  });
+
+  it('offers all registered refs when default widgets are explicitly empty', async () => {
+    const { server } = await startTestBackend({
+      features: [
+        homepagePlugin,
+        mockServices.rootConfig.factory({
+          data: { homepage: { defaultWidgets: [] } },
+        }),
+      ],
+    });
+
+    const res = await request(server)
+      .get('/api/homepage/default-widgets')
+      .query({ widgetRef: ['third-party', 'another-widget'] });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      items: [],
+      unconfiguredRefs: ['third-party', 'another-widget'],
+    });
   });
 
   it('rejects unauthenticated requests', async () => {

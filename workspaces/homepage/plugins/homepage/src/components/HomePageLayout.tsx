@@ -27,7 +27,10 @@ import { HeaderProps, Header } from './Header';
 import { ReadOnlyGridLayout } from './ReadOnlyGridLayout';
 import { CustomizableGridLayout } from './CustomizableGridLayout';
 import { HomePageCardConfig } from '../types';
-import { applyDefaultWidgetsToNfsWidgets } from './applyDefaultWidgets';
+import {
+  applyDefaultWidgetsToNfsWidgets,
+  getHomepageWidgetExtensionName,
+} from './applyDefaultWidgets';
 import {
   applyReadOnlyWidgetLayout,
   applyWidgetLayoutBreakpoints,
@@ -59,7 +62,26 @@ export const HomePageLayout = ({
   widgetLayout,
 }: HomePageProps) => {
   const { t } = useTranslation();
-  const { defaultWidgets, loading } = useDefaultWidgets();
+  const widgetRefs = useMemo(
+    () =>
+      customizable
+        ? [
+            ...new Set(
+              widgets.map(getHomepageWidgetExtensionName).filter(Boolean),
+            ),
+          ]
+        : undefined,
+    [customizable, widgets],
+  );
+  const { defaultWidgets, unconfiguredRefs, loading } =
+    useDefaultWidgets(widgetRefs);
+
+  const pickerOnlyWidgets = useMemo(() => {
+    const refs = new Set(unconfiguredRefs);
+    return widgets.filter(widget =>
+      refs.has(getHomepageWidgetExtensionName(widget)),
+    );
+  }, [widgets, unconfiguredRefs]);
 
   const visibleWidgets = useMemo(() => {
     const filtered = defaultWidgets
@@ -76,10 +98,15 @@ export const HomePageLayout = ({
   let content: React.ReactNode;
   if (loading) {
     content = <Progress />;
-  } else if (visibleWidgets.length === 0) {
+  } else if (visibleWidgets.length === 0 && pickerOnlyWidgets.length === 0) {
     content = <EmptyState title={t('homePage.empty')} missing="content" />;
   } else if (customizable) {
-    content = <CustomizableGridLayout homepageCards={visibleWidgets} />;
+    content = (
+      <CustomizableGridLayout
+        homepageCards={visibleWidgets}
+        pickerOnlyCards={pickerOnlyWidgets}
+      />
+    );
   } else {
     content = <ReadOnlyGridLayout homepageCards={visibleWidgets} />;
   }

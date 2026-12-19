@@ -79,6 +79,24 @@ const homepageCards = [
 ] as unknown as HomePageCardConfig[];
 
 describe('CustomizableGridLayout', () => {
+  it('passes picker-only cards to Backstage without adding them to the default grid', () => {
+    render(
+      <ThemeProvider theme={createTheme()}>
+        <CustomizableGridLayout
+          homepageCards={[homepageCards[0]]}
+          pickerOnlyCards={[homepageCards[1]]}
+        />
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByTestId('custom-homepage-grid')).toHaveAttribute(
+      'data-config-length',
+      '1',
+    );
+    expect(screen.getByTestId('headline-card')).toBeInTheDocument();
+    expect(screen.getByTestId('search-card')).toBeInTheDocument();
+  });
+
   it('builds grid config from cards with nodes and passes layout size', () => {
     render(
       <ThemeProvider theme={createTheme()}>

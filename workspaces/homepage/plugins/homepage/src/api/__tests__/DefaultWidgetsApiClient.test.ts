@@ -58,6 +58,21 @@ describe('DefaultWidgetsApiClient', () => {
     );
   });
 
+  it('sends registered widget refs for backend classification', async () => {
+    const widgets = { items: [], unconfiguredRefs: ['third-party/card'] };
+    mockFetchApi.fetch.mockResolvedValue({
+      ok: true,
+      json: jest.fn().mockResolvedValue(widgets),
+    } as unknown as Response);
+
+    await expect(
+      client.getDefaultWidgets(['third-party/card', 'configured card']),
+    ).resolves.toEqual(widgets);
+    expect(mockFetchApi.fetch).toHaveBeenCalledWith(
+      'http://localhost:7007/api/homepage/default-widgets?widgetRef=third-party%2Fcard&widgetRef=configured+card',
+    );
+  });
+
   it('throws when the backend responds with an error status', async () => {
     mockFetchApi.fetch.mockResolvedValue({
       ok: false,

@@ -29,6 +29,7 @@ export interface DefaultWidgetNode {
 export interface DefaultWidgetsResponse {
   // (undocumented)
   items?: VisibleDefaultWidget[];
+  unconfiguredRefs?: string[];
 }
 
 // @public (undocumented)
