@@ -17,6 +17,8 @@
 import type { SourcesCardProps } from '@patternfly/chatbot';
 import type { AlertProps } from '@patternfly/react-core';
 
+import type { NotebookDocumentStatus } from '@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common';
+
 import type { IntelligentAssistantMessageKey } from './translations/ref';
 
 /** Translation keys used by hardcoded sample prompts (no interpolations). */
@@ -286,10 +288,13 @@ export type UploadDocumentResponse = {
 
 /**
  * @public
- * Document processing status from the status polling endpoint
+ * Document processing status from the status polling endpoint.
+ * The status union is the shared NotebookDocumentStatus contract from
+ * intelligent-assistant-common, so it cannot drift from what the backend
+ * emits.
  */
 export type DocumentStatus = {
-  status: 'in_progress' | 'completed' | 'failed' | 'cancelled';
+  status: NotebookDocumentStatus;
   document_id: string;
   session_id: string;
   error?: string;
