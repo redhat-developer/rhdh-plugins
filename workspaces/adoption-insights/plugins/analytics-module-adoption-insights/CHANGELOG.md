@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-analytics-module-adoption-insights
 
+## 1.3.0
+
+### Minor Changes
+
+- 9dd31e0: Backstage version bump to v1.57.4
+
 ## 1.2.0
 
 ### Minor Changes
