@@ -16,11 +16,11 @@
 
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import type { ChatHistoryApi } from './chatHistoryApi';
+import type { ChatHistoryApi } from '../api/chatHistoryApi';
 import { useChatHistory } from './useChatHistory';
 
-const current = { conversation_id: 'current' };
-const next = { conversation_id: 'next' };
+const current = { id: 'current', title: 'current', lastMessageAt: undefined };
+const next = { id: 'next', title: 'next', lastMessageAt: undefined };
 const messages = [{ id: 'message-0', role: 'user' as const, content: 'Hello' }];
 
 it('retains the active transcript and history row when opening or deleting fails', async () => {
@@ -32,19 +32,20 @@ it('retains the active transcript and history row when opening or deleting fails
       .mockRejectedValueOnce(new Error('Unavailable')),
     delete: jest.fn().mockRejectedValue(new Error('Unavailable')),
   };
-  const { result } = renderHook(() => useChatHistory(api, true));
+  const { result } = renderHook(() => useChatHistory(api));
+  act(() => result.current.setDrawerOpen(true));
   await waitFor(() =>
     expect(result.current.conversations).toEqual([current, next]),
   );
 
   await act(() => result.current.open(current));
   await act(() => result.current.open(next));
-  expect(result.current.openError).toBe(true);
+  expect(result.current.openStatus).toBe('error');
   expect(result.current.active).toEqual({ summary: current, messages });
 
   act(() => result.current.requestDelete(current));
   await act(() => result.current.confirmDelete());
-  expect(result.current.deleteError).toBe(true);
+  expect(result.current.confirmation?.status).toBe('error');
   expect(result.current.active?.summary).toBe(current);
   expect(result.current.conversations).toEqual([current, next]);
 });
@@ -55,14 +56,12 @@ it('ignores a late transcript for a conversation deleted while it was loading', 
     finishOpen = resolve;
   });
   const api: jest.Mocked<ChatHistoryApi> = {
-    list: jest
-      .fn()
-      .mockResolvedValueOnce([current, next])
-      .mockResolvedValue([next]),
+    list: jest.fn().mockResolvedValue([current, next]),
     open: jest.fn().mockReturnValue(pendingOpen),
     delete: jest.fn().mockResolvedValue(undefined),
   };
-  const { result } = renderHook(() => useChatHistory(api, true));
+  const { result } = renderHook(() => useChatHistory(api));
+  act(() => result.current.setDrawerOpen(true));
   await waitFor(() =>
     expect(result.current.conversations).toEqual([current, next]),
   );
@@ -79,6 +78,6 @@ it('ignores a late transcript for a conversation deleted while it was loading', 
   });
 
   expect(result.current.active).toBeUndefined();
-  expect(result.current.openLoading).toBe(false);
+  expect(result.current.openStatus).toBe('idle');
   expect(result.current.conversations).toEqual([next]);
 });

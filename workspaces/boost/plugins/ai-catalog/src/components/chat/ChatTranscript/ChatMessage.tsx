@@ -17,7 +17,7 @@
 import { useState } from 'react';
 import Message from '@patternfly/chatbot/dist/dynamic/Message';
 
-import { useTranslation } from '../../hooks/useTranslation';
+import { useTranslation } from '../../../hooks/useTranslation';
 
 type ChatMessageProps = {
   sender: 'user' | 'bot';

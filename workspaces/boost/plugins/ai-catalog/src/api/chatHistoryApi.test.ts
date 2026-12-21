@@ -16,15 +16,7 @@
 
 import type { FetchApi } from '@backstage/core-plugin-api';
 
-import { createChatHistoryApi, getHistoryDate } from './chatHistoryApi';
-
-it('reads ISO timestamps and Unix seconds without inventing missing dates', () => {
-  const date = new Date('2026-07-04T18:30:00Z');
-  expect(getHistoryDate(date.toISOString())).toEqual(date);
-  expect(getHistoryDate(String(date.getTime() / 1000))).toEqual(date);
-  expect(getHistoryDate('  ')).toBeUndefined();
-  expect(getHistoryDate('invalid')).toBeUndefined();
-});
+import { createChatHistoryApi } from './chatHistoryApi';
 
 describe('chat history API', () => {
   const fetch: jest.MockedFunction<FetchApi['fetch']> = jest.fn();
@@ -52,7 +44,9 @@ describe('chat history API', () => {
     ];
     json({ conversations });
 
-    await expect(api.list(signal)).resolves.toEqual(conversations);
+    await expect(api.list(signal)).resolves.toEqual([
+      { id: 'saved', title: undefined, lastMessageAt: new Date(123_000) },
+    ]);
     expect(discovery.getBaseUrl).toHaveBeenCalledWith('agentic-chat');
     expect(fetch).toHaveBeenCalledWith('/api/agentic-chat/v2/conversations', {
       method: 'GET',

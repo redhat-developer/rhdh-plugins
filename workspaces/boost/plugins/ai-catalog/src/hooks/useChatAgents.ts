@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-import { stringifyEntityRef } from '@backstage/catalog-model';
+import { stringifyEntityRef, type Entity } from '@backstage/catalog-model';
 import { useApi } from '@backstage/core-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { useEffect, useState } from 'react';
 import { CHAT_AGENT_TYPE } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-common';
-import { getAgentInference, isChatAgent } from '../../utils/entityFields';
+import { getAgentInference, isChatAgent } from '../utils/entityFields';
 
 export type ChatAgent = {
   ref: string;
@@ -28,17 +28,30 @@ export type ChatAgent = {
   inference?: ReturnType<typeof getAgentInference>;
 };
 
-export function useChatAgents() {
+function getChatAgents(entities: Entity[]): ChatAgent[] {
+  return entities
+    .filter(isChatAgent)
+    .map(entity => ({
+      ref: stringifyEntityRef(entity),
+      title: entity.metadata.title?.trim() || entity.metadata.name,
+      description: entity.metadata.description,
+      inference: getAgentInference(entity),
+    }))
+    .sort((a, b) => a.title.localeCompare(b.title));
+}
+
+export function useChatAgents(initialAgentRef: string) {
   const catalog = useApi(catalogApiRef);
+  const [agentRef, select] = useState(initialAgentRef);
   const [agents, setAgents] = useState<ChatAgent[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [revision, setRevision] = useState(0);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(
+    'loading',
+  );
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError(false);
+    setStatus('loading');
     catalog
       .getEntities({
         filter: { kind: 'AiResource', 'spec.type': CHAT_AGENT_TYPE },
@@ -55,34 +68,28 @@ export function useChatAgents() {
       .then(
         result => {
           if (!active) return;
-          setAgents(
-            result.items
-              .filter(isChatAgent)
-              .map(entity => ({
-                ref: stringifyEntityRef(entity),
-                title: entity.metadata.title?.trim() || entity.metadata.name,
-                description: entity.metadata.description,
-                inference: getAgentInference(entity),
-              }))
-              .sort((a, b) => a.title.localeCompare(b.title)),
-          );
-          setLoading(false);
+          setAgents(getChatAgents(result.items));
+          setStatus('ready');
         },
         () => {
-          if (!active) return;
-          setError(true);
-          setLoading(false);
+          if (active) setStatus('error');
         },
       );
     return () => {
       active = false;
     };
-  }, [catalog, revision]);
+  }, [catalog, retryCount]);
 
+  const selected = agents.find(agent => agent.ref === agentRef);
   return {
     agents,
-    loading,
-    error,
-    retry: () => setRevision(value => value + 1),
+    selected,
+    select,
+    missing: !!agentRef && status === 'ready' && !selected,
+    loading: status === 'loading',
+    error: status === 'error',
+    retry: () => setRetryCount(value => value + 1),
   };
 }
+
+export type ChatAgents = ReturnType<typeof useChatAgents>;

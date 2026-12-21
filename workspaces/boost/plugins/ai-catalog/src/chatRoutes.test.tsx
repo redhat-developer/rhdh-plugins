@@ -43,8 +43,8 @@ jest.mock('./pages/AiCatalogPage', () => ({
     );
   },
 }));
-jest.mock('./components/chat/ChatHistoryPage', () => ({
-  ChatHistoryPage: () => <div>Chat screen</div>,
+jest.mock('./pages/AgentChatPage', () => ({
+  AgentChatPage: () => <div>Chat screen</div>,
 }));
 
 function renderCatalog(path: string, enabled = false, allowed = true) {
@@ -76,11 +76,19 @@ it.each(['/ai-catalog', '/ai-catalog/chat'])(
   },
 );
 
+function expectActivePanel(tabName: string, content: HTMLElement) {
+  const tab = screen.getByRole('tab', { name: tabName, selected: true });
+  const panel = screen.getByRole('tabpanel', { name: tabName });
+  expect(tab).toHaveAttribute('aria-controls', panel.id);
+  expect(panel).toContainElement(content);
+}
+
 it('opens resources first and links both actions to the same agent', async () => {
   renderCatalog('/ai-catalog', true);
   const link = await screen.findByRole('link', {
     name: 'Chat with this agent',
   });
+  expectActivePanel('AI Resources', link);
   expect(link).toHaveAttribute(
     'href',
     '/ai-catalog/chat?agentRef=airesource%3Ateam%2Freviewer',
@@ -89,7 +97,17 @@ it('opens resources first and links both actions to the same agent', async () =>
     screen.getByRole('button', { name: 'More actions for reviewer' }),
   );
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Use in Chat' }));
-  expect(await screen.findByText('Chat screen')).toBeInTheDocument();
+  expectActivePanel('Chat with agent', await screen.findByText('Chat screen'));
+});
+
+it('keeps the selected tab connected to its panel when switching from a chat link', async () => {
+  renderCatalog('/ai-catalog/chat?agentRef=airesource%3Ateam%2Freviewer', true);
+  expectActivePanel('Chat with agent', await screen.findByText('Chat screen'));
+  fireEvent.click(screen.getByRole('tab', { name: 'AI Resources' }));
+  expectActivePanel(
+    'AI Resources',
+    await screen.findByText('Browse resources'),
+  );
 });
 
 it('omits launch actions for users without chat access', async () => {

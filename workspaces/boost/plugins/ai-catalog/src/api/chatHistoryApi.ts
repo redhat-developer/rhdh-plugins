@@ -17,12 +17,21 @@
 import type { DiscoveryApi, FetchApi } from '@backstage/core-plugin-api';
 import { z } from 'zod';
 
+import { getHistoryDate, getHistoryMessages } from '../utils/chatHistory';
+
 const timestamp = z.union([z.number(), z.string()]).nullish();
-const summarySchema = z.object({
-  conversation_id: z.string().min(1),
-  topic_summary: z.string().nullish(),
-  last_message_timestamp: timestamp,
-});
+const summarySchema = z
+  .object({
+    conversation_id: z.string().min(1),
+    topic_summary: z.string().nullish(),
+    last_message_timestamp: timestamp,
+  })
+  .transform(row => ({
+    id: row.conversation_id,
+    title: row.topic_summary?.trim(),
+    lastMessageAt: getHistoryDate(row.last_message_timestamp),
+  }));
+const listSchema = z.object({ conversations: z.array(summarySchema) });
 const detailSchema = z.object({
   conversation_id: z.string().min(1),
   chat_history: z.array(
@@ -39,20 +48,6 @@ const deleteSchema = z.object({
 });
 
 export type ConversationSummary = z.infer<typeof summarySchema>;
-
-export function getHistoryDate(value: string | number | null | undefined) {
-  if (
-    value === null ||
-    value === undefined ||
-    (typeof value === 'string' && !value.trim())
-  )
-    return undefined;
-  const date =
-    typeof value === 'string' && Number.isNaN(Number(value))
-      ? new Date(value)
-      : new Date(Number(value) * 1000);
-  return Number.isNaN(date.getTime()) ? undefined : date;
-}
 
 export function createChatHistoryApi(
   discovery: DiscoveryApi,
@@ -82,9 +77,7 @@ export function createChatHistoryApi(
   return {
     async list(signal: AbortSignal) {
       const response = await request('', 'GET', signal);
-      return z
-        .object({ conversations: z.array(summarySchema) })
-        .parse(await response.json()).conversations;
+      return listSchema.parse(await response.json()).conversations;
     },
 
     async open(id: string, signal: AbortSignal) {
@@ -97,27 +90,7 @@ export function createChatHistoryApi(
       if (detail.conversation_id !== id)
         throw new Error('Unexpected conversation ID');
 
-      return detail.chat_history.flatMap((turn, turnIndex) =>
-        turn.messages.flatMap((message, messageIndex) => {
-          if (
-            typeof message.content !== 'string' ||
-            (message.type !== 'user' && message.type !== 'assistant')
-          ) {
-            return [];
-          }
-          const isUser = message.type === 'user';
-          return [
-            {
-              id: `${turnIndex}-${messageIndex}`,
-              role: isUser ? ('user' as const) : ('bot' as const),
-              content: message.content,
-              timestamp: getHistoryDate(
-                isUser ? turn.started_at : turn.completed_at,
-              ),
-            },
-          ];
-        }),
-      );
+      return getHistoryMessages(detail.chat_history);
     },
 
     async delete(id: string, signal: AbortSignal) {
@@ -135,6 +108,3 @@ export function createChatHistoryApi(
 }
 
 export type ChatHistoryApi = ReturnType<typeof createChatHistoryApi>;
-export type ChatHistoryMessage = Awaited<
-  ReturnType<ChatHistoryApi['open']>
->[number];

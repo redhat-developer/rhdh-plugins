@@ -22,9 +22,9 @@ import {
   MenuToggle,
 } from '@patternfly/react-core';
 
-import { useTranslation } from '../../hooks/useTranslation';
-import type { ChatAgent } from './useChatAgents';
-import styles from './ChatHistoryPage.module.css';
+import { useTranslation } from '../../../hooks/useTranslation';
+import type { ChatAgent } from '../../../hooks/useChatAgents';
+import styles from './ChatComposer.module.css';
 
 type ChatAgentSelectorProps = {
   agents: ChatAgent[];

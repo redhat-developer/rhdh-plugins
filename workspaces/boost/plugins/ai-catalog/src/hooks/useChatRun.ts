@@ -14,18 +14,13 @@
  * limitations under the License.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  discoveryApiRef,
-  fetchApiRef,
-  useApi,
-} from '@backstage/core-plugin-api';
+import { useEffect, useRef, useState } from 'react';
 import { runAgentRequestSchema } from '@red-hat-developer-hub/backstage-plugin-agentic-chat-common';
 
-import { createChatRunApi } from './chatRunApi';
+import type { ChatRunApi } from '../api/chatRunApi';
 import type { ChatAgent } from './useChatAgents';
 
-type Turn = {
+export type ChatTurnData = {
   id: number;
   query: string;
   agent: string;
@@ -36,56 +31,57 @@ type Turn = {
 };
 
 export function useChatRun({
-  chosen,
+  runAgent,
+  agent,
   simulateResponses,
   openingHistory,
-  onBusyChange,
 }: {
-  chosen?: ChatAgent;
+  runAgent: ChatRunApi;
+  agent?: ChatAgent;
   simulateResponses: boolean;
   openingHistory: boolean;
-  onBusyChange: (busy: boolean) => void;
 }) {
-  const discovery = useApi(discoveryApiRef);
-  const fetchApi = useApi(fetchApiRef);
-  const run = useMemo(
-    () => createChatRunApi(discovery, fetchApi),
-    [discovery, fetchApi],
-  );
   const [prompt, setPrompt] = useState('');
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [turns, setTurns] = useState<ChatTurnData[]>([]);
   const request = useRef<AbortController>();
   const busy = turns.at(-1)?.status === 'running';
   useEffect(() => () => request.current?.abort(), []);
 
-  async function send(query: string | number) {
-    if (request.current || openingHistory || !chosen?.inference) return;
+  const inference = agent?.inference;
+  const canSend = !busy && !openingHistory && !!inference && !!prompt.trim();
+
+  function reset() {
+    setTurns([]);
+    setPrompt('');
+  }
+
+  async function send() {
+    if (!canSend || request.current) return;
     const input = runAgentRequestSchema.safeParse({
-      agentRef: chosen.ref,
-      query: String(query).trim(),
-      provider: chosen.inference.name,
-      model: chosen.inference.model,
+      agentRef: agent.ref,
+      query: prompt.trim(),
+      provider: inference.name,
+      model: inference.model,
     });
     if (!input.success) return;
 
     const controller = new AbortController();
     request.current = controller;
     const id = turns.length + 1;
-    function updateTurn(changes: Partial<Turn>) {
+    function updateTurn(changes: Partial<ChatTurnData>) {
       if (controller.signal.aborted) return;
       setTurns(previous =>
         previous.map(item => (item.id === id ? { ...item, ...changes } : item)),
       );
     }
 
-    onBusyChange(true);
     setPrompt('');
     setTurns(previous => [
       ...previous,
       {
         id,
         query: input.data.query,
-        agent: chosen.title,
+        agent: agent.title,
         answer: '',
         timestamp: new Date().toLocaleString(),
         simulated: false,
@@ -93,7 +89,7 @@ export function useChatRun({
       },
     ]);
     try {
-      const status = await run(input.data, {
+      const status = await runAgent(input.data, {
         simulateResponses,
         signal: controller.signal,
         onPreviewStart: () => updateTurn({ simulated: true }),
@@ -103,12 +99,9 @@ export function useChatRun({
     } catch {
       updateTurn({ status: 'error' });
     } finally {
-      if (request.current === controller) {
-        request.current = undefined;
-        if (!controller.signal.aborted) onBusyChange(false);
-      }
+      request.current = undefined;
     }
   }
 
-  return { busy, prompt, setPrompt, turns, send };
+  return { busy, canSend, prompt, setPrompt, turns, send, reset };
 }

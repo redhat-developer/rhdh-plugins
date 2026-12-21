@@ -22,13 +22,14 @@ import {
 } from '@backstage/frontend-plugin-api';
 import { RiSparkling2Fill } from '@remixicon/react';
 import { SidebarItemBlueprint } from '@red-hat-developer-hub/backstage-plugin-app-react';
-import { createContext, useContext } from 'react';
+import { createContext } from 'react';
 import { z } from 'zod';
 
 import {
   filterDefinitionDataRef,
   type FilterDefinition,
 } from '../blueprints/AiCatalogFilterBlueprint';
+import { AiCatalogTabs } from '../pages/AiCatalogTabs';
 import { chatRouteRef, resourcesRouteRef, rootRouteRef } from '../routes';
 import { aiCatalogTranslationRef } from '../translations/ref';
 
@@ -45,13 +46,11 @@ export const aiCatalogResources = SubPageBlueprint.make({
     title: aiCatalogTranslationRef('chat.resourcesTab'),
     loader: async () => {
       const { AiCatalogPage } = await import('../pages/AiCatalogPage');
-      const Resources = () => (
-        <AiCatalogPage
-          filters={useContext(CatalogFiltersContext)}
-          showHeader={false}
-        />
+      return (
+        <CatalogFiltersContext.Consumer>
+          {filters => <AiCatalogPage filters={filters} showHeader={false} />}
+        </CatalogFiltersContext.Consumer>
       );
-      return <Resources />;
     },
   },
 });
@@ -67,12 +66,12 @@ export const aiCatalogChat = SubPageBlueprint.makeWithOverrides({
       routeRef: chatRouteRef,
       title: aiCatalogTranslationRef('chat.title'),
       loader: async () => {
-        const [{ ChatHistoryPage }] = await Promise.all([
-          import('../components/chat/ChatHistoryPage'),
+        const [{ AgentChatPage }] = await Promise.all([
+          import('../pages/AgentChatPage'),
           import('@patternfly/react-core/dist/styles/base-no-reset.css'),
           import('@patternfly/chatbot/dist/css/main.css'),
         ]);
-        return <ChatHistoryPage simulateResponses={config.simulateResponses} />;
+        return <AgentChatPage simulateResponses={config.simulateResponses} />;
       },
     });
   },
@@ -100,6 +99,7 @@ export const aiCatalogPage = PageBlueprint.makeWithOverrides({
 
     const page = {
       path: '/ai-catalog',
+      noHeader: true,
       routeRef: rootRouteRef,
       title: aiCatalogTranslationRef('catalog.page.title'),
       icon: <AiCatalogIcon />,
@@ -110,7 +110,6 @@ export const aiCatalogPage = PageBlueprint.makeWithOverrides({
     if (!hasChat) {
       return originalFactory({
         ...page,
-        noHeader: true,
         loader: () =>
           import('../pages/AiCatalogPage').then(m => (
             <m.AiCatalogPage filters={filterDefs} />
@@ -136,7 +135,9 @@ export const aiCatalogPage = PageBlueprint.makeWithOverrides({
       ),
       coreExtensionData.reactElement(
         <CatalogFiltersContext.Provider value={filterDefs}>
-          {nativePage.get(coreExtensionData.reactElement)}
+          <AiCatalogTabs icon={page.icon}>
+            {nativePage.get(coreExtensionData.reactElement)}
+          </AiCatalogTabs>
         </CatalogFiltersContext.Provider>,
       ),
     ];

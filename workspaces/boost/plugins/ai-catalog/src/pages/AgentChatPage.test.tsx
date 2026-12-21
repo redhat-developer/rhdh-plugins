@@ -20,7 +20,7 @@ import { usePermission } from '@backstage/plugin-permission-react';
 import { renderInTestApp, TestApiProvider } from '@backstage/test-utils';
 import { fireEvent, screen } from '@testing-library/react';
 
-import { ChatHistoryPage } from './ChatHistoryPage';
+import { AgentChatPage } from './AgentChatPage';
 
 jest.mock('@backstage/plugin-permission-react', () => ({
   ...jest.requireActual('@backstage/plugin-permission-react'),
@@ -53,7 +53,7 @@ async function setup({
         [fetchApiRef, { fetch }],
       ]}
     >
-      <ChatHistoryPage simulateResponses />
+      <AgentChatPage simulateResponses />
     </TestApiProvider>,
     {
       routeEntries: [
@@ -158,6 +158,26 @@ it('only allows chat agents and a nonblank message on direct entry', async () =>
   expect(send).toBeEnabled();
   fireEvent.change(prompt, { target: { value: '  ' } });
   expect(send).toBeDisabled();
+});
+
+it('clears an unsent draft without fetching the agent list again', async () => {
+  const { fetch, getEntities } = await setup();
+  fireEvent.click(screen.getByRole('button', { name: 'Select an agent' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: /Legal/ }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Ask a question' }), {
+    target: { value: 'Unsent request' },
+  });
+  expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
+
+  fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+
+  expect(screen.getByRole('textbox', { name: 'Ask a question' })).toHaveValue(
+    '',
+  );
+  expect(screen.getByRole('button', { name: 'Select an agent' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+  expect(getEntities).toHaveBeenCalledTimes(1);
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 it('preselects the linked agent, shows a labeled preview and starts a fresh chat', async () => {
