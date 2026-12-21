@@ -29,6 +29,31 @@ yarn start
 
 Navigate to [/ai-catalog](http://localhost:3000/ai-catalog) to see the AI Catalog page.
 
+### Chat with agent
+
+Chat is disabled by default. To enable the tab and the Catalog launch actions,
+install the [agentic chat backend](../agentic-chat-backend/README.md) and enable
+the subpage in the host app configuration.
+
+```yaml
+app:
+  extensions:
+    - sub-page:ai-catalog/chat:
+        disabled: false
+```
+
+Users with the `agentic-chat.chat` permission can select an `AiResource` of type
+`agent-rhdh-chat` at `/ai-catalog/chat`. **Use in Chat** in AI Resources and
+**Chat with this agent** on the entity page preselect the agent. Sending a
+question requires both `spec.inferenceProvider.name` and
+`spec.inferenceProvider.model`.
+
+The current backend acknowledges submissions with HTTP 202. The Boost dev app
+sets `config.simulateResponses: true` on the subpage to stream a labeled example
+when the [local fixture](../agentic-chat-backend/README.md#try-agent-chat-locally)
+returns a preview answer. Preview messages are temporary. The history drawer
+can open and delete existing conversations.
+
 ### Source provenance navigation
 
 `entity-card:ai-catalog/source-relations` displays **Source** links on assets

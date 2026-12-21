@@ -58,6 +58,7 @@ export const AiCatalogFilterBlueprint: ExtensionBlueprint<{
 const aiCatalogPlugin: OverridableFrontendPlugin<
   {
     root: RouteRef<undefined>;
+    chat: RouteRef<undefined>;
   },
   {},
   {
@@ -328,6 +329,7 @@ const aiCatalogPlugin: OverridableFrontendPlugin<
       };
       output:
         | ExtensionDataRef<string, 'core.routing.path', {}>
+        | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
         | ExtensionDataRef<
             RouteRef<AnyRouteRefParams>,
             'core.routing.ref',
@@ -335,7 +337,6 @@ const aiCatalogPlugin: OverridableFrontendPlugin<
               optional: true;
             }
           >
-        | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
         | ExtensionDataRef<
             string,
             'core.title',
@@ -450,6 +451,98 @@ const aiCatalogPlugin: OverridableFrontendPlugin<
         requiresRoute?: boolean;
       };
     }>;
+    'sub-page:ai-catalog/chat': OverridableExtensionDefinition<{
+      config: {
+        simulateResponses: boolean;
+        path: string | undefined;
+        title: string | undefined;
+      };
+      configInput: {
+        simulateResponses?: boolean | undefined;
+        path?: string | undefined | undefined;
+        title?: string | undefined | undefined;
+      };
+      output:
+        | ExtensionDataRef<string, 'core.routing.path', {}>
+        | ExtensionDataRef<
+            RouteRef<AnyRouteRefParams>,
+            'core.routing.ref',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
+        | ExtensionDataRef<string, 'core.title', {}>
+        | ExtensionDataRef<
+            TranslationRefTuple<undefined>,
+            'core.titleTranslation',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<
+            IconElement,
+            'core.icon',
+            {
+              optional: true;
+            }
+          >;
+      inputs: {};
+      kind: 'sub-page';
+      name: 'chat';
+      params: {
+        path: string;
+        title: string | TranslationRefTuple<undefined>;
+        icon?: IconElement;
+        loader: () => Promise<JSX.Element>;
+        routeRef?: RouteRef;
+      };
+    }>;
+    'sub-page:ai-catalog/resources': OverridableExtensionDefinition<{
+      kind: 'sub-page';
+      name: 'resources';
+      config: {
+        path: string | undefined;
+        title: string | undefined;
+      };
+      configInput: {
+        path?: string | undefined;
+        title?: string | undefined;
+      };
+      output:
+        | ExtensionDataRef<string, 'core.routing.path', {}>
+        | ExtensionDataRef<
+            RouteRef<AnyRouteRefParams>,
+            'core.routing.ref',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
+        | ExtensionDataRef<string, 'core.title', {}>
+        | ExtensionDataRef<
+            TranslationRefTuple<undefined>,
+            'core.titleTranslation',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<
+            IconElement,
+            'core.icon',
+            {
+              optional: true;
+            }
+          >;
+      inputs: {};
+      params: {
+        path: string;
+        title: string | TranslationRefTuple<undefined>;
+        icon?: IconElement;
+        loader: () => Promise<JSX.Element>;
+        routeRef?: RouteRef;
+      };
+    }>;
   }
 >;
 export default aiCatalogPlugin;
@@ -458,7 +551,56 @@ export default aiCatalogPlugin;
 export const aiCatalogTranslationRef: TranslationRef<
   'plugin.ai-catalog',
   {
-    readonly 'catalog.page.title': string;
+    readonly 'chat.welcomeTitle': 'Chat with an agent';
+    readonly 'chat.welcome': 'Select an agent below, then ask a question to get started.';
+    readonly 'chat.welcomeAgent': 'Chat with {{title}}';
+    readonly 'chat.welcomeSelected': 'Ask a question to start a conversation with this agent.';
+    readonly 'chat.aiNoticeTitle': 'Important';
+    readonly 'chat.aiNotice': 'This feature uses AI technology. Do not include personal or other sensitive information in your input.';
+    readonly 'chat.accuracyFootnote': 'AI-generated responses may be inaccurate. Verify important information.';
+    readonly 'chat.selectAgent': 'Select an agent';
+    readonly 'chat.messagePlaceholder': 'Ask a question';
+    readonly 'chat.send': 'Send';
+    readonly 'chat.agentLoadError': 'Could not load agents';
+    readonly 'chat.noAgents': 'No chat agents are available';
+    readonly 'chat.agentUnavailable': 'This agent is unavailable. Select another agent to continue.';
+    readonly 'chat.noModel': 'This agent needs a configured model before you can send a message.';
+    readonly 'chat.useInChat': 'Use in Chat';
+    readonly 'chat.moreActions': 'More actions for {{title}}';
+    readonly 'chat.chatWithAgent': 'Chat with this agent';
+    readonly 'chat.selectPlaceholder': 'Select an agent to chat with…';
+    readonly 'chat.agentPlaceholder': 'Chat with “{{title}}”…';
+    readonly 'chat.copy': 'Copy answer';
+    readonly 'chat.copied': 'Answer copied';
+    readonly 'chat.copyError': 'Could not copy the answer';
+    readonly 'chat.previewToolRunning': 'Simulating a policy search…';
+    readonly 'chat.previewToolComplete': 'Simulated policy search complete';
+    readonly 'chat.submitted': 'Request accepted.';
+    readonly 'chat.simulatedReply': 'Simulated response';
+    readonly 'chat.runError': 'Could not complete the response';
+    readonly 'chat.resourcesTab': 'AI Resources';
+    readonly 'chat.title': 'Chat with agent';
+    readonly 'chat.history': 'Chat history';
+    readonly 'chat.openHistory': 'Open history';
+    readonly 'chat.closeHistory': 'Close history';
+    readonly 'chat.newChat': 'New chat';
+    readonly 'chat.untitled': 'Untitled conversation';
+    readonly 'chat.conversationActions': 'Actions for {{title}}';
+    readonly 'chat.delete': 'Delete';
+    readonly 'chat.cancel': 'Cancel';
+    readonly 'chat.searchHistory': 'Search chat history';
+    readonly 'chat.noHistoryMatch': 'No conversations match your search';
+    readonly 'chat.emptyHistory': 'No saved conversations';
+    readonly 'chat.listError': 'Could not load chat history';
+    readonly 'chat.transcript': 'Conversation transcript';
+    readonly 'chat.openError': 'Could not open the conversation';
+    readonly 'chat.loading': 'Loading chat';
+    readonly 'chat.emptyConversation': 'This conversation has no messages';
+    readonly 'chat.deleteTitle': 'Delete conversation?';
+    readonly 'chat.deletePrompt': 'Delete “{{title}}” from your chat history?';
+    readonly 'chat.deleteError': 'Could not delete the conversation';
+    readonly 'chat.accessDenied': 'You do not have access to agent chat';
+    readonly 'catalog.page.title': 'AI Catalog';
     readonly 'catalog.toolbar.allPrefix': string;
     readonly 'catalog.toolbar.search': string;
     readonly 'catalog.toolbar.viewGrid': string;

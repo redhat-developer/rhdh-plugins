@@ -15,6 +15,8 @@
  */
 
 import type { Entity } from '@backstage/catalog-model';
+import { CHAT_AGENT_TYPE } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-common';
+import { z } from 'zod';
 
 const AI_ASSET_SOURCE_ANNOTATION = 'rhdh.io/ai-asset-source';
 
@@ -98,9 +100,26 @@ export function getProvider(entity: Entity): string | undefined {
   return entity.metadata.annotations?.[AI_ASSET_SOURCE_ANNOTATION];
 }
 
-/** Returns an agent's configured model from the typed spec field. */
+export function isChatAgent(entity: Entity) {
+  return (
+    entity.kind.toLowerCase() === 'airesource' &&
+    getSpecField(entity, 'type')?.toLowerCase() === CHAT_AGENT_TYPE
+  );
+}
+
+const inferenceProviderSchema = z.object({
+  name: z.string().trim().min(1),
+  model: z.string().trim().min(1),
+});
+
+export function getAgentInference(entity: Entity) {
+  return inferenceProviderSchema.safeParse(entity.spec?.inferenceProvider).data;
+}
+
 export function getAgentModel(entity: Entity): string | undefined {
-  return getSpecField(entity, 'model');
+  return isChatAgent(entity)
+    ? getAgentInference(entity)?.model
+    : getSpecField(entity, 'model');
 }
 
 /** Returns the target entity references configured for an agent's handoffs. */

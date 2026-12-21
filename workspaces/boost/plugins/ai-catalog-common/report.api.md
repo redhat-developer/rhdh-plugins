@@ -22,6 +22,9 @@ export function buildAiAssetCatalogFilter(): Record<
 >[];
 
 // @public
+export const CHAT_AGENT_TYPE = 'agent-rhdh-chat';
+
+// @public
 export function isAiAsset(entity: Entity): boolean;
 
 // @public

@@ -20,6 +20,7 @@ import {
   CardBody,
   CardFooter,
   CardHeader,
+  Flex,
   Link,
   Tag,
   TagGroup,
@@ -31,6 +32,7 @@ import { useTranslation } from '../../hooks/useTranslation';
 import { entityHref, entityRefHref } from '../../utils/entityLinks';
 import { getProvider, getSpecField } from '../../utils/entityFields';
 import { AssetTypeBadge } from './AssetTypeBadge';
+import { ChatLaunchAction } from './ChatLaunchAction';
 import styles from './AiAssetCard.module.css';
 
 export interface AiAssetCardProps {
@@ -59,7 +61,10 @@ export const AiAssetCard = ({ entity }: AiAssetCardProps) => {
       className={styles.card}
     >
       <CardHeader>
-        <AssetTypeBadge entity={entity} />
+        <Flex align="center" justify="between">
+          <AssetTypeBadge entity={entity} />
+          <ChatLaunchAction entity={entity} />
+        </Flex>
       </CardHeader>
       <CardBody className={styles.body}>
         <Text variant="title-small" className={styles.title}>

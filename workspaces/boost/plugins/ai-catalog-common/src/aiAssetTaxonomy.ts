@@ -16,6 +16,11 @@
 
 import type { Entity } from '@backstage/catalog-model';
 
+/** Catalog subtype for agents that support RHDH chat.
+ * @public
+ */
+export const CHAT_AGENT_TYPE = 'agent-rhdh-chat';
+
 /**
  * AI asset kind/type combinations from the entity model:
  *
@@ -24,6 +29,7 @@ import type { Entity } from '@backstage/catalog-model';
  * | Skills         | AiResource        | skill            |
  * | Rules          | AiResource        | rule             |
  * | Agents         | AiResource        | agent            |
+ * | Chat agents    | AiResource        | agent-rhdh-chat  |
  * | Model Servers  | AiModelServerAPI  | ai-model-server  |
  * | MCP Servers    | API               | mcp-server       |
  *
@@ -35,7 +41,7 @@ import type { Entity } from '@backstage/catalog-model';
  * @public
  */
 export const AI_ASSET_SPEC_TYPES: Record<string, Set<string>> = {
-  airesource: new Set(['skill', 'rule', 'agent']),
+  airesource: new Set(['skill', 'rule', 'agent', CHAT_AGENT_TYPE]),
   aimodelserverapi: new Set(['ai-model-server']),
   api: new Set(['mcp-server']),
 };

@@ -34,6 +34,7 @@ import styles from './AiCatalogPage.module.css';
 
 interface AiCatalogPageProps {
   readonly filters: FilterDefinition[];
+  readonly showHeader?: boolean;
 }
 
 const CatalogPageSurface = ({ children }: { readonly children: ReactNode }) => (
@@ -171,7 +172,10 @@ const AiCatalogPageContent = ({ filters }: AiCatalogPageProps) => {
   );
 };
 
-export const AiCatalogPage = ({ filters }: AiCatalogPageProps) => {
+export const AiCatalogPage = ({
+  filters,
+  showHeader = true,
+}: AiCatalogPageProps) => {
   const { t } = useTranslation();
 
   return (
@@ -179,7 +183,7 @@ export const AiCatalogPage = ({ filters }: AiCatalogPageProps) => {
       title={t('catalog.error.title')}
       retryLabel={t('catalog.error.retry')}
     >
-      <Header title={t('catalog.page.title')} />
+      {showHeader && <Header title={t('catalog.page.title')} />}
       <AiCatalogPageContent filters={filters} />
     </CatalogErrorBoundary>
   );

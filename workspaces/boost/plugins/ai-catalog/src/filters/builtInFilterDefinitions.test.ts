@@ -53,6 +53,14 @@ const entities = [skill, agent];
 
 describe('builtinFilters', () => {
   describe('categoryFilterDefinition', () => {
+    it('includes chat agents in the existing Agents category', () => {
+      const chat = { ...agent, spec: { type: 'agent-rhdh-chat' } };
+      expect(categoryFilterDefinition.getOptions([agent, chat])).toEqual([
+        { id: 'agent', label: 'Agents' },
+      ]);
+      expect(categoryFilterDefinition.matchEntity(chat, ['agent'])).toBe(true);
+    });
+
     it('returns only categories represented by the visible entities', () => {
       const options = categoryFilterDefinition.getOptions(entities);
       expect(options).toEqual([

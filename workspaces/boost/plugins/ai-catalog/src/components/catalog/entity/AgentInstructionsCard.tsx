@@ -20,12 +20,13 @@ import { Card, CardBody, CardHeader, Text } from '@backstage/ui';
 
 import { useTranslation } from '../../../hooks/useTranslation';
 import { getSpecField } from '../../../utils/entityFields';
+import { getCategoryType } from '../../../utils/categoryMeta';
 
 export const AgentInstructionsCard = () => {
   const { entity } = useEntity();
   const { t } = useTranslation();
 
-  if (getSpecField(entity, 'type')?.toLowerCase() !== 'agent') return null;
+  if (getCategoryType(getSpecField(entity, 'type')) !== 'agent') return null;
 
   const instructions = getSpecField(entity, 'instructions');
   if (!instructions) return null;

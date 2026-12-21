@@ -31,6 +31,7 @@ describe('isAiAsset', () => {
     ['AiResource', 'skill'],
     ['AiResource', 'rule'],
     ['AiResource', 'agent'],
+    ['AiResource', 'agent-rhdh-chat'],
     ['AiModelServerAPI', 'ai-model-server'],
     ['API', 'mcp-server'],
   ])('returns true for %s with spec.type %s', (kind, type) => {
@@ -93,7 +94,10 @@ describe('buildAiAssetCatalogFilter', () => {
     const filter = buildAiAssetCatalogFilter();
     expect(filter).toEqual(
       expect.arrayContaining([
-        { kind: 'airesource', 'spec.type': ['skill', 'rule', 'agent'] },
+        {
+          kind: 'airesource',
+          'spec.type': ['skill', 'rule', 'agent', 'agent-rhdh-chat'],
+        },
         { kind: 'aimodelserverapi', 'spec.type': ['ai-model-server'] },
         { kind: 'api', 'spec.type': ['mcp-server'] },
       ]),

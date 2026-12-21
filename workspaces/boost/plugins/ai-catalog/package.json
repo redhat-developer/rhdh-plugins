@@ -73,9 +73,15 @@
     "@backstage/plugin-catalog-react": "^4.0.0",
     "@backstage/plugin-permission-react": "^0.5.7",
     "@backstage/ui": "^0.20.0",
+    "@monaco-editor/react": "^4.7.0",
+    "@patternfly/chatbot": "6.9.0",
+    "@patternfly/react-core": "6.7.0",
+    "@red-hat-developer-hub/backstage-plugin-agentic-chat-common": "workspace:^",
     "@red-hat-developer-hub/backstage-plugin-ai-catalog-common": "workspace:^",
     "@red-hat-developer-hub/backstage-plugin-app-react": "1.13.1",
-    "@remixicon/react": ">=4.6.0 <4.9.0"
+    "@remixicon/react": ">=4.6.0 <4.9.0",
+    "monaco-editor": "^0.56.0",
+    "zod": "^4.0.0"
   },
   "peerDependencies": {
     "react": "^16.13.1 || ^17.0.0 || ^18.0.0",

@@ -22,6 +22,7 @@ import {
   type SortState,
   type TableItem,
   CellText,
+  Flex,
   Table,
 } from '@backstage/ui';
 
@@ -30,6 +31,7 @@ import { getCategoryMeta } from '../../utils/categoryMeta';
 import { entityHref } from '../../utils/entityLinks';
 import { getProvider, getSpecField } from '../../utils/entityFields';
 import { AssetTypeBadge } from './AssetTypeBadge';
+import { ChatLaunchAction } from './ChatLaunchAction';
 import styles from './AiCatalogTable.module.css';
 
 interface AiAssetRow extends TableItem {
@@ -58,7 +60,10 @@ function toRows(entities: Entity[]): AiAssetRow[] {
 function renderAssetTypeCell(item: AiAssetRow) {
   return (
     <Cell>
-      <AssetTypeBadge entity={item.entity} />
+      <Flex align="center">
+        <AssetTypeBadge entity={item.entity} />
+        <ChatLaunchAction entity={item.entity} />
+      </Flex>
     </Cell>
   );
 }

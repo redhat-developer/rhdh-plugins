@@ -49,6 +49,8 @@ describe('AI Catalog NFS exports', () => {
   it('registers the page, sidebar item, filters, and entity cards under the AI Catalog namespace', () => {
     const ids = [
       'page:ai-catalog/ai-catalog',
+      'sub-page:ai-catalog/resources',
+      'sub-page:ai-catalog/chat',
       'sidebar-item:ai-catalog/ai-catalog',
       'ai-catalog-filter:ai-catalog/category',
       'ai-catalog-filter:ai-catalog/owner',

@@ -18,11 +18,13 @@ import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
 
 import { aiCatalogFilterExtensions } from './extensions/aiCatalogFilters';
 import {
+  aiCatalogChat,
   aiCatalogPage,
+  aiCatalogResources,
   aiCatalogSidebarItem,
 } from './extensions/aiCatalogPage';
 import { entityCardExtensions } from './extensions/entityCards';
-import { rootRouteRef } from './routes';
+import { chatRouteRef, rootRouteRef } from './routes';
 
 /**
  * The AI Catalog frontend plugin for RHDH.
@@ -32,11 +34,14 @@ export const aiCatalogPlugin = createFrontendPlugin({
   pluginId: 'ai-catalog',
   extensions: [
     aiCatalogPage,
+    aiCatalogResources,
+    aiCatalogChat,
     aiCatalogSidebarItem,
     ...aiCatalogFilterExtensions,
     ...entityCardExtensions,
   ],
   routes: {
     root: rootRouteRef,
+    chat: chatRouteRef,
   },
 });

@@ -19,6 +19,7 @@ import { useEntity } from '@backstage/plugin-catalog-react';
 import { Badge, Card, CardBody, CardHeader, Flex, Text } from '@backstage/ui';
 
 import { useTranslation } from '../../../../hooks/useTranslation';
+import { ChatLaunchAction } from '../../ChatLaunchAction';
 import { AgentDetails } from './AgentDetails';
 import { DetailField } from './DetailField';
 import { McpServerDetails } from './McpServerDetails';
@@ -57,12 +58,18 @@ export const AssetDetailsCard = () => {
   const { t } = useTranslation();
   const data = useMemo(() => getAssetDetailsData(entity), [entity]);
 
-  if (!hasAssetDetails(data)) return null;
+  if (!hasAssetDetails(data))
+    return <ChatLaunchAction entity={entity} details />;
 
   return (
     <Card>
       <CardHeader>
-        <Text variant="title-small">{t('catalog.card.assetDetailsTitle')}</Text>
+        <Flex align="center" justify="between" style={{ flexWrap: 'wrap' }}>
+          <Text variant="title-small">
+            {t('catalog.card.assetDetailsTitle')}
+          </Text>
+          <ChatLaunchAction entity={entity} details />
+        </Flex>
       </CardHeader>
       <CardBody>
         <Flex direction="column" gap="3">
