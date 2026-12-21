@@ -911,7 +911,7 @@ describe('addOperationOnConnectDrop', () => {
 });
 
 describe('isCanvasConnectAllowed', () => {
-  it('allows a back-edge that closes a cycle (SW 0.8 / prototype)', () => {
+  it('allows a back-edge that closes a cycle (SW 0.8)', () => {
     const a = {
       ...createStep('operation', 'A'),
       id: 'a',

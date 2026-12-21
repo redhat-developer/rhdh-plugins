@@ -1,0 +1,12 @@
+# Security remediation: only the security team may read or upload SBOMs.
+# Roles are assigned here; users join the role through the catalog group below
+# or by a direct `g, user:...` line. Toggle RBAC with permission.enabled in
+# app-config.yaml; when disabled the RBAC module installs an allow-all policy.
+
+
+p, role:default/security-team, security-remediation.sbom.read, read, allow
+p, role:default/security-team, security-remediation.sbom.upload, create, allow
+
+
+g, group:default/security-team, role:default/security-team
+g, user:default/karthikjeeyar, role:default/security-team

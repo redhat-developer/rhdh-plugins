@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-/** Default Serverless Workflow specification version for MVP builder. */
+/** Default Serverless Workflow specification version. */
 export const DEFAULT_WORKFLOW_SPEC_VERSION = '0.8';
 
 /**
@@ -52,7 +52,7 @@ export type WorkflowBuilderIdentity = {
   description: string;
   workflowId: string;
   version: string;
-  /** CNCF Serverless Workflow spec version (MVP default: 0.8). */
+  /** CNCF Serverless Workflow spec version (default: 0.8). */
   specVersion: string;
 };
 
@@ -108,6 +108,11 @@ export type WorkflowBuilderErrorHandler = {
   id: string;
   /** HTTP status code string, or `.*` for any (same as Advanced settings). */
   errorType: WorkflowBuilderHttpErrorCode;
+  /**
+   * Raw SW `errorRef` when it is not an HTTP code (e.g. SonataFlow's
+   * "Error on Action"). Takes precedence over `errorType` when serializing.
+   */
+  errorName?: string;
   action: WorkflowBuilderErrorAction;
   /** Target step when `action === 'transition'`. */
   transitionStepId?: string;
@@ -153,7 +158,7 @@ export type WorkflowBuilderStep = {
   name: string;
   description?: string;
   type: WorkflowBuilderStepType;
-  /** False until the author fills MVP fields for this type. */
+  /** False until the author fills the required fields for this type. */
   configured: boolean;
   /** Canvas Start chip — only one step should be start. */
   isStart?: boolean;
@@ -193,6 +198,11 @@ export type WorkflowBuilderStep = {
   sleepDuration?: string;
   /** callback: function to run before waiting. */
   callbackFunctionRefName?: string;
+  /**
+   * callback: consumed-event name to wait for. Empty falls back to the derived
+   * `${stateName}Completed` name.
+   */
+  callbackEventName?: string;
   /**
    * CloudEvent `source` for the callback-derived consumed event.
    * Empty falls back to DEFAULT_EVENT_SOURCE.
@@ -492,6 +502,13 @@ export type WorkflowBuilderWorkflowError = {
   id: string;
   /** HTTP status code string, or `.*` for any. */
   code: WorkflowBuilderHttpErrorCode;
+  /**
+   * Raw `errors[].name` when the definition is not an HTTP code (custom
+   * errors from generated workflows). Takes precedence when serializing.
+   */
+  name?: string;
+  /** Raw `errors[].code` text for a custom error definition. */
+  rawCode?: string;
   action: WorkflowBuilderWorkflowErrorAction;
   /** When `action === 'transition'`. */
   transitionStepId?: string;
@@ -614,7 +631,7 @@ export const isCatchAllWorkflowErrorCode = (
 ): boolean => code === '.*';
 
 /**
- * The four builder files for a session (MVP).
+ * The four builder files for a session.
  * Output schema stays empty until the user creates one in the side panel.
  */
 export type WorkflowBuilderFiles = {

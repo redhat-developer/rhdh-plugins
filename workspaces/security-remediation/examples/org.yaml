@@ -1,0 +1,36 @@
+---
+# https://backstage.io/docs/features/software-catalog/descriptor-format#kind-user
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: guest
+spec:
+  memberOf: [guests]
+---
+# https://backstage.io/docs/features/software-catalog/descriptor-format#kind-group
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: guests
+spec:
+  type: team
+  children: []
+---
+# Demo member allowed to read and upload SBOMs through the security remediation
+# plugin. The permission policy matches on membership of `security-team`.
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: karthikjeeyar
+spec:
+  profile:
+    displayName: Karthik
+  memberOf: [security-team]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: security-team
+spec:
+  type: team
+  children: []

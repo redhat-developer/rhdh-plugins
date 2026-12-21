@@ -1,5 +1,13 @@
 # @red-hat-developer-hub/backstage-plugin-orchestrator-form-widgets
 
+## 2.6.3
+
+### Patch Changes
+
+- Updated dependencies [7ce48d8]
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-form-api@2.14.2
+  - @red-hat-developer-hub/backstage-plugin-orchestrator-form-react@2.15.2
+
 ## 2.6.2
 
 ### Patch Changes

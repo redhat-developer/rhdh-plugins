@@ -133,6 +133,96 @@ const orchestratorTranslationFr = createTranslationMessages({
     'builder.create.importLocalFiles': 'Import Local Files',
     'builder.create.startFromScratch': 'Start from scratch',
     'builder.files.applyChanges': 'Apply changes',
+    'builder.files.validationErrorTitle': '{{count}} validation error',
+    'builder.files.validationErrorTitlePlural': '{{count}} validation errors',
+    'builder.files.validation.invalidYaml': 'Invalid YAML',
+    'builder.files.validation.invalidYamlReason': 'Invalid YAML: {{reason}}',
+    'builder.files.validation.invalidYamlAtLine':
+      'Invalid YAML: {{reason}} (line {{line}}{{column}})',
+    'builder.files.validation.invalidJson': 'Invalid JSON',
+    'builder.files.validation.invalidJsonReason': 'Invalid JSON: {{reason}}',
+    'builder.files.validation.circularYaml':
+      'Circular references are not supported in YAML (check anchors and aliases)',
+    'builder.files.validation.rootMustBeYamlObject':
+      'Root value must be a YAML object',
+    'builder.files.validation.rootMustBeJsonObject':
+      'Root value must be a JSON object',
+    'builder.files.validation.inputSchemaMustBeObject':
+      'Input schema type must be "object"',
+    'builder.files.validation.unsupportedSpecVersion':
+      'Unsupported specVersion "{{version}}" (expected {{expected}})',
+    'builder.files.validation.statesArrayRequired':
+      'Workflow must include a states array (use states: [] for empty)',
+    'builder.files.validation.statesMustBeArray':
+      'Workflow states must be an array',
+    'builder.files.validation.stateMustBeObject':
+      'Each workflow state must be an object',
+    'builder.files.validation.stateNeedsName':
+      'Each workflow state needs a name',
+    'builder.files.validation.duplicateStateName':
+      'Duplicate state name "{{name}}"',
+    'builder.files.validation.unsupportedStateType':
+      'Unsupported state type "{{type}}" on "{{name}}"',
+    'builder.files.validation.endAndTransition':
+      'State "{{name}}" cannot have both end and transition',
+    'builder.files.validation.operationRequiresActions':
+      'Operation state "{{name}}" requires actions',
+    'builder.files.validation.foreachRequiresActions':
+      'ForEach state "{{name}}" requires actions',
+    'builder.files.validation.foreachRequiresInputCollection':
+      'ForEach state "{{name}}" requires inputCollection',
+    'builder.files.validation.injectRequiresData':
+      'Inject state "{{name}}" requires a data object',
+    'builder.files.validation.injectStringValuesOnly':
+      'Inject state "{{name}}" only supports string values in the builder',
+    'builder.files.validation.eventSwitchUnsupported':
+      'Event-based switches are not supported by the builder ("{{name}}")',
+    'builder.files.validation.switchRequiresDataConditions':
+      'Switch state "{{name}}" requires dataConditions',
+    'builder.files.validation.switchConditionNeedsTarget':
+      'Switch state "{{name}}" requires a transition or end on each data condition',
+    'builder.files.validation.switchDefaultNeedsTarget':
+      'Switch state "{{name}}" defaultCondition requires a transition or end',
+    'builder.files.validation.eventRequiresOnEvents':
+      'Event state "{{name}}" requires onEvents',
+    'builder.files.validation.eventMultipleOnEvents':
+      'Event state "{{name}}" has multiple onEvents entries; the builder supports one',
+    'builder.files.validation.eventNeedsSingleRef':
+      'Event state "{{name}}" must reference exactly one event',
+    'builder.files.validation.eventNeedsName':
+      'Event state "{{name}}" requires an event name',
+    'builder.files.validation.eventNotDefined':
+      'Event "{{event}}" is not defined in events',
+    'builder.files.validation.functionNotDefined':
+      'State "{{name}}" uses function "{{function}}" which is not defined in functions',
+    'builder.files.validation.parallelRequiresBranches':
+      'Parallel state "{{name}}" requires branches',
+    'builder.files.validation.parallelInvalidBranch':
+      'Parallel state "{{name}}" has an invalid branch',
+    'builder.files.validation.parallelBranchAtMostOneAction':
+      'Parallel branch "{{branch}}" must have at most one action in the builder',
+    'builder.files.validation.callbackRequiresAction':
+      'Callback state "{{name}}" requires an action',
+    'builder.files.validation.callbackRequiresEventRef':
+      'Callback state "{{name}}" requires eventRef',
+    'builder.files.validation.sleepRequiresDuration':
+      'Sleep state "{{name}}" requires a duration',
+    'builder.files.validation.onErrorsInvalidEntry':
+      'State "{{name}}" has an invalid onErrors entry',
+    'builder.files.validation.onErrorsUnsupportedError':
+      'State "{{name}}" references an unsupported error "{{error}}"',
+    'builder.files.validation.onErrorsNeedsTarget':
+      'State "{{name}}" onErrors "{{error}}" requires end or transition',
+    'builder.files.validation.unknownTargetTransition':
+      'Unknown transition target "{{target}}" (from "{{state}}")',
+    'builder.files.validation.unknownTargetOtherwise':
+      'Unknown transition target "{{target}}" (otherwise of "{{state}}")',
+    'builder.files.validation.unknownTargetCondition':
+      'Unknown transition target "{{target}}" (condition of "{{state}}")',
+    'builder.files.validation.unknownTargetOnErrors':
+      'Unknown transition target "{{target}}" (onErrors of "{{state}}")',
+    'builder.files.validation.startNotAState':
+      'start "{{name}}" does not match a state name',
     'builder.files.copied': 'Copied',
     'builder.files.copy': 'Copy',
     'builder.files.dialogTitle': 'Edit workflow files',
@@ -147,8 +237,19 @@ const orchestratorTranslationFr = createTranslationMessages({
     'builder.files.outputSchemaAlertTitle': 'Output schema (optional)',
     'builder.files.outputSchemaAlertDescription':
       'Describe the data this workflow returns. The workflow can still be built and run without an output schema.',
-    'builder.files.starterWarning':
-      'This is a basic starter structure. Add workflow details before applying changes.',
+    'builder.files.notReadyTitle': 'Not ready to download yet',
+    'builder.files.notReadyAriaLabel': 'Not ready',
+    'builder.files.notReadyMissingFunction':
+      'Choose a function for each operation action, or create one. Go to the Actions tab on a step.',
+    'builder.files.notReadyMissingComponent':
+      'Catalog component (componentRef) is needed. Go to the Catalog tab.',
+    'builder.files.notReadyWizardStepsCapped':
+      'Wizard step count is capped at 100; extra steps are ignored.',
+    'builder.files.readyWorkflow': 'Workflow YAML looks ready to apply.',
+    'builder.files.readyTemplate': 'Template YAML looks ready to apply.',
+    'builder.files.readyInputSchema': 'Input schema JSON looks ready to apply.',
+    'builder.files.readyOutputSchema':
+      'Output schema JSON looks ready to apply.',
     'builder.files.template': 'Catalog template',
     'builder.files.workflow': 'Workflow',
     'builder.functions.add': 'Add function',
@@ -192,7 +293,7 @@ const orchestratorTranslationFr = createTranslationMessages({
     'builder.identity.nameHelper': 'sw.yaml name + template title',
     'builder.identity.specVersion': 'Workflow specification version',
     'builder.identity.specVersionHelper':
-      'CNCF Serverless Workflow specification version (MVP: 0.8)',
+      'CNCF Serverless Workflow specification version',
     'builder.identity.version': 'Version',
     'builder.identity.versionHelper': 'sw.yaml version (e.g. 1.0)',
     'builder.identity.workflowId': 'Workflow ID',

@@ -29,8 +29,9 @@
 }
 
 .inlineAlert[data-status='danger'] {
-  --alert-bg: #ffe2e2;
-  --alert-fg: #991919;
+  --alert-bg: var(--bui-bg-danger, #ffe2e2);
+  /* Keep in sync with .fileTabNotReadyIcon in EditWorkflowFilesDialog.module.css */
+  --alert-fg: var(--bui-fg-danger-on-bg, #991919);
 }
 
 :global([data-theme-mode='dark']) .inlineAlert[data-status='info'] {
@@ -48,9 +49,14 @@
   --alert-fg: #fdba74;
 }
 
+/*
+ * Stock --bui-bg-danger (#300c0c) is nearly black on RHDH dark — unreadable
+ * next to the tab danger icons. Mix like schema info alerts so the surface
+ * stays visibly red and matches --bui-fg-danger on the file list.
+ */
 :global([data-theme-mode='dark']) .inlineAlert[data-status='danger'] {
-  --alert-bg: #300c0c;
-  --alert-fg: #fca5a5;
+  --alert-bg: color-mix(in srgb, #f87171 18%, #292929);
+  --alert-fg: var(--bui-fg-danger-on-bg, #fecaca);
 }
 
 .inlineAlert :global(.bui-AlertIcon) {
