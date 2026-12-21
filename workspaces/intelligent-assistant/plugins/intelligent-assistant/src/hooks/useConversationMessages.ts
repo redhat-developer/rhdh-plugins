@@ -18,6 +18,7 @@ import {
   RefObject,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -41,6 +42,7 @@ import { Attachment, BaseMessage, LCSConversation } from '../types';
 import {
   createBotMessage,
   createUserMessage,
+  enrichMessagesWithRagLabels,
   getConversationsData,
   transformDocumentsToSources,
 } from '../utils/lightspeed-chatbox-utils';
@@ -177,34 +179,32 @@ export const useConversationMessages = (
   const chatStore = useChatStreamStore();
   const streamErrorMessage = t('conversation.stream.error');
 
-  const [currentConversation, setCurrentConversation] =
-    useState(conversationId);
+  // Subscribe/history keyed directly by the prop — do not mirror into useState
+  // (a lagged currentConversation left the previous stream transcript on screen
+  // after sidebar switches → duplicate user bubbles / e2e strict-mode failures).
   const [historyByConversation, setHistoryByConversation] =
     useState<Conversations>({
-      [currentConversation]: [],
+      [conversationId]: [],
     });
 
-  useEffect(() => {
-    if (currentConversation !== conversationId) {
-      setCurrentConversation(conversationId);
-      setHistoryByConversation(prev => {
-        if (conversationId === TEMP_CONVERSATION_ID) {
-          // Keep any in-flight temp transcript from the store; history stays empty.
-          return prev[TEMP_CONVERSATION_ID]
-            ? prev
-            : { ...prev, [TEMP_CONVERSATION_ID]: [] };
-        }
-        if (prev[conversationId]) return prev;
-        return {
-          ...prev,
-          [conversationId]: [],
-        };
-      });
-    }
-  }, [currentConversation, conversationId]);
+  useLayoutEffect(() => {
+    setHistoryByConversation(prev => {
+      if (conversationId === TEMP_CONVERSATION_ID) {
+        // Keep any in-flight temp transcript from the store; history stays empty.
+        return prev[TEMP_CONVERSATION_ID]
+          ? prev
+          : { ...prev, [TEMP_CONVERSATION_ID]: [] };
+      }
+      if (prev[conversationId]) return prev;
+      return {
+        ...prev,
+        [conversationId]: [],
+      };
+    });
+  }, [conversationId]);
 
   const { data: conversationsData = [], ...queryProps } =
-    useFetchConversationMessages(currentConversation);
+    useFetchConversationMessages(conversationId);
 
   useEffect(() => {
     if (!Array.isArray(conversationsData) || conversationsData.length === 0) {
@@ -213,7 +213,7 @@ export const useConversationMessages = (
 
     const history = historyToMessages(
       conversationsData,
-      currentConversation,
+      conversationId,
       avatar,
       userName,
       botAvatar,
@@ -222,26 +222,25 @@ export const useConversationMessages = (
 
     setHistoryByConversation(prev => ({
       ...prev,
-      [currentConversation]: history,
+      [conversationId]: history,
     }));
   }, [
     conversationsData,
     userName,
     avatar,
     botAvatar,
-    currentConversation,
+    conversationId,
     selectedModel,
   ]);
 
   const subscribeConversation = useCallback(
-    (listener: () => void) =>
-      chatStore.subscribe(currentConversation, listener),
-    [chatStore, currentConversation],
+    (listener: () => void) => chatStore.subscribe(conversationId, listener),
+    [chatStore, conversationId],
   );
 
   const getConversationSnapshot = useCallback(
-    () => chatStore.getSnapshot(currentConversation),
-    [chatStore, currentConversation],
+    () => chatStore.getSnapshot(conversationId),
+    [chatStore, conversationId],
   );
 
   const streamSnapshot = useSyncExternalStore(
@@ -266,31 +265,33 @@ export const useConversationMessages = (
   );
 
   const historyMessages = useMemo(
-    () => historyByConversation[currentConversation] ?? [],
-    [historyByConversation, currentConversation],
+    () => historyByConversation[conversationId] ?? [],
+    [historyByConversation, conversationId],
   );
 
   const conversationMessages = useMemo((): ExtendedMessageProps[] => {
     const snap = streamSnapshot;
+    let raw: ExtendedMessageProps[];
     if (snap.status === 'idle') {
-      return historyMessages;
+      raw = historyMessages;
+    } else if (snap.status === 'streaming' || snap.status === 'stopped') {
+      raw = snap.messages as ExtendedMessageProps[];
+    } else if (snap.status === 'complete' || snap.status === 'error') {
+      raw =
+        historyMessages.length >= snap.messages.length
+          ? historyMessages
+          : (snap.messages as ExtendedMessageProps[]);
+    } else {
+      raw = historyMessages;
     }
-    if (snap.status === 'streaming' || snap.status === 'stopped') {
-      return snap.messages as ExtendedMessageProps[];
-    }
-    if (snap.status === 'complete' || snap.status === 'error') {
-      if (historyMessages.length >= snap.messages.length) {
-        return historyMessages;
-      }
-      return snap.messages as ExtendedMessageProps[];
-    }
-    return historyMessages;
+    // Store keeps sources CSS-clean; attach RagSourceLabel pills in the chat UI.
+    return enrichMessagesWithRagLabels(raw);
   }, [streamSnapshot, historyMessages]);
 
   const conversations = useMemo(() => {
     const next: Conversations = { ...historyByConversation };
     const omitEmptyTemp =
-      currentConversation === TEMP_CONVERSATION_ID &&
+      conversationId === TEMP_CONVERSATION_ID &&
       conversationMessages.length === 0 &&
       !Object.prototype.hasOwnProperty.call(
         historyByConversation,
@@ -298,19 +299,17 @@ export const useConversationMessages = (
       );
 
     if (!omitEmptyTemp) {
-      next[currentConversation] = conversationMessages;
+      next[conversationId] = conversationMessages;
     } else {
       delete next[TEMP_CONVERSATION_ID];
     }
 
-    if (
-      streamingConversationId &&
-      streamingConversationId !== currentConversation
-    ) {
+    if (streamingConversationId && streamingConversationId !== conversationId) {
       const other = chatStore.getSnapshot(streamingConversationId);
       if (other.status !== 'idle' && other.messages.length > 0) {
-        next[streamingConversationId] =
-          other.messages as ExtendedMessageProps[];
+        next[streamingConversationId] = enrichMessagesWithRagLabels(
+          other.messages as ExtendedMessageProps[],
+        );
       }
     }
 
@@ -318,17 +317,18 @@ export const useConversationMessages = (
     // may still be on TEMP until onStart updates the parent.
     if (
       streamSnapshot.conversationId &&
-      streamSnapshot.conversationId !== currentConversation &&
+      streamSnapshot.conversationId !== conversationId &&
       streamSnapshot.messages.length > 0
     ) {
-      next[streamSnapshot.conversationId] =
-        streamSnapshot.messages as ExtendedMessageProps[];
+      next[streamSnapshot.conversationId] = enrichMessagesWithRagLabels(
+        streamSnapshot.messages as ExtendedMessageProps[],
+      );
     }
 
     return next;
   }, [
     historyByConversation,
-    currentConversation,
+    conversationId,
     conversationMessages,
     chatStore,
     streamingConversationId,
@@ -349,7 +349,7 @@ export const useConversationMessages = (
       chatStore.send({
         prompt,
         seedMessages,
-        conversationId: currentConversation,
+        conversationId,
         userName,
         avatar,
         botAvatar,
@@ -392,7 +392,7 @@ export const useConversationMessages = (
       chatStore,
       streamSnapshot,
       historyMessages,
-      currentConversation,
+      conversationId,
       userName,
       avatar,
       botAvatar,
@@ -407,9 +407,9 @@ export const useConversationMessages = (
   );
 
   const stopStreaming = useCallback(() => {
-    const id = streamingConversationId ?? currentConversation;
+    const id = streamingConversationId ?? conversationId;
     chatStore.stop(id);
-  }, [chatStore, streamingConversationId, currentConversation]);
+  }, [chatStore, streamingConversationId, conversationId]);
 
   let streamRequestId = '';
   if (streamSnapshot.status === 'streaming') {
@@ -426,8 +426,8 @@ export const useConversationMessages = (
   const isStreaming =
     streamSnapshot.status === 'streaming' ||
     (activeStreamSnap?.status === 'streaming' &&
-      (streamingConversationId === currentConversation ||
-        activeStreamSnap.conversationId === currentConversation));
+      (streamingConversationId === conversationId ||
+        activeStreamSnap.conversationId === conversationId));
 
   return {
     conversationMessages,

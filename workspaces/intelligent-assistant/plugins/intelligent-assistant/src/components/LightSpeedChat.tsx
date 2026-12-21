@@ -1783,6 +1783,12 @@ export const LightspeedChat = ({
       }
       setNewChatCreated(false);
       const newConvId = String(selectedItem);
+      // Only clear when switching threads. Re-clicking the active item would
+      // wipe messages while conversationMessages stays referentially equal, so
+      // the sync effect never restores the transcript (empty chat / e2e flake).
+      if (newConvId !== conversationId) {
+        setMessages([]);
+      }
       setConversationId((c_id: string) => {
         if (c_id !== selectedItem) {
           return newConvId;
@@ -1796,6 +1802,7 @@ export const LightspeedChat = ({
       scrollToBottomRef.current?.scrollToBottom();
     },
     [
+      conversationId,
       setConversationId,
       setUploadError,
       setFileContents,

@@ -24,6 +24,7 @@ import {
   createMessage,
   createUserMessage,
   enrichMessagesWithPersistedSources,
+  enrichMessagesWithRagLabels,
   getCategorizeMessages,
   getConversationModelFromMessages,
   getTimestamp,
@@ -459,6 +460,46 @@ describe('transformDocumentsToSources', () => {
         headerContent: expect.anything(),
       }),
     );
+  });
+});
+
+describe('enrichMessagesWithRagLabels', () => {
+  it('adds headerContent pills to store sources that only have ragSource', () => {
+    const storeSources = {
+      sources: [
+        {
+          title: 'my-knowledge.md',
+          link: 'https://example.com/my-knowledge.md',
+          isExternal: true,
+          ragSource: 'my-knowledge',
+        },
+      ],
+    };
+    const [enriched] = enrichMessagesWithRagLabels([
+      createBotMessage({
+        content: 'answer',
+        timestamp: '1',
+        sources: storeSources as any,
+      }),
+    ]);
+    expect(enriched.sources?.sources[0]).toEqual(
+      expect.objectContaining({
+        ragSource: 'my-knowledge',
+        headerContent: expect.anything(),
+      }),
+    );
+  });
+
+  it('is a no-op when headerContent is already present', () => {
+    const withPills = transformDocumentsToSources(referenced_documents);
+    const messages = [
+      createBotMessage({
+        content: 'answer',
+        timestamp: '1',
+        sources: withPills,
+      }),
+    ];
+    expect(enrichMessagesWithRagLabels(messages)).toBe(messages);
   });
 });
 

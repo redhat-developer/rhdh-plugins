@@ -47,27 +47,60 @@ export {
 export type { SourceWithRagId } from './lightspeed-chatbox-message-utils';
 
 /**
+ * Attach SourcesCard `headerContent` pills from `ragSource` on already-mapped
+ * sources (e.g. CSS-clean store output). Idempotent when pills already exist.
+ */
+export const enrichSourcesWithRagLabels = (
+  sources: SourcesCardProps | undefined,
+): SourcesCardProps | undefined => {
+  if (!sources?.sources?.length) {
+    return sources;
+  }
+  let changed = false;
+  const next = sources.sources.map((source: SourceWithRagId) => {
+    if (!source.ragSource || source.headerContent) {
+      return source;
+    }
+    changed = true;
+    return {
+      ...source,
+      headerContent: <RagSourceLabel source={source.ragSource} />,
+    };
+  });
+  return changed ? { ...sources, sources: next } : sources;
+};
+
+/** View-layer helper: add RAG pills to stream/store messages before render. */
+export const enrichMessagesWithRagLabels = <
+  T extends { sources?: SourcesCardProps },
+>(
+  messages: T[],
+): T[] => {
+  let changed = false;
+  const next = messages.map(message => {
+    if (!message.sources) {
+      return message;
+    }
+    const sources = enrichSourcesWithRagLabels(message.sources);
+    if (sources === message.sources) {
+      return message;
+    }
+    changed = true;
+    return { ...message, sources };
+  });
+  return changed ? next : messages;
+};
+
+/**
  * Chat UI wrapper: adds SourcesCard `headerContent` pills from `ragSource`.
  * Pure mapping stays in message-utils so notebookStreamStore stays CSS-clean.
  */
 export const transformDocumentsToSources = (
   referenced_documents: ReferencedDocuments,
 ): SourcesCardProps | undefined => {
-  const result = transformDocumentsToSourcesBase(referenced_documents);
-  if (!result) {
-    return undefined;
-  }
-  return {
-    sources: result.sources.map((source: SourceWithRagId) => {
-      if (!source.ragSource) {
-        return source;
-      }
-      return {
-        ...source,
-        headerContent: <RagSourceLabel source={source.ragSource} />,
-      };
-    }),
-  };
+  return enrichSourcesWithRagLabels(
+    transformDocumentsToSourcesBase(referenced_documents),
+  );
 };
 
 export const getFootnoteProps = (
