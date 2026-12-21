@@ -33,15 +33,15 @@
     "postpack": "backstage-cli package postpack"
   },
   "dependencies": {
-    "@backstage/backend-defaults": "^0.19.1",
-    "@backstage/backend-plugin-api": "^1.12.0",
-    "@backstage/errors": "^1.4.0",
+    "@backstage/backend-defaults": "^0.20.0",
+    "@backstage/backend-plugin-api": "^1.12.1",
+    "@backstage/errors": "^1.4.1",
     "node-fetch": "^2.6.12",
     "zod": "^3.25 || ^4.0"
   },
   "devDependencies": {
-    "@backstage/backend-test-utils": "^1.12.0",
-    "@backstage/cli": "^0.36.8",
+    "@backstage/backend-test-utils": "^1.13.0",
+    "@backstage/cli": "^0.37.0",
     "@types/node-fetch": "^2.6.4"
   },
   "files": [
