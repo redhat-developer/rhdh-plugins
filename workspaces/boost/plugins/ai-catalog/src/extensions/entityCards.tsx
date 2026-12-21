@@ -23,9 +23,11 @@ import {
 } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-common';
 
 import { getSpecField } from '../utils/entityFields';
+import { getCategoryType } from '../utils/categoryMeta';
 
 const isAgentAsset = (entity: Entity) =>
-  isAiAsset(entity) && getSpecField(entity, 'type')?.toLowerCase() === 'agent';
+  isAiAsset(entity) &&
+  getCategoryType(getSpecField(entity, 'type')) === 'agent';
 
 export const assetDetailsCard = EntityCardBlueprint.make({
   name: 'ai-asset-details',

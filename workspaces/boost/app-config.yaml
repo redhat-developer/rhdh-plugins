@@ -11,6 +11,10 @@ app:
     - sidebar-item:ai-catalog/ai-catalog:
         config:
           priority: 200
+    - sub-page:ai-catalog/chat:
+        disabled: false
+        config:
+          simulateResponses: true
     - api:app/app-language:
         config:
           defaultLanguage: en

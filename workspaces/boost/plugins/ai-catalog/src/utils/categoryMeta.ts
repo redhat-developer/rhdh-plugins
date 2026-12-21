@@ -15,6 +15,7 @@
  */
 
 import type { RemixiconComponentType } from '@remixicon/react';
+import { CHAT_AGENT_TYPE } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-common';
 import {
   RiBrainLine,
   RiDatabase2Line,
@@ -75,7 +76,12 @@ const fallbackMeta: CategoryMeta = {
   color: 'var(--ai-catalog-color-unknown, #6b7280)',
 };
 
+export function getCategoryType(specType: string | undefined) {
+  const type = specType?.toLowerCase();
+  return type === CHAT_AGENT_TYPE ? 'agent' : type;
+}
+
 export function getCategoryMeta(specType: string | undefined): CategoryMeta {
-  if (!specType) return fallbackMeta;
-  return categoryMetaMap[specType.toLowerCase()] ?? fallbackMeta;
+  const type = getCategoryType(specType);
+  return (type && categoryMetaMap[type]) || fallbackMeta;
 }

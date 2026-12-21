@@ -43,6 +43,12 @@ The backend preserves the encoded conversation ID path segment on reads and dele
 
 See the [LCORE conversation response models](https://github.com/lightspeed-core/lightspeed-stack/blob/main/src/models/api/responses/successful/conversations.py) for details on the conversation payloads.
 
+## Try agent chat locally
+
+From `workspaces/boost`, run `node plugins/agentic-chat-backend/examples/history-fixture.mjs` and start the Boost host with `yarn start` in a separate terminal. The fixture listens on the default LCORE port **8090** and resets its example conversations on restart.
+
+Sign in as a guest and open [Chat with agent](http://localhost:3000/ai-catalog/chat). Select **New chat**, choose **Legal**, and send a question. The dev app submits the turn to the RHDH proxy, then streams a labeled simulated answer from the local fixture. Use **Open history** to open or delete the separately seeded conversations. Use a running LCORE instance on port 8090 for real history.
+
 ## Single-agent mapping
 
 Chat runs use Catalog `AiResource` entities with `spec.type: agent-rhdh-chat`. Catalog `metadata.name` becomes `agent`; request `query` becomes `prompt`. Instructions, tools and object outputSchema map to `instructions`, `tools` and `output_schema`. The frontend request supplies `provider` → `inference_provider.name` and `model` → `inference_provider.model`. No top-level `provider` is sent to LCORE; the interpreted agent's `inference_provider` is the selection source. Frontend selection takes precedence over Catalog model/provider values. The optional Catalog `spec.inferenceProvider.modelConfig` supplies `temperature` and `maxTokens` only when both selected values match the Catalog provider and model. Selecting a different provider or model omits `inference_provider.modelConfig`. LCORE validates provider/model authorization and resolves credentials; the browser cannot supply credentials or capabilities.

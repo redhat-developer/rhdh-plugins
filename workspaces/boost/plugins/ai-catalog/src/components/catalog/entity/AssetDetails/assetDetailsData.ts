@@ -15,6 +15,7 @@
  */
 
 import type { Entity } from '@backstage/catalog-model';
+import { getCategoryType } from '../../../../utils/categoryMeta';
 
 import {
   getAgentModel,
@@ -101,7 +102,7 @@ function hasDisplayableTypeDetails(details: AssetTypeDetailsData): boolean {
 }
 
 export function getAssetDetailsData(entity: Entity): AssetDetailsData {
-  const type = getSpecField(entity, 'type')?.toLowerCase();
+  const type = getCategoryType(getSpecField(entity, 'type'));
   let typeDetails: AssetTypeDetailsData | undefined;
 
   switch (type) {

@@ -15,6 +15,8 @@
  */
 
 import { createBackend } from '@backstage/backend-defaults';
+import { createBackendModule } from '@backstage/backend-plugin-api';
+import { CatalogModelSources } from '@backstage/catalog-model/alpha';
 import appBackend from '@backstage/plugin-app-backend';
 import authBackend from '@backstage/plugin-auth-backend';
 import guestAuthProvider from '@backstage/plugin-auth-backend-module-guest-provider';
@@ -23,6 +25,7 @@ import aiModelCatalogModule from '@backstage/plugin-catalog-backend-module-ai-mo
 import incrementalIngestionModule from '@backstage/plugin-catalog-backend-module-incremental-ingestion';
 import catalogLogsModule from '@backstage/plugin-catalog-backend-module-logs';
 import scaffolderEntityModel from '@backstage/plugin-catalog-backend-module-scaffolder-entity-model';
+import { catalogModelExtensionPoint } from '@backstage/plugin-catalog-node/alpha';
 import permissionBackend from '@backstage/plugin-permission-backend';
 import allowAllPermissionPolicy from '@backstage/plugin-permission-backend-module-allow-all-policy';
 import searchBackend from '@backstage/plugin-search-backend';
@@ -33,6 +36,7 @@ import agenticChatBackend from '@red-hat-developer-hub/backstage-plugin-agentic-
 import aiModelServerCatalogModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-model-server';
 import aiResourceAgentCatalogModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-resource-agent';
 import aiResourceExtensionsCatalogModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-resource-extensions';
+import { agentRhdhChatAiResourceEntityModel } from '@red-hat-developer-hub/backstage-plugin-catalog-model-ai-resource-agent-rhdh-chat';
 import ogxEntityProvider from '@red-hat-developer-hub/backstage-plugin-ogx-entity-provider';
 
 const backend = createBackend();
@@ -50,6 +54,22 @@ backend.add(aiModelCatalogModule);
 backend.add(aiModelServerCatalogModule);
 backend.add(aiResourceAgentCatalogModule);
 backend.add(aiResourceExtensionsCatalogModule);
+backend.add(
+  createBackendModule({
+    pluginId: 'catalog',
+    moduleId: 'rhdh-chat-agent-model',
+    register(registry) {
+      registry.registerInit({
+        deps: { model: catalogModelExtensionPoint },
+        async init({ model }) {
+          model.addModelSource(
+            CatalogModelSources.static([agentRhdhChatAiResourceEntityModel]),
+          );
+        },
+      });
+    },
+  }),
+);
 backend.add(catalogLogsModule);
 
 // techdocs

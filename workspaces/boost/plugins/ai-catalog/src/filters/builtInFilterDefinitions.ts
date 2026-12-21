@@ -17,7 +17,7 @@
 import type { Entity } from '@backstage/catalog-model';
 
 import type { FilterDefinition } from '../blueprints/AiCatalogFilterBlueprint';
-import { getCategoryMeta } from '../utils/categoryMeta';
+import { getCategoryMeta, getCategoryType } from '../utils/categoryMeta';
 import { getProvider, getSpecField } from '../utils/entityFields';
 
 function uniqueSorted(
@@ -44,8 +44,8 @@ function matchesCaseInsensitive(
 function visibleCategoryOptions(entities: Entity[]) {
   const types = new Set<string>();
   for (const entity of entities) {
-    const type = getSpecField(entity, 'type');
-    if (type) types.add(type.toLowerCase());
+    const type = getCategoryType(getSpecField(entity, 'type'));
+    if (type) types.add(type);
   }
 
   return Array.from(types)
@@ -59,7 +59,10 @@ export const categoryFilterDefinition: FilterDefinition = {
   labelKey: 'catalog.filter.type',
   getOptions: visibleCategoryOptions,
   matchEntity: (entity: Entity, values: string[]) =>
-    matchesCaseInsensitive(getSpecField(entity, 'type'), values),
+    matchesCaseInsensitive(
+      getCategoryType(getSpecField(entity, 'type')),
+      values,
+    ),
   priority: 100,
 };
 
