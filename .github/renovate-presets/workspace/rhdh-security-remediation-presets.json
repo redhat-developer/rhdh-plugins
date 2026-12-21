@@ -1,0 +1,28 @@
+{
+  "packageRules": [
+    {
+      "description": "all Security Remediation minor updates",
+      "matchFileNames": ["workspaces/security-remediation/**"],
+      "extends": [
+        "github>redhat-developer/rhdh-plugins//.github/renovate-presets/base/rhdh-minor-presets(Security Remediation)"
+      ],
+      "addLabels": ["security-remediation"]
+    },
+    {
+      "description": "all Security Remediation patch updates",
+      "matchFileNames": ["workspaces/security-remediation/**"],
+      "extends": [
+        "github>redhat-developer/rhdh-plugins//.github/renovate-presets/base/rhdh-patch-presets(Security Remediation)"
+      ],
+      "addLabels": ["security-remediation"]
+    },
+    {
+      "description": "all Security Remediation dev dependency updates",
+      "matchFileNames": ["workspaces/security-remediation/**"],
+      "extends": [
+        "github>redhat-developer/rhdh-plugins//.github/renovate-presets/base/rhdh-devdependency-presets(Security Remediation)"
+      ],
+      "addLabels": ["security-remediation"]
+    }
+  ]
+}
