@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page, type Route } from '@playwright/test';
 
 import {
   NotebookSurfacePage,
@@ -525,5 +525,162 @@ test.describe('Intelligent assistant notebooks', () => {
 
     await notebooks.expectNotebookCardDisplayed(renamedName);
     await notebooks.deleteNotebookCardFromGrid(renamedName);
+  });
+
+  test('create modal: custom name is shown in the editor and on the grid', async () => {
+    await notebooks.gotoFullscreenNotebooksTab();
+    const name = 'QE Created Notebook';
+
+    const modal = await notebooks.openCreateNotebookModalFromEmptyList();
+    await modal.fillName(name);
+    await modal.confirmCreate(0);
+
+    await expect(sharedPage).toHaveURL(NOTEBOOK_EDITOR_URL_RE);
+    await expect(notebooks.sidebarTitleText()).toContainText(name);
+
+    await notebooks.clickCloseNotebookEditor();
+    await notebooks.expectNotebookCardDisplayed(name);
+    await notebooks.deleteNotebookCardFromGrid(name);
+  });
+
+  test('create modal: header button on a non-empty grid uses the typed name', async () => {
+    await notebooks.gotoFullscreenNotebooksTab();
+    const existing = 'Grid Seed Notebook';
+    const created = 'Header Created Notebook';
+
+    const seed = await notebooks.openCreateNotebookModalFromEmptyList();
+    await seed.fillName(existing);
+    await seed.confirmCreate(0);
+    await notebooks.clickCloseNotebookEditor();
+    await notebooks.expectNotebookCardDisplayed(existing);
+
+    const modal = await notebooks.openCreateNotebookModalFromEmptyList();
+    await modal.fillName(created);
+    await modal.confirmCreate(0);
+    await expect(notebooks.sidebarTitleText()).toContainText(created);
+
+    await notebooks.clickCloseNotebookEditor();
+    await notebooks.expectNotebookCardDisplayed(created);
+    await notebooks.deleteNotebookCardFromGrid(created);
+    await notebooks.deleteNotebookCardFromGrid(existing);
+  });
+
+  test('create modal: staged file is uploaded after the notebook opens', async ({}, testInfo) => {
+    const { absolutePath, fileName } = localeNotebookUpload1Path(
+      testInfo.project.name,
+    );
+    const name = 'Notebook With File';
+
+    await notebooks.gotoFullscreenNotebooksTab();
+    const modal = await notebooks.openCreateNotebookModalFromEmptyList();
+    await modal.fillName(name);
+    await modal.selectFilesViaBrowsePicker([absolutePath]);
+    await modal.expectStagedFileCountCaptionVisible(
+      1,
+      NOTEBOOK_SESSION_MAX_DOCUMENTS,
+    );
+    await modal.confirmCreate(1);
+
+    await expect(sharedPage).toHaveURL(NOTEBOOK_EDITOR_URL_RE);
+    await notebooks.expectDocumentFileListedInSidebar(fileName);
+    await notebooks.clickCloseNotebookEditor();
+
+    await notebooks.expectNotebookCardShowsDocumentCount(
+      notebooks.notebookCardByDisplayedName(name),
+      1,
+    );
+    await notebooks.deleteNotebookCardFromGrid(name);
+  });
+
+  test('create modal: close icon does not create a notebook', async () => {
+    await notebooks.gotoFullscreenNotebooksTab();
+    const cardsBefore = await notebooks.untitledNotebookCards().count();
+    const name = 'Closed Without Create';
+
+    const modal = await notebooks.openCreateNotebookModalFromEmptyList();
+    await modal.fillName(name);
+    await modal.clickTitleClose();
+
+    await notebooks.expectNotebookCardAbsent(name);
+    await notebooks.expectUntitledNotebookCardCount(cardsBefore);
+    await expect(sharedPage).not.toHaveURL(NOTEBOOK_EDITOR_URL_RE);
+  });
+
+  test('create modal: Escape does not create a notebook', async () => {
+    await notebooks.gotoFullscreenNotebooksTab();
+    const cardsBefore = await notebooks.untitledNotebookCards().count();
+    const name = 'Escaped Without Create';
+
+    const modal = await notebooks.openCreateNotebookModalFromEmptyList();
+    await modal.fillName(name);
+    await modal.dismissViaEscape();
+
+    await notebooks.expectNotebookCardAbsent(name);
+    await notebooks.expectUntitledNotebookCardCount(cardsBefore);
+    await expect(sharedPage).not.toHaveURL(NOTEBOOK_EDITOR_URL_RE);
+  });
+
+  test('create modal: backdrop click does not create a notebook', async () => {
+    await notebooks.gotoFullscreenNotebooksTab();
+    const cardsBefore = await notebooks.untitledNotebookCards().count();
+    const name = 'Backdrop Without Create';
+
+    const modal = await notebooks.openCreateNotebookModalFromEmptyList();
+    await modal.fillName(name);
+    await modal.dismissViaBackdrop();
+
+    await notebooks.expectNotebookCardAbsent(name);
+    await notebooks.expectUntitledNotebookCardCount(cardsBefore);
+    await expect(sharedPage).not.toHaveURL(NOTEBOOK_EDITOR_URL_RE);
+  });
+
+  test('create modal: API failure stays on the list and retry succeeds', async () => {
+    await notebooks.gotoFullscreenNotebooksTab();
+    const cardsBefore = await notebooks.untitledNotebookCards().count();
+    const name = 'Retry After Failure';
+    let failNextCreate = true;
+
+    const failOnce = async (route: Route) => {
+      const request = route.request();
+      const isSessionCreate =
+        request.method() === 'POST' &&
+        /\/v1\/sessions\/?$/.test(new URL(request.url()).pathname);
+      if (failNextCreate && isSessionCreate) {
+        failNextCreate = false;
+        await route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({ status: 'error', error: 'boom' }),
+        });
+        return;
+      }
+      await route.fallback();
+    };
+
+    await sharedPage.route(
+      '**/api/intelligent-assistant/notebooks/v1/**',
+      failOnce,
+    );
+    try {
+      const modal = await notebooks.openCreateNotebookModalFromEmptyList();
+      await modal.fillName(name);
+      await modal.createButton(0).click({ force: true });
+      await modal.expectCreateError();
+      await expect(modal.dialog()).toBeVisible();
+      await notebooks.expectNotebookCardAbsent(name);
+      await expect(sharedPage).not.toHaveURL(NOTEBOOK_EDITOR_URL_RE);
+      await notebooks.expectUntitledNotebookCardCount(cardsBefore);
+
+      await modal.confirmCreate(0);
+      await expect(notebooks.sidebarTitleText()).toContainText(name);
+      await notebooks.clickCloseNotebookEditor();
+      await notebooks.expectNotebookCardDisplayed(name);
+      await notebooks.deleteNotebookCardFromGrid(name);
+    } finally {
+      await sharedPage.unroute(
+        '**/api/intelligent-assistant/notebooks/v1/**',
+        failOnce,
+      );
+    }
   });
 });
