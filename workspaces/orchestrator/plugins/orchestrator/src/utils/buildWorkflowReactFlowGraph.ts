@@ -28,12 +28,12 @@ export type WorkflowFlowNodeData = {
 };
 
 type WorkflowStateCondition = {
-  transition?: string;
+  transition?: string | { nextState?: string };
   condition?: string;
 };
 
 type WorkflowStateError = {
-  transition?: string;
+  transition?: string | { nextState?: string };
   error?: string;
 };
 
@@ -171,24 +171,30 @@ export const buildWorkflowReactFlowGraph = (
     }
 
     state.dataConditions?.forEach(condition => {
-      if (condition.transition) {
-        addEdge(stateName, condition.transition);
+      const target = getTransitionTarget(condition.transition);
+      if (target) {
+        addEdge(stateName, target);
       }
     });
 
     if (state.defaultCondition?.transition) {
-      addEdge(stateName, state.defaultCondition.transition);
+      const target = getTransitionTarget(state.defaultCondition.transition);
+      if (target) {
+        addEdge(stateName, target);
+      }
     }
 
     state.eventConditions?.forEach(condition => {
-      if (condition.transition) {
-        addEdge(stateName, condition.transition);
+      const target = getTransitionTarget(condition.transition);
+      if (target) {
+        addEdge(stateName, target);
       }
     });
 
     state.onErrors?.forEach(error => {
-      if (error.transition) {
-        addEdge(stateName, error.transition);
+      const target = getTransitionTarget(error.transition);
+      if (target) {
+        addEdge(stateName, target);
       }
     });
   }
