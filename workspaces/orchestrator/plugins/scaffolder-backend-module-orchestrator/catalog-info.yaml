@@ -1,0 +1,21 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: rhdh-pkg-scaffolder-backend-module-orchestrator
+  title: '@red-hat-developer-hub/backstage-plugin-scaffolder-backend-module-orchestrator'
+  description: Adds Scaffolder actions that let software templates invoke Orchestrator workflows.
+  tags:
+    - backend-plugin-module
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-plugins
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/orchestrator/plugins/scaffolder-backend-module-orchestrator/
+    rhdh.redhat.com/npm-package: '@red-hat-developer-hub/backstage-plugin-scaffolder-backend-module-orchestrator'
+  links:
+    - url: https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/orchestrator/plugins/scaffolder-backend-module-orchestrator
+      title: Package source
+      icon: github
+spec:
+  type: backstage-backend-plugin
+  lifecycle: active
+  owner: group:default/rhdh-plugin-team
+  subcomponentOf: component:default/red-hat-developer-hub-orchestrator
