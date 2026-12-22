@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: red-hat-developer-hub-extensions
   title: RHDH Extensions plugin
-  description: Extensions plugin that will live in Backstage Community Plugin.
+  description: Helps users discover plugins for Red Hat Developer Hub, review their details, and install or configure supported plugins through the Extensions Catalog.
   annotations:
     backstage.io/techdocs-ref: dir:.
     github.com/project-slug: redhat-developer/rhdh-plugins
@@ -20,5 +20,5 @@ metadata:
 spec:
   type: backstage-plugin
   lifecycle: active
-  owner: rhdh-ui-team
-  subcomponentOf: rhdh-plugins
+  owner: group:default/rhdh-ui-team
+  system: rhdh-plugins
