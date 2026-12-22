@@ -20,6 +20,8 @@ export const GITHUB_BATCH_SIZE = 100;
 export const GITHUB_DEPLOYMENT_STATUSES_PAGE_SIZE = 10;
 /** Maximum status pages fetched per deployment when searching for a success. */
 export const MAX_DEPLOYMENT_STATUS_PAGES = 5;
+/** Maximum GraphQL search pages for PR list fetches (reviews, commit statuses). */
+export const MAX_SEARCH_PAGES = 10;
 
 /**
  * Default client-side cap for GitHub list/compare fetches (deployments,
