@@ -1,0 +1,2 @@
+p, role:default/pr-compass-reader, pr-compass.pull-request.read, read, allow
+g, group:development/guests, role:default/pr-compass-reader
