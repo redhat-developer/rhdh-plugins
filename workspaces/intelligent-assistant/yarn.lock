@@ -39,26 +39,26 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@adobe/react-spectrum@npm:3.47.7":
-  version: 3.47.7
-  resolution: "@adobe/react-spectrum@npm:3.47.7"
+"@adobe/react-spectrum@npm:3.47.8":
+  version: 3.47.8
+  resolution: "@adobe/react-spectrum@npm:3.47.8"
   dependencies:
     "@internationalized/date": "npm:^3.12.4"
-    "@react-types/shared": "npm:^3.37.0"
+    "@react-types/shared": "npm:^3.37.1"
     "@spectrum-icons/ui": "npm:^3.7.2"
     "@spectrum-icons/workflow": "npm:^4.3.2"
     "@swc/helpers": "npm:^0.5.0"
     client-only: "npm:^0.0.1"
     clsx: "npm:^2.0.0"
-    react-aria: "npm:3.53.1"
-    react-aria-components: "npm:1.22.1"
-    react-stately: "npm:3.51.0"
+    react-aria: "npm:3.54.0"
+    react-aria-components: "npm:1.23.0"
+    react-stately: "npm:3.52.0"
     react-transition-group: "npm:^4.4.5"
     use-sync-external-store: "npm:^1.6.0"
   peerDependencies:
     react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
     react-dom: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
-  checksum: 10c0/49c47e60c424a1601ef1e9f3042722e2135a28f2179771d602fe6098e2654d0919244527882983bd56de12de938c98eeb3b6a69dd1bf84f104986e9335967f98
+  checksum: 10c0/a06aa2310e93cb1dd786bb8a951a3368bf2ad6c86ce0a19edb59d5e911a6b27009e9e2e9461607d7a454ad67c7f16fdd0dd7d4bcb4a09a4519903821f3dbe7fe
   languageName: node
   linkType: hard
 
@@ -9732,12 +9732,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@react-types/shared@npm:3.37.0":
-  version: 3.37.0
-  resolution: "@react-types/shared@npm:3.37.0"
+"@react-types/shared@npm:3.37.1":
+  version: 3.37.1
+  resolution: "@react-types/shared@npm:3.37.1"
   peerDependencies:
+    "@types/react": ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
     react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
-  checksum: 10c0/13f3bc02e024f58bec3b1a3f47c738fb5960015eee33a55ea0dfdb9c66cdca831e843190c60d0225b18e728ef930fa6d62179f651c2cc35b2bd848c309eff715
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+  checksum: 10c0/3adc34223221a9253f3e4c24b53cc08afefb6d745ac1d3dda13c2dbb8d5092baac1f6bb37e3126da07981d2fddb42691721f4271ec0ad6b7e6e9dbbac2021f15
   languageName: node
   linkType: hard
 
@@ -9877,7 +9881,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@red-hat-developer-hub/backstage-plugin-intelligent-assistant@workspace:plugins/intelligent-assistant"
   dependencies:
-    "@adobe/react-spectrum": "npm:3.47.7"
+    "@adobe/react-spectrum": "npm:3.47.8"
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/core-components": "npm:^0.18.16"
     "@backstage/core-plugin-api": "npm:^1.13.0"
