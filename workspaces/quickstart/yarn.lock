@@ -1279,23 +1279,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-rbac-common@npm:^1.19.0":
-  version: 1.20.0
-  resolution: "@backstage-community/plugin-rbac-common@npm:1.20.0"
+"@backstage-community/plugin-rbac-common@npm:^2.1.1, @backstage-community/plugin-rbac-common@npm:^2.3.0":
+  version: 2.3.0
+  resolution: "@backstage-community/plugin-rbac-common@npm:2.3.0"
   peerDependencies:
-    "@backstage/errors": ^1.2.7
-    "@backstage/plugin-permission-common": ^0.9.1
-  checksum: 10c0/b2962153c4788893cc370c1ab98cb1c6d9ecafc00fc8a136467f9b92c95806a84936b917384eb4627ea11586a53f1d0db556a9bb8c3caff3e0132c684e678de9
-  languageName: node
-  linkType: hard
-
-"@backstage-community/plugin-rbac-common@npm:^2.1.1":
-  version: 2.1.1
-  resolution: "@backstage-community/plugin-rbac-common@npm:2.1.1"
-  peerDependencies:
-    "@backstage/errors": ^1.3.1
-    "@backstage/plugin-permission-common": ^0.9.10
-  checksum: 10c0/531263896c0e428bd0d73c8aec9d9099deb500ae2e3b641ca515d1c5bc5b31c2db809931f431fc5dcb09b056a6476a0488cd14309a5ea19aa0a04b78fe6c3b4c
+    "@backstage/errors": ^1.3.2
+    "@backstage/plugin-permission-common": ^0.9.12
+  checksum: 10c0/71ddad4058d17db0f394cc57274c9243eacfdbb235d4c1cf4c64bb2c6fd4e8d524ff1139508f7a7e96032ac568bb09dde128c291394b23aa0c9496b21dc0b181
   languageName: node
   linkType: hard
 
@@ -9610,7 +9600,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@red-hat-developer-hub/backstage-plugin-quickstart@workspace:plugins/quickstart"
   dependencies:
-    "@backstage-community/plugin-rbac-common": "npm:^1.19.0"
+    "@backstage-community/plugin-rbac-common": "npm:^2.3.0"
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/core-components": "npm:^0.18.16"
     "@backstage/core-plugin-api": "npm:^1.13.0"
