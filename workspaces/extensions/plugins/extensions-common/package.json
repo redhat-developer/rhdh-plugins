@@ -35,20 +35,20 @@
     "postpack": "backstage-cli package postpack"
   },
   "dependencies": {
-    "@backstage/backend-plugin-api": "^1.12.0",
-    "@backstage/catalog-client": "^1.16.4",
-    "@backstage/catalog-model": "^1.10.3",
-    "@backstage/errors": "^1.4.0",
-    "@backstage/plugin-permission-common": "^0.9.13"
+    "@backstage/backend-plugin-api": "^1.12.1",
+    "@backstage/catalog-client": "^1.16.5",
+    "@backstage/catalog-model": "^1.10.4",
+    "@backstage/errors": "^1.4.1",
+    "@backstage/plugin-permission-common": "^0.9.14"
   },
   "devDependencies": {
-    "@backstage/backend-test-utils": "^1.12.0",
-    "@backstage/cli": "^0.36.8",
-    "@backstage/core-plugin-api": "^1.13.0"
+    "@backstage/backend-test-utils": "^1.13.0",
+    "@backstage/cli": "^0.37.0",
+    "@backstage/core-plugin-api": "^1.13.1"
   },
   "peerDependencies": {
-    "@backstage/backend-plugin-api": "^1.12.0",
-    "@backstage/types": "^1.2.2"
+    "@backstage/backend-plugin-api": "^1.12.1",
+    "@backstage/types": "^1.2.3"
   },
   "files": [
     "dist"
