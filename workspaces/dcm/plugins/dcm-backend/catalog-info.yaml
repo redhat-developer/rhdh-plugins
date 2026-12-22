@@ -1,0 +1,21 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: rhdh-pkg-dcm-backend
+  title: '@red-hat-developer-hub/backstage-plugin-dcm-backend'
+  description: Proxies requests to the DCM control plane and handles access checks and authentication for the portal.
+  tags:
+    - backend-plugin
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-plugins
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/dcm/plugins/dcm-backend/
+    rhdh.redhat.com/npm-package: '@red-hat-developer-hub/backstage-plugin-dcm-backend'
+  links:
+    - url: https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/dcm/plugins/dcm-backend
+      title: Package source
+      icon: github
+spec:
+  type: backstage-backend-plugin
+  lifecycle: experimental
+  owner: group:default/dcm-team
+  subcomponentOf: component:default/dcm
