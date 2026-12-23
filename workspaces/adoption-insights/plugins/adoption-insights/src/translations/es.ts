@@ -23,6 +23,7 @@ import { adoptionInsightsTranslationRef } from './ref';
  */
 const adoptionInsightsTranslationEs = createTranslationMessages({
   ref: adoptionInsightsTranslationRef,
+  full: true,
   messages: {
     'activeUsers.averagePrefix':
       'El promedio del número máximo de usuarios activos fue de',
