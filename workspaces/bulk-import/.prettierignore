@@ -11,3 +11,4 @@ report-legacy.api.md
 plugins/bulk-import-backend/api-docs
 plugins/bulk-import-backend/src/generated/openapi.d.ts
 plugins/bulk-import-backend/src/generated/openapidocument.ts
+knip-report.md
