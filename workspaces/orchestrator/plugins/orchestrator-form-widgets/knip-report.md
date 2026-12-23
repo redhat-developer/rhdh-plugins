@@ -4,4 +4,5 @@
 
 | Name                                                            | Location          | Severity |
 | :-------------------------------------------------------------- | :---------------- | :------- |
-| @red-hat-developer-hub/backstage-plugin-orchestrator-form-react | package.json:70:6 | error    |
+| @red-hat-developer-hub/backstage-plugin-orchestrator-form-react | package.json:74:6 | error    |
+
