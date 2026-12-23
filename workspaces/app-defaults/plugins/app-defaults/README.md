@@ -223,7 +223,7 @@ Override entry points (for advanced installs):
 | `./catalog-plugin-override`           | Catalog index empty state, overview layout, Dependencies / System Diagram tabs, card attachments |
 | `./catalog-graph-plugin-override`     | Graph empty state, RHDH relations graph cards                                                    |
 | `./api-docs-plugin-override`          | API docs empty state, definition card hidden on Overview, API cards on Dependencies              |
-| `./scaffolder-plugin-override`        | Scaffolder empty state                                                                           |
+| `./scaffolder-plugin-override`        | Scaffolder empty state and task list table (server-side sorting, auto-refresh)                   |
 | `./docs-plugin-override`              | TechDocs empty state                                                                             |
 | `./global-header`                     | Default toolbar widgets and dropdown menu items (`pluginId: 'global-header'`)                    |
 | `./global-header-module`              | Global header wrapper + system icons only (no default toolbar/menu items)                        |
