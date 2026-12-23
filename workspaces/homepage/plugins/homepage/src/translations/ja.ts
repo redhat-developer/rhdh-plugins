@@ -23,6 +23,7 @@ import { homepageTranslationRef } from './ref';
  */
 const homepageTranslationJa = createTranslationMessages({
   ref: homepageTranslationRef,
+  full: true,
   messages: {
     'header.welcome': 'おかえりなさい!',
     'header.welcomePersonalized': 'おかえりなさい、{{name}}!',
