@@ -4,5 +4,11 @@
 
 | Name                  | Location          | Severity |
 | :-------------------- | :---------------- | :------- |
-| @backstage/test-utils | package.json:70:6 | error    |
+| @backstage/test-utils | package.json:88:6 | error    |
+
+## Referenced optional peerDependencies (1)
+
+| Name              | Location     | Severity |
+| :---------------- | :----------- | :------- |
+| @material-ui/core | package.json | error    |
 
