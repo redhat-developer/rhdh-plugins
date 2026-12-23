@@ -4,3 +4,4 @@ coverage
 .vscode
 .eslintrc.js
 **/dist/install-dynamic-plugins.cjs
+knip-report.md
