@@ -7,3 +7,4 @@ coverage
 report.api.md
 report-alpha.api.md
 !.prettierrc.js
+knip-report.md
