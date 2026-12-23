@@ -23,6 +23,7 @@ import { globalHeaderTranslationRef } from './ref';
  */
 const globalHeaderTranslationDe = createTranslationMessages({
   ref: globalHeaderTranslationRef,
+  full: true,
   messages: {
     'help.tooltip': 'Hilfe',
     'help.noSupportLinks': 'Keine Supportverknüpfungen',
@@ -69,6 +70,7 @@ const globalHeaderTranslationDe = createTranslationMessages({
     'create.templates.errorFetching': 'Fehler beim Abrufen der Vorlagen',
     'create.templates.noTemplatesAvailable': 'Keine Vorlagen verfügbar',
     'components.visualizerDashboard': 'Visualizer-Dashboard',
+    'applicationLauncher.developerHub': 'Developer Hub',
   },
 });
 
