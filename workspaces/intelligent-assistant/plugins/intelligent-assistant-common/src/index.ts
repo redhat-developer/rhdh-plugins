@@ -20,5 +20,6 @@
  * @packageDocumentation
  */
 
+export * from './notebookDocuments';
 export * from './permissions';
 export * from './savedPrompts';

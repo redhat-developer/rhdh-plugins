@@ -24,6 +24,8 @@ import {
   lightspeedCoreHandlers,
   resetMockStorage,
 } from '../../../../__fixtures__/lightspeedCoreHandlers';
+import { DocumentStore } from '../documents/documentStore';
+import { createMockDocumentDb } from '../documents/testUtils';
 import { VectorStoresOperator } from '../VectorStoresOperator';
 import { SessionService } from './sessionService';
 
@@ -35,6 +37,7 @@ describe('SessionService', () => {
 
   let operator!: VectorStoresOperator;
   let service!: SessionService;
+  let store!: DocumentStore;
 
   beforeAll(() => {
     // ERROR on unhandled requests to catch any real HTTP calls
@@ -49,7 +52,8 @@ describe('SessionService', () => {
     resetMockStorage();
     VectorStoresOperator.resetInstance(); // Reset singleton before each test
     operator = VectorStoresOperator.getInstance(LIGHTSPEED_CORE_ADDR, logger);
-    service = new SessionService(operator, logger);
+    store = new DocumentStore(createMockDocumentDb().db);
+    service = new SessionService(operator, logger, store);
   });
 
   afterEach(() => {
@@ -293,6 +297,40 @@ describe('SessionService', () => {
       expect(sessions[0].session_id).toBe(session3.session_id);
       expect(sessions[1].session_id).toBe(session2.session_id);
       expect(sessions[2].session_id).toBe(session1.session_id);
+    });
+  });
+
+  describe('document store integration', () => {
+    it('derives document_count from the document store', async () => {
+      const session = await service.createSession(mockUserId, 'S1', 'd');
+      await store.insertOrReplace({
+        session_id: session.session_id,
+        user_id: mockUserId,
+        title: 'Doc A',
+        file_name: 'a.md',
+        file_type: 'md',
+        file: Buffer.from('a'),
+      });
+
+      const read = await service.readSession(session.session_id, mockUserId);
+
+      expect(read.document_count).toBe(1);
+    });
+
+    it('removes document rows when a session is deleted', async () => {
+      const session = await service.createSession(mockUserId, 'S1', 'd');
+      await store.insertOrReplace({
+        session_id: session.session_id,
+        user_id: mockUserId,
+        title: 'Doc A',
+        file_name: 'a.md',
+        file_type: 'md',
+        file: Buffer.from('a'),
+      });
+
+      await service.deleteSession(session.session_id, mockUserId);
+
+      expect(await store.countBySession(session.session_id)).toBe(0);
     });
   });
 });

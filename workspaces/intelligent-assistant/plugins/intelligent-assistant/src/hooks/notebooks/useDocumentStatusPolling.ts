@@ -53,11 +53,7 @@ export const useDocumentStatusPolling = (
           return false;
         }
         const status = query.state.data?.status;
-        if (
-          status === 'completed' ||
-          status === 'failed' ||
-          status === 'cancelled'
-        ) {
+        if (status === 'completed' || status === 'failed') {
           return false;
         }
         return POLL_INTERVAL_MS;

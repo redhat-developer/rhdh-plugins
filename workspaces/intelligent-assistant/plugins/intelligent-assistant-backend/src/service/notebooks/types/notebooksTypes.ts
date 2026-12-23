@@ -1,3 +1,5 @@
+import type { NotebookSessionDocument } from '@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common';
+
 /*
  * Copyright Red Hat, Inc.
  *
@@ -41,16 +43,6 @@ export interface NotebookSession {
 }
 
 /**
- * Document within a session
- */
-export interface SessionDocument {
-  document_id: string;
-  source_type: 'text' | 'pdf' | 'md' | 'json' | 'yaml' | 'log';
-  created_at: string;
-  updated_at: string;
-}
-
-/**
  * API Response types
  */
 export interface SessionResponse {
@@ -80,7 +72,7 @@ export interface DocumentResponse {
 export interface DocumentListResponse {
   status: 'success' | 'error';
   session_id?: string;
-  documents?: SessionDocument[];
+  documents?: NotebookSessionDocument[];
   count?: number;
   error?: string;
 }
@@ -169,7 +161,7 @@ export const createDocumentResponse = (
  */
 export const createDocumentListResponse = (
   session_id: string,
-  documents: SessionDocument[],
+  documents: NotebookSessionDocument[],
 ): DocumentListResponse => {
   return {
     status: 'success',
@@ -178,3 +170,16 @@ export const createDocumentListResponse = (
     count: documents.length,
   };
 };
+
+/**
+ * Document processing lifecycle state and the document-related API response
+ * shapes are shared with the frontend via
+ * `@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common`
+ * (RHIDP-18487); re-exported here for internal callers.
+ */
+export type {
+  NotebookDocumentRetryResponse,
+  NotebookDocumentStatus,
+  NotebookDocumentStatusResponse,
+  NotebookSessionDocument,
+} from '@red-hat-developer-hub/backstage-plugin-intelligent-assistant-common';
