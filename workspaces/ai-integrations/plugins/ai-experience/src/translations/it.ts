@@ -23,6 +23,7 @@ import { aiExperienceTranslationRef } from './ref';
  */
 const aiExperienceTranslationIt = createTranslationMessages({
   ref: aiExperienceTranslationRef,
+  full: true,
   messages: {
     'page.title': 'Esperienza di intelligenza artificiale',
     'page.subtitle':

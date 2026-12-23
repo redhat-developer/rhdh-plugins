@@ -23,6 +23,7 @@ import { aiExperienceTranslationRef } from './ref';
  */
 const aiExperienceTranslationDe = createTranslationMessages({
   ref: aiExperienceTranslationRef,
+  full: true,
   messages: {
     'page.title': 'KI-Erfahrung',
     'page.subtitle': 'Erkunden Sie KI-Modelle, Server, News und Lernressourcen',
@@ -68,6 +69,7 @@ const aiExperienceTranslationDe = createTranslationMessages({
     'accessibility.close': 'schließen',
     'accessibility.aiIllustration': 'KI-Illustration',
     'accessibility.aiModelsIllustration': 'Illustration von KI-Modellen',
+    'learn.explore.cta': 'Zum Katalog',
   },
 });
 
