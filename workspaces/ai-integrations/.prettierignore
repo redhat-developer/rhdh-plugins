@@ -4,3 +4,4 @@ dist-dynamic
 coverage
 .vscode
 .eslintrc.js
+knip-report.md
