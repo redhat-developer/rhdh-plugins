@@ -4,3 +4,4 @@ coverage
 .vscode
 .eslintrc.js
 packages/app/e2e-tests/fixtures/dcm/invalid-catalog-item.yaml
+knip-report.md
