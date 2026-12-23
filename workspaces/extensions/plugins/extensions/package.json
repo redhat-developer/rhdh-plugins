@@ -61,7 +61,6 @@
     "@backstage/core-compat-api": "^0.6.0",
     "@backstage/core-components": "^0.18.16",
     "@backstage/core-plugin-api": "^1.13.0",
-    "@backstage/frontend-defaults": "^0.5.8",
     "@backstage/frontend-plugin-api": "^1.0.0",
     "@backstage/plugin-app-react": "^0.3.0",
     "@backstage/plugin-catalog-react": "^4.0.0",
@@ -86,6 +85,7 @@
   "devDependencies": {
     "@backstage/cli": "^0.36.8",
     "@backstage/dev-utils": "^1.2.0",
+    "@backstage/frontend-defaults": "^0.5.8",
     "@backstage/test-utils": "^1.8.0",
     "@red-hat-developer-hub/backstage-plugin-app-defaults": "^1.12.0",
     "@red-hat-developer-hub/backstage-plugin-theme": "^1.4.1",
