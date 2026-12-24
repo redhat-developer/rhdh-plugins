@@ -46,8 +46,7 @@ export class Semaphore {
 }
 
 export type Outcome<T, Item> =
-  | { ok: true; value: T; item: Item }
-  | { ok: false; error: Error; item: Item };
+  { ok: true; value: T; item: Item } | { ok: false; error: Error; item: Item };
 
 /**
  * Run `fn` over `items` with at most `limit` concurrent executions.
