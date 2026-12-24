@@ -31,10 +31,10 @@ g, group:default/APPROVED_GROUP, role:default/agentic-chat-user
 
 ### Successful responses
 
-The routes below are relative to `/api/agentic-chat`. For proxied routes, the backend passes through LCORE's success status and JSON body.
+The routes below are relative to `/api/agentic-chat`.
 
 - GET `/health` returns `200 OK` with `{ "status": "ok" }` for unauthenticated callers. It checks the plugin backend independently of LCORE.
-- POST `/v1/agent/run` returns `202 Accepted` with `{ "workflow_id": "wf-1", "status": "running" }` when LCORE accepts the run.
+- POST `/v1/agent/run` returns `200 OK` with `Content-Type: text/event-stream`. The backend sets `streaming: true` on every request to LCORE. Clients omit this field and read the SSE records as they arrive. The `workflow.started` event includes the workflow ID, `response.delta` carries answer text, and `workflow.completed` carries the final step output.
 - GET `/v2/conversations` returns `200 OK` with a `conversations` array. Each entry contains `conversation_id`, `topic_summary` (which can be null), and `last_message_timestamp` (Unix seconds). An empty list is `{ "conversations": [] }`.
 - GET `/v2/conversations/:conversationId` returns `200 OK` with `conversation_id` and a `chat_history` array of turns.
 - DELETE `/v2/conversations/:conversationId` returns `200 OK` with `conversation_id`, a boolean `deleted`, and a human-readable `response` when LCORE returns JSON. If the runtime returns `204 No Content`, the response has an empty body.

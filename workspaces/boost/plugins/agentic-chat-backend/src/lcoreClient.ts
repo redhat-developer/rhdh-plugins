@@ -16,6 +16,8 @@
 
 import { request, type IncomingMessage } from 'node:http';
 import { json } from 'node:stream/consumers';
+import { pipeline } from 'node:stream/promises';
+import type { AgentExecutionInput } from '@red-hat-developer-hub/backstage-plugin-agentic-chat-common';
 import type { LoggerService } from '@backstage/backend-plugin-api';
 import type { Response } from 'express';
 import {
@@ -48,11 +50,17 @@ export function createLcoreForwarder(baseUrl: string, logger: LoggerService) {
     path: string,
     method: string,
     response: Response,
-    body?: unknown,
+    body?: AgentExecutionInput,
   ) {
     const query = new URLSearchParams({
       user_id: response.locals.userEntityRef,
     });
+    if (response.destroyed) return;
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    const timeout = AbortSignal.timeout(30_000);
+    timeout.addEventListener('abort', abort, { once: true });
+    response.once('close', abort);
     try {
       const payload = JSON.stringify(body);
       const upstream = await new Promise<IncomingMessage>((resolve, reject) => {
@@ -66,10 +74,11 @@ export function createLcoreForwarder(baseUrl: string, logger: LoggerService) {
               payload === undefined
                 ? undefined
                 : {
+                    Accept: 'text/event-stream',
                     'Content-Type': 'application/json',
                     'Content-Length': Buffer.byteLength(payload),
                   },
-            signal: AbortSignal.timeout(30_000),
+            signal: controller.signal,
           },
           resolve,
         );
@@ -95,6 +104,23 @@ export function createLcoreForwarder(baseUrl: string, logger: LoggerService) {
         response.status(status).json({ error: 'Chat runtime request failed' });
         return;
       }
+      if (body?.streaming) {
+        const mediaType = upstream.headers['content-type']?.split(';')[0];
+        if (mediaType?.trim().toLowerCase() !== 'text/event-stream') {
+          upstream.destroy();
+          throw new Error('Expected an LCORE event stream');
+        }
+        // A healthy run can stream well beyond the initial response deadline.
+        timeout.removeEventListener('abort', abort);
+        response.status(upstreamStatus).set({
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          'X-Accel-Buffering': 'no',
+        });
+        response.flushHeaders();
+        await pipeline(upstream, response);
+        return;
+      }
       if (upstreamStatus === HTTP_STATUS_NO_CONTENT) {
         upstream.resume();
         response.status(HTTP_STATUS_NO_CONTENT).end();
@@ -103,10 +129,18 @@ export function createLcoreForwarder(baseUrl: string, logger: LoggerService) {
       const result = await json(upstream);
       response.status(upstreamStatus).json(result);
     } catch {
+      if (response.destroyed) return;
       logger.warn('LCORE request could not be completed');
+      if (response.headersSent) {
+        response.destroy();
+        return;
+      }
       response
         .status(HTTP_STATUS_BAD_GATEWAY)
         .json({ error: 'Chat runtime unavailable' });
+    } finally {
+      timeout.removeEventListener('abort', abort);
+      response.off('close', abort);
     }
   };
 }

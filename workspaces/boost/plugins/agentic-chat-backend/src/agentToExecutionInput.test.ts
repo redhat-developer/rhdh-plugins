@@ -50,6 +50,7 @@ it('interprets Catalog agent fields without constructing a workflow', async () =
   expect(await agentToExecutionInput(agent, input('What failed?'))).toEqual({
     agent: 'support-agent',
     prompt: 'What failed?',
+    streaming: true,
     instructions: 'Help the user',
     tools: ['search'],
     inference_provider: { name: 'openai', model: 'selected-model' },
@@ -81,6 +82,7 @@ it('leaves omitted execution mode and optional capabilities absent', async () =>
   expect(JSON.parse(JSON.stringify(step))).toEqual({
     agent: 'support-agent',
     prompt: 'Hello',
+    streaming: true,
     inference_provider: { name: 'openai', model: 'selected-model' },
   });
 });
