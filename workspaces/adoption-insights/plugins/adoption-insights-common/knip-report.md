@@ -6,3 +6,4 @@
 | :---------------------------------- | :------------- | :------- |
 | @ianvs/prettier-plugin-sort-imports | .prettierrc.js | error    |
 | @spotify/prettier-config            | .prettierrc.js | error    |
+

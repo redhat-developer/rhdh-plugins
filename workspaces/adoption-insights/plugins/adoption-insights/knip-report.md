@@ -2,7 +2,14 @@
 
 ## Unused devDependencies (2)
 
-| Name                    | Location          | Severity |
-| :---------------------- | :---------------- | :------- |
-| @backstage/core-app-api | package.json:84:6 | error    |
-| msw                     | package.json:95:6 | error    |
+| Name                    | Location           | Severity |
+| :---------------------- | :----------------- | :------- |
+| msw                     | package.json:101:6 | error    |
+| @backstage/core-app-api | package.json:90:6  | error    |
+
+## Unlisted dependencies (1)
+
+| Name             | Location                                         | Severity |
+| :--------------- | :----------------------------------------------- | :------- |
+| @backstage/types | src/hooks/__tests__/usePluginDestination.test.ts | error    |
+

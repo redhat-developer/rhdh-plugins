@@ -5,3 +5,4 @@ e2e-test-report-legacy
 e2e-test-report-nfs
 .vscode
 .eslintrc.js
+knip-report.md
