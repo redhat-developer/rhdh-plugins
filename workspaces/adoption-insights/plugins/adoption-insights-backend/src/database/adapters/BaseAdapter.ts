@@ -25,6 +25,10 @@ import {
   TimeSavedTotals,
 } from '../../types/event';
 import { convertToTargetTimezone } from '../../utils/date';
+import {
+  scaffolderTaskCreatedFilter,
+  timeSavedMinutesSql,
+} from '../../utils/scaffolderTaskCreated';
 
 export abstract class BaseDatabaseAdapter implements EventDatabase {
   protected db: Knex;
@@ -191,13 +195,9 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
       .select(
         db.raw(`context->>'entityRef' AS entityref`),
         db.raw('CAST(COUNT(*) as INTEGER) AS runs'),
-        db.raw('COALESCE(SUM(CAST(value as DOUBLE PRECISION)), 0) AS minutes'),
+        db.raw(`${timeSavedMinutesSql()} AS minutes`),
       )
-      .where({
-        action: 'create',
-        subject: 'Task has been created',
-        plugin_id: 'scaffolder',
-      })
+      .where(scaffolderTaskCreatedFilter())
       .whereBetween('created_at', dateRange)
       .whereRaw(`NULLIF(context->>'entityRef', '') IS NOT NULL`)
       .groupByRaw('entityref');
@@ -344,15 +344,9 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
       .select(
         this.db.raw('CAST(COUNT(*) as INTEGER) AS runs'),
         this.db.raw('CAST(COUNT(value) as INTEGER) AS runs_with_estimate'),
-        this.db.raw(
-          'COALESCE(SUM(CAST(value as DOUBLE PRECISION)), 0) AS minutes',
-        ),
+        this.db.raw(`${timeSavedMinutesSql()} AS minutes`),
       )
-      .where({
-        action: 'create',
-        subject: 'Task has been created',
-        plugin_id: 'scaffolder',
-      })
+      .where(scaffolderTaskCreatedFilter())
       .whereBetween('created_at', [start_date, end_date]);
 
     const rows = await query;
