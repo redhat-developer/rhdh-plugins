@@ -95,6 +95,8 @@ export function useLightspeedProviderState(): {
   const pendingOverlayThreadHandoffRef = useRef(false);
   /** Used to detect in-app moves (e.g. Chat ↔ Notebooks) so display mode is not reset to embedded. */
   const lightspeedPathnamePrevRef = useRef<string | null>(null);
+  /** Path to restore when leaving fullscreen (pathname + search). */
+  const preFullscreenPathRef = useRef<string | null>(null);
 
   const isLightspeedRouteRef = useRef(false);
   const isOnNotebooksPathRef = useRef(false);
@@ -127,22 +129,42 @@ export function useLightspeedProviderState(): {
     [closeDrawer, isLightspeedRoute, openDrawer],
   );
 
+  const resolveReturnPath = useCallback(() => {
+    const stored = preFullscreenPathRef.current;
+    preFullscreenPathRef.current = null;
+    if (!stored) {
+      return '/catalog';
+    }
+    const pathOnly = stored.split('?')[0] || stored;
+    if (pathOnly.startsWith(LIGHTSPEED_PATH)) {
+      return '/catalog';
+    }
+    return stored;
+  }, []);
+
+  const capturePreFullscreenPath = useCallback(() => {
+    if (location.pathname.startsWith(LIGHTSPEED_PATH)) {
+      return;
+    }
+    preFullscreenPathRef.current = `${location.pathname}${location.search}`;
+  }, [location.pathname, location.search]);
+
   const navigateBackOrGoToCatalog = useCallback(() => {
     if (!openedViaFABRef.current) {
-      navigate('/catalog');
+      navigate(resolveReturnPath());
       openedViaFABRef.current = true;
       return;
     }
     navigate(-1);
-  }, [navigate]);
+  }, [navigate, resolveReturnPath]);
 
   /**
    * Leaving /lightspeed for overlay/docked must not use navigate(-1): after the first FAB
    * open, navigateBackOrGoToCatalog uses -1 and can land back on /lightspeed (fullscreen).
    */
   const leaveLightspeedRouteForShellDisplayMode = useCallback(() => {
-    navigate('/catalog', { replace: true });
-  }, [navigate]);
+    navigate(resolveReturnPath(), { replace: true });
+  }, [navigate, resolveReturnPath]);
 
   useEffect(() => {
     const pathname = location.pathname;
@@ -216,6 +238,7 @@ export function useLightspeedProviderState(): {
 
     if (rawMode === ChatbotDisplayMode.embedded) {
       if (!isLightspeedRoute) {
+        capturePreFullscreenPath();
         if (shellViewTabRef.current === 1) {
           navigate(`${LIGHTSPEED_PATH}/notebooks`);
         } else {
@@ -238,6 +261,7 @@ export function useLightspeedProviderState(): {
 
     setIsOpen(true);
   }, [
+    capturePreFullscreenPath,
     closeDrawer,
     currentConversationIdState,
     isLightspeedRoute,
@@ -323,6 +347,7 @@ export function useLightspeedProviderState(): {
       syncShellDrawerForMode(mode);
 
       if (mode === ChatbotDisplayMode.embedded) {
+        capturePreFullscreenPath();
         if (embeddedNotebooks) {
           const path =
             embeddedNotebooks === 'notebooks'
@@ -346,6 +371,7 @@ export function useLightspeedProviderState(): {
       }
     },
     [
+      capturePreFullscreenPath,
       currentConversationIdState,
       displayModeState,
       isLightspeedRoute,

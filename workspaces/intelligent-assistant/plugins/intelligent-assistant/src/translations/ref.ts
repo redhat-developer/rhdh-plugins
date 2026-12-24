@@ -277,6 +277,8 @@ export const intelligentAssistantMessages = {
   'conversation.announcement.userMessage':
     'Message from User: {{prompt}}. Message from Bot is loading.',
   'conversation.announcement.responseStopped': 'Response stopped.',
+  'conversation.stream.error':
+    'Something went wrong while generating the response. Please try again.',
 
   // User states
   'user.guest': 'Guest',

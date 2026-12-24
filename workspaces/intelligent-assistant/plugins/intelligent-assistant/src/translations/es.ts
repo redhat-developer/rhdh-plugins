@@ -77,6 +77,8 @@ const intelligentAssistantTranslationEs = createTranslationMessages({
     'common.retry': 'Intentar de nuevo',
     'conversation.addToPinnedChats': 'Fijar',
     'conversation.announcement.responseStopped': 'La respuesta se detuvo.',
+    'conversation.stream.error':
+      'Algo salió mal al generar la respuesta. Inténtelo de nuevo.',
     'conversation.announcement.userMessage':
       'Mensaje del usuario: {{prompt}}. El mensaje del bot se está cargando.',
     'conversation.category.pinnedChats': 'Chats fijados',

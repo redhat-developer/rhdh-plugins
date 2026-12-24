@@ -14,32 +14,27 @@
  * limitations under the License.
  */
 
-import type { MessageProps } from '@patternfly/chatbot';
-
 import { TEMP_CONVERSATION_ID } from '../../const';
 import {
   clearSharedToolCallsCacheSessionPrefix,
   migrateSharedToolCallsCacheSessionPrefixToConversation,
-  setSharedToolCallsCache,
 } from '../../hooks/toolCallsCacheStore';
 import { NotebookSession, ToolCall } from '../../types';
 import {
-  createBotMessage,
-  createUserMessage,
-  getTimestamp,
   normalizeChatUserInput,
   transformDocumentsToSources,
 } from '../../utils/lightspeed-chatbox-message-utils';
 import queryClient from '../../utils/queryClient';
 import {
-  applyToolResultToToolCalls,
-  createTempToolCallsCacheSessionPrefix,
-  normalizeToolCalls,
-  parseSSEBuffer,
-  parseToolCallFromEvent,
-  parseToolResultFromEvent,
-  toolCallIdKey,
-} from '../../utils/stream-event-helpers';
+  applyStreamErrorToLastMessage,
+  consumeSseTurnReader,
+  createInitialSseTurnState,
+  messagesWithLastNotLoading,
+  seedTurnMessages,
+  type ExtendedMessageProps,
+  type StreamTurnStatus,
+} from '../../utils/sseMessageStream';
+import { createTempToolCallsCacheSessionPrefix } from '../../utils/stream-event-helpers';
 
 /**
  * External store that owns notebook message streaming, keyed by notebook
@@ -51,10 +46,9 @@ import {
  * (stop/close/delete/provider-unmount), never on unmount.
  */
 
-export type ExtendedMessageProps = MessageProps & { toolCalls?: ToolCall[] };
+export type { ExtendedMessageProps };
 
-export type NotebookStreamStatus =
-  'idle' | 'streaming' | 'complete' | 'stopped' | 'error';
+export type NotebookStreamStatus = StreamTurnStatus;
 
 export interface NotebookStreamSnapshot {
   messages: ExtendedMessageProps[];
@@ -78,6 +72,8 @@ export interface NotebookSendParams {
     prompt: string,
     options?: { signal?: AbortSignal },
   ) => Promise<ReadableStreamDefaultReader<Uint8Array>>;
+  /** Localized stream failure copy (`conversation.stream.error`). */
+  errorMessage?: string;
 }
 
 export interface NotebookStreamStore {
@@ -157,6 +153,7 @@ export function createNotebookStreamStore(): NotebookStreamStore {
       botAvatar,
       selectedModel,
       createMessage,
+      errorMessage,
     } = params;
 
     const entry = ensureEntry(sessionId);
@@ -167,203 +164,68 @@ export function createNotebookStreamStore(): NotebookStreamStore {
     const isStale = () => signal.aborted || entry.generation !== runGeneration;
 
     let convId = params.conversationId;
-    let requestId = '';
-    let newConversationId = '';
     const startedOnTemp = convId === TEMP_CONVERSATION_ID;
     const toolCallsCacheKeyPrefix = startedOnTemp
       ? createTempToolCallsCacheSessionPrefix()
       : convId;
 
-    let working: ExtendedMessageProps[] = [
-      ...seedMessages,
-      createUserMessage({
+    const state = createInitialSseTurnState(
+      seedTurnMessages({
+        seedMessages,
+        prompt,
+        userName,
         avatar,
-        name: userName,
-        content: prompt,
-        timestamp: getTimestamp(Date.now()) ?? '',
+        botAvatar,
+        selectedModel,
       }),
-      createBotMessage({
-        avatar: botAvatar,
-        isLoading: true,
-        name: selectedModel,
-        content: '',
-        timestamp: '',
-      }),
-    ];
+    );
+    entry.pendingToolCalls = state.pendingToolCalls;
 
     const commit = (status: NotebookStreamStatus = 'streaming') =>
       emit(sessionId, {
-        messages: [...working],
+        messages: [...state.working],
         conversationId: convId,
-        requestId,
+        requestId: state.requestId,
         status,
       });
 
-    const updateLast = (
-      fn: (msg: ExtendedMessageProps) => ExtendedMessageProps,
-    ) => {
-      if (working.length === 0) return;
-      const lastIndex = working.length - 1;
-      working = [...working.slice(0, lastIndex), fn({ ...working[lastIndex] })];
-    };
-
     commit('streaming');
-
-    const finalMessages: string[] = [];
-    let buffer = '';
 
     try {
       const reader = await createMessage(prompt, { signal });
       if (isStale()) return;
 
-      const decoder = new TextDecoder('utf-8');
-      let streamEnded = false;
-
-      while (!streamEnded) {
-        if (isStale()) return;
-
-        const { value, done } = await reader.read();
-        if (isStale()) return;
-        if (done) {
-          buffer += decoder.decode();
-          break;
-        }
-
-        buffer += decoder.decode(value, { stream: true });
-        const { events: parsedEvents, remainder } = parseSSEBuffer(buffer);
-        buffer = remainder;
-
-        for (const { event, data } of parsedEvents) {
-          if (event === 'start') {
-            requestId = data?.request_id;
-            if (startedOnTemp) {
-              newConversationId = data?.conversation_id;
-              if (newConversationId) {
-                updateSessionConversationId(sessionId, newConversationId);
-              }
+      await consumeSseTurnReader({
+        reader,
+        isStale,
+        state,
+        processTrailingBuffer: true,
+        eventOptions: {
+          selectedModel,
+          startedOnTemp,
+          toolCallsCacheKeyPrefix,
+          // Keep notebook CSS-clean: pure mapping without RagSourceLabel JSX.
+          transformDocumentsToSources,
+          onStartEvent: ({ newConversationId }) => {
+            if (startedOnTemp && newConversationId) {
+              updateSessionConversationId(sessionId, newConversationId);
             }
-            commit('streaming');
-          }
-
-          if (event === 'tool_call') {
-            const toolCall = parseToolCallFromEvent(data);
-
-            if (toolCall && data.id !== null) {
-              entry.pendingToolCalls[toolCallIdKey(data.id)] = toolCall;
-              const lastIndex = working.length - 1;
-              const messageIndex = Math.floor(lastIndex / 2);
-              updateLast(last => {
-                const nextToolCalls = [
-                  ...normalizeToolCalls(last.toolCalls),
-                  toolCall,
-                ];
-                setSharedToolCallsCache(
-                  `${toolCallsCacheKeyPrefix}-${messageIndex}`,
-                  nextToolCalls,
-                );
-                return { ...last, toolCalls: nextToolCalls };
-              });
-              commit('streaming');
-            }
-          }
-
-          if (event === 'tool_result') {
-            const result = parseToolResultFromEvent(
-              data,
-              entry.pendingToolCalls,
-            );
-
-            if (result) {
-              const lastIndex = working.length - 1;
-              const messageIndex = Math.floor(lastIndex / 2);
-              updateLast(last => {
-                const updatedToolCalls = applyToolResultToToolCalls(
-                  last.toolCalls || [],
-                  result,
-                );
-                setSharedToolCallsCache(
-                  `${toolCallsCacheKeyPrefix}-${messageIndex}`,
-                  updatedToolCalls,
-                );
-                return { ...last, toolCalls: updatedToolCalls };
-              });
-              delete entry.pendingToolCalls[result.toolIdKey];
-              commit('streaming');
-            }
-          }
-
-          if (event === 'token') {
-            const content = data?.token || '';
-            finalMessages.push(content);
-            updateLast(last => {
-              const next = { ...last };
-              if ((next.content ?? '').trim().length > 0) {
-                next.isLoading = false;
-              }
-              next.content = (next.content ?? '') + content;
-              next.name = data?.response_metadata?.model || selectedModel;
-              next.timestamp = getTimestamp(
-                data?.response_metadata?.created_at || Date.now(),
-              );
-              return next;
-            });
-            commit('streaming');
-          }
-
-          if (event === 'interrupted') {
-            if (startedOnTemp && data?.conversation_id) {
-              newConversationId = data.conversation_id;
-            }
-            updateLast(last => ({ ...last, isLoading: false }));
-            commit('streaming');
-            streamEnded = true;
-            break;
-          }
-
-          if (event === 'end') {
-            const documents = data?.referenced_documents || [];
-            const sources = transformDocumentsToSources(documents);
-            updateLast(last => ({
-              ...last,
-              isLoading: false,
-              ...(sources ? { sources } : {}),
-            }));
-            commit('streaming');
-          }
-        }
-        if (streamEnded) break;
-      }
-
-      const trailing = buffer.trim();
-      if (trailing) {
-        const { events: trailingEvents } = parseSSEBuffer(`${trailing}\n\n`);
-        for (const { event, data } of trailingEvents) {
-          if (event === 'end') {
-            const documents = data?.referenced_documents || [];
-            const sources = transformDocumentsToSources(documents);
-            updateLast(last => ({
-              ...last,
-              isLoading: false,
-              ...(sources ? { sources } : {}),
-            }));
-            commit('streaming');
-          }
-        }
-      }
-    } catch (e: any) {
+          },
+        },
+        onBatch: () => commit('streaming'),
+      });
+    } catch (e: unknown) {
       if (isStale()) return;
-      updateLast(last => ({
-        ...last,
-        isLoading: false,
-        content: `${last.content ?? ''}${e}`,
-        error: { title: e?.message },
-        timestamp: getTimestamp(Date.now()),
-      }));
-      finalMessages.push(`${e}`);
+      // eslint-disable-next-line no-console
+      console.warn('Notebook stream failed:', e);
+      state.working = applyStreamErrorToLastMessage(
+        state.working,
+        errorMessage,
+      );
       emit(sessionId, {
-        messages: [...working],
-        conversationId: newConversationId || convId,
-        requestId,
+        messages: [...state.working],
+        conversationId: state.newConversationId || convId,
+        requestId: state.requestId,
         status: 'error',
       });
       return;
@@ -372,13 +234,13 @@ export function createNotebookStreamStore(): NotebookStreamStore {
     if (isStale()) return;
 
     // Migrate temp conversation to its real id (tool-call cache + session cache).
-    if (startedOnTemp && newConversationId) {
+    if (startedOnTemp && state.newConversationId) {
       migrateSharedToolCallsCacheSessionPrefixToConversation(
         toolCallsCacheKeyPrefix,
-        newConversationId,
+        state.newConversationId,
       );
-      convId = newConversationId;
-      updateSessionConversationId(sessionId, newConversationId);
+      convId = state.newConversationId;
+      updateSessionConversationId(sessionId, state.newConversationId);
     } else if (startedOnTemp) {
       clearSharedToolCallsCacheSessionPrefix(toolCallsCacheKeyPrefix);
     }
@@ -423,17 +285,8 @@ export function createNotebookStreamStore(): NotebookStreamStore {
       const entry = entries.get(sessionId);
       if (!entry) return;
       entry.abort?.abort();
-      const messages = entry.snapshot.messages;
-      const lastIndex = messages.length - 1;
-      const nextMessages =
-        lastIndex >= 0
-          ? [
-              ...messages.slice(0, lastIndex),
-              { ...messages[lastIndex], isLoading: false },
-            ]
-          : messages;
       emit(sessionId, {
-        messages: nextMessages,
+        messages: messagesWithLastNotLoading(entry.snapshot.messages),
         requestId: '',
         status: 'stopped',
       });
