@@ -1,5 +1,20 @@
 # @red-hat-developer-hub/backstage-plugin-intelligent-assistant
 
+## 5.7.0
+
+### Patch Changes
+
+- 7ce48d8: Updated dependency `prettier` to `3.10.3`.
+- 7be446f: Updated dependency `@testing-library/user-event` to `14.6.15`.
+- 7cb13d0: Updated dependency `@adobe/react-spectrum` to `3.47.8`.
+  Updated dependency `@yarnpkg/core` to `4.9.3`.
+  Updated dependency `@react-types/shared` to `3.37.1`.
+- 93adb26: Updated dependency `prettier` to `3.10.2`.
+- c58fe7c: Preserve chat streaming across overlay/docked/fullscreen display mode changes, and restore the pre-fullscreen page when exiting fullscreen instead of always navigating to /catalog.
+- Updated dependencies [7ce48d8]
+- Updated dependencies [93adb26]
+  - @red-hat-developer-hub/backstage-plugin-intelligent-assistant-common@5.7.0
+
 ## 5.6.0
 
 ### Minor Changes
