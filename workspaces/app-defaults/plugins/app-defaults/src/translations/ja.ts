@@ -43,6 +43,8 @@ export default createTranslationMessages({
     'docs.emptyState.description':
       'ドキュメント化されたエンティティーがまだ存在しないか、表示権限がありません。TechDocs のアノテーションが付いたエンティティーが登録され、アクセス権が付与されると、ここにドキュメントが表示されます。',
     'docs.emptyState.importButtonTitle': 'コンポーネントを登録',
+    'catalogEntityTabs.dependencies': '依存関係',
+    'catalogEntityTabs.systemDiagram': 'システム図',
     'learningPaths.title': 'ラーニングパス',
     'learningPaths.error.title': 'データを取得できませんでした。',
     'learningPaths.error.unknownError': '不明なエラー',
