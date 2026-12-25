@@ -43,6 +43,14 @@ export const getLicensedUsersCount = (config: RootConfigService) => {
   );
 };
 
+export const isResetEndpointEnabled = (config: RootConfigService) => {
+  return (
+    config.getOptionalBoolean(
+      'app.analytics.adoptionInsights.enableResetEndpoint',
+    ) ?? false
+  );
+};
+
 export const getMaxEventsPerRequest = (config: RootConfigService) => {
   const maxEventsPerRequest = config.getOptionalNumber(
     'app.analytics.adoptionInsights.maxEventsPerRequest',

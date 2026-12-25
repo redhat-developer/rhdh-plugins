@@ -30,10 +30,12 @@ export async function createRouter({
   httpAuth,
   permissions,
   eventApiController,
+  enableResetEndpoint = false,
 }: {
   httpAuth: HttpAuthService;
   permissions: PermissionsService;
   eventApiController: EventApiController;
+  enableResetEndpoint?: boolean;
 }): Promise<express.Router> {
   const router = Router();
 
@@ -78,6 +80,15 @@ export async function createRouter({
   router.post('/events', async (req, res) => {
     return eventApiController.trackEvents(req, res);
   });
+
+  // Test-only endpoint used by the Playwright e2e tests to start every locale
+  // project with an empty database. Not routed unless explicitly enabled, and
+  // still requires user credentials (see the middleware above).
+  if (enableResetEndpoint) {
+    router.post('/reset', async (req, res) => {
+      return eventApiController.resetEvents(req, res);
+    });
+  }
 
   router.get('/health', (_, response) => {
     response.json({ status: 'ok' });
