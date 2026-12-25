@@ -23,6 +23,7 @@ import { quickstartTranslationRef } from './ref';
  */
 const quickstartTranslationEs = createTranslationMessages({
   ref: quickstartTranslationRef,
+  full: true,
   messages: {
     'button.closeDrawer': 'Cerrar panel',
     'button.gotIt': '¡Entendido!',
