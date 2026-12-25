@@ -15425,7 +15425,7 @@ __metadata:
     "@red-hat-developer-hub/backstage-plugin-extensions-backend": "workspace:^"
     app: "link:../app"
     better-sqlite3: "npm:^12.0.0"
-    mongodb: "npm:^8.0.0"
+    mongodb: "npm:^7.0.0"
     node-gyp: "npm:^10.0.0"
     pg: "npm:^8.11.3"
   languageName: unknown
@@ -15919,10 +15919,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bson@npm:^8.0.0":
-  version: 8.0.0
-  resolution: "bson@npm:8.0.0"
-  checksum: 10c0/d8de17458ddc35d7729031851ea149b7114e7dd3c8f976b7be580fb1576f5e080503a6165c233a00aa53aa1d8d3234b647ebefad1cd2f065409a64aa2746a009
+"bson@npm:^7.3.4":
+  version: 7.4.0
+  resolution: "bson@npm:7.4.0"
+  checksum: 10c0/1e461b3e9e05d53f8266b316d2c9f6661425c2df32446f526470ad94ba603a6252192c9bb9e4b44395c441f26160b5b4e803f64d5e2b3e6de027cfd27d5d08ce
   languageName: node
   linkType: hard
 
@@ -25884,31 +25884,31 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mongodb-connection-string-url@npm:^8.0.0":
-  version: 8.0.0
-  resolution: "mongodb-connection-string-url@npm:8.0.0"
+"mongodb-connection-string-url@npm:^7.0.2":
+  version: 7.0.3
+  resolution: "mongodb-connection-string-url@npm:7.0.3"
   dependencies:
     "@types/whatwg-url": "npm:^13.0.0"
     whatwg-url: "npm:^15.0.1"
-  checksum: 10c0/94d3897ae0b6b701dbbc64e0b386d3f890daba06c9d4e52c81d075e0102631b132fcf7e231f2aa04531cd46964e22b1ad8c8d49fdc95ca0875bee19634787dd6
+  checksum: 10c0/8334423013a9f9ce2cc04e7e3ec501de7bc2e88c387b872a10e815ef90a0b2ebe9951692096cc22bb170b3624a1ab3c43614f110a224aefa54002f2f3cae2724
   languageName: node
   linkType: hard
 
-"mongodb@npm:^8.0.0":
-  version: 8.0.0
-  resolution: "mongodb@npm:8.0.0"
+"mongodb@npm:^7.0.0":
+  version: 7.10.1
+  resolution: "mongodb@npm:7.10.1"
   dependencies:
     "@mongodb-js/saslprep": "npm:^1.5.0"
-    bson: "npm:^8.0.0"
-    mongodb-connection-string-url: "npm:^8.0.0"
+    bson: "npm:^7.3.4"
+    mongodb-connection-string-url: "npm:^7.0.2"
   peerDependencies:
-    "@aws-sdk/credential-providers": ^3.1105.0
-    "@mongodb-js/zstd": ^8.0.0
-    gcp-metadata: ^9.0.3
-    kerberos: ^8.0.0
-    mongodb-client-encryption: ^8.0.0
-    snappy: ^7.4.3
-    socks: ^2.8.10
+    "@aws-sdk/credential-providers": ^3.806.0
+    "@mongodb-js/zstd": ^7.0.0
+    gcp-metadata: ^7.0.1
+    kerberos: ^7.0.0
+    mongodb-client-encryption: ^7.2.0
+    snappy: ^7.3.2
+    socks: ^2.8.6
   peerDependenciesMeta:
     "@aws-sdk/credential-providers":
       optional: true
@@ -25924,7 +25924,7 @@ __metadata:
       optional: true
     socks:
       optional: true
-  checksum: 10c0/2eca6d66b88ced00b18c5327d637611f2d28bb84ba4fb0ea728906a564a3835a4f214ea3dddf0eeefe7c70339236732eb8c9e33af298f2e1d8dc73eac798a857
+  checksum: 10c0/c337adea41e3d83913d3d2093bfb731bc7e03fb11f6ab12c8e2b1afa753e3be09aad1c1d178cf5c092f231ce20b91c19dfa07a3bdaf55d20e12f7d3fe2fd8eb4
   languageName: node
   linkType: hard
 
