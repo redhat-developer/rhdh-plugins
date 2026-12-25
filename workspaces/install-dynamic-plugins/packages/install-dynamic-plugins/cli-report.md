@@ -5,14 +5,14 @@
 ### `install-dynamic-plugins`
 
 ```
-Usage: @red-hat-developer-hub/cli-module-install-dynamic-plugins [options] [command]
+Usage: @red-hat-developer-hub/cli-module-install-dynamic-plugins [flags...]
 
 Options:
   -V, --version
   -h, --help
 
 Commands:
-  help [command]
+  help
   install
 ```
 
