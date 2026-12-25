@@ -23,6 +23,7 @@ import { x2aPluginTranslationRef } from './ref';
  */
 const x2aPluginTranslationFr = createTranslationMessages({
   ref: x2aPluginTranslationRef,
+  full: true,
   messages: {
     'sidebar.x2a.title': 'Hub de conversion',
     'page.title': 'Hub de conversion',
