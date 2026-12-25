@@ -52,4 +52,6 @@ export interface VisibleDefaultWidget {
  */
 export interface DefaultWidgetsResponse {
   items?: VisibleDefaultWidget[];
+  /** Requested widget refs with no entry in the default configuration. */
+  unconfiguredRefs?: string[];
 }

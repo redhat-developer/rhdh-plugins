@@ -22,7 +22,10 @@ import {
   type VisibleDefaultWidget,
 } from '../api/DefaultWidgetsApiClient';
 
-export const useDefaultWidgets = (): {
+export const useDefaultWidgets = (
+  widgetRefs?: string[],
+): {
+  unconfiguredRefs?: string[];
   defaultWidgets: VisibleDefaultWidget[] | undefined;
   loading: boolean;
   error: Error | undefined;
@@ -30,12 +33,13 @@ export const useDefaultWidgets = (): {
   const defaultWidgetsApi = useApi(defaultWidgetsApiRef);
 
   const { value, loading, error } = useAsync(
-    () => defaultWidgetsApi.getDefaultWidgets(),
-    [defaultWidgetsApi],
+    () => defaultWidgetsApi.getDefaultWidgets(widgetRefs),
+    [defaultWidgetsApi, widgetRefs],
   );
 
   return {
     defaultWidgets: value?.items,
+    unconfiguredRefs: value?.unconfiguredRefs,
     loading,
     error,
   };

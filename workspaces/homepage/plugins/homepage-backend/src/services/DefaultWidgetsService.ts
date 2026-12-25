@@ -28,6 +28,7 @@ import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { buildUserContext } from '../defaultWidgets/buildUserContext';
 import { filterToVisibleLeaves } from '../defaultWidgets/evaluateVisibility';
 import {
+  collectConfiguredWidgetRefs,
   collectReferencedPermissions,
   loadDefaultWidgets,
 } from '../defaultWidgets/loadDefaultWidgets';
@@ -39,11 +40,13 @@ import {
 export interface DefaultWidgetsService {
   getDefaultWidgets(options: {
     credentials: BackstageCredentials<BackstageUserPrincipal>;
+    widgetRefs?: string[];
   }): Promise<DefaultWidgetsResponse>;
 }
 
 export class DefaultWidgetsServiceImpl implements DefaultWidgetsService {
   readonly #tree: DefaultWidgetNode[] | undefined;
+  readonly #configuredWidgetRefs: Set<string>;
   readonly #referencedPermissions: Set<string>;
   readonly #catalog: typeof catalogServiceRef.T;
   readonly #permissions: PermissionsService;
@@ -81,6 +84,7 @@ export class DefaultWidgetsServiceImpl implements DefaultWidgetsService {
     logger: LoggerService,
   ) {
     this.#tree = tree;
+    this.#configuredWidgetRefs = collectConfiguredWidgetRefs(tree ?? []);
     this.#referencedPermissions = referencedPermissions;
     this.#catalog = catalog;
     this.#permissions = permissions;
@@ -89,8 +93,10 @@ export class DefaultWidgetsServiceImpl implements DefaultWidgetsService {
 
   async getDefaultWidgets({
     credentials,
+    widgetRefs,
   }: {
     credentials: BackstageCredentials<BackstageUserPrincipal>;
+    widgetRefs?: string[];
   }): Promise<DefaultWidgetsResponse> {
     if (!this.#tree) {
       return {};
@@ -104,6 +110,11 @@ export class DefaultWidgetsServiceImpl implements DefaultWidgetsService {
     });
     return {
       items: filterToVisibleLeaves(this.#tree, ctx),
+      ...(widgetRefs && {
+        unconfiguredRefs: widgetRefs.filter(
+          ref => !this.#configuredWidgetRefs.has(ref),
+        ),
+      }),
     };
   }
 }

@@ -41,6 +41,7 @@ import { isCardADefaultConfiguration } from '../utils/nfsLayout';
  */
 export interface CustomizableGridLayoutProps {
   homepageCards: HomePageCardConfig[];
+  pickerOnlyCards?: HomePageCardConfig[];
 }
 
 /**
@@ -49,6 +50,7 @@ export interface CustomizableGridLayoutProps {
  */
 export const CustomizableGridLayout = ({
   homepageCards,
+  pickerOnlyCards = [],
 }: CustomizableGridLayoutProps) => {
   const theme = useTheme();
   const gridContainerRef = useRef<HTMLDivElement>(null);
@@ -104,7 +106,7 @@ export const CustomizableGridLayout = ({
           compactType="vertical"
           style={{ margin: '-10px' }}
         >
-          {homepageCards.map((card, index) => (
+          {[...homepageCards, ...pickerOnlyCards].map((card, index) => (
             <Fragment key={card.name ?? index}>{card.component}</Fragment>
           ))}
         </CustomHomepageGrid>
