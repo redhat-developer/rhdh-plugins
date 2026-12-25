@@ -8679,7 +8679,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@patternfly/react-icons@npm:^6.5.0, @patternfly/react-icons@npm:^6.7.0, @patternfly/react-icons@npm:^6.7.0-prerelease.3":
+"@patternfly/react-icons@npm:^6.5.0, @patternfly/react-icons@npm:^6.6.1, @patternfly/react-icons@npm:^6.7.0, @patternfly/react-icons@npm:^6.7.0-prerelease.3":
   version: 6.7.0
   resolution: "@patternfly/react-icons@npm:6.7.0"
   dependencies:
@@ -8691,31 +8691,48 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@patternfly/react-styles@npm:^6.7.0, @patternfly/react-styles@npm:^6.7.0-prerelease.3":
+"@patternfly/react-styles@npm:^6.6.1, @patternfly/react-styles@npm:^6.7.0, @patternfly/react-styles@npm:^6.7.0-prerelease.3":
   version: 6.7.0
   resolution: "@patternfly/react-styles@npm:6.7.0"
   checksum: 10c0/865afb4a806477dadf71b089359612aed6d23a0426a5d7b44d04964756b8b5d6588dde6994b25716c6427cf37a7d7ef3a8596886f89359ebfc9b9d525aaf1554
   languageName: node
   linkType: hard
 
-"@patternfly/react-table@npm:^6.4.1, @patternfly/react-table@npm:^6.7.0-prerelease.7":
-  version: 6.7.0
-  resolution: "@patternfly/react-table@npm:6.7.0"
+"@patternfly/react-table@npm:^6.4.1":
+  version: 6.6.2
+  resolution: "@patternfly/react-table@npm:6.6.2"
   dependencies:
-    "@patternfly/react-core": "npm:^6.7.0"
-    "@patternfly/react-icons": "npm:^6.7.0"
-    "@patternfly/react-styles": "npm:^6.7.0"
-    "@patternfly/react-tokens": "npm:^6.7.0"
+    "@patternfly/react-core": "npm:^6.6.2"
+    "@patternfly/react-icons": "npm:^6.6.1"
+    "@patternfly/react-styles": "npm:^6.6.1"
+    "@patternfly/react-tokens": "npm:^6.6.1"
     lodash: "npm:^4.18.1"
     tslib: "npm:^2.8.1"
   peerDependencies:
     react: ^17 || ^18 || ^19
     react-dom: ^17 || ^18 || ^19
-  checksum: 10c0/82a22d0ee3a8ce92a60310cf66e8a48f84e6d204ee6635eba6d3d6e1ae66ee38f16edb71be69341dacce2c67c5dc88708c99f75f3a4096b44411fc5501369e1c
+  checksum: 10c0/47f35b5305033f7e918bbe1f60300adeff2525f904a444823c5cfc5979423d380f05fb5b19bb66b882cc94cdfcc3349de2d531fef3d120e66f4aca22d46902bb
   languageName: node
   linkType: hard
 
-"@patternfly/react-tokens@npm:^6.7.0":
+"@patternfly/react-table@npm:^6.7.0-prerelease.7":
+  version: 6.7.0-prerelease.8
+  resolution: "@patternfly/react-table@npm:6.7.0-prerelease.8"
+  dependencies:
+    "@patternfly/react-core": "npm:^6.7.0-prerelease.7"
+    "@patternfly/react-icons": "npm:^6.7.0-prerelease.3"
+    "@patternfly/react-styles": "npm:^6.7.0-prerelease.3"
+    "@patternfly/react-tokens": "npm:^6.7.0-prerelease.4"
+    lodash: "npm:^4.18.1"
+    tslib: "npm:^2.8.1"
+  peerDependencies:
+    react: ^17 || ^18 || ^19
+    react-dom: ^17 || ^18 || ^19
+  checksum: 10c0/c8646c9179a8657b3bdbae65d9c71e4a1ca0ce3935c65dd36fa3ab9789e2ccb21498e9131a7549f4e0109c0155c1187d4d70125800851e5415ecb1a645131b7b
+  languageName: node
+  linkType: hard
+
+"@patternfly/react-tokens@npm:^6.6.1, @patternfly/react-tokens@npm:^6.7.0, @patternfly/react-tokens@npm:^6.7.0-prerelease.4":
   version: 6.7.0
   resolution: "@patternfly/react-tokens@npm:6.7.0"
   checksum: 10c0/c88c6856db78556b855d606b51c9076e310329f895cd3ad4b9647abb733e4c598bb9a28698d1d56822b59c3f8afac05e4607d1afee11f608f398a0056a5258ec
