@@ -1,0 +1,28 @@
+{
+  "packageRules": [
+    {
+      "description": "all Software Index minor updates",
+      "matchFileNames": ["workspaces/software-index/**"],
+      "extends": [
+        "github>redhat-developer/rhdh-plugins//.github/renovate-presets/base/rhdh-minor-presets(Software Index)"
+      ],
+      "addLabels": ["software-index"]
+    },
+    {
+      "description": "all Software Index patch updates",
+      "matchFileNames": ["workspaces/software-index/**"],
+      "extends": [
+        "github>redhat-developer/rhdh-plugins//.github/renovate-presets/base/rhdh-patch-presets(Software Index)"
+      ],
+      "addLabels": ["software-index"]
+    },
+    {
+      "description": "all Software Index dev dependency updates",
+      "matchFileNames": ["workspaces/software-index/**"],
+      "extends": [
+        "github>redhat-developer/rhdh-plugins//.github/renovate-presets/base/rhdh-devdependency-presets(Software Index)"
+      ],
+      "addLabels": ["software-index"]
+    }
+  ]
+}
