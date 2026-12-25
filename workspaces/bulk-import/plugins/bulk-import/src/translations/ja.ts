@@ -24,6 +24,7 @@ import { bulkImportTranslationRef } from './ref';
  */
 const bulkImportTranslationJa = createTranslationMessages({
   ref: bulkImportTranslationRef,
+  full: true,
   messages: {
     'addRepositories.addSelected': '選択した項目の追加',
     'addRepositories.allRepositoriesAdded':
@@ -272,6 +273,10 @@ const bulkImportTranslationJa = createTranslationMessages({
     'workflows.workflowPending': '保留中',
     'workflows.workflowSuspended': '一時停止中',
     'workflows.workflowsFor': '{{importJobStatusId}} のワークフロー',
+    'repositories.logInToViewProjects':
+      'プロジェクトを表示するにはログインしてください',
+    'repositories.logInToViewRepositories':
+      'リポジトリーを表示するにはログインしてください',
   },
 });
 

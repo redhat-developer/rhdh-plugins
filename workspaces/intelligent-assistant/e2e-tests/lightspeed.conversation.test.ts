@@ -85,6 +85,7 @@ import {
   mockChatHistory,
   mockChatHistoryWithRedactedThinking,
   mockConversations,
+  mockQuery,
   mockQueryWithResponseDelay,
 } from './utils/devMode';
 import { LightspeedMessages } from './utils/translations';
@@ -134,6 +135,11 @@ test.describe('Intelligent assistant conversation', () => {
     });
 
     test('Conversation is created and shown in side panel', async () => {
+      // Prior tests may leave a real (minted) conversation id; start from TEMP so
+      // onStart can migrate and the sidebar can mark an active menu item.
+      await sharedPage
+        .getByRole('button', { name: translations['button.newChat'] })
+        .click();
       await sendMessage('test', sharedPage, translations);
       await verifySidePanelConversation(sharedPage, translations);
     });
@@ -143,10 +149,11 @@ test.describe('Intelligent assistant conversation', () => {
       await sharedPage.reload();
       await waitForChatbotVisible(sharedPage);
 
-      const conversation = recentChatsMenuItems(
-        sharedPage,
-        translations,
-      ).first();
+      // Prefer the fixture conversation that owns demoChatContent — not an
+      // ephemeral TEMP→real id left in the list from an earlier send.
+      const conversation = recentChatsMenuItems(sharedPage, translations)
+        .filter({ hasText: conversations[0].topic_summary })
+        .first();
       if (!(await conversation.isVisible().catch(() => false))) {
         await openChatDrawer(sharedPage, translations);
       }
@@ -222,11 +229,15 @@ test.describe('Intelligent assistant conversation', () => {
       }
       await validChat.click();
 
-      const userMessage = sharedPage.locator('.pf-chatbot__message--user');
-      const botMessage = sharedPage.locator('.pf-chatbot__message--bot');
+      const userMessage = sharedPage
+        .locator('.pf-chatbot__message--user')
+        .filter({ hasText: contents[0].messages[0].content });
+      const botMessage = sharedPage
+        .locator('.pf-chatbot__message--bot')
+        .filter({ hasText: assistantResponse });
 
-      await expect(userMessage).toContainText(contents[0].messages[0].content);
-      await expect(botMessage).toContainText(assistantResponse);
+      await expect(userMessage).toHaveCount(1);
+      await expect(botMessage).toHaveCount(1);
     });
 
     test('Stop ends in-progress reply and restores the prompt in the input', async () => {
@@ -243,6 +254,13 @@ test.describe('Intelligent assistant conversation', () => {
       await chatStopButton(sharedPage).click();
       await expectChatInputValue(sharedPage, translations, stopFlowPrompt);
       await waitForChatMessageLoadingHidden(sharedPage);
+      // Restore the default query mock so later tests are not stuck on the delay
+      // handler (which also returned the wrong conversation id for other prompts).
+      await mockQuery(
+        sharedPage,
+        LIGHTSPEED_E2E_DEFAULT_BOT_QUERY,
+        conversations,
+      );
     });
 
     test.describe('Chat Management', () => {
@@ -364,10 +382,9 @@ test.describe('Intelligent assistant conversation', () => {
       await mockChatHistoryWithRedactedThinking(sharedPage);
       await sharedPage.reload();
       await waitForChatbotVisible(sharedPage);
-      const conversation = recentChatsMenuItems(
-        sharedPage,
-        translations,
-      ).first();
+      const conversation = recentChatsMenuItems(sharedPage, translations)
+        .filter({ hasText: conversations[0].topic_summary })
+        .first();
       if (!(await conversation.isVisible().catch(() => false))) {
         await openChatDrawer(sharedPage, translations);
       }
@@ -389,10 +406,17 @@ test.describe('Intelligent assistant conversation', () => {
 
     test.describe('Model Selector', () => {
       test.beforeEach(async () => {
+        await mockQuery(
+          sharedPage,
+          LIGHTSPEED_E2E_DEFAULT_BOT_QUERY,
+          conversations,
+        );
         await sharedPage.evaluate(() =>
           localStorage.removeItem('lastOpenedConversation'),
         );
-        await sharedPage.reload();
+        // Drop any `/conversation/:id` URL left by earlier TEMP→real navigation
+        // so we start on a blank TEMP thread (selector enabled).
+        await sharedPage.goto('/intelligent-assistant');
         await waitForChatbotVisible(sharedPage);
       });
 

@@ -49,6 +49,14 @@ export interface Config {
          * @visibility backend
          */
         maxEventsPerRequest?: number;
+        /**
+         * Enables the `POST /reset` endpoint, which deletes all stored events.
+         * Only meant for end-to-end (Playwright) tests. Never enable this in
+         * production.
+         * default false
+         * @visibility backend
+         */
+        enableResetEndpoint?: boolean;
       };
     };
   };

@@ -460,6 +460,7 @@ export const NotebookView = ({
         selectedModel: notebookModel,
         createMessage: (prompt: string, options?: { signal?: AbortSignal }) =>
           notebookCreateMessage({ prompt, sessionId, signal: options?.signal }),
+        errorMessage: t('conversation.stream.error'),
       });
     },
     [

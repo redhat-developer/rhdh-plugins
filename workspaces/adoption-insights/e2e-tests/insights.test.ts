@@ -42,6 +42,7 @@ import {
   runTemplate,
   visitDocs,
   performSearch,
+  resetEvents,
 } from './utils/events';
 import { installMockAdoptionInsightsPermission } from './utils/permissionUtils';
 
@@ -51,9 +52,18 @@ let page: Page;
 let context: BrowserContext;
 let translations: InsightsMessages;
 
-test.beforeAll(async ({ browser }) => {
+test.beforeAll(async ({ browser }, testInfo) => {
   context = await browser.newContext();
   page = await context.newPage();
+  // All locale projects share one dev server, so start each project with an
+  // empty database. The reset endpoint only exists on the dev server that
+  // Playwright starts, not on an external PLAYWRIGHT_URL instance.
+  if (!process.env.PLAYWRIGHT_URL) {
+    await resetEvents(
+      page,
+      testInfo.project.use.baseURL ?? 'http://localhost:3000',
+    );
+  }
   const currentLocale = await page.evaluate(
     () => globalThis.navigator.language,
   );

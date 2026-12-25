@@ -24,6 +24,7 @@ import { orchestratorTranslationRef } from './ref';
  */
 const orchestratorTranslationEs = createTranslationMessages({
   ref: orchestratorTranslationRef,
+  full: true,
   messages: {
     'alerts.duplicateWorkflowIds.learnMore': 'Aprenda más',
     'alerts.duplicateWorkflowIds.message':

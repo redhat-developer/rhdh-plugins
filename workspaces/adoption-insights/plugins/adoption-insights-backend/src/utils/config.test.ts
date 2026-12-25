@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 import { mockServices } from '@backstage/backend-test-utils';
-import { getConfigurationOptions, getMaxEventsPerRequest } from './config';
+import {
+  getConfigurationOptions,
+  getMaxEventsPerRequest,
+  isResetEndpointEnabled,
+} from './config';
 
 describe('getConfigurationOptions', () => {
   it('should return the default values', () => {
@@ -62,5 +66,21 @@ describe('getMaxEventsPerRequest', () => {
     expect(() => getMaxEventsPerRequest(config)).toThrow(
       'app.analytics.adoptionInsights.maxEventsPerRequest must be a positive integer',
     );
+  });
+});
+
+describe('isResetEndpointEnabled', () => {
+  it('returns false when the setting is absent', () => {
+    expect(isResetEndpointEnabled(mockServices.rootConfig())).toBe(false);
+  });
+
+  it('returns the configured value', () => {
+    const config = mockServices.rootConfig({
+      data: {
+        app: { analytics: { adoptionInsights: { enableResetEndpoint: true } } },
+      },
+    });
+
+    expect(isResetEndpointEnabled(config)).toBe(true);
   });
 });
