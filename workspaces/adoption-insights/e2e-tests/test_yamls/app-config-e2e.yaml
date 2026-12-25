@@ -1,6 +1,13 @@
 # Shared e2e overrides for the single dev server used by all locale projects
 # (frontend port 3000, backend port 7007 from app-config.yaml).
 
+app:
+  analytics:
+    adoptionInsights:
+      # Test-only: exposes POST /api/adoption-insights/reset so each locale
+      # project can start with an empty database.
+      enableResetEndpoint: true
+
 # Needed so Playwright can intercept POST /api/permission/authorize.
 permission:
   enabled: true

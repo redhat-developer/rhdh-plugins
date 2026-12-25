@@ -44,6 +44,10 @@ export default defineConfig({
         cwd: __dirname,
       },
 
+  // All locale projects share one backend database, and insights.test.ts
+  // resets it before each project. Run one worker so projects don't overlap.
+  workers: 1,
+
   retries: process.env.CI ? 2 : 0,
 
   reporter: [['html', { open: 'never', outputFolder: `e2e-test-report` }]],
