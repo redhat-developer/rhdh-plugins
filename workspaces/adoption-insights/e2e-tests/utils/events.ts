@@ -15,13 +15,12 @@
  */
 import { Page, expect } from '@playwright/test';
 
+// All locale projects share the single backend started by playwright.config.ts.
+const BACKEND_PORT = 7007;
+
 function getEventsUrl(page: Page) {
   const url = new URL(page.url());
-  // Map frontend port to backend port:
-  // 3000 -> 7007, 3001 -> 7008, 3002 -> 7009, 3003 -> 7010
-  const frontendPort = parseInt(url.port, 10);
-  const backendPort = frontendPort + 4007;
-  return `${url.protocol}//${url.hostname}:${backendPort}/api/adoption-insights/events`;
+  return `${url.protocol}//${url.hostname}:${BACKEND_PORT}/api/adoption-insights/events`;
 }
 
 export async function visitComponent(

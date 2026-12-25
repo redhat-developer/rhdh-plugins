@@ -1,0 +1,6 @@
+# Shared e2e overrides for all locale projects (single frontend/backend on the
+# default ports from app-config.yaml).
+
+# Needed so Playwright can intercept POST /api/permission/authorize.
+permission:
+  enabled: true

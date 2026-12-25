@@ -34,9 +34,11 @@ import {
 import { runAccessibilityTests } from './utils/accessibility.js';
 import {
   InsightsMessages,
+  escapeRegex,
   getTranslations,
   replaceTemplate,
 } from './utils/translations.js';
+import { skipIfLocales } from './utils/localeSkip';
 import {
   visitComponent,
   runTemplate,
@@ -172,7 +174,14 @@ test('Top plugins shows data', async () => {
   await expect(panel.locator('table tbody td').first()).not.toBeEmpty();
 });
 
-test('Rest of the panels have no data', async () => {
+test('Rest of the panels have no data', async ({}, testInfo) => {
+  // All locale projects share one backend database. Only the first project
+  // (en) runs before any events have been recorded.
+  skipIfLocales(
+    testInfo,
+    ['de', 'es', 'fr', 'it', 'ja'],
+    'Shared backend already contains events recorded by the en project',
+  );
   const titles = [
     translations.templates.title,
     translations.catalogEntities.title,
@@ -249,21 +258,25 @@ test.describe(() => {
   });
 
   test('New data shows in searches', async ({}, testInfo) => {
+    // All locale projects share one backend database, so the search count
+    // grows with every locale project that already ran. Accept any count.
+    const withAnyCount = (template: string) =>
+      new RegExp(template.split('{{count}}').map(escapeRegex).join('\\d+'));
+
     const panel = getPanel(
       page,
-      replaceTemplate(translations.searches.totalCount, { count: '1' }),
+      withAnyCount(translations.searches.totalCount),
     );
     await panel.scrollIntoViewIfNeeded();
     await expect(panel.locator('.recharts-surface')).toBeVisible();
     const averageTextContent = replaceTemplate(
       translations.searches.averageText,
       {
-        count: '1',
         period: translations.searches.hour,
       },
     );
     const averageText = `${translations.searches.averagePrefix} ${averageTextContent}${translations.searches.averageSuffix}`;
-    await expect(panel).toContainText(averageText);
+    await expect(panel).toContainText(withAnyCount(averageText));
   });
 
   test('Visited TechDoc shows up in top TechDocs', async () => {
