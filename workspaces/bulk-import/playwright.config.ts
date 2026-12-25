@@ -23,8 +23,6 @@ const baseConfig = `${__dirname}/app-config.yaml`;
 const testConfigDir = `${__dirname}/e2e-tests/test_yamls`;
 
 const LOCALES = ['en', 'de', 'es', 'fr', 'it', 'ja'] as const;
-const FRONTEND_PORT_BASE = 3000;
-const BACKEND_PORT_BASE = 7007;
 
 export default defineConfig({
   timeout: 2 * 60 * 1000,
@@ -33,17 +31,17 @@ export default defineConfig({
     timeout: 5000,
   },
 
+  // A single dev server is shared by all locale projects. The tests switch
+  // the language in the frontend, so one backend per locale is not needed.
   webServer: process.env.PLAYWRIGHT_URL
     ? []
-    : LOCALES.map((locale, i) => ({
-        command: `${startCommand} --config ${baseConfig} --config ${testConfigDir}/app-config-e2e-auth.yaml --config ${testConfigDir}/app-config-e2e-${locale}.yaml`,
-        url: `http://localhost:${
-          BACKEND_PORT_BASE + i
-        }/.backstage/health/v1/readiness`,
+    : {
+        command: `${startCommand} --config ${baseConfig} --config ${testConfigDir}/app-config-e2e-auth.yaml`,
+        url: 'http://localhost:7007/.backstage/health/v1/readiness',
         timeout: 120000,
         reuseExistingServer: false,
         cwd: __dirname,
-      })),
+      },
 
   retries: process.env.CI ? 2 : 0,
 
@@ -59,12 +57,11 @@ export default defineConfig({
 
   testDir: 'e2e-tests',
 
-  projects: LOCALES.map((locale, i) => ({
+  projects: LOCALES.map(locale => ({
     name: locale,
     use: {
       channel: 'chrome' as const,
       locale,
-      baseURL: `http://localhost:${FRONTEND_PORT_BASE + i}`,
     },
   })),
 });
