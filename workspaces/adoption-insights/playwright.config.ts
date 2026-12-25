@@ -43,11 +43,6 @@ export default defineConfig({
         cwd: __dirname,
       },
 
-  // All locale projects write events to the same backend database, so run
-  // them one after another (in the order of LOCALES) to keep the insights
-  // data assertions deterministic.
-  workers: 1,
-
   retries: process.env.CI ? 2 : 0,
 
   reporter: [['html', { open: 'never', outputFolder: `e2e-test-report` }]],
@@ -62,11 +57,38 @@ export default defineConfig({
 
   testDir: 'e2e-tests',
 
-  projects: LOCALES.map(locale => ({
-    name: locale,
-    use: {
-      channel: 'chrome' as const,
-      locale,
+  // All locale projects share one backend database, so the tests run in three
+  // phases that Playwright orders with project dependencies:
+  // 1. `<locale>-empty`: insights.test.ts checks the panels before any events
+  //    were recorded.
+  // 2. `record-events`: records the test events once.
+  // 3. `<locale>`: insights-data.test.ts checks the recorded events, plus the
+  //    other test files.
+  projects: [
+    ...LOCALES.map(locale => ({
+      name: `${locale}-empty`,
+      testMatch: 'insights.test.ts',
+      use: {
+        channel: 'chrome' as const,
+        locale,
+      },
+    })),
+    {
+      name: 'record-events',
+      testMatch: 'record-events.setup.ts',
+      dependencies: LOCALES.map(locale => `${locale}-empty`),
+      use: {
+        channel: 'chrome' as const,
+      },
     },
-  })),
+    ...LOCALES.map(locale => ({
+      name: locale,
+      testIgnore: 'insights.test.ts',
+      dependencies: ['record-events'],
+      use: {
+        channel: 'chrome' as const,
+        locale,
+      },
+    })),
+  ],
 });

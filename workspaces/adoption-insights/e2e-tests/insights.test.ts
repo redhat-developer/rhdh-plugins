@@ -13,6 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+// These tests run in the `<locale>-empty` projects, before the
+// `record-events` setup project records events in the shared backend.
+// The tests that check the recorded events are in insights-data.test.ts.
+
 import {
   test,
   expect,
@@ -27,24 +32,14 @@ import {
   openDateRangePicker,
   closeDateRangePicker,
   waitForDataFlush,
-  verifyTableEntries,
-  verifyPanelContainsTexts,
   switchToLocale,
 } from './utils/insightsHelpers';
 import { runAccessibilityTests } from './utils/accessibility.js';
 import {
   InsightsMessages,
-  escapeRegex,
   getTranslations,
   replaceTemplate,
 } from './utils/translations.js';
-import { skipIfLocales } from './utils/localeSkip';
-import {
-  visitComponent,
-  runTemplate,
-  visitDocs,
-  performSearch,
-} from './utils/events';
 import { installMockAdoptionInsightsPermission } from './utils/permissionUtils';
 
 test.describe.configure({ mode: 'serial' });
@@ -174,14 +169,7 @@ test('Top plugins shows data', async () => {
   await expect(panel.locator('table tbody td').first()).not.toBeEmpty();
 });
 
-test('Rest of the panels have no data', async ({}, testInfo) => {
-  // All locale projects share one backend database. Only the first project
-  // (en) runs before any events have been recorded.
-  skipIfLocales(
-    testInfo,
-    ['de', 'es', 'fr', 'it', 'ja'],
-    'Shared backend already contains events recorded by the en project',
-  );
+test('Rest of the panels have no data', async () => {
   const titles = [
     translations.templates.title,
     translations.catalogEntities.title,
@@ -194,136 +182,4 @@ test('Rest of the panels have no data', async ({}, testInfo) => {
       timeout: 15000,
     });
   }
-});
-
-test.describe(() => {
-  test.beforeAll(async () => {
-    let token = '';
-    page.on('request', request => {
-      if (!token && request.headers().authorization) {
-        token = request.headers().authorization;
-      }
-    });
-
-    await page.goto('/');
-    while (token === '') {
-      await page.waitForEvent('request');
-    }
-    // visit a catalog entity
-    await visitComponent(page, token, 'example-website');
-    await runTemplate(page, token);
-    await visitDocs(page, token);
-    await performSearch(page, token, 'searching for something');
-    await waitForDataFlush();
-
-    await navigateToInsights(page);
-    await page.getByText(translations.header.dateRange.defaultLabel).click();
-    await selectDateRange(page, translations.header.dateRange.today);
-  });
-
-  test('Visited component shows up in top catalog entities', async ({}, testInfo) => {
-    const panel = getPanel(page, translations.catalogEntities.allTitle);
-    await expect(panel).toContainText(translations.filter.selectKind);
-    await panel.getByLabel(translations.filter.selectKind).click();
-    await expect(page.getByRole('listbox')).toMatchAriaSnapshot(`
-      - listbox "${translations.filter.selectKind}":
-        - option "${translations.filter.all}"
-        - option "Component"
-      `);
-
-    await verifyPanelContainsTexts(panel, [
-      translations.table.headers.name,
-      translations.table.headers.kind,
-      translations.table.headers.lastUsed,
-      translations.table.headers.views,
-    ]);
-
-    await verifyTableEntries(panel, 1, 'example-website');
-    await page.keyboard.press('Escape');
-    const componentRow = page.getByText('example-website');
-    await componentRow.scrollIntoViewIfNeeded();
-    await componentRow.hover();
-    const componentTooltip = page
-      .getByRole('tooltip', { name: /component:default/ })
-      .first();
-    await expect(componentTooltip).toBeVisible();
-    const text = (await componentTooltip.textContent()) ?? '';
-    expect(
-      text
-        .split('|')
-        .map(s => s.trim())
-        .filter(Boolean),
-    ).toHaveLength(2);
-    await page.keyboard.press('Escape');
-  });
-
-  test('New data shows in searches', async ({}, testInfo) => {
-    // All locale projects share one backend database, so the search count
-    // grows with every locale project that already ran. Accept any count.
-    const withAnyCount = (template: string) =>
-      new RegExp(template.split('{{count}}').map(escapeRegex).join('\\d+'));
-
-    const panel = getPanel(
-      page,
-      withAnyCount(translations.searches.totalCount),
-    );
-    await panel.scrollIntoViewIfNeeded();
-    await expect(panel.locator('.recharts-surface')).toBeVisible();
-    const averageTextContent = replaceTemplate(
-      translations.searches.averageText,
-      {
-        period: translations.searches.hour,
-      },
-    );
-    const averageText = `${translations.searches.averagePrefix} ${averageTextContent}${translations.searches.averageSuffix}`;
-    await expect(panel).toContainText(withAnyCount(averageText));
-  });
-
-  test('Visited TechDoc shows up in top TechDocs', async () => {
-    const panel = getPanel(page, translations.techDocs.allTitle);
-
-    await verifyPanelContainsTexts(panel, [
-      translations.table.headers.name,
-      translations.table.headers.entity,
-      translations.table.headers.lastUsed,
-      translations.table.headers.views,
-    ]);
-
-    await verifyTableEntries(panel, 1, 'docs');
-  });
-
-  test('New data shows in top templates', async ({
-    browser: _browser,
-  }, testInfo: TestInfo) => {
-    const panel = getPanel(page, translations.templates.allTitle);
-    await verifyPanelContainsTexts(panel, [
-      translations.table.headers.name,
-      translations.table.headers.executions,
-      translations.table.headers.totalEstimatedTimeSaved,
-    ]);
-
-    await panel.scrollIntoViewIfNeeded();
-    await verifyTableEntries(panel, 1, 'Example Node.js Template');
-    await page.keyboard.press('Escape');
-    const templateRow = page.getByText('Example Node.js Template');
-    await templateRow.scrollIntoViewIfNeeded();
-    await templateRow.hover();
-    const templateTooltip = page
-      .getByRole('tooltip', { name: /template:default/ })
-      .first();
-    await expect(templateTooltip).toBeVisible();
-    const text = (await templateTooltip.textContent()) ?? '';
-    expect(
-      text
-        .split('|')
-        .map(s => s.trim())
-        .filter(Boolean),
-    ).toHaveLength(3);
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('.v5-MuiTooltip-tooltip', {
-      state: 'detached',
-      timeout: 5000,
-    });
-    await runAccessibilityTests(page, testInfo);
-  });
 });
