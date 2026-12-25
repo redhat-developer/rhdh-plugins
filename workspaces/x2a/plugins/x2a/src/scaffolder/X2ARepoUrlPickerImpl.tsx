@@ -274,8 +274,7 @@ const X2ARepoUrlPickerImpl = (props: X2ARepoUrlPickerProps) => {
   const StockRepoUrlPicker = getStockRepoUrlPicker();
 
   const uiOptions = props.uiSchema?.['ui:options'] as
-    | X2ARepoUrlPickerUiOptions
-    | undefined;
+    X2ARepoUrlPickerUiOptions | undefined;
   const hasExplicitHosts = !!uiOptions?.allowedHosts?.length;
 
   const title = props.schema?.title;

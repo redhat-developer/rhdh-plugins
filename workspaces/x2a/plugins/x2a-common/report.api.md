@@ -512,12 +512,7 @@ export class JobStatus {
 
 // @public (undocumented)
 export type JobStatusEnum =
-  | 'pending'
-  | 'running'
-  | 'success'
-  | 'error'
-  | 'cancelled'
-  | 'stale';
+  'pending' | 'running' | 'success' | 'error' | 'cancelled' | 'stale';
 
 // @public
 export const MAX_ACCEPTED_RULES_TOTAL_CHARS = 50000;
@@ -769,8 +764,7 @@ export interface ProjectsProjectIdAdversarialRunPostRequest {
 
 // @public (undocumented)
 export type ProjectsProjectIdAdversarialRunPostRequestPhaseEnum =
-  | 'analyze'
-  | 'migrate';
+  'analyze' | 'migrate';
 
 // @public (undocumented)
 export type ProjectsProjectIdCollectArtifactsPost = {
@@ -805,8 +799,7 @@ export interface ProjectsProjectIdCollectArtifactsPostRequest {
 
 // @public (undocumented)
 export type ProjectsProjectIdCollectArtifactsPostRequestStatusEnum =
-  | 'success'
-  | 'error';
+  'success' | 'error';
 
 // @public (undocumented)
 export type ProjectsProjectIdDelete = {

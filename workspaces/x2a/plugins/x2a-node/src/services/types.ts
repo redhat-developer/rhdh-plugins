@@ -34,12 +34,7 @@ export type JsonObject = { [key: string]: JsonValue };
  * @public
  */
 export type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | JsonObject;
+  string | number | boolean | null | JsonValue[] | JsonObject;
 
 /**
  * X2A configuration structure.

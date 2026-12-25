@@ -1412,11 +1412,7 @@ describe('X2ADatabaseService – projects', () => {
         projectId: string,
         name: string,
         effectiveStatus:
-          | 'finished'
-          | 'waiting'
-          | 'error'
-          | 'pending'
-          | 'running',
+          'finished' | 'waiting' | 'error' | 'pending' | 'running',
       ) {
         const mod = await service.createModule({
           name,

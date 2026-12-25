@@ -28,8 +28,7 @@ import {
 import { useTranslation } from '../hooks/useTranslation';
 
 export type RetriggerInitConfirmDialogCopyVariant =
-  | 'retrigger'
-  | 'firstTrigger';
+  'retrigger' | 'firstTrigger';
 
 export type RetriggerInitConfirmDialogProps = {
   open: boolean;
