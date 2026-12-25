@@ -23,6 +23,7 @@ import { extensionsTranslationRef } from './ref';
  */
 const extensionsTranslationJa = createTranslationMessages({
   ref: extensionsTranslationRef,
+  full: true,
   messages: {
     'header.title': '拡張機能',
     'header.extensions': '拡張機能',
