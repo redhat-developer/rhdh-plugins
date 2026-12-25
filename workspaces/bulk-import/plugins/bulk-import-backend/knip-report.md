@@ -1,15 +1,17 @@
 # Knip report
 
-## Unused devDependencies (3)
+## Unused devDependencies (4)
 
 | Name                                | Location          | Severity |
 | :---------------------------------- | :---------------- | :------- |
-| @openapitools/openapi-generator-cli | package.json:72:6 | error    |
-| js-yaml-cli                         | package.json:78:6 | error    |
-| openapicmd                          | package.json:80:6 | error    |
+| @openapitools/openapi-generator-cli | package.json:75:6 | error    |
+| @backstage/config                   | package.json:72:6 | error    |
+| js-yaml-cli                         | package.json:80:6 | error    |
+| openapicmd                          | package.json:82:6 | error    |
 
-## Unlisted dependencies (1)
+## Unlisted dependencies (2)
 
-| Name                 | Location                   | Severity |
-| :------------------- | :------------------------- | :------- |
-| openapi-client-axios | src/generated/openapi.d.ts | error    |
+| Name                             | Location                                       | Severity |
+| :------------------------------- | :--------------------------------------------- | :------- |
+| @backstage/plugin-catalog-common | src/catalog/catalogInfoGenerator.test.ts:18:47 | error    |
+| openapi-client-axios             | src/generated/openapi.d.ts:11:9                | error    |
