@@ -7,7 +7,7 @@ import { AppNode } from '@backstage/frontend-plugin-api';
 import { EntityContextMenuItemData } from '@backstage/plugin-catalog-react/alpha';
 import { HeaderNavTabItem } from '@backstage/ui';
 import { IconComponent } from '@backstage/core-plugin-api';
-import { JSX as JSX_2 } from 'react/jsx-runtime';
+import { JSX as JSX_2 } from 'react';
 
 // @alpha
 export function EntityContextMenu(props: {
