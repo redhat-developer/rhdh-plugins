@@ -6681,6 +6681,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@mongodb-js/saslprep@npm:^1.5.0":
+  version: 1.6.7
+  resolution: "@mongodb-js/saslprep@npm:1.6.7"
+  dependencies:
+    sparse-bitfield: "npm:^3.0.3"
+  checksum: 10/2132e03efecebca0a16d09734b54223aa0106f195884b22fc28a6252b710a0321839c195be77f41d39d7567712f0b8184a2f6686699c8a9f5b0e3aaa864d7eda
+  languageName: node
+  linkType: hard
+
 "@motionone/animation@npm:^10.12.0":
   version: 10.18.0
   resolution: "@motionone/animation@npm:10.18.0"
@@ -11849,10 +11858,26 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/webidl-conversions@npm:*":
+  version: 7.0.3
+  resolution: "@types/webidl-conversions@npm:7.0.3"
+  checksum: 10/535ead9de4d3d6c8e4f4fa14e9db780d2a31e8020debc062f337e1420a41c3265e223e4f4b628f97a11ecf3b96390962cd88a9ffe34f44e159dec583ff49aa34
+  languageName: node
+  linkType: hard
+
 "@types/webpack-env@npm:^1.15.2, @types/webpack-env@npm:^1.18.4":
   version: 1.18.8
   resolution: "@types/webpack-env@npm:1.18.8"
   checksum: 10/f3932f3d6c2530f644cfc898eda1ab8182d6ae57f555c2f0179d813549b639078671b71e4041831fc306c5ebe61f5cdac794fe4ceae281fce8bf67e23661a488
+  languageName: node
+  linkType: hard
+
+"@types/whatwg-url@npm:^13.0.0":
+  version: 13.0.0
+  resolution: "@types/whatwg-url@npm:13.0.0"
+  dependencies:
+    "@types/webidl-conversions": "npm:*"
+  checksum: 10/82018c7dc057dd4b5ee6137e54a659d2d043146eaade8afc2dda472773cc66f2abad73525020a2bf399a09b1bf448504f9e519d6b2d7495e6e781bb5de686753
   languageName: node
   linkType: hard
 
@@ -13557,6 +13582,7 @@ __metadata:
     "@red-hat-developer-hub/backstage-plugin-dcm-backend": "workspace:^"
     "@types/express": "npm:^4.17.21"
     better-sqlite3: "npm:^9.0.0"
+    mongodb: "npm:^8.0.0"
     winston: "npm:^3.2.1"
   languageName: unknown
   linkType: soft
@@ -14039,6 +14065,13 @@ __metadata:
   dependencies:
     node-int64: "npm:^0.4.0"
   checksum: 10/f4948fb8aa78927aace6da4b9047f716be955142949a0163634872a16c65d9ffe9907d2e99622587d3d44cc459542d1b209047c27f195e6d97d4a4fdc11c2dad
+  languageName: node
+  linkType: hard
+
+"bson@npm:^8.0.0":
+  version: 8.0.0
+  resolution: "bson@npm:8.0.0"
+  checksum: 10/186b2942c6889d14dd994b803b135126db05489f23365c3365fe1cacc97757afa81e8e88340d780f451ea65ae7650da2c1980660f8bf23bb078f0e44b85b8de8
   languageName: node
   linkType: hard
 
@@ -22923,6 +22956,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"memory-pager@npm:^1.0.2":
+  version: 1.5.0
+  resolution: "memory-pager@npm:1.5.0"
+  checksum: 10/ffe3461b6aa4e400138d1d9c59890b1cbeae3256592a0dfae49577f4bec93952de65f31f682f0b15451d2a7cf018be775ed1e1411705e45514b14fb70883a66b
+  languageName: node
+  linkType: hard
+
 "merge-descriptors@npm:1.0.3":
   version: 1.0.3
   resolution: "merge-descriptors@npm:1.0.3"
@@ -23704,6 +23744,50 @@ __metadata:
   bin:
     mockttp: dist/admin/admin-bin.js
   checksum: 10/a5456f127510b97de8a558398ef800757ef10aa3861ee61f8b708d2fee4d8a42d8fc67a2062fcc9a254e473975838201bd36a9877fe91ede66fe920bb43dd610
+  languageName: node
+  linkType: hard
+
+"mongodb-connection-string-url@npm:^8.0.0":
+  version: 8.0.0
+  resolution: "mongodb-connection-string-url@npm:8.0.0"
+  dependencies:
+    "@types/whatwg-url": "npm:^13.0.0"
+    whatwg-url: "npm:^15.0.1"
+  checksum: 10/c85b0cdfd63baaa4450eb499ec7c396884f843ddca9b5376ebdf86d2fd136302ae515d5c7d76305c522104b68e484ec9a4239fde502ff6cfcde722cdb7c0ec4f
+  languageName: node
+  linkType: hard
+
+"mongodb@npm:^8.0.0":
+  version: 8.0.0
+  resolution: "mongodb@npm:8.0.0"
+  dependencies:
+    "@mongodb-js/saslprep": "npm:^1.5.0"
+    bson: "npm:^8.0.0"
+    mongodb-connection-string-url: "npm:^8.0.0"
+  peerDependencies:
+    "@aws-sdk/credential-providers": ^3.1105.0
+    "@mongodb-js/zstd": ^8.0.0
+    gcp-metadata: ^9.0.3
+    kerberos: ^8.0.0
+    mongodb-client-encryption: ^8.0.0
+    snappy: ^7.4.3
+    socks: ^2.8.10
+  peerDependenciesMeta:
+    "@aws-sdk/credential-providers":
+      optional: true
+    "@mongodb-js/zstd":
+      optional: true
+    gcp-metadata:
+      optional: true
+    kerberos:
+      optional: true
+    mongodb-client-encryption:
+      optional: true
+    snappy:
+      optional: true
+    socks:
+      optional: true
+  checksum: 10/66e8dc8efe6d8bfe910950c400693888b311d3fa98c9df8a126f874e5a3ee8a1d5e947e155cf387a6ca8ce37d8bbd4b4c0e353bc748f4db14f2aaa1488a06f7c
   languageName: node
   linkType: hard
 
@@ -28772,6 +28856,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"sparse-bitfield@npm:^3.0.3":
+  version: 3.0.3
+  resolution: "sparse-bitfield@npm:3.0.3"
+  dependencies:
+    memory-pager: "npm:^1.0.2"
+  checksum: 10/174da88dbbcc783d5dbd26921931cc83830280b8055fb05333786ebe6fc015b9601b24972b3d55920dd2d9f5fb120576fbfa2469b08e5222c9cadf3f05210aab
+  languageName: node
+  linkType: hard
+
 "spawndamnit@npm:^3.0.1":
   version: 3.0.1
   resolution: "spawndamnit@npm:3.0.1"
@@ -31507,7 +31600,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"webidl-conversions@npm:^8.0.1":
+"webidl-conversions@npm:^8.0.0, webidl-conversions@npm:^8.0.1":
   version: 8.0.1
   resolution: "webidl-conversions@npm:8.0.1"
   checksum: 10/0f7007311f1fc257a8e406dd236f13b61fb57cf0fddb476aec33457d2d0add2d012d6df0eeb00934399238e3f3b9dad30f59dc6ac83024ae0ebd5a518bf365e8
@@ -31648,6 +31741,16 @@ __metadata:
   version: 5.0.0
   resolution: "whatwg-mimetype@npm:5.0.0"
   checksum: 10/a2d5da445f671ed34010b45283ffb9ba3c68c695b8ec91f7400cfc9149c35eb2bc47bd2c39bbe8e026786b955ace03402ba2e5cfde4955434a3ec3c511a85d0a
+  languageName: node
+  linkType: hard
+
+"whatwg-url@npm:^15.0.1":
+  version: 15.1.0
+  resolution: "whatwg-url@npm:15.1.0"
+  dependencies:
+    tr46: "npm:^6.0.0"
+    webidl-conversions: "npm:^8.0.0"
+  checksum: 10/9ae5ce70060f2a9ea73799062af6e796ec2477f44bf1a886953b405700e3ab11d15aa0fe7088c4215f839e56a845d5d1c44584ed292a832837a8c8549c566886
   languageName: node
   linkType: hard
 
