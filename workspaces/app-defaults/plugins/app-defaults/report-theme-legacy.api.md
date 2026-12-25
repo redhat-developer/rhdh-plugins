@@ -5,7 +5,7 @@
 ```ts
 import { AppTheme } from '@backstage/core-plugin-api';
 import { default as DarkIcon } from '@mui/icons-material/Brightness2Rounded';
-import { JSX as JSX_2 } from 'react/jsx-runtime';
+import { JSX as JSX_2 } from 'react';
 import { default as LightIcon } from '@mui/icons-material/WbSunnyRounded';
 import { ReactNode } from 'react';
 import { Theme } from '@mui/material';
