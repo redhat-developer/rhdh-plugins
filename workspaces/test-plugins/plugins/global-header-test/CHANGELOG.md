@@ -1,5 +1,12 @@
 # @red-hat-developer-hub/backstage-plugin-global-header-test
 
+## 0.9.2
+
+### Patch Changes
+
+- c36a052: Docs-only: update global-header-test README to point at the app-defaults stack
+  after the standalone global-header workspace was removed. No package release needed.
+
 ## 0.9.1
 
 ### Patch Changes
