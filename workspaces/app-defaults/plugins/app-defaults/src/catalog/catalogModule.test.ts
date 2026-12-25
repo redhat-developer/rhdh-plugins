@@ -33,14 +33,42 @@ describe('catalogModule', () => {
   });
 
   it('registers the localized entity header layout on the entity page', () => {
-    expect(config.extensions).toHaveLength(1);
-
-    const spec = JSON.parse(JSON.stringify(config.extensions[0]));
-    expect(spec.kind).toBe('entity-header-layout');
+    const header = config.extensions.find(extension => {
+      const spec = JSON.parse(JSON.stringify(extension));
+      return spec.kind === 'entity-header-layout';
+    });
+    expect(header).toBeDefined();
+    const spec = JSON.parse(JSON.stringify(header));
     expect(spec.name).toBe('localized');
     expect(spec.attachTo).toEqual({
       id: 'page:catalog/entity',
       input: 'headerLayouts',
     });
+  });
+
+  it('registers builtin catalog-column extensions and fields contributor', () => {
+    const columnSpecs = config.extensions
+      .map(extension => JSON.parse(JSON.stringify(extension)))
+      .filter(spec => spec.kind === 'catalog-column');
+
+    expect(columnSpecs.map(spec => spec.name)).toEqual([
+      'title',
+      'name',
+      'system',
+      'owner',
+      'type',
+      'lifecycle',
+      'namespace',
+      'targets',
+      'description',
+      'tags',
+      'fields',
+    ]);
+    for (const spec of columnSpecs) {
+      expect(spec.attachTo).toEqual({
+        id: 'page:catalog',
+        input: 'columns',
+      });
+    }
   });
 });

@@ -218,17 +218,18 @@ For apps that need only the app layout and drawer wrapper, import `appLayoutModu
 
 Override entry points (for advanced installs):
 
-| Export                                | Role                                                                                             |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `./catalog-plugin-override`           | Catalog index empty state, overview layout, Dependencies / System Diagram tabs, card attachments |
-| `./catalog-graph-plugin-override`     | Graph empty state, RHDH relations graph cards                                                    |
-| `./api-docs-plugin-override`          | API docs empty state, definition card hidden on Overview, API cards on Dependencies              |
-| `./scaffolder-plugin-override`        | Scaffolder empty state                                                                           |
-| `./docs-plugin-override`              | TechDocs empty state                                                                             |
-| `./global-header`                     | Default toolbar widgets and dropdown menu items (`pluginId: 'global-header'`)                    |
-| `./global-header-module`              | Global header wrapper + system icons only (no default toolbar/menu items)                        |
-| `./global-header-translations-module` | Global header translation resource                                                               |
-| `./global-header-components`          | Global-header building-block UI (`GlobalHeaderMenuItem`, …)                                      |
+| Export                                | Role                                                                                                              |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `./catalog-plugin-override`           | Catalog index empty state, `columns` input, overview layout, Dependencies / System Diagram tabs, card attachments |
+| `./catalog-module`                    | Localized entity header + builtin `catalog-column:*` extensions                                                   |
+| `./catalog-graph-plugin-override`     | Graph empty state, RHDH relations graph cards                                                                     |
+| `./api-docs-plugin-override`          | API docs empty state, definition card hidden on Overview, API cards on Dependencies                               |
+| `./scaffolder-plugin-override`        | Scaffolder empty state                                                                                            |
+| `./docs-plugin-override`              | TechDocs empty state                                                                                              |
+| `./global-header`                     | Default toolbar widgets and dropdown menu items (`pluginId: 'global-header'`)                                     |
+| `./global-header-module`              | Global header wrapper + system icons only (no default toolbar/menu items)                                         |
+| `./global-header-translations-module` | Global header translation resource                                                                                |
+| `./global-header-components`          | Global-header building-block UI (`GlobalHeaderMenuItem`, …)                                                       |
 
 ## Global header
 
@@ -392,6 +393,97 @@ import {
 Do **not** confuse `GlobalHeaderCompanyLogo` with the package-root sidebar
 `CompanyLogo` (`fullLogo` / `iconLogo`). Both read `app.branding.fullLogo`, but
 the prop APIs differ on purpose.
+
+## Catalog index table columns (NFS)
+
+The Catalog index page (`page:catalog`) accepts a `columns` input. Builtin
+columns and a PE field-path contributor ship from `catalog-module`. Configure
+them under `app.extensions`.
+
+### Default columns and order
+
+These extensions are **enabled by default**. Left-to-right table order matches
+this list (kind filters still hide some columns for certain entity kinds, same
+as upstream Catalog):
+
+1. `catalog-column:catalog/title` — hidden; used for search
+2. `catalog-column:catalog/name`
+3. `catalog-column:catalog/system`
+4. `catalog-column:catalog/owner`
+5. `catalog-column:catalog/type`
+6. `catalog-column:catalog/lifecycle`
+7. `catalog-column:catalog/namespace`
+8. `catalog-column:catalog/targets`
+9. `catalog-column:catalog/description`
+10. `catalog-column:catalog/tags`
+11. `catalog-column:catalog/fields` — YAML-only custom field-path columns
+    (no columns until you configure `columns:`)
+
+### Enable, disable, and reorder
+
+Under `app.extensions`:
+
+- **Disable** a builtin: `- catalog-column:catalog/owner: false`
+- **Reorder / interleave customs**: list the extensions in the order you want
+  them to appear. The extension you place at a given position (including
+  `catalog-column:catalog/fields`) appears at that place in the table.
+- Builtin extensions you do **not** mention and do **not** set to `false` stay
+  enabled and keep their relative default order with the rest of the layout
+  (typically after the ones you explicitly listed, unless you list them too).
+
+`catalog-column:catalog/fields` is a **single** extension that can contribute
+**many** columns. Those custom columns appear as a block where you put
+`catalog-column:catalog/fields` in `app.extensions`, in the order of the
+`columns:` array.
+
+### Display options
+
+| Key               | Default                                   | Meaning                                                                                                                                                                                                                                |
+| ----------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`           | (required for fields / optional override) | Column header                                                                                                                                                                                                                          |
+| `width`           | unset                                     | **Percentage of table only** (e.g. `20%`). A bare number (`20`) means the same percent. **Pixels are not supported.**                                                                                                                  |
+| `sortable`        | **`true`**                                | Column is sortable by default (string `localeCompare` on the field value). Set `sortable: false` to disable.                                                                                                                           |
+| `wrap`            | off                                       | When `true`, cell text wraps onto multiple lines. **`lineClamp` is ignored** if `wrap` is true.                                                                                                                                        |
+| `lineClamp`       | `1` for field-path columns                | Max lines before ellipsis (tooltip). Used only when `wrap` is not true.                                                                                                                                                                |
+| `kind` / `filter` | unset                                     | When set, the **column is hidden** if the current Catalog kind filter (or loaded rows) cannot match — same idea as builtin kind-aware columns. On an unfiltered mixed list the column stays visible and non-matching cells stay empty. |
+| `field`           | (required for fields)                     | Entity JSON path, e.g. `metadata.annotations['…']`                                                                                                                                                                                     |
+| `defaultValue`    | unset                                     | Fallback when the path is empty                                                                                                                                                                                                        |
+
+Example:
+
+```yaml
+app:
+  extensions:
+    # Explicit order: name, then custom fields, then system.
+    # owner is disabled. Other builtins you don't list stay available
+    # in their default relative order.
+    - catalog-column:catalog/name
+    - catalog-column:catalog/fields:
+        config:
+          columns:
+            - name: security-tier
+              title: Security Tier
+              field: "metadata.annotations['example.com/security-tier']"
+              width: 20%
+              # sortable defaults to true — omit unless you need false
+              sortable: false
+              wrap: true # wraps; lineClamp would be ignored
+              # lineClamp: 2     # ellipsis after N lines (when wrap is not set)
+            - name: team
+              title: Team
+              field: "metadata.annotations['example.com/team']"
+              width: 15%
+              lineClamp: 2
+    - catalog-column:catalog/system
+    - catalog-column:catalog/owner: false
+    - catalog-column:catalog/description:
+        config:
+          width: 40%
+          lineClamp: 3
+```
+
+Plugins can contribute rich columns with `CatalogColumnBlueprint` from
+`@red-hat-developer-hub/backstage-plugin-app-react`.
 
 ## Catalog entity pages (NFS)
 
