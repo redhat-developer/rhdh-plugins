@@ -83,8 +83,40 @@ export async function mockShields(page: Page, shields: any[] = []) {
   });
 }
 
+/**
+ * Conversation ids minted by {@link mockQuery} for TEMP chats. History fetches for
+ * these ids must not return seeded fixture `contents` — that overwrote the live
+ * SSE transcript ("This is a placeholder message") with fixture text
+ * ("Still a placeholder message") after TEMP→real rekey.
+ */
+const ephemeralQueryConversationIdsByPage = new WeakMap<Page, Set<string>>();
+
+function trackEphemeralQueryConversationId(page: Page, id: string) {
+  let ids = ephemeralQueryConversationIdsByPage.get(page);
+  if (!ids) {
+    ids = new Set();
+    ephemeralQueryConversationIdsByPage.set(page, ids);
+  }
+  ids.add(id);
+}
+
 export async function mockChatHistory(page: Page, contents?: any[]) {
-  await page.route(`${modelBaseUrl}/v2/conversations/*`, async route => {
+  const routeGlob = `${modelBaseUrl}/v2/conversations/*`;
+  await page.unroute(routeGlob);
+  await page.route(routeGlob, async route => {
+    const match = route
+      .request()
+      .url()
+      .match(/\/v2\/conversations\/([^/?]+)/);
+    const conversationId =
+      match?.[1] !== undefined ? decodeURIComponent(match[1]) : undefined;
+    if (
+      conversationId &&
+      ephemeralQueryConversationIdsByPage.get(page)?.has(conversationId)
+    ) {
+      await route.fulfill({ json: { chat_history: [] } });
+      return;
+    }
     const json = contents ? { chat_history: contents } : [];
     await route.fulfill({ json });
   });
@@ -630,6 +662,24 @@ export async function mockSkills(
   });
 }
 
+/**
+ * Conversation id for mocked `/v1/query` SSE `start` events.
+ * TEMP chats omit `conversation_id` in the POST body — never write that
+ * `undefined` into the shared conversations fixture (corrupts later tests).
+ * Mint a fresh id so the client can TEMP→real migrate like production.
+ */
+function resolveQueryMockConversationId(
+  page: Page,
+  payload: { conversation_id?: string },
+): string {
+  if (payload.conversation_id) {
+    return payload.conversation_id;
+  }
+  const id = randomUUID();
+  trackEphemeralQueryConversationId(page, id);
+  return id;
+}
+
 export async function mockQuery(
   page: Page,
   query: string,
@@ -638,16 +688,11 @@ export async function mockQuery(
   await page.unroute(`${modelBaseUrl}/v1/query`);
   await page.route(`${modelBaseUrl}/v1/query`, async route => {
     const payload = route.request().postDataJSON();
-
-    if (payload.query === query) {
-      conversations[1].conversation_id = payload.conversation_id;
-    }
-    const body = generateQueryResponse(
+    const conversationId =
       payload.query === query
-        ? conversations[1].conversation_id
-        : conversations[0].conversation_id,
-    );
-    await route.fulfill({ body });
+        ? resolveQueryMockConversationId(page, payload)
+        : (conversations[0]?.conversation_id ?? randomUUID());
+    await route.fulfill({ body: generateQueryResponse(conversationId) });
   });
 }
 
@@ -661,11 +706,10 @@ export async function mockQueryWithReferencedDocuments(
   await page.unroute(`${modelBaseUrl}/v1/query`);
   await page.route(`${modelBaseUrl}/v1/query`, async route => {
     const payload = route.request().postDataJSON();
-    if (payload.conversation_id) {
-      conversations[1].conversation_id = payload.conversation_id;
-    }
     const conversationId =
-      conversations[1].conversation_id ?? conversations[0].conversation_id;
+      payload.query === query
+        ? resolveQueryMockConversationId(page, payload)
+        : (conversations[0]?.conversation_id ?? randomUUID());
     const body =
       payload.query === query
         ? generateQueryResponseWithReferencedDocuments(
@@ -690,16 +734,11 @@ export async function mockQueryWithResponseDelay(
       setTimeout(resolve, delayMs);
     });
     const payload = route.request().postDataJSON();
-
-    if (payload.query === query) {
-      conversations[1].conversation_id = payload.conversation_id;
-    }
-    const body = generateQueryResponse(
+    const conversationId =
       payload.query === query
-        ? conversations[1].conversation_id
-        : conversations[0].conversation_id,
-    );
-    await route.fulfill({ body });
+        ? resolveQueryMockConversationId(page, payload)
+        : (conversations[0]?.conversation_id ?? randomUUID());
+    await route.fulfill({ body: generateQueryResponse(conversationId) });
   });
 }
 

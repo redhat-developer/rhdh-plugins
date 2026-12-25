@@ -81,6 +81,14 @@ export abstract class BaseDatabaseAdapter implements EventDatabase {
     }
   }
 
+  async deleteAllEvents(): Promise<void> {
+    await this.db.transaction(async trx => {
+      await trx('events').delete();
+      await trx('failed_events').delete();
+    });
+    this.logger.warn('[DB] Deleted all events and failed events');
+  }
+
   protected selectFromEvents(
     queryBuilder: Knex.QueryBuilder,
     columns: (string | Knex.Raw<any>)[],

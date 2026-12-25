@@ -27,6 +27,7 @@ export type CreateMessageVariables = {
   selectedProvider: string;
   currentConversation: string;
   attachments: Attachment[];
+  signal?: AbortSignal;
 };
 
 export const useCreateConversationMessage = (): UseMutationResult<
@@ -43,6 +44,7 @@ export const useCreateConversationMessage = (): UseMutationResult<
       selectedProvider,
       currentConversation,
       attachments,
+      signal,
     }: CreateMessageVariables) => {
       if (!currentConversation) {
         throw new Error('Failed to generate AI response');
@@ -54,6 +56,7 @@ export const useCreateConversationMessage = (): UseMutationResult<
         selectedProvider,
         currentConversation,
         attachments,
+        { signal },
       );
     },
     onError: error => {

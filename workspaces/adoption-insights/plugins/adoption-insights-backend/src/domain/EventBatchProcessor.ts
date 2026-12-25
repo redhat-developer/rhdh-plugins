@@ -65,6 +65,11 @@ export class EventBatchProcessor {
     }
   }
 
+  clearQueue() {
+    this.queue.length = 0;
+    this.failedEvents.clear();
+  }
+
   async processEvents() {
     if (this.processing || this.queue.length === 0) return;
     this.processing = true;
