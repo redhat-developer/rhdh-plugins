@@ -23,6 +23,7 @@ import { globalHeaderTranslationRef } from './ref';
  */
 const globalHeaderTranslationEs = createTranslationMessages({
   ref: globalHeaderTranslationRef,
+  full: true,
   messages: {
     'help.tooltip': 'Ayuda',
     'help.noSupportLinks': 'No hay enlaces de soporte',
@@ -69,6 +70,7 @@ const globalHeaderTranslationEs = createTranslationMessages({
     'create.templates.errorFetching': 'Error al extraer plantillas',
     'create.templates.noTemplatesAvailable': 'No hay plantillas disponibles',
     'components.visualizerDashboard': 'Panel del visualizador',
+    'applicationLauncher.developerHub': 'Developer Hub',
   },
 });
 

@@ -23,6 +23,7 @@ import { globalHeaderTranslationRef } from './ref';
  */
 const globalHeaderTranslationFr = createTranslationMessages({
   ref: globalHeaderTranslationRef,
+  full: true,
   messages: {
     'help.tooltip': 'Aide',
     'help.noSupportLinks': "Aucun lien d'assistance",
@@ -68,6 +69,7 @@ const globalHeaderTranslationFr = createTranslationMessages({
       'Erreur lors de la récupération des modèles',
     'create.templates.noTemplatesAvailable': 'Aucun modèle disponible',
     'components.visualizerDashboard': 'Tableau de bord Visualizer',
+    'applicationLauncher.developerHub': 'Developer Hub',
   },
 });
 
