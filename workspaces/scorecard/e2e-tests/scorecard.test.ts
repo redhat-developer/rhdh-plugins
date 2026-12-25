@@ -151,7 +151,9 @@ test.describe('Scorecard Plugin Tests', () => {
 
       await catalogPage.openCatalog();
       await catalogPage.openComponent('Red Hat Developer Hub');
-      await page.getByText('Scorecard', { exact: true }).click();
+      await page
+        .getByText(translations.entityTab.title, { exact: true })
+        .click();
 
       await expect(
         page.getByText(translations.permissionRequired.title),
@@ -1229,7 +1231,7 @@ test.describe('Metric Group Cards', () => {
     await mockSonarqubeScorecardResponse(page, sonarqubeScorecardResponse);
     await catalogPage.openCatalog();
     await catalogPage.openComponent('sonarqube-scorecard-only');
-    await page.getByText('Scorecard', { exact: true }).click();
+    await page.getByText(translations.entityTab.title, { exact: true }).click();
     await expect(
       scorecardPage.getGroupCard('Security Vulnerabilities'),
     ).toBeVisible({
@@ -1355,7 +1357,7 @@ test.describe('Metric Group Cards', () => {
     await mockSonarqubeScorecardResponse(page, sonarqubeScorecardResponse);
     await catalogPage.openCatalog();
     await catalogPage.openComponent('sonarqube-scorecard-only');
-    await page.getByText('Scorecard', { exact: true }).click();
+    await page.getByText(translations.entityTab.title, { exact: true }).click();
 
     const groupedMetricIds = new Set([
       'sonarqube.qualityGate',
@@ -1396,7 +1398,7 @@ test.describe('Metric Group Cards', () => {
     );
     await catalogPage.openCatalog();
     await catalogPage.openComponent('sonarqube-scorecard-only');
-    await page.getByText('Scorecard', { exact: true }).click();
+    await page.getByText(translations.entityTab.title, { exact: true }).click();
 
     const codeQualityCard = scorecardPage.getGroupCard('Code Quality');
     await expect(codeQualityCard).toBeVisible({ timeout: 10000 });
