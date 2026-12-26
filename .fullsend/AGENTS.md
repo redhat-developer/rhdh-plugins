@@ -54,3 +54,10 @@ type:
 
 Match the bump level to the issue's stated intent (title prefix,
 constraints), not the size of the diff.
+
+QE cover owns the follow-up test pull request for an open dev change. The
+`qe-cover` agent, dispatched by `.github/workflows/fullsend-qe-cover.yml`,
+adds only the cheapest missing tests and stacks that pull request on the dev
+branch. Do not fold that follow-up into a product commit. A browser spec is
+opened separately in `rhdh-plugin-export-overlays` when in-process tests
+cannot catch the failure. `fullsend-no-qe` skips that dispatch.
