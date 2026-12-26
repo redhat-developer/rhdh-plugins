@@ -1,4 +1,0 @@
----
----
-
-Initialize Software Index workspace.
