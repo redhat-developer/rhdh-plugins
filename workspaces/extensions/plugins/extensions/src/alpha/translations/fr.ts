@@ -25,6 +25,7 @@ const extensionsTranslationFr = createTranslationMessages({
   ref: extensionsTranslationRef,
   full: true,
   messages: {
+    'page.title': 'Extensions',
     'header.title': 'Extensions',
     'header.extensions': 'Extensions',
     'header.catalog': 'Catalogue',

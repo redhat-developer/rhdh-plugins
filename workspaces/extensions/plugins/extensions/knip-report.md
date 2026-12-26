@@ -4,5 +4,5 @@
 
 | Name                      | Location          | Severity |
 | :------------------------ | :---------------- | :------- |
-| @backstage/catalog-client | package.json:55:6 | error    |
+| @backstage/catalog-client | package.json:60:6 | error    |
 

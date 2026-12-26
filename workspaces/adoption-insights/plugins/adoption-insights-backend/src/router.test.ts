@@ -45,15 +45,24 @@ describe('createRouter', () => {
     attributes: { key: 'value' },
   };
 
+  let mockEventDatabase: {
+    isJsonSupported: jest.Mock;
+    deleteAllEvents: jest.Mock;
+  };
+  let mockEventBatchProcessor: { addEvent: jest.Mock; clearQueue: jest.Mock };
+
   const setupApp = async (
     authorizeResult: AuthorizeResult.ALLOW | AuthorizeResult.DENY,
+    enableResetEndpoint = false,
   ) => {
-    const mockEventDatabase = {
+    mockEventDatabase = {
       isJsonSupported: jest.fn().mockReturnValue(true),
+      deleteAllEvents: jest.fn().mockResolvedValue(undefined),
     };
 
-    const mockEventBatchProcessor = {
+    mockEventBatchProcessor = {
       addEvent: jest.fn(),
+      clearQueue: jest.fn(),
     };
 
     const mockAuditor = {
@@ -87,6 +96,7 @@ describe('createRouter', () => {
       permissions: mockServices.permissions.mock({
         authorize: async () => [{ result: authorizeResult }],
       }),
+      enableResetEndpoint,
     });
     app = express();
     app.use(router);
@@ -136,5 +146,35 @@ describe('createRouter', () => {
   it('should return the health of the API service', async () => {
     const response = await request(app).get('/health');
     expect(response.body).toEqual({ status: 'ok' });
+  });
+
+  it('should not expose the reset endpoint by default', async () => {
+    const response = await request(app).post('/reset');
+
+    expect(response.status).toBe(404);
+    expect(mockEventDatabase.deleteAllEvents).not.toHaveBeenCalled();
+  });
+
+  it('should delete all events when the reset endpoint is enabled', async () => {
+    await setupApp(AuthorizeResult.ALLOW, true);
+    const response = await request(app).post('/reset');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      success: true,
+      message: 'All events deleted',
+    });
+    expect(mockEventBatchProcessor.clearQueue).toHaveBeenCalledTimes(1);
+    expect(mockEventDatabase.deleteAllEvents).toHaveBeenCalledTimes(1);
+  });
+
+  it('should not allow unauthenticated requests to reset events', async () => {
+    await setupApp(AuthorizeResult.ALLOW, true);
+    const response = await request(app)
+      .post('/reset')
+      .set('Authorization', mockCredentials.none.header());
+
+    expect(response.status).toBe(401);
+    expect(mockEventDatabase.deleteAllEvents).not.toHaveBeenCalled();
   });
 });

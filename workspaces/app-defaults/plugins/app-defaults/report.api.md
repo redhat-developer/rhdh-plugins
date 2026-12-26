@@ -17,7 +17,6 @@ import { GlobalHeaderComponentParams } from '@red-hat-developer-hub/backstage-pl
 import { GlobalHeaderMenuItemData } from '@red-hat-developer-hub/backstage-plugin-app-react';
 import { GlobalHeaderMenuItemParams } from '@red-hat-developer-hub/backstage-plugin-app-react';
 import { JSX as JSX_2 } from 'react';
-import { JSX as JSX_3 } from 'react/jsx-runtime';
 import { NavContentComponent } from '@backstage/plugin-app-react';
 import type { NavContentNavItems } from '@backstage/plugin-app-react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
@@ -125,7 +124,7 @@ export const appLayoutExtension: OverridableExtensionDefinition<{
 export const appLayoutModule: FrontendModule;
 
 // @public
-export const AppSidebar: (input: AppSidebarProps) => JSX_3.Element;
+export const AppSidebar: (input: AppSidebarProps) => JSX_2.Element;
 
 // @public
 export const appSidebarExtension: OverridableExtensionDefinition<{
@@ -241,7 +240,7 @@ export const autoLogoutElement: OverridableExtensionDefinition<{
 export const catalogModule: FrontendModule;
 
 // @public
-export const CompanyLogo: (input: CompanyLogoProps) => JSX_3.Element;
+export const CompanyLogo: (input: CompanyLogoProps) => JSX_2.Element;
 
 // @public
 export interface CompanyLogoProps {
@@ -728,10 +727,10 @@ export const localizedPageLayoutExtension: OverridableExtensionDefinition<{
 }>;
 
 // @public
-export const LogoFull: (props: React.ComponentProps<'svg'>) => JSX_3.Element;
+export const LogoFull: (props: React.ComponentProps<'svg'>) => JSX_2.Element;
 
 // @public
-export const LogoIcon: (props: React.ComponentProps<'svg'>) => JSX_3.Element;
+export const LogoIcon: (props: React.ComponentProps<'svg'>) => JSX_2.Element;
 
 // @public
 export type LogoURLs =

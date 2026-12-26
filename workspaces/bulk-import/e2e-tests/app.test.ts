@@ -38,7 +38,6 @@ import { runAccessibilityTests, switchToLocale } from './utils/helpers';
 import { installMockBulkImportPermission } from './utils/permissionUtils';
 import {
   BulkImportMessages,
-  getBulkImportNavLabel,
   getSelectedRepositoriesHeading,
   getTranslations,
 } from './utils/translations';
@@ -120,7 +119,7 @@ test.describe('Bulk Import', () => {
     translations = getTranslations(currentLocale);
     previewSidebarSnapshots = getPreviewSidebarSnapshots(translations);
 
-    const bulkImportNavLabel = getBulkImportNavLabel();
+    const bulkImportNavLabel = translations.page.title;
     await expect(
       sharedPage.getByRole('link', { name: bulkImportNavLabel }),
     ).toBeVisible();

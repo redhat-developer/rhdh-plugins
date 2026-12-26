@@ -23,6 +23,7 @@ import { quickstartTranslationRef } from './ref';
  */
 const quickstartTranslationJa = createTranslationMessages({
   ref: quickstartTranslationRef,
+  full: true,
   messages: {
     'button.closeDrawer': 'ドロワーを閉じる',
     'button.gotIt': '了解しました!',

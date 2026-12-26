@@ -24,6 +24,7 @@ import { intelligentAssistantTranslationRef } from './ref';
  */
 const intelligentAssistantTranslationFr = createTranslationMessages({
   ref: intelligentAssistantTranslationRef,
+  full: true,
   messages: {
     'aria.chatHistoryMenu': "Menu de l'historique des conversations",
     'modelSelector.visionScreenshot.line1': "Analyse d'images prise en charge.",

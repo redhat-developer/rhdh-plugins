@@ -23,6 +23,7 @@ import { homepageTranslationRef } from './ref';
  */
 const homepageTranslationEs = createTranslationMessages({
   ref: homepageTranslationRef,
+  full: true,
   messages: {
     'header.welcome': '¡Bienvenido de vuelta!',
     'header.welcomePersonalized': '¡Bienvenido de vuelta, {{name}}!',

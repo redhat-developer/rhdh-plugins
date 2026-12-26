@@ -23,6 +23,7 @@ import { scorecardTranslationRef } from './ref';
  */
 const scorecardTranslationEs = createTranslationMessages({
   ref: scorecardTranslationRef,
+  full: true,
   messages: {
     'common.loading': 'Cargando',
     'common.current': 'actual',

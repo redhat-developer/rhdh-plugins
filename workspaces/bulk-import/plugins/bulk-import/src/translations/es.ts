@@ -24,6 +24,7 @@ import { bulkImportTranslationRef } from './ref';
  */
 const bulkImportTranslationEs = createTranslationMessages({
   ref: bulkImportTranslationRef,
+  full: true,
   messages: {
     'addRepositories.addSelected': 'Agregar seleccionados',
     'addRepositories.allRepositoriesAdded':
@@ -276,6 +277,9 @@ const bulkImportTranslationEs = createTranslationMessages({
     'workflows.workflowPending': 'Pendiente',
     'workflows.workflowSuspended': 'Suspendido',
     'workflows.workflowsFor': 'Flujos de trabajo para {{importJobStatusId}}',
+    'repositories.logInToViewProjects': 'Inicie sesión para ver los proyectos',
+    'repositories.logInToViewRepositories':
+      'Inicie sesión para ver los repositorios',
   },
 });
 
