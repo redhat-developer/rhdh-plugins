@@ -1,5 +1,12 @@
 # @red-hat-developer-hub/backstage-plugin-software-catalog-mcp-extras
 
+## 0.3.1
+
+### Patch Changes
+
+- f0d582e: Upgrade the MCP integrations workspace to Backstage 1.57.4.
+- 772a509: Upgrade the MCP integrations workspace to Backstage 1.58.0.
+
 ## 0.3.0
 
 ### Minor Changes
