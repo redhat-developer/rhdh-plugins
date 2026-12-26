@@ -1,5 +1,15 @@
 # @red-hat-developer-hub/backstage-plugin-adoption-insights
 
+## 1.3.1
+
+### Patch Changes
+
+- 9e8cbb6: Refreshes `workspaces/adoption-insights/yarn.lock` so dependencies resolve to the newest versions their declared ranges allow, clearing 35 GitHub-advisory findings (13 high, 14 medium, 8 low). No `package.json` ranges change and Backstage-ecosystem packages stay put.
+
+  https://redhat.atlassian.net/browse/RHIDP-20604
+
+  - @red-hat-developer-hub/backstage-plugin-adoption-insights-common@1.3.1
+
 ## 1.3.0
 
 ### Minor Changes
