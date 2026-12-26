@@ -1,5 +1,12 @@
 # @red-hat-developer-hub/backstage-plugin-extensions
 
+## 1.3.3
+
+### Patch Changes
+
+- e0222d9: Add a `page.title` translation key and use it for the Extensions page title.
+  - @red-hat-developer-hub/backstage-plugin-extensions-common@1.3.3
+
 ## 1.3.2
 
 ### Patch Changes
