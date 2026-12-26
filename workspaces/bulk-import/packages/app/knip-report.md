@@ -50,3 +50,4 @@
 | @playwright/test                              | package.json:81:6 | error    |
 | @types/js-yaml                                | package.json:88:6 | error    |
 | @types/lodash                                 | package.json:89:6 | error    |
+

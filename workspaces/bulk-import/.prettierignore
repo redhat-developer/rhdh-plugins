@@ -6,6 +6,7 @@ coverage
 report.api.md
 report-alpha.api.md
 report-legacy.api.md
+knip-report.md
 
 # Generated
 plugins/bulk-import-backend/api-docs
