@@ -4,3 +4,4 @@ coverage
 .vscode
 .eslintrc.js
 .rsdoctor
+knip-report.md
