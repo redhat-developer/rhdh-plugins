@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-x2a
 
+## 2.2.2
+
+### Patch Changes
+
+- 795d30d: Mark all translations as `full` so that missing keys are caught by the type check, and add the missing Japanese translations.
+
 ## 2.2.1
 
 ### Patch Changes
