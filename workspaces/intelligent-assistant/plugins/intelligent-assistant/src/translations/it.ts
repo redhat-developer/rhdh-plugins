@@ -270,6 +270,7 @@ const intelligentAssistantTranslationIt = createTranslationMessages({
     'notebook.upload.modal.title': 'Aggiungi risorse',
     'notebook.view.close': 'Chiudi notebook',
     'notebook.view.documents.add': 'Aggiungi',
+    'notebook.view.documents.count_zero': 'Nessuna risorsa',
     'notebook.view.documents.count_one': '{{count}} risorsa',
     'notebook.view.documents.count_other': '{{count}} risorse',
     'notebook.view.documents.maxReached':
@@ -299,6 +300,7 @@ const intelligentAssistantTranslationIt = createTranslationMessages({
       'Non troverai più questo notebook qui. In questo modo verranno eliminate anche le attività correlate, come prompt, risposte e feedback, dalla tua attività.',
     'notebooks.delete.title': 'Eliminare {{name}}?',
     'notebooks.delete.toast': 'Notebook eliminato!',
+    'notebooks.documents_zero': 'Nessuna risorsa',
     'notebooks.documents_one': '{{count}} risorsa',
     'notebooks.documents_other': '{{count}} risorse',
     'notebooks.empty.action': 'Crea un nuovo notebook',

@@ -270,6 +270,7 @@ const intelligentAssistantTranslationFr = createTranslationMessages({
     'notebook.upload.modal.title': 'Ajouter des ressources',
     'notebook.view.close': 'Fermer le carnet',
     'notebook.view.documents.add': 'Ajouter',
+    'notebook.view.documents.count_zero': 'Aucune ressource',
     'notebook.view.documents.count_one': '{{count}} Ressource',
     'notebook.view.documents.count_other': '{{count}} Ressources',
     'notebook.view.documents.maxReached':
@@ -297,6 +298,7 @@ const intelligentAssistantTranslationFr = createTranslationMessages({
       'Vous ne verrez plus ce carnet ici. Cela supprimera également les activités connexes telles que les invites, les réponses et les commentaires relatifs à votre activité.',
     'notebooks.delete.title': 'Supprimer {{name}} ?',
     'notebooks.delete.toast': 'Carnet supprimé !',
+    'notebooks.documents_zero': 'Aucune ressource',
     'notebooks.documents_one': '{{count}} Ressource',
     'notebooks.documents_other': '{{count}} Ressources',
     'notebooks.empty.action': 'Créer un nouveau bloc-notes',
