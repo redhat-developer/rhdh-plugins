@@ -25,6 +25,7 @@ const dcmTranslationEs: TranslationMessages<
   Record<string, string>
 > = createTranslationMessages({
   ref: dcmTranslationRef,
+  full: true,
   messages: {
     'page.title': 'Centro de datos',
     'page.notFound': 'Página no encontrada',

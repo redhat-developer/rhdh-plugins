@@ -112,8 +112,11 @@ jest.mock('../../hooks/useConversationMessages', () => ({
   useConversationMessages: jest.fn().mockReturnValue({
     conversationMessages: [],
     handleInputPrompt: jest.fn(),
+    stopStreaming: jest.fn(),
     scrollToBottomRef: { current: null },
     streamingConversationId: null,
+    isStreaming: false,
+    streamRequestId: '',
   }),
 }));
 
@@ -348,8 +351,11 @@ describe('LightspeedChat', () => {
     mockUseConversationMessages.mockReturnValue({
       conversationMessages: [],
       handleInputPrompt: jest.fn(),
+      stopStreaming: jest.fn(),
       scrollToBottomRef: { current: null },
       streamingConversationId: null,
+      isStreaming: false,
+      streamRequestId: '',
     } as unknown as ReturnType<typeof useConversationMessages>);
   });
 
@@ -390,8 +396,11 @@ describe('LightspeedChat', () => {
         },
       ],
       handleInputPrompt: jest.fn(),
+      stopStreaming: jest.fn(),
       scrollToBottomRef: { current: null },
       streamingConversationId: null,
+      isStreaming: false,
+      streamRequestId: '',
     } as unknown as ReturnType<typeof useConversationMessages>);
 
     render(
@@ -411,8 +420,11 @@ describe('LightspeedChat', () => {
     mockUseConversationMessages.mockReturnValue({
       conversationMessages: [],
       handleInputPrompt: jest.fn(),
+      stopStreaming: jest.fn(),
       scrollToBottomRef: { current: null },
       streamingConversationId: null,
+      isStreaming: false,
+      streamRequestId: '',
     } as unknown as ReturnType<typeof useConversationMessages>);
 
     render(

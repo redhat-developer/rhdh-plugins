@@ -17,7 +17,7 @@
 import path from 'node:path';
 
 import fs from 'fs-extra';
-import glob from 'glob';
+import { globSync } from 'glob';
 
 export interface TranslationStatus {
   sourceFiles: string[];
@@ -49,11 +49,11 @@ export async function analyzeTranslationStatus(
 ): Promise<TranslationStatus> {
   const { sourceDir, i18nDir, localesDir } = options;
 
-  // Find source files
-  const sourceFiles = glob.sync('**/*.{ts,tsx,js,jsx}', {
+  // Find source files (glob v9+ no longer sorts results)
+  const sourceFiles = globSync('**/*.{ts,tsx,js,jsx}', {
     cwd: sourceDir,
     ignore: ['**/node_modules/**', '**/dist/**', '**/build/**'],
-  });
+  }).sort();
 
   // Find reference translation file
   const referenceFile = path.join(i18nDir, 'reference.json');

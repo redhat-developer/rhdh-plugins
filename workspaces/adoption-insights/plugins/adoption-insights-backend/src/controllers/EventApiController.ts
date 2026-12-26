@@ -287,6 +287,28 @@ class EventApiController {
     }
   }
 
+  // Delete all stored and queued events. Only routed when
+  // app.analytics.adoptionInsights.enableResetEndpoint is true (e2e tests).
+  async resetEvents(req: Request, res: Response): Promise<void> {
+    const auditEvent = await this.auditor.createEvent({
+      eventId: 'reset-events',
+      severityLevel: 'high',
+      request: req,
+    });
+
+    try {
+      this.processor.clearQueue();
+      await this.database.deleteAllEvents();
+      await auditEvent.success();
+      res.status(200).json({ success: true, message: 'All events deleted' });
+    } catch (error) {
+      await auditEvent.fail({
+        error: error instanceof Error ? error : new Error(String(error)),
+      });
+      throw error;
+    }
+  }
+
   // Get insights based on the type of data requested
   async getInsights(
     req: Request<{}, {}, {}, QueryParams>,

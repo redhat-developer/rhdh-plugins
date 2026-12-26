@@ -24,6 +24,7 @@ import { intelligentAssistantTranslationRef } from './ref';
  */
 const intelligentAssistantTranslationDe = createTranslationMessages({
   ref: intelligentAssistantTranslationRef,
+  full: true,
   messages: {
     'aria.chatHistoryMenu': 'Chatverlauf-Menü',
     'modelSelector.visionScreenshot.line1': 'Bildanalyse wird unterstützt.',
@@ -77,6 +78,8 @@ const intelligentAssistantTranslationDe = createTranslationMessages({
     'common.retry': 'Versuchen Sie es erneut',
     'conversation.addToPinnedChats': 'Anheften',
     'conversation.announcement.responseStopped': 'Antwort angehalten.',
+    'conversation.stream.error':
+      'Beim Generieren der Antwort ist etwas schiefgelaufen. Bitte versuchen Sie es erneut.',
     'conversation.announcement.userMessage':
       'Nachricht vom Benutzer: {{prompt}}. Nachricht vom Bot wird geladen.',
     'conversation.category.pinnedChats': 'Angeheftete Chats',

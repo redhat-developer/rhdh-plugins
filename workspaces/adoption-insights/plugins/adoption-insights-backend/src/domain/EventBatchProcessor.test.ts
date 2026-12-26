@@ -36,6 +36,7 @@ describe('EventBatchProcessor', () => {
     isPartitionSupported: jest.fn().mockReturnValue(true),
     insertEvents: mockInsertEvents.mockResolvedValue(undefined),
     insertFailedEvent: mockInsertFailedEvent.mockResolvedValue(undefined),
+    deleteAllEvents: jest.fn().mockResolvedValue(undefined),
     getDailyUsers: jest.fn().mockReturnValue({} as Knex.QueryBuilder),
     getTimeSaved: jest.fn().mockReturnValue({} as Knex.QueryBuilder),
     getTopSearches: jest.fn().mockReturnValue({} as Knex.QueryBuilder),

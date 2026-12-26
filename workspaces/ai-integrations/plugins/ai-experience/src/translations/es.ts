@@ -23,6 +23,7 @@ import { aiExperienceTranslationRef } from './ref';
  */
 const aiExperienceTranslationEs = createTranslationMessages({
   ref: aiExperienceTranslationRef,
+  full: true,
   messages: {
     'page.title': 'Experiencia de IA',
     'page.subtitle':
@@ -68,6 +69,7 @@ const aiExperienceTranslationEs = createTranslationMessages({
     'accessibility.close': 'cerrar',
     'accessibility.aiIllustration': 'Ilustración de IA',
     'accessibility.aiModelsIllustration': 'Ilustración de modelos de IA',
+    'learn.explore.cta': 'Ir al catálogo',
   },
 });
 

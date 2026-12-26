@@ -186,6 +186,7 @@ export const intelligentAssistantTranslationRef: TranslationRef<
     readonly 'conversation.removeFromPinnedChats': 'Unpin';
     readonly 'conversation.announcement.userMessage': 'Message from User: {{prompt}}. Message from Bot is loading.';
     readonly 'conversation.announcement.responseStopped': 'Response stopped.';
+    readonly 'conversation.stream.error': 'Something went wrong while generating the response. Please try again.';
     readonly 'user.guest': 'Guest';
     readonly 'user.loading': '...';
     readonly 'tooltip.attach': 'Attach';
