@@ -25,7 +25,7 @@
     <dependency>
       <groupId>ch.qos.logback</groupId>
       <artifactId>logback-core</artifactId>
-      <version>1.2.11</version>
+      <version>1.6.10</version>
     </dependency>
 
     <!-- Affected: Lightwell publishes 1.33.0.rhlw-00001. -->
