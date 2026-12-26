@@ -1,5 +1,12 @@
 # @red-hat-developer-hub/backstage-plugin-adoption-insights-backend
 
+## 1.3.1
+
+### Patch Changes
+
+- e8e4b6a: Add a test-only `POST /reset` endpoint that deletes all stored events. It is only available when `app.analytics.adoptionInsights.enableResetEndpoint` is `true`, which the Playwright e2e tests set so every locale project starts with an empty database.
+  - @red-hat-developer-hub/backstage-plugin-adoption-insights-common@1.3.1
+
 ## 1.3.0
 
 ### Minor Changes
