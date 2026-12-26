@@ -21,6 +21,7 @@ export const intelligentAssistantTranslationRef: TranslationRef<
     readonly 'notebooks.empty.title': 'No created notebooks';
     readonly 'notebooks.empty.description': 'Start a new notebook to organize your sources and generate AI-powered insights.';
     readonly 'notebooks.empty.action': 'Create a new notebook';
+    readonly 'notebooks.documents_zero': 'No Resources';
     readonly 'notebooks.documents_one': '{{count}} Resource';
     readonly 'notebooks.documents_other': '{{count}} Resources';
     readonly 'notebooks.actions.rename': 'Rename';
@@ -41,6 +42,7 @@ export const intelligentAssistantTranslationRef: TranslationRef<
     readonly 'notebooks.prompts.accessIssue.title': 'Help me with an access issue';
     readonly 'notebook.view.title': 'Untitled notebook';
     readonly 'notebook.view.close': 'Close notebook';
+    readonly 'notebook.view.documents.count_zero': 'No Resources';
     readonly 'notebook.view.documents.count_one': '{{count}} Resource';
     readonly 'notebook.view.documents.count_other': '{{count}} Resources';
     readonly 'notebook.view.documents.add': 'Add';

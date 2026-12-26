@@ -270,6 +270,7 @@ const intelligentAssistantTranslationEs = createTranslationMessages({
     'notebook.upload.modal.title': 'Agregar recursos',
     'notebook.view.close': 'Cerrar cuaderno',
     'notebook.view.documents.add': 'Agregar',
+    'notebook.view.documents.count_zero': 'Sin recursos',
     'notebook.view.documents.count_one': '{{count}} recurso',
     'notebook.view.documents.count_other': '{{count}} recursos',
     'notebook.view.documents.maxReached':
@@ -297,6 +298,7 @@ const intelligentAssistantTranslationEs = createTranslationMessages({
       'Este cuaderno ya no aparecerá aquí. Esto también eliminará la actividad relacionada, como las indicaciones, las respuestas y los comentarios, de su actividad.',
     'notebooks.delete.title': '¿Desea eliminar {{name}}?',
     'notebooks.delete.toast': 'Cuaderno eliminado',
+    'notebooks.documents_zero': 'Sin recursos',
     'notebooks.documents_one': '{{count}} recurso',
     'notebooks.documents_other': '{{count}} recursos',
     'notebooks.empty.action': 'Crear un nuevo cuaderno',

@@ -211,9 +211,9 @@ describe('NotebookCard', () => {
     });
   });
 
-  it('should use plural form for zero document count', () => {
+  it('should show No Resources for zero document count', () => {
     const zeroDocNotebook = { ...mockNotebook, document_count: 0 };
     render(<NotebookCard {...defaultProps} notebook={zeroDocNotebook} />);
-    expect(screen.getByText('0 Resources')).toBeInTheDocument();
+    expect(screen.getByText('No Resources')).toBeInTheDocument();
   });
 });
