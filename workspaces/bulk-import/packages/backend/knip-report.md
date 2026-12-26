@@ -37,24 +37,24 @@
 | app                                                          | package.json:68:6 | error    |
 | pg                                                           | package.json:80:6 | error    |
 
-## Unused devDependencies (17)
+## Unused devDependencies (16)
 
 | Name                                | Location           | Severity |
 | :---------------------------------- | :----------------- | :------- |
-| supertest                           | package.json:101:6 | error    |
-| prettier                            | package.json:100:6 | error    |
+| supertest                           | package.json:100:6 | error    |
 | @openapitools/openapi-generator-cli | package.json:90:6  | error    |
 | @backstage/plugin-catalog-backend   | package.json:88:6  | error    |
 | @types/express-serve-static-core    | package.json:93:6  | error    |
 | @backstage/backend-test-utils       | package.json:84:6  | error    |
 | @backstage/catalog-client           | package.json:85:6  | error    |
 | @spotify/prettier-config            | package.json:91:6  | error    |
-| @types/git-url-parse                | package.json:94:6  | error    |
 | @backstage/config                   | package.json:87:6  | error    |
 | @backstage/types                    | package.json:89:6  | error    |
-| @types/supertest                    | package.json:96:6  | error    |
+| @types/supertest                    | package.json:95:6  | error    |
 | @types/express                      | package.json:92:6  | error    |
-| @types/luxon                        | package.json:95:6  | error    |
-| js-yaml-cli                         | package.json:97:6  | error    |
-| openapicmd                          | package.json:99:6  | error    |
-| msw                                 | package.json:98:6  | error    |
+| @types/luxon                        | package.json:94:6  | error    |
+| js-yaml-cli                         | package.json:96:6  | error    |
+| openapicmd                          | package.json:98:6  | error    |
+| prettier                            | package.json:99:6  | error    |
+| msw                                 | package.json:97:6  | error    |
+

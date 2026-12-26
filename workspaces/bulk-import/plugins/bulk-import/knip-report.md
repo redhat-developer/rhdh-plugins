@@ -19,3 +19,4 @@
 | Name             | Location                                                           | Severity |
 | :--------------- | :----------------------------------------------------------------- | :------- |
 | @backstage/types | src/components/AddRepositories/AddRepositoriesTable.test.tsx:19:34 | error    |
+
