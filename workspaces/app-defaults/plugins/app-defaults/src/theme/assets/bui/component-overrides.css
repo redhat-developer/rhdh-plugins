@@ -302,16 +302,42 @@ body[data-theme-name='dark-customized'][data-theme-mode='dark'] {
 
   /*
    * Align Header nav and Tabs to https://www.patternfly.org/components/tabs
+   * HeaderNav groups (dropdowns like "Deployment") render as MenuTrigger buttons
+   * inside bui-HeaderNavItem; normalize them so they share the same baseline,
+   * padding, and box model as plain link tabs.
    */
   .bui-HeaderNavList,
   .bui-TabList {
     border-bottom: 1px solid var(--bui-border-1);
+    display: flex;
+    align-items: center;
+    gap: 0;
   }
   .bui-HeaderNavItem,
   .bui-Tab {
     height: auto;
     margin: var(--bui-space-1);
     padding: var(--bui-space-3) var(--bui-space-2);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--bui-space-1);
+  }
+  .bui-HeaderNavItem:has(.bui-HeaderNavGroup) {
+    padding: var(--bui-space-3) var(--bui-space-2);
+    margin: var(--bui-space-1);
+  }
+  .bui-HeaderNavGroup {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--bui-space-1);
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    border-radius: 0;
+    font: inherit;
+    color: inherit;
+    line-height: inherit;
   }
   .bui-Tab[data-disabled] {
     color: var(--bui-fg-disabled);
