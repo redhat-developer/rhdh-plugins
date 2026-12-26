@@ -39,6 +39,7 @@
     "@backstage/plugin-techdocs-backend": "^2.2.4",
     "@red-hat-developer-hub/backstage-plugin-dcm-backend": "workspace:^",
     "better-sqlite3": "^9.0.0",
+    "mongodb": "^8.0.0",
     "winston": "^3.2.1"
   },
   "devDependencies": {
