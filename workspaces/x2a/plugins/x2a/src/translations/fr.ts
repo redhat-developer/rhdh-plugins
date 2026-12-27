@@ -33,7 +33,10 @@ const x2aPluginTranslationFr = createTranslationMessages({
     'modelProfiles.unknownProfile': 'Profil inconnu ({{profileId}})',
     'modelProfiles.loading': 'Chargement des profils de modèle...',
     'modelProfiles.fetchError': 'Impossible de récupérer les profils de modèle',
-    'modelProfiles.inheritProjectProfile': 'Profil par défaut du projet',
+    'modelProfiles.inheritProjectProfile': 'Utiliser le profil du projet',
+    'modelProfiles.inheritedFromProject': 'Hérité du projet',
+    'modelProfiles.currentProjectProfile':
+      'Profil actuel du projet : {{profile}}',
     'modelProfiles.model': 'Modèle : {{model}}',
     'table.columns.name': 'Nom',
     'table.columns.status': 'Statut',
@@ -190,6 +193,9 @@ const x2aPluginTranslationFr = createTranslationMessages({
     'modulePage.artifacts.description':
       'Ces artefacts sont générés par le processus de conversion et sont disponibles pour examen.',
     'modulePage.phases.title': 'Phases de migration',
+    'modulePage.phases.modelProfile': 'Nom du profil',
+    'modulePage.phases.model': 'Modèle',
+    'modulePage.phases.modelNotRecorded': 'Non enregistré',
     'modulePage.phases.id': 'ID',
     'modulePage.phases.duration': 'Durée',
     'modulePage.phases.k8sJobName': 'Nom du job Kubernetes',

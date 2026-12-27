@@ -16,3 +16,4 @@
 export * from './delay';
 export * from './maxConcurrency';
 export * from './stringifyError';
+export * from './toStringData';

@@ -21,7 +21,7 @@ import {
   TextField,
 } from '@material-ui/core';
 
-import { useModelProfiles } from '../hooks/useModelProfiles';
+import type { ModelProfilesState } from '../hooks/useModelProfiles';
 import { useTranslation } from '../hooks/useTranslation';
 
 export const INHERIT_PROJECT_PROFILE = '__inherit_project_profile__';
@@ -30,7 +30,8 @@ export const ModelProfileSelect = ({
   value,
   onChange,
   label,
-  inheritLabel,
+  modelProfiles,
+  projectProfileLabel,
   includeInheritOption = false,
   disabled = false,
   fullWidth = false,
@@ -39,18 +40,21 @@ export const ModelProfileSelect = ({
   value: string;
   onChange: (value: string) => void;
   label: string;
-  inheritLabel?: string;
+  modelProfiles: ModelProfilesState;
+  projectProfileLabel?: string;
   includeInheritOption?: boolean;
   disabled?: boolean;
   fullWidth?: boolean;
   margin?: 'dense' | 'none';
 }) => {
   const { t } = useTranslation();
-  const { profiles, loading, error, getProfileLabel } = useModelProfiles();
+  const { profiles, loading, error, getProfileLabel } = modelProfiles;
   const selectedProfile = profiles.find(profile => profile.id === value);
+  const inheritsProjectProfile =
+    includeInheritOption && value === INHERIT_PROJECT_PROFILE;
   const selectedLabel =
-    value === INHERIT_PROJECT_PROFILE && !loading && !error
-      ? (inheritLabel ?? t('modelProfiles.inheritProjectProfile'))
+    inheritsProjectProfile && !loading && !error
+      ? t('modelProfiles.inheritProjectProfile')
       : getProfileLabel(value);
   const hasSelectedOption =
     !!selectedProfile ||
@@ -61,6 +65,10 @@ export const ModelProfileSelect = ({
     helperText = error.message;
   } else if (loading) {
     helperText = t('modelProfiles.loading');
+  } else if (inheritsProjectProfile && projectProfileLabel) {
+    helperText = t('modelProfiles.currentProjectProfile', {
+      profile: projectProfileLabel,
+    });
   } else {
     helperText = [
       selectedProfile?.description,
@@ -94,7 +102,7 @@ export const ModelProfileSelect = ({
         )}
         {includeInheritOption && (
           <MenuItem value={INHERIT_PROJECT_PROFILE}>
-            {inheritLabel ?? t('modelProfiles.inheritProjectProfile')}
+            {t('modelProfiles.inheritProjectProfile')}
           </MenuItem>
         )}
         {profiles.map(profile => (

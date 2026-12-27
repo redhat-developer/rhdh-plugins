@@ -222,8 +222,6 @@ export interface ModelProfileConfig {
   env?: Record<string, unknown>;
   // (undocumented)
   label?: string;
-  // (undocumented)
-  model?: string;
 }
 
 // @public

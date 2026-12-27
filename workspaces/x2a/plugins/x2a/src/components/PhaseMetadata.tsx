@@ -44,6 +44,8 @@ export const PhaseMetadata = ({
 }) => {
   const { t } = useTranslation();
   const empty = t('module.phases.none');
+  const modelConfigSnapshot = phase?.modelConfigSnapshot;
+  const modelFallback = phase ? t('modulePage.phases.modelNotRecorded') : empty;
   const durationSeconds = phase
     ? getEffectiveDurationSeconds(phase)
     : undefined;
@@ -102,6 +104,12 @@ export const PhaseMetadata = ({
           <TruncatedId value={phase.commitId} />
         </PhaseField>
       )}
+      <PhaseField label={t('modulePage.phases.modelProfile')}>
+        {modelConfigSnapshot?.label ?? modelFallback}
+      </PhaseField>
+      <PhaseField label={t('modulePage.phases.model')}>
+        {modelConfigSnapshot?.model ?? modelFallback}
+      </PhaseField>
     </Box>
   );
 };

@@ -207,6 +207,8 @@ export const x2aPluginTranslationRef: TranslationRef<
     readonly 'modelProfiles.unknownProfile': 'Unknown profile ({{profileId}})';
     readonly 'modelProfiles.fetchError': string;
     readonly 'modelProfiles.inheritProjectProfile': string;
+    readonly 'modelProfiles.inheritedFromProject': string;
+    readonly 'modelProfiles.currentProjectProfile': 'Current project profile: {{profile}}';
     readonly 'modelProfiles.model': 'Model: {{model}}';
     readonly 'sidebar.x2a.title': string;
     readonly 'projectPage.title': string;
@@ -262,7 +264,10 @@ export const x2aPluginTranslationRef: TranslationRef<
     readonly 'modulePage.phases.title': string;
     readonly 'modulePage.phases.id': string;
     readonly 'modulePage.phases.status': string;
+    readonly 'modulePage.phases.model': string;
     readonly 'modulePage.phases.cancel': string;
+    readonly 'modulePage.phases.modelProfile': string;
+    readonly 'modulePage.phases.modelNotRecorded': string;
     readonly 'modulePage.phases.duration': string;
     readonly 'modulePage.phases.k8sJobName': string;
     readonly 'modulePage.phases.startedAt': string;

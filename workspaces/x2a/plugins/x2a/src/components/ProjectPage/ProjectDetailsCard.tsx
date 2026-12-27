@@ -53,7 +53,8 @@ export const ProjectDetailsCard = ({
   const { canWriteProject } = useProjectWriteAccess();
   const canEdit = canWriteProject(project);
   const hostMap = useScmHostMap();
-  const { getProfileLabel, error: modelProfilesError } = useModelProfiles();
+  const modelProfiles = useModelProfiles();
+  const { getProfileLabel, error: modelProfilesError } = modelProfiles;
   const modelProfileLabel = getProfileLabel(
     project.modelProfileId ?? DEFAULT_MODEL_PROFILE_ID,
   );
@@ -180,6 +181,7 @@ export const ProjectDetailsCard = ({
         onClose={() => setEditOpen(false)}
         onUpdated={onUpdated}
         project={project}
+        modelProfiles={modelProfiles}
       />
     </>
   );

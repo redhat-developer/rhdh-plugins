@@ -276,7 +276,6 @@ describe('createRouter – modules', () => {
       modelProfiles: {
         'test-fast': {
           label: 'Test Fast',
-          model: 'fast-model',
           credentials: { LLM_MODEL: 'fast-model' },
         },
       },

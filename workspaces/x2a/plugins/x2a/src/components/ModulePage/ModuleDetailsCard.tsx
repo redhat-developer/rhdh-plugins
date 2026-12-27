@@ -67,7 +67,8 @@ export const ModuleDetailsCard = ({
 }) => {
   const { t } = useTranslation();
   const hostMap = useScmHostMap();
-  const { getProfileLabel, error: modelProfilesError } = useModelProfiles();
+  const modelProfiles = useModelProfiles();
+  const { getProfileLabel, error: modelProfilesError } = modelProfiles;
   const { canWriteProject } = useProjectWriteAccess();
   const [editOpen, setEditOpen] = useState(false);
   const targetRepoUrl = targetRepository?.url ?? '';
@@ -107,9 +108,9 @@ export const ModuleDetailsCard = ({
   const inheritedModelProfileId =
     project?.modelProfileId ?? DEFAULT_MODEL_PROFILE_ID;
   const inheritedModelProfileLabel = getProfileLabel(inheritedModelProfileId);
-  const modelProfileValue = module?.modelProfileId
-    ? getProfileLabel(module.modelProfileId)
-    : `${t('modelProfiles.inheritProjectProfile')} (${inheritedModelProfileLabel})`;
+  const modelProfileValue = getProfileLabel(
+    module?.modelProfileId ?? inheritedModelProfileId,
+  );
   const canEditModelProfile = !!project && !!module && canWriteProject(project);
 
   return (
@@ -152,7 +153,20 @@ export const ModuleDetailsCard = ({
                   {t('modelProfiles.fetchError')}
                 </Typography>
               ) : (
-                modelProfileValue
+                <Box>
+                  <Typography variant="subtitle2" component="div">
+                    <b>{modelProfileValue}</b>
+                  </Typography>
+                  {!module?.modelProfileId && !modelProfiles.loading && (
+                    <Typography
+                      variant="caption"
+                      color="textSecondary"
+                      component="div"
+                    >
+                      {t('modelProfiles.inheritedFromProject')}
+                    </Typography>
+                  )}
+                </Box>
               )
             }
           />
@@ -281,7 +295,8 @@ export const ModuleDetailsCard = ({
           onClose={() => setEditOpen(false)}
           onUpdated={onUpdated ?? (() => undefined)}
           module={module}
-          inheritModelProfileLabel={inheritedModelProfileLabel}
+          projectProfileLabel={inheritedModelProfileLabel}
+          modelProfiles={modelProfiles}
         />
       )}
     </InfoCard>

@@ -39,6 +39,7 @@ import {
 import { useClientService } from '../../ClientService';
 import { ModelProfileSelect } from '../ModelProfileSelect';
 import { useTranslation } from '../../hooks/useTranslation';
+import type { ModelProfilesState } from '../../hooks/useModelProfiles';
 import { extractResponseError } from '../tools';
 
 export const EditProjectDialog = ({
@@ -46,11 +47,13 @@ export const EditProjectDialog = ({
   onClose,
   onUpdated,
   project,
+  modelProfiles,
 }: {
   open: boolean;
   onClose: () => void;
   onUpdated: () => void;
   project: Project;
+  modelProfiles: ModelProfilesState;
 }) => {
   const { t } = useTranslation();
   const clientService = useClientService();
@@ -230,6 +233,7 @@ export const EditProjectDialog = ({
             disabled={isSubmitting}
           />
           <ModelProfileSelect
+            modelProfiles={modelProfiles}
             value={modelProfileId}
             onChange={setModelProfileId}
             label={t('projectDetailsCard.modelProfile')}

@@ -14,10 +14,12 @@
  * limitations under the License.
  */
 
+import type { ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
 import useAsync from 'react-use/lib/useAsync';
 
 import { mockUseTranslation } from '../test-utils/mockTranslations';
+import { useModelProfiles } from '../hooks/useModelProfiles';
 import {
   INHERIT_PROJECT_PROFILE,
   ModelProfileSelect,
@@ -28,6 +30,13 @@ jest.mock('../ClientService', () => ({ useClientService: () => ({}) }));
 jest.mock('../hooks/useTranslation', () => ({
   useTranslation: mockUseTranslation,
 }));
+
+const TestModelProfileSelect = (
+  props: Omit<ComponentProps<typeof ModelProfileSelect>, 'modelProfiles'>,
+) => {
+  const modelProfiles = useModelProfiles();
+  return <ModelProfileSelect {...props} modelProfiles={modelProfiles} />;
+};
 
 describe('ModelProfileSelect', () => {
   const mockUseAsync = jest.mocked(useAsync);
@@ -46,30 +55,37 @@ describe('ModelProfileSelect', () => {
   });
 
   it.each([
-    { value: 'default', expected: 'System default' },
+    { value: 'default', expected: 'System default', helperCount: 0 },
     {
       value: INHERIT_PROJECT_PROFILE,
-      expected: 'Project default (Custom profile)',
+      expected: 'Use project profile',
+      helperCount: 1,
     },
-  ])('shows $expected for selection $value', ({ value, expected }) => {
-    mockUseAsync.mockReturnValue({
-      value: [
-        { id: 'default', label: 'Default', displayModel: 'default-model' },
-      ],
-      loading: false,
-      error: undefined,
-    });
-    render(
-      <ModelProfileSelect
-        {...props}
-        value={value}
-        includeInheritOption
-        inheritLabel="Project default (Custom profile)"
-      />,
-    );
+  ])(
+    'shows $expected for selection $value',
+    ({ value, expected, helperCount }) => {
+      mockUseAsync.mockReturnValue({
+        value: [
+          { id: 'default', label: 'Default', displayModel: 'default-model' },
+        ],
+        loading: false,
+        error: undefined,
+      });
+      render(
+        <TestModelProfileSelect
+          {...props}
+          value={value}
+          includeInheritOption
+          projectProfileLabel="Custom profile"
+        />,
+      );
 
-    expect(screen.getByRole('button')).toHaveTextContent(expected);
-  });
+      expect(screen.getByRole('button')).toHaveTextContent(expected);
+      expect(
+        screen.queryAllByText('Current project profile: Custom profile'),
+      ).toHaveLength(helperCount);
+    },
+  );
 
   it.each(['custom', INHERIT_PROJECT_PROFILE])(
     'shows a fetch error and disables selection %s when profiles cannot load',
@@ -80,7 +96,11 @@ describe('ModelProfileSelect', () => {
         error: new Error('Network unavailable'),
       });
       render(
-        <ModelProfileSelect {...props} value={value} includeInheritOption />,
+        <TestModelProfileSelect
+          {...props}
+          value={value}
+          includeInheritOption
+        />,
       );
 
       expect(screen.getByRole('button')).toHaveTextContent(
@@ -103,7 +123,7 @@ describe('ModelProfileSelect', () => {
       loading: true,
       error: undefined,
     });
-    const { rerender } = render(<ModelProfileSelect {...props} />);
+    const { rerender } = render(<TestModelProfileSelect {...props} />);
 
     expect(screen.getByRole('button')).toHaveTextContent(
       'Loading model profiles',
@@ -116,7 +136,7 @@ describe('ModelProfileSelect', () => {
       loading: false,
       error: undefined,
     });
-    rerender(<ModelProfileSelect {...props} />);
+    rerender(<TestModelProfileSelect {...props} />);
 
     expect(screen.getByRole('button')).toHaveTextContent(
       'Unknown profile (custom)',
@@ -134,7 +154,7 @@ describe('ModelProfileSelect', () => {
       loading: false,
       error: new Error('Network unavailable'),
     });
-    const { rerender } = render(<ModelProfileSelect {...props} />);
+    const { rerender } = render(<TestModelProfileSelect {...props} />);
     expect(screen.getByRole('alert')).toBeInTheDocument();
 
     mockUseAsync.mockReturnValue({
@@ -149,7 +169,7 @@ describe('ModelProfileSelect', () => {
       loading: false,
       error: undefined,
     });
-    rerender(<ModelProfileSelect {...props} />);
+    rerender(<TestModelProfileSelect {...props} />);
 
     expect(screen.getByRole('button')).toHaveTextContent('Custom profile');
     expect(screen.getByRole('button')).not.toHaveAttribute(

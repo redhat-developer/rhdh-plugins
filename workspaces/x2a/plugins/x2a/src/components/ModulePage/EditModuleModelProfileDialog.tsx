@@ -28,6 +28,7 @@ import type { Module } from '@red-hat-developer-hub/backstage-plugin-x2a-common'
 
 import { useClientService } from '../../ClientService';
 import { useTranslation } from '../../hooks/useTranslation';
+import type { ModelProfilesState } from '../../hooks/useModelProfiles';
 import {
   INHERIT_PROJECT_PROFILE,
   ModelProfileSelect,
@@ -39,13 +40,15 @@ export const EditModuleModelProfileDialog = ({
   onClose,
   onUpdated,
   module,
-  inheritModelProfileLabel,
+  projectProfileLabel,
+  modelProfiles,
 }: {
   open: boolean;
   onClose: () => void;
   onUpdated: () => void;
   module: Module;
-  inheritModelProfileLabel: string;
+  projectProfileLabel: string;
+  modelProfiles: ModelProfilesState;
 }) => {
   const { t } = useTranslation();
   const clientService = useClientService();
@@ -98,10 +101,11 @@ export const EditModuleModelProfileDialog = ({
       <DialogContent>
         {error && <ResponseErrorPanel error={error} />}
         <ModelProfileSelect
+          modelProfiles={modelProfiles}
           value={value}
           onChange={setValue}
           label={t('modulePage.modelProfile.label')}
-          inheritLabel={`${t('modelProfiles.inheritProjectProfile')} (${inheritModelProfileLabel})`}
+          projectProfileLabel={projectProfileLabel}
           includeInheritOption
           fullWidth
           margin="dense"

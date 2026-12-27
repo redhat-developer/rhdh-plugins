@@ -53,8 +53,8 @@ const snapshots: Record<string, ModelConfigSnapshot> = {
     profileId: 'deep',
     label: 'Deep analysis',
     model: 'deep-model',
-    envKeys: ['LLM_MAX_TOKENS'],
-    credentialKeys: ['AWS_REGION', 'AWS_BEARER_TOKEN_BEDROCK'],
+    envKeys: ['MAX_TOKENS'],
+    credentialKeys: ['LLM_MODEL', 'AWS_REGION', 'AWS_BEARER_TOKEN_BEDROCK'],
   },
 };
 
@@ -72,7 +72,7 @@ const modelEnvironments: Record<string, Record<string, string>> = {
     LLM_MODEL: 'deep-model',
     AWS_REGION: 'us-west-2',
     AWS_BEARER_TOKEN_BEDROCK: 'test-deep-token',
-    LLM_MAX_TOKENS: '32000',
+    MAX_TOKENS: '32000',
   },
 };
 
@@ -140,18 +140,17 @@ describe.each(supportedDatabaseIds)(
         modelProfiles: {
           fast: {
             label: 'Fast',
-            model: 'fast-configured-model',
             credentials: { OPENAI_API_KEY: 'test-openai-key' },
             env: { LLM_MODEL: '  fast-effective-model  ' },
           },
           deep: {
             label: 'Deep analysis',
-            model: 'deep-model',
             credentials: {
+              LLM_MODEL: 'deep-model',
               AWS_REGION: 'us-west-2',
               AWS_BEARER_TOKEN_BEDROCK: 'test-deep-token',
             },
-            env: { LLM_MAX_TOKENS: 32000 },
+            env: { MAX_TOKENS: 32000 },
           },
         },
       };

@@ -28,7 +28,9 @@ export const x2aPluginMessages = {
     unknownProfile: 'Unknown profile ({{profileId}})' as const,
     loading: 'Loading model profiles...',
     fetchError: 'Failed to fetch model profiles',
-    inheritProjectProfile: 'Project default',
+    inheritProjectProfile: 'Use project profile',
+    inheritedFromProject: 'Inherited from project',
+    currentProjectProfile: 'Current project profile: {{profile}}' as const,
     model: 'Model: {{model}}' as const,
   },
   sidebar: {
@@ -117,6 +119,9 @@ export const x2aPluginMessages = {
     },
     phases: {
       title: 'Migration Phases',
+      modelProfile: 'Profile name',
+      model: 'Model',
+      modelNotRecorded: 'Not recorded',
       id: 'ID',
       duration: 'Duration',
       k8sJobName: 'Kubernetes Job Name',

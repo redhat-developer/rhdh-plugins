@@ -88,7 +88,6 @@ export interface X2AConfig {
 export interface ModelProfileConfig {
   label?: string;
   description?: string;
-  model?: string;
   credentials?: Record<string, unknown>;
   env?: Record<string, unknown>;
 }

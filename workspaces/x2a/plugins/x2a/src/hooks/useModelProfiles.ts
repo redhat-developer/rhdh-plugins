@@ -70,3 +70,5 @@ export const useModelProfiles = () => {
     getProfileLabel,
   };
 };
+
+export type ModelProfilesState = ReturnType<typeof useModelProfiles>;

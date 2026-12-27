@@ -25,6 +25,7 @@ import {
 } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
 
 import { DEFAULT_LLM_MODEL } from './constants';
+import { toStringData } from '../utils';
 
 interface ResolvedModelProfile extends ModelProfile {
   credentials: Record<string, string>;
@@ -47,25 +48,10 @@ function normalizeValueMap(
     );
   }
 
-  const result: Record<string, string> = {};
-  for (const [key, value] of Object.entries(values)) {
-    if (value === undefined || value === null) {
-      continue;
-    }
-    if (typeof value === 'string') {
-      result[key] = value;
-      continue;
-    }
-    if (typeof value === 'boolean' || typeof value === 'number') {
-      result[key] = String(value);
-      continue;
-    }
-    throw new Error(
-      `Invalid model profile "${profileId}": ${fieldName}.${key} must be a string, number, or boolean`,
-    );
-  }
-
-  return result;
+  return toStringData(
+    values,
+    `Invalid model profile "${profileId}": ${fieldName} value`,
+  );
 }
 
 function requireNonEmptyCredentialMap(
@@ -141,12 +127,6 @@ export class ModelProfileResolver {
     if (!rawProfile || typeof rawProfile !== 'object') {
       throw new Error(`Invalid model profile "${id}": profile must be a map`);
     }
-    if (typeof rawProfile.model !== 'string' || !rawProfile.model.trim()) {
-      throw new Error(
-        `Invalid model profile "${id}": model must be a non-empty string`,
-      );
-    }
-
     const credentials = normalizeValueMap(
       rawProfile.credentials,
       'credentials',
@@ -155,15 +135,15 @@ export class ModelProfileResolver {
     requireNonEmptyCredentialMap(credentials, id);
 
     const env = normalizeValueMap(rawProfile.env, 'env', id);
-    if (env.LLM_MODEL !== undefined) {
-      env.LLM_MODEL = env.LLM_MODEL.trim();
-      if (!env.LLM_MODEL) {
-        throw new Error(
-          `Invalid model profile "${id}": env.LLM_MODEL must be a non-empty string`,
-        );
-      }
+    const model = (env.LLM_MODEL ?? credentials.LLM_MODEL)?.trim();
+    if (!model) {
+      throw new Error(
+        `Invalid model profile "${id}": LLM_MODEL must be a non-empty string in env or credentials`,
+      );
     }
-    const model = rawProfile.model.trim();
+    if (env.LLM_MODEL !== undefined) {
+      env.LLM_MODEL = model;
+    }
     const label = rawProfile.label?.trim() || id;
     const description = rawProfile.description?.trim();
 
@@ -171,7 +151,7 @@ export class ModelProfileResolver {
       id,
       label,
       ...(description ? { description } : {}),
-      displayModel: env.LLM_MODEL ?? model,
+      displayModel: model,
       credentials,
       env,
     };

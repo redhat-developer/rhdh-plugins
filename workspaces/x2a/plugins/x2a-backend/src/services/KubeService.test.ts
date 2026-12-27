@@ -280,7 +280,7 @@ describe('KubeService', () => {
           modelEnvironment: {
             LLM_MODEL: 'actual-model',
             OPENAI_API_KEY: 'custom-key',
-            LLM_MAX_TOKENS: '32000',
+            MAX_TOKENS: '32000',
           },
         }),
       ]);
@@ -302,7 +302,7 @@ describe('KubeService', () => {
       expect(customSecret.stringData).toMatchObject({
         LLM_MODEL: 'actual-model',
         OPENAI_API_KEY: 'custom-key',
-        LLM_MAX_TOKENS: '32000',
+        MAX_TOKENS: '32000',
       });
       expect(customSecret.stringData).not.toHaveProperty('AWS_REGION');
       expect(customSecret.stringData).not.toHaveProperty('AWS_ACCESS_KEY_ID');

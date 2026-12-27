@@ -61,9 +61,8 @@ describe('ModelProfileResolver', () => {
         modelProfiles: {
           'deep-analysis': {
             label: 'Deep analysis',
-            model: 'configured-model',
             credentials: { AWS_REGION: 'us-east-1' },
-            env: { LLM_MODEL: 'env-model', LLM_MAX_TOKENS: 32000 },
+            env: { LLM_MODEL: 'env-model', MAX_TOKENS: 32000 },
           },
         },
       }),
@@ -74,7 +73,7 @@ describe('ModelProfileResolver', () => {
     expect(profile.credentials).toEqual({ AWS_REGION: 'us-east-1' });
     expect(profile.env).toEqual({
       LLM_MODEL: 'env-model',
-      LLM_MAX_TOKENS: '32000',
+      MAX_TOKENS: '32000',
     });
     const { modelConfigSnapshot, modelEnvironment } =
       resolver.resolveForJob('deep-analysis');
@@ -82,13 +81,13 @@ describe('ModelProfileResolver', () => {
       profileId: 'deep-analysis',
       label: 'Deep analysis',
       model: 'env-model',
-      envKeys: ['LLM_MODEL', 'LLM_MAX_TOKENS'],
+      envKeys: ['LLM_MODEL', 'MAX_TOKENS'],
       credentialKeys: ['AWS_REGION'],
     });
     expect(modelEnvironment).toEqual({
       AWS_REGION: 'us-east-1',
       LLM_MODEL: 'env-model',
-      LLM_MAX_TOKENS: '32000',
+      MAX_TOKENS: '32000',
     });
     expect(JSON.stringify(modelConfigSnapshot)).not.toContain('us-east-1');
   });
@@ -107,27 +106,41 @@ describe('ModelProfileResolver', () => {
     expect(modelEnvironment).toEqual({ LLM_MODEL: DEFAULT_LLM_MODEL });
   });
 
-  it('defaults an omitted env map to an empty map', () => {
-    const resolver = new ModelProfileResolver(
-      buildConfig({
-        modelProfiles: {
-          'test-fast': {
-            model: 'test-fast-model',
-            credentials: { X2A_TEST_PROFILE: 'true' },
+  it.each(['credential-model', '  credential-model  '])(
+    'uses credentials.LLM_MODEL when env is omitted: %j',
+    model => {
+      const resolver = new ModelProfileResolver(
+        buildConfig({
+          modelProfiles: {
+            'test-fast': {
+              credentials: {
+                LLM_MODEL: model,
+                OPENAI_API_KEY: 'test-key',
+              },
+            },
           },
-        },
-      }),
-    );
+        }),
+      );
 
-    expect(resolver.resolve('test-fast').env).toEqual({});
-  });
+      expect(resolver.resolve('test-fast').env).toEqual({});
+      expect(resolver.resolveForJob('test-fast')).toMatchObject({
+        modelEnvironment: {
+          LLM_MODEL: 'credential-model',
+          OPENAI_API_KEY: 'test-key',
+        },
+        modelConfigSnapshot: { model: 'credential-model' },
+      });
+      expect(resolver.resolveForJob(undefined).modelEnvironment.LLM_MODEL).toBe(
+        'default-model',
+      );
+    },
+  );
 
   it('normalizes the model override without trimming credentials', () => {
     const resolver = new ModelProfileResolver(
       buildConfig({
         modelProfiles: {
           custom: {
-            model: 'configured-model',
             credentials: {
               OPENAI_API_KEY: ' key-with-spaces ',
               LLM_MODEL: 'credential-model',
@@ -159,14 +172,16 @@ describe('ModelProfileResolver', () => {
             buildConfig({
               modelProfiles: {
                 custom: {
-                  model: 'configured-model',
-                  credentials: { OPENAI_API_KEY: 'test-key' },
+                  credentials: {
+                    LLM_MODEL: 'credential-model',
+                    OPENAI_API_KEY: 'test-key',
+                  },
                   env: { LLM_MODEL: modelOverride },
                 },
               },
             }),
           ),
-      ).toThrow('env.LLM_MODEL must be a non-empty string');
+      ).toThrow('LLM_MODEL must be a non-empty string in env or credentials');
     },
   );
 
@@ -175,15 +190,15 @@ describe('ModelProfileResolver', () => {
       buildConfig({
         modelProfiles: {
           custom: {
-            model: 'configured-model',
             credentials: {
+              LLM_MODEL: 'credential-model',
               OPENAI_API_KEY: 'test-key',
               UNUSED: null,
               UNSET: undefined,
             },
             env: {
               LLM_MODEL: null,
-              LLM_MAX_TOKENS: 32000,
+              MAX_TOKENS: 32000,
               TEMPERATURE: 0,
               STREAMING: false,
               UNUSED: null,
@@ -195,15 +210,53 @@ describe('ModelProfileResolver', () => {
     );
 
     expect(resolver.resolve('custom')).toMatchObject({
-      displayModel: 'configured-model',
-      credentials: { OPENAI_API_KEY: 'test-key' },
-      env: { LLM_MAX_TOKENS: '32000', TEMPERATURE: '0', STREAMING: 'false' },
+      displayModel: 'credential-model',
+      credentials: {
+        LLM_MODEL: 'credential-model',
+        OPENAI_API_KEY: 'test-key',
+      },
+      env: { MAX_TOKENS: '32000', TEMPERATURE: '0', STREAMING: 'false' },
     });
     expect(resolver.resolveForJob('custom').modelConfigSnapshot).toMatchObject({
-      envKeys: ['LLM_MAX_TOKENS', 'TEMPERATURE', 'STREAMING'],
-      credentialKeys: ['OPENAI_API_KEY'],
+      envKeys: ['MAX_TOKENS', 'TEMPERATURE', 'STREAMING'],
+      credentialKeys: ['LLM_MODEL', 'OPENAI_API_KEY'],
     });
   });
+
+  describe.each(['credentials.llm', 'credentials', 'env'] as const)(
+    '%s validation',
+    fieldName => {
+      it.each([
+        { value: Infinity, message: 'must be a finite number' },
+        {
+          value: Number.MAX_SAFE_INTEGER + 1,
+          message: 'is an integer outside the safe range',
+        },
+      ])('rejects $value before stringification', ({ value, message }) => {
+        const overrides: Partial<X2AConfig> =
+          fieldName === 'credentials.llm'
+            ? {
+                credentials: {
+                  llm: { INVALID: value } as unknown as Record<string, string>,
+                },
+              }
+            : {
+                modelProfiles: {
+                  custom: {
+                    credentials: { OPENAI_API_KEY: 'test-key' },
+                    [fieldName]: { INVALID: value },
+                  },
+                },
+              };
+        const profileId =
+          fieldName === 'credentials.llm' ? 'default' : 'custom';
+
+        expect(() => new ModelProfileResolver(buildConfig(overrides))).toThrow(
+          `Invalid model profile "${profileId}": ${fieldName} value "INVALID" ${message}`,
+        );
+      });
+    },
+  );
 
   it('rejects a manually defined default profile', () => {
     expect(
@@ -212,7 +265,6 @@ describe('ModelProfileResolver', () => {
           buildConfig({
             modelProfiles: {
               default: {
-                model: 'configured-model',
                 credentials: { OPENAI_API_KEY: 'test-key' },
               },
             },
@@ -229,7 +281,7 @@ describe('ModelProfileResolver', () => {
     );
   });
 
-  it('rejects a profile without a model', () => {
+  it('rejects a profile without LLM_MODEL instead of inheriting the default model', () => {
     expect(
       () =>
         new ModelProfileResolver(
@@ -241,8 +293,29 @@ describe('ModelProfileResolver', () => {
             },
           }),
         ),
-    ).toThrow('model must be a non-empty string');
+    ).toThrow('LLM_MODEL must be a non-empty string in env or credentials');
   });
+
+  it.each(['', '   ', '\t\n'])(
+    'rejects a blank credentials.LLM_MODEL: %j',
+    model => {
+      expect(
+        () =>
+          new ModelProfileResolver(
+            buildConfig({
+              modelProfiles: {
+                custom: {
+                  credentials: {
+                    LLM_MODEL: model,
+                    OPENAI_API_KEY: 'test-key',
+                  },
+                },
+              },
+            }),
+          ),
+      ).toThrow('LLM_MODEL must be a non-empty string in env or credentials');
+    },
+  );
 
   it('rejects a profile without usable credentials', () => {
     expect(
@@ -251,8 +324,8 @@ describe('ModelProfileResolver', () => {
           buildConfig({
             modelProfiles: {
               invalid: {
-                model: 'configured-model',
                 credentials: { OPENAI_API_KEY: undefined },
+                env: { LLM_MODEL: 'env-model' },
               },
             },
           }),
@@ -267,7 +340,6 @@ describe('ModelProfileResolver', () => {
           buildConfig({
             modelProfiles: {
               InvalidID: {
-                model: 'configured-model',
                 credentials: { OPENAI_API_KEY: 'test-key' },
               },
             },

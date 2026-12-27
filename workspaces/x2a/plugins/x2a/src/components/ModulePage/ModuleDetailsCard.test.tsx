@@ -96,15 +96,24 @@ describe('ModuleDetailsCard', () => {
   );
 
   it.each([
-    { modelProfileId: 'custom', expected: 'Unknown profile (custom)' },
-    { modelProfileId: 'default', expected: 'System default' },
+    {
+      modelProfileId: 'custom',
+      expected: 'Unknown profile (custom)',
+      captionCount: 0,
+    },
+    {
+      modelProfileId: 'default',
+      expected: 'System default',
+      captionCount: 0,
+    },
     {
       modelProfileId: null,
-      expected: 'Project default (Unknown profile (deep))',
+      expected: 'Unknown profile (deep)',
+      captionCount: 1,
     },
   ])(
     'shows $expected after profiles load successfully',
-    async ({ modelProfileId, expected }) => {
+    async ({ modelProfileId, expected, captionCount }) => {
       await renderInTestApp(
         <ModuleDetailsCard
           project={project}
@@ -120,6 +129,9 @@ describe('ModuleDetailsCard', () => {
 
       expect(screen.getByText(expected)).toBeInTheDocument();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.queryAllByText('Inherited from project')).toHaveLength(
+        captionCount,
+      );
     },
   );
 
@@ -131,9 +143,7 @@ describe('ModuleDetailsCard', () => {
     });
     await renderInTestApp(<ModuleDetailsCard project={project} />);
 
-    expect(
-      screen.getByText('Project default (Loading model profiles...)'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Loading model profiles...')).toBeInTheDocument();
     expect(screen.queryByText(/Unknown profile/)).not.toBeInTheDocument();
   });
 
@@ -147,17 +157,15 @@ describe('ModuleDetailsCard', () => {
     });
     await renderInTestApp(<ModuleDetailsCard project={project} />);
 
-    expect(
-      screen.getByText('Project default (Deep analysis)'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Deep analysis')).toBeInTheDocument();
+    expect(screen.getByText('Inherited from project')).toBeInTheDocument();
   });
 
   it('shows the project profile inherited by default instead of an unknown value', async () => {
     await renderInTestApp(<ModuleDetailsCard />);
 
-    expect(
-      screen.getByText('Project default (System default)'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('System default')).toBeInTheDocument();
+    expect(screen.getByText('Inherited from project')).toBeInTheDocument();
   });
 
   it('provides a keyboard-accessible artifact description', async () => {

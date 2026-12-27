@@ -131,18 +131,22 @@ x2a:
     deep-analysis:
       label: Deep analysis
       description: Stronger model for complex modules.
-      model: anthropic.claude-opus-4
       credentials:
         AWS_REGION: ${AWS_REGION}
         AWS_BEARER_TOKEN_BEDROCK: ${AWS_BEARER_TOKEN_BEDROCK}
       env:
-        LLM_MAX_TOKENS: '32000'
+        LLM_MODEL: ${DEEP_LLM_MODEL}
+        MAX_TOKENS: '32000'
 ```
 
 Profile IDs contain lowercase letters, numbers, and hyphens, and are at most 63
-characters long. Custom profiles require a non-empty `model` and a
-non-empty `credentials` map. Profiles do not inherit `credentials.llm`; each
-profile contains its complete provider credential set.
+characters long. Custom profiles require a non-empty `LLM_MODEL` in `env` or
+`credentials` and a non-empty `credentials` map. The environment is formed by
+merging `credentials` and then `env`, so `env.LLM_MODEL` takes precedence over
+`credentials.LLM_MODEL`. A blank effective `LLM_MODEL` is rejected. Profiles do
+not inherit `credentials.llm`; each profile contains its complete provider
+credential set. The existing `x2a.credentials.llm` configuration continues to
+supply the built-in default profile.
 
 Projects can select a default profile, and modules can either inherit that
 default or select an override. New jobs record the selected profile ID and a
