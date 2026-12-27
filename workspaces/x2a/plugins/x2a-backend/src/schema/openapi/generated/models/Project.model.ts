@@ -73,4 +73,8 @@ export interface Project {
    * Snapshot of rules accepted at project creation time
    */
   acceptedRules?: Array<RuleSnapshot>;
+  /**
+   * Project default model profile; null or missing means the built-in default profile
+   */
+  modelProfileId?: string | null;
 }

@@ -57,6 +57,7 @@ export interface X2ADatabaseServiceApi {
       targetRepoUrl: string;
       sourceRepoBranch: string;
       targetRepoBranch: string;
+      modelProfileId?: string | null;
     },
     options: {
       credentials: BackstageCredentials<BackstageUserPrincipal>;
@@ -91,6 +92,7 @@ export interface X2ADatabaseServiceApi {
       name?: string;
       ownedBy?: string;
       description?: string;
+      modelProfileId?: string | null;
     },
     options: {
       credentials: BackstageCredentials<BackstageUserPrincipal>;
@@ -113,6 +115,7 @@ export interface X2ADatabaseServiceApi {
     sourcePath: string;
     projectId: string;
     technology?: SourceTechnology;
+    modelProfileId?: string | null;
   }): Promise<Module>;
 
   getModule(args: {
@@ -135,6 +138,7 @@ export interface X2ADatabaseServiceApi {
     id: string;
     sourcePath?: string;
     technology?: Module['technology'];
+    modelProfileId?: string | null;
   }): Promise<number>;
 
   createJob(job: CreateJobInput): Promise<Job>;

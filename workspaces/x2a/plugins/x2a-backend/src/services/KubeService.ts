@@ -48,7 +48,6 @@ import { makeK8sClient } from './makeK8sClient';
 import { JobResourceBuilder } from './JobResourceBuilder';
 import type { X2AConfig } from './types';
 import {
-  DEFAULT_LLM_MODEL,
   DEFAULT_KUBERNETES_NAMESPACE,
   DEFAULT_KUBERNETES_IMAGE,
   DEFAULT_KUBERNETES_IMAGE_TAG,
@@ -160,7 +159,7 @@ export class KubeService implements KubeServiceApi {
   }
 
   /**
-   * Creates or updates a project secret with long-lived credentials (LLM + AAP)
+   * Creates or updates a project secret with long-lived AAP credentials
    * This secret persists across multiple jobs for the same project
    */
   async createProjectSecret(
@@ -240,13 +239,14 @@ export class KubeService implements KubeServiceApi {
   }
 
   /**
-   * Creates an ephemeral job secret with Git credentials
+   * Creates an ephemeral job secret with model and Git credentials
    * This secret is owned by the Job and auto-deleted when the Job is deleted
    */
   async createJobSecret(
     jobId: string,
     projectId: string,
     phase: string,
+    modelEnvironment: Record<string, unknown>,
     gitCredentials: {
       sourceRepo: GitRepo;
       targetRepo: GitRepo;
@@ -259,6 +259,7 @@ export class KubeService implements KubeServiceApi {
       jobId,
       projectId,
       phase,
+      modelEnvironment,
       gitCredentials,
       ownerReference,
     );
@@ -279,9 +280,9 @@ export class KubeService implements KubeServiceApi {
    * Creates a Kubernetes job for running an X2A migration phase
    * This method orchestrates the creation of both secrets and the job:
    * 1. Builds and validates the K8s job locally
-   * 2. Creates/updates project secret (LLM + AAP credentials)
+   * 2. Creates/updates project secret (AAP credentials)
    * 3. Creates the K8s job
-   * 4. Creates ephemeral job secret (Git credentials) owned by the job
+   * 4. Creates ephemeral job secret (model and Git credentials) owned by the job
    * 5. Creates rules ConfigMap if rules are present
    * 6. Creates adversarial agents ConfigMap if agents are present
    */
@@ -306,7 +307,7 @@ export class KubeService implements KubeServiceApi {
       adversarialAgentsConfigMapName,
     );
 
-    // Step 2: Create/update project secret (LLM + AAP)
+    // Step 2: Create/update project secret (AAP only)
     await this.createProjectSecret(params.projectId, params.aapCredentials);
 
     // Step 3: Create the Kubernetes job
@@ -341,6 +342,7 @@ export class KubeService implements KubeServiceApi {
         params.jobId,
         params.projectId,
         params.phase,
+        params.modelEnvironment,
         {
           sourceRepo: params.sourceRepo,
           targetRepo: params.targetRepo,
@@ -652,10 +654,6 @@ export const kubeServiceFactory = createServiceFactory({
         aap: rawConfig?.credentials?.aap,
       },
     };
-
-    if (!x2aConfig.credentials.llm.LLM_MODEL) {
-      x2aConfig.credentials.llm.LLM_MODEL = DEFAULT_LLM_MODEL;
-    }
 
     if (!x2aConfig.kubernetes.image) {
       throw new Error('X2A configuration error: kubernetes.image is required');

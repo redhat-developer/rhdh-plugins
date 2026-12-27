@@ -54,4 +54,8 @@ export interface ProjectsPostRequest {
    * UUIDs of rules the project accepts (required rules auto-appended)
    */
   acceptedRuleIds?: Array<string>;
+  /**
+   * Administrator-defined model profile used as the project default. Uses the built-in default profile when omitted.
+   */
+  modelProfileId?: string;
 }

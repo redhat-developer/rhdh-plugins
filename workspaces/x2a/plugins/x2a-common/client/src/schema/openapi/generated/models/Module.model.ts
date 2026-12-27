@@ -56,4 +56,8 @@ export interface Module {
    * Timestamp when the module was soft-deleted during a migration plan resync. Null/missing for active modules.
    */
   removedAt?: Date;
+  /**
+   * Explicit module override; null or missing means inherit the project profile
+   */
+  modelProfileId?: string | null;
 }

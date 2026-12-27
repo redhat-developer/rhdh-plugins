@@ -22,6 +22,7 @@ import type { RouterDeps } from './types';
 import { registerAdversarialAgentRoutes } from './adversarialAgents';
 import { registerProjectRoutes } from './projects';
 import { registerModuleRoutes } from './modules';
+import { registerModelProfileRoutes } from './modelProfiles';
 import { registerJobRoutes } from './jobs';
 import { registerRuleRoutes } from './rules';
 import { registerCollectArtifactsRoutes } from './collectArtifacts';
@@ -46,6 +47,7 @@ export async function createRouter(deps: RouterDeps): Promise<express.Router> {
 
   registerProjectRoutes(apiRouter, deps);
   registerModuleRoutes(apiRouter, deps);
+  registerModelProfileRoutes(apiRouter, deps);
   registerJobRoutes(apiRouter, deps);
   registerRuleRoutes(apiRouter, deps);
   registerAdversarialAgentRoutes(apiRouter, deps);

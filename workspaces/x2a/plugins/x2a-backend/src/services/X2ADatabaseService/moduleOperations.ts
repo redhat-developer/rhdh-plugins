@@ -38,6 +38,7 @@ export class ModuleOperations {
     sourcePath: string;
     projectId: string;
     technology?: SourceTechnology;
+    modelProfileId?: string | null;
   }): Promise<Module> {
     const id = crypto.randomUUID();
 
@@ -47,6 +48,7 @@ export class ModuleOperations {
       sourcePath: module.sourcePath,
       technology: module.technology,
       projectId: module.projectId,
+      modelProfileId: module.modelProfileId ?? undefined,
     };
 
     await this.#dbClient('modules').insert({
@@ -55,6 +57,7 @@ export class ModuleOperations {
       source_path: module.sourcePath,
       technology: module.technology,
       project_id: module.projectId,
+      model_profile_id: module.modelProfileId ?? null,
     });
 
     this.#logger.info(`Created new module: ${JSON.stringify(newModule)}`);
@@ -154,10 +157,12 @@ export class ModuleOperations {
     id,
     sourcePath,
     technology,
+    modelProfileId,
   }: {
     id: string;
     sourcePath?: string;
     technology?: SourceTechnology;
+    modelProfileId?: string | null;
   }): Promise<number> {
     const updates: Record<string, string | SourceTechnology | null> = {};
     if (sourcePath !== undefined) {
@@ -165,6 +170,9 @@ export class ModuleOperations {
     }
     if (technology !== undefined) {
       updates.technology = technology;
+    }
+    if (modelProfileId !== undefined) {
+      updates.model_profile_id = modelProfileId;
     }
 
     if (Object.keys(updates).length === 0) {

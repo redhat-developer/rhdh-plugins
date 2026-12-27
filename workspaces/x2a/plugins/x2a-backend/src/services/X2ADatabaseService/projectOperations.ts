@@ -56,6 +56,7 @@ export class ProjectOperations {
       targetRepoUrl: string;
       sourceRepoBranch: string;
       targetRepoBranch: string;
+      modelProfileId?: string | null;
     },
     options: {
       credentials: BackstageCredentials<BackstageUserPrincipal>;
@@ -74,6 +75,7 @@ export class ProjectOperations {
       targetRepoUrl: input.targetRepoUrl,
       sourceRepoBranch: input.sourceRepoBranch,
       targetRepoBranch: input.targetRepoBranch,
+      modelProfileId: input.modelProfileId ?? undefined,
       ownedBy,
       createdAt,
       dirName,
@@ -87,6 +89,7 @@ export class ProjectOperations {
       target_repo_url: input.targetRepoUrl,
       source_repo_branch: input.sourceRepoBranch,
       target_repo_branch: input.targetRepoBranch,
+      model_profile_id: input.modelProfileId ?? null,
       owned_by: ownedBy,
       created_at: createdAt,
       dir_name: dirName,
@@ -212,6 +215,7 @@ export class ProjectOperations {
       name?: string;
       ownedBy?: string;
       description?: string;
+      modelProfileId?: string | null;
     },
     options: {
       credentials: BackstageCredentials<BackstageUserPrincipal>;
@@ -230,6 +234,8 @@ export class ProjectOperations {
     if (input.ownedBy !== undefined) updateFields.owned_by = input.ownedBy;
     if (input.description !== undefined)
       updateFields.description = input.description;
+    if (input.modelProfileId !== undefined)
+      updateFields.model_profile_id = input.modelProfileId;
 
     const updatedCount = await this.#dbClient('projects')
       .where('id', projectId)

@@ -87,7 +87,7 @@ function toStringData(values: Record<string, unknown>): Record<string, string> {
 export class JobResourceBuilder {
   /**
    * Builds a Kubernetes Secret for a project containing long-lived credentials
-   * This secret contains LLM and AAP credentials only (no Git credentials)
+   * This secret contains AAP credentials only (no Git or model credentials)
    *
    * @param projectId - The project UUID
    * @param aapCredentials - Optional AAP credentials override from user
@@ -100,9 +100,6 @@ export class JobResourceBuilder {
     config: X2AConfig,
   ): V1Secret {
     const secretName = `x2a-project-secret-${projectId}`;
-
-    // Get LLM credentials from config - generic key-value pairs
-    const llmCredentials = config.credentials.llm;
 
     // Determine AAP credentials source - user-provided takes precedence over config
     let aapSource = aapCredentials;
@@ -170,7 +167,7 @@ export class JobResourceBuilder {
         annotations: {
           'x2a.redhat.com/created-by': 'x2a-backend-plugin',
           'x2a.redhat.com/description':
-            'Long-lived credentials for X2A migration project (LLM + AAP)',
+            'Long-lived AAP credentials for X2A migration project',
           'x2a.redhat.com/aap-auth-method': hasOAuthToken
             ? 'oauth-token'
             : 'basic',
@@ -182,9 +179,6 @@ export class JobResourceBuilder {
       },
       type: 'Opaque',
       stringData: toStringData({
-        // LLM credentials from config (generic key-value env vars)
-        ...llmCredentials,
-
         // AAP credentials (from config or user override)
         ...aapEnvVars,
 
@@ -195,7 +189,7 @@ export class JobResourceBuilder {
   }
 
   /**
-   * Builds a Kubernetes Secret for a specific job containing ephemeral Git credentials
+   * Builds a Kubernetes Secret for a specific job containing ephemeral model and Git credentials
    *
    * The ownerReference links this secret to the Job so it is automatically
    * garbage-collected when the Job is deleted by the TTL controller.
@@ -211,6 +205,7 @@ export class JobResourceBuilder {
     jobId: string,
     projectId: string,
     phase: string,
+    modelEnvironment: Record<string, unknown>,
     gitCredentials: {
       sourceRepo: GitRepo;
       targetRepo: GitRepo;
@@ -235,12 +230,15 @@ export class JobResourceBuilder {
         annotations: {
           'x2a.redhat.com/created-by': 'x2a-backend-plugin',
           'x2a.redhat.com/description':
-            'Ephemeral Git credentials for X2A job (auto-deleted with job)',
+            'Ephemeral model and Git credentials for X2A job (auto-deleted with job)',
         },
         ownerReferences: [ownerReference],
       },
       type: 'Opaque',
       stringData: toStringData({
+        // Resolved model credentials and non-secret converter settings
+        ...modelEnvironment,
+
         // Git source repository credentials from user
         SOURCE_REPO_URL: gitCredentials.sourceRepo.url,
         SOURCE_REPO_TOKEN: gitCredentials.sourceRepo.token,
@@ -334,8 +332,8 @@ export class JobResourceBuilder {
                 command: ['/bin/bash', '-c'],
                 args: [this.buildMainContainerScript(params, config)],
                 // Mount both secrets:
-                // 1. Project secret (LLM + AAP) - long-lived
-                // 2. Job secret (Git credentials) - ephemeral, auto-deleted with job
+                // 1. Project secret (AAP credentials) - long-lived
+                // 2. Job secret (model and Git credentials) - ephemeral, auto-deleted with job
                 envFrom: [
                   {
                     secretRef: {

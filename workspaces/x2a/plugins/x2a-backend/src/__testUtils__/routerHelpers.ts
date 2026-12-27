@@ -22,7 +22,11 @@ import {
 import express from 'express';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import type { ProjectsPostRequest } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
-import { CallbackToken } from '@red-hat-developer-hub/backstage-plugin-x2a-node';
+import {
+  CallbackToken,
+  JsonObject,
+  X2AConfig,
+} from '@red-hat-developer-hub/backstage-plugin-x2a-node';
 import { Knex } from 'knex';
 
 import { createRouter } from '../router';
@@ -147,6 +151,7 @@ export async function createApp(
   kubeServiceOverrides?: Record<string, unknown>,
   adminViewResult?: AuthorizeResult,
   catalogOverride?: { getEntityByRef?: jest.Mock },
+  x2aConfigOverrides: Partial<X2AConfig> = {},
 ): Promise<express.Express> {
   const x2aDatabase = createService(client);
   const router = await createRouter({
@@ -207,6 +212,7 @@ export async function createApp(
           credentials: {
             llm: { LLM_MODEL: 'test-model' },
           },
+          ...(x2aConfigOverrides as unknown as JsonObject),
         },
       },
     }),

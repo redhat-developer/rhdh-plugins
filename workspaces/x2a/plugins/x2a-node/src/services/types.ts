@@ -21,7 +21,10 @@ import type {
   SourceTechnology,
   RuleSnapshot,
   AdversarialAgentConfig,
+  ModelConfigSnapshot,
 } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
+
+export type { ModelConfigSnapshot } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
 
 /**
  * JSON-compatible object used for backend configuration.
@@ -78,6 +81,16 @@ export interface X2AConfig {
       skipSSLVerification?: boolean;
     };
   };
+  modelProfiles?: Record<string, ModelProfileConfig>;
+}
+
+/** @public */
+export interface ModelProfileConfig {
+  label?: string;
+  description?: string;
+  model?: string;
+  credentials?: Record<string, unknown>;
+  env?: Record<string, unknown>;
 }
 
 /** @public */
@@ -99,6 +112,8 @@ export interface CreateJobInput {
   k8sJobName?: string | null;
   callbackToken?: string | null;
   artifacts?: Pick<Artifact, 'type' | 'value'>[];
+  modelProfileId?: string;
+  modelConfigSnapshot?: ModelConfigSnapshot;
 }
 
 /** @public */
@@ -137,4 +152,5 @@ export interface JobCreateParams {
   acceptedRules?: RuleSnapshot[];
   adversarialAgents?: AdversarialAgentConfig[];
   refresh?: boolean;
+  modelEnvironment: Record<string, string>;
 }

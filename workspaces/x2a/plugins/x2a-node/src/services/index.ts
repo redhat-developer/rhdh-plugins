@@ -23,6 +23,8 @@ export type {
   JobCreateParams,
   JsonValue,
   JsonObject,
+  ModelProfileConfig,
+  ModelConfigSnapshot,
 } from './types';
 
 export type { X2ADatabaseServiceApi } from './X2ADatabaseService';

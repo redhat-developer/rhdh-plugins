@@ -13,6 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+/**
+ * ID of the built-in model profile backed by application configuration.
+ * @public
+ */
+export const DEFAULT_MODEL_PROFILE_ID = 'default';
+
 /**
  * Default table page size in the UI.
  * @public

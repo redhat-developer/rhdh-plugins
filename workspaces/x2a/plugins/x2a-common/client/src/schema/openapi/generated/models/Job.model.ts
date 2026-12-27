@@ -20,6 +20,7 @@
 import { Artifact } from '../models/Artifact.model';
 import { JobStatusEnum } from '../models/JobStatusEnum.model';
 import { MigrationPhase } from '../models/MigrationPhase.model';
+import { ModelConfigSnapshot } from '../models/ModelConfigSnapshot.model';
 import { Telemetry } from '../models/Telemetry.model';
 
 /**
@@ -73,4 +74,9 @@ export interface Job {
    * When the very first attempt for this phase was started.
    */
   firstAttemptAt?: Date;
+  /**
+   * Profile used by this job; null only for jobs created before model profiles existed
+   */
+  modelProfileId?: string | null;
+  modelConfigSnapshot?: ModelConfigSnapshot;
 }

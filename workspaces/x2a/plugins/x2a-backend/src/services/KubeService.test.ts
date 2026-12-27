@@ -93,7 +93,7 @@ describe('KubeService', () => {
   describe('createProjectSecret', () => {
     const projectId = 'proj-123';
 
-    it('should create project secret with LLM and AAP credentials from config', async () => {
+    it('should create project secret with only AAP credentials from config', async () => {
       mockCoreV1Api.createNamespacedSecret.mockResolvedValue({});
 
       await kubeService.createProjectSecret(projectId, undefined);
@@ -111,10 +111,6 @@ describe('KubeService', () => {
           }),
           type: 'Opaque',
           stringData: expect.objectContaining({
-            LLM_MODEL: 'anthropic.claude-v2',
-            AWS_REGION: 'us-east-1',
-            AWS_ACCESS_KEY_ID: 'AKIA_TEST',
-            AWS_SECRET_ACCESS_KEY: 'test-secret-key', // NOSONAR
             AAP_CONTROLLER_URL: 'https://aap.example.com',
             AAP_ORG_NAME: 'TestOrg',
             AAP_OAUTH_TOKEN: 'test-oauth-token', // NOSONAR
@@ -124,6 +120,8 @@ describe('KubeService', () => {
 
       // Verify Git credentials are NOT in project secret
       const call = mockCoreV1Api.createNamespacedSecret.mock.calls[0][0];
+      expect(call.body.stringData.LLM_MODEL).toBeUndefined();
+      expect(call.body.stringData.AWS_REGION).toBeUndefined();
       expect(call.body.stringData.SOURCE_REPO_URL).toBeUndefined();
       expect(call.body.stringData.TARGET_REPO_URL).toBeUndefined();
     });
@@ -256,11 +254,67 @@ describe('KubeService', () => {
         token: 'target-token', // NOSONAR
         branch: 'main',
       },
+      modelEnvironment: {
+        LLM_MODEL: 'anthropic.claude-v2',
+        AWS_REGION: 'us-east-1',
+        AWS_ACCESS_KEY_ID: 'AKIA_TEST',
+        AWS_SECRET_ACCESS_KEY: 'test-secret-key', // NOSONAR
+      },
     };
 
     beforeEach(() => {
       // Mock createProjectSecret and createJobSecret to succeed
       mockCoreV1Api.createNamespacedSecret.mockResolvedValue({});
+    });
+
+    it('isolates the supplied model environments for concurrent jobs', async () => {
+      mockBatchV1Api.createNamespacedJob.mockResolvedValue({
+        metadata: { uid: 'uid-123' },
+      });
+
+      await Promise.all([
+        kubeService.createJob(params),
+        kubeService.createJob({
+          ...params,
+          jobId: 'custom-job',
+          modelEnvironment: {
+            LLM_MODEL: 'actual-model',
+            OPENAI_API_KEY: 'custom-key',
+            LLM_MAX_TOKENS: '32000',
+          },
+        }),
+      ]);
+
+      const secrets = mockCoreV1Api.createNamespacedSecret.mock.calls.map(
+        ([call]) => call.body,
+      );
+      const defaultSecret = secrets.find(
+        secret => secret.metadata.name === 'x2a-job-secret-init-job-123',
+      );
+      const customSecret = secrets.find(
+        secret => secret.metadata.name === 'x2a-job-secret-init-custom-job',
+      );
+      expect(defaultSecret.stringData).toMatchObject({
+        LLM_MODEL: 'anthropic.claude-v2',
+        AWS_ACCESS_KEY_ID: 'AKIA_TEST',
+      });
+      expect(defaultSecret.stringData).not.toHaveProperty('OPENAI_API_KEY');
+      expect(customSecret.stringData).toMatchObject({
+        LLM_MODEL: 'actual-model',
+        OPENAI_API_KEY: 'custom-key',
+        LLM_MAX_TOKENS: '32000',
+      });
+      expect(customSecret.stringData).not.toHaveProperty('AWS_REGION');
+      expect(customSecret.stringData).not.toHaveProperty('AWS_ACCESS_KEY_ID');
+      expect(customSecret.stringData).not.toHaveProperty(
+        'AWS_SECRET_ACCESS_KEY',
+      );
+      for (const secret of secrets.filter(
+        item => item.metadata.name === 'x2a-project-secret-proj-123',
+      )) {
+        expect(secret.stringData).not.toHaveProperty('OPENAI_API_KEY');
+        expect(secret.stringData).not.toHaveProperty('AWS_ACCESS_KEY_ID');
+      }
     });
 
     it('should create project secret before job, and job secret after job with ownerReference', async () => {
@@ -270,7 +324,7 @@ describe('KubeService', () => {
 
       await kubeService.createJob(params);
 
-      // Should create project secret (LLM + AAP)
+      // Should create project secret (AAP only)
       expect(mockCoreV1Api.createNamespacedSecret).toHaveBeenCalledWith(
         expect.objectContaining({
           namespace: 'test-namespace',
@@ -282,7 +336,7 @@ describe('KubeService', () => {
         }),
       );
 
-      // Should create job secret (Git credentials) with ownerReference to the job
+      // Should create job secret (model and Git credentials) with ownerReference to the job
       expect(mockCoreV1Api.createNamespacedSecret).toHaveBeenCalledWith(
         expect.objectContaining({
           namespace: 'test-namespace',
@@ -299,6 +353,8 @@ describe('KubeService', () => {
               ],
             }),
             stringData: expect.objectContaining({
+              LLM_MODEL: 'anthropic.claude-v2',
+              AWS_REGION: 'us-east-1',
               SOURCE_REPO_URL: 'https://github.com/org/source',
               TARGET_REPO_URL: 'https://github.com/org/target',
             }),

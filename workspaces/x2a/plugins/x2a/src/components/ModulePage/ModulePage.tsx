@@ -258,6 +258,8 @@ export const ModulePage = () => {
                 migrationPlanArtifact={project?.migrationPlan}
                 projectName={project?.name}
                 projectDirName={project?.dirName}
+                project={project}
+                onUpdated={refetch}
               />
             </Grid>
             <Grid item xs={12}>

@@ -26,6 +26,8 @@ export type {
   GitRepo,
   JsonValue,
   JsonObject,
+  ModelProfileConfig,
+  ModelConfigSnapshot,
 } from './services';
 
 export {

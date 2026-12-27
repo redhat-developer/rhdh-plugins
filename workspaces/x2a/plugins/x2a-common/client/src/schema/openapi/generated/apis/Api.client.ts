@@ -27,6 +27,7 @@ import { AdversarialAgent } from '../models/AdversarialAgent.model';
 import { AdversarialAgentsGet200Response } from '../models/AdversarialAgentsGet200Response.model';
 import { AdversarialAgentsPostRequest } from '../models/AdversarialAgentsPostRequest.model';
 import { MigrationPhase } from '../models/MigrationPhase.model';
+import { ModelProfilesGet200Response } from '../models/ModelProfilesGet200Response.model';
 import { Module } from '../models/Module.model';
 import { Project } from '../models/Project.model';
 import { ProjectsGet200Response } from '../models/ProjectsGet200Response.model';
@@ -37,6 +38,7 @@ import { ProjectsProjectIdCollectArtifactsPost200Response } from '../models/Proj
 import { ProjectsProjectIdCollectArtifactsPostRequest } from '../models/ProjectsProjectIdCollectArtifactsPostRequest.model';
 import { ProjectsProjectIdDelete200Response } from '../models/ProjectsProjectIdDelete200Response.model';
 import { ProjectsProjectIdModulesModuleIdCancelPostRequest } from '../models/ProjectsProjectIdModulesModuleIdCancelPostRequest.model';
+import { ProjectsProjectIdModulesModuleIdPatchRequest } from '../models/ProjectsProjectIdModulesModuleIdPatchRequest.model';
 import { ProjectsProjectIdModulesModuleIdRunPostRequest } from '../models/ProjectsProjectIdModulesModuleIdRunPostRequest.model';
 import { ProjectsProjectIdPatchRequest } from '../models/ProjectsProjectIdPatchRequest.model';
 import { ProjectsProjectIdRunPost200Response } from '../models/ProjectsProjectIdRunPost200Response.model';
@@ -103,6 +105,10 @@ export type AdversarialAgentsIdPut = {
 export type AdversarialAgentsPost = {
   body: AdversarialAgentsPostRequest;
 };
+/**
+ * @public
+ */
+export type ModelProfilesGet = {};
 /**
  * @public
  */
@@ -218,6 +224,16 @@ export type ProjectsProjectIdModulesModuleIdLogGet = {
     streaming?: boolean;
     phase: MigrationPhase;
   };
+};
+/**
+ * @public
+ */
+export type ProjectsProjectIdModulesModuleIdPatch = {
+  path: {
+    projectId: string;
+    moduleId: string;
+  };
+  body: ProjectsProjectIdModulesModuleIdPatchRequest;
 };
 /**
  * @public
@@ -426,6 +442,29 @@ export class DefaultApiClient {
       },
       method: 'POST',
       body: JSON.stringify(request.body),
+    });
+  }
+
+  /**
+   * Returns administrator-approved model profiles.
+   */
+  public async modelProfilesGet(
+    // @ts-ignore
+    request: ModelProfilesGet,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<ModelProfilesGet200Response>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/model-profiles`;
+
+    const uri = parser.parse(uriTemplate).expand({});
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'GET',
     });
   }
 
@@ -739,6 +778,36 @@ export class DefaultApiClient {
         ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
       },
       method: 'GET',
+    });
+  }
+
+  /**
+   * Updates a module.
+   * @param projectId -
+   * @param moduleId -
+   * @param projectsProjectIdModulesModuleIdPatchRequest -
+   */
+  public async projectsProjectIdModulesModuleIdPatch(
+    // @ts-ignore
+    request: ProjectsProjectIdModulesModuleIdPatch,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<Module>> {
+    const baseUrl = await this.discoveryApi.getBaseUrl(pluginId);
+
+    const uriTemplate = `/projects/{projectId}/modules/{moduleId}`;
+
+    const uri = parser.parse(uriTemplate).expand({
+      projectId: request.path.projectId,
+      moduleId: request.path.moduleId,
+    });
+
+    return await this.fetchApi.fetch(`${baseUrl}${uri}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.token && { Authorization: `Bearer ${options?.token}` }),
+      },
+      method: 'PATCH',
+      body: JSON.stringify(request.body),
     });
   }
 

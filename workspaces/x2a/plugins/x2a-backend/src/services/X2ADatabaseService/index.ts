@@ -144,6 +144,7 @@ export class X2ADatabaseService implements X2ADatabaseServiceApi {
       targetRepoUrl: string;
       sourceRepoBranch: string;
       targetRepoBranch: string;
+      modelProfileId?: string | null;
     },
     options: {
       credentials: BackstageCredentials<BackstageUserPrincipal>;
@@ -331,6 +332,7 @@ export class X2ADatabaseService implements X2ADatabaseServiceApi {
       name?: string;
       ownedBy?: string;
       description?: string;
+      modelProfileId?: string | null;
     },
     options: {
       credentials: BackstageCredentials<BackstageUserPrincipal>;
@@ -367,6 +369,7 @@ export class X2ADatabaseService implements X2ADatabaseServiceApi {
     sourcePath: string;
     projectId: string;
     technology?: Module['technology'];
+    modelProfileId?: string | null;
   }): Promise<Module> {
     return this.#moduleOps.createModule(module);
   }
@@ -538,12 +541,19 @@ export class X2ADatabaseService implements X2ADatabaseServiceApi {
     id,
     sourcePath,
     technology,
+    modelProfileId,
   }: {
     id: string;
     sourcePath?: string;
     technology?: Module['technology'];
+    modelProfileId?: string | null;
   }): Promise<number> {
-    return this.#moduleOps.updateModule({ id, sourcePath, technology });
+    return this.#moduleOps.updateModule({
+      id,
+      sourcePath,
+      technology,
+      modelProfileId,
+    });
   }
 
   async deleteModule({ id }: { id: string }): Promise<number> {
