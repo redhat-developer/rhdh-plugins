@@ -15,7 +15,7 @@ import type { IconComponent } from '@backstage/core-plugin-api';
 import { JSX as JSX_2 } from 'react/jsx-runtime';
 import { JSX as JSX_3 } from 'react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
-import type { ReactElement } from 'react';
+import { ReactElement } from 'react';
 import { ReactNode } from 'react';
 import { SwappableComponentRef } from '@backstage/frontend-plugin-api';
 import { TranslationRef } from '@backstage/frontend-plugin-api';
@@ -189,6 +189,7 @@ export const EntityAlertBlueprint: ExtensionBlueprint<{
   params: {
     loader: () => Promise<ReactElement | null>;
     filter?: string | FilterPredicate | ((entity: Entity) => boolean);
+    routePath?: string;
   };
   output:
     | ExtensionDataRef<JSX_3.Element, 'core.reactElement', {}>
@@ -205,13 +206,28 @@ export const EntityAlertBlueprint: ExtensionBlueprint<{
         {
           optional: true;
         }
-      >;
+      >
+    | ExtensionDataRef<
+        string,
+        'rhdh.entity-alert.route-path',
+        {
+          optional: true;
+        }
+      >
+    | ExtensionDataRef<
+        () => Promise<ReactElement | null>,
+        'rhdh.entity-alert.loader',
+        {}
+      >
+    | ExtensionDataRef<boolean, 'rhdh.entity-alert.tab-cue', {}>;
   inputs: {};
   config: {
     filter: string | FilterPredicate | undefined;
+    tabCue: boolean | undefined;
   };
   configInput: {
     filter?: string | FilterPredicate | undefined;
+    tabCue?: boolean | undefined;
   };
   dataRefs: {
     filterFunction: ConfigurableExtensionDataRef<
@@ -224,8 +240,55 @@ export const EntityAlertBlueprint: ExtensionBlueprint<{
       'catalog.entity-filter-expression',
       {}
     >;
+    routePath: ConfigurableExtensionDataRef<
+      string,
+      'rhdh.entity-alert.route-path',
+      {}
+    >;
+    loader: ConfigurableExtensionDataRef<
+      () => Promise<ReactElement | null>,
+      'rhdh.entity-alert.loader',
+      {}
+    >;
+    tabCue: ConfigurableExtensionDataRef<
+      boolean,
+      'rhdh.entity-alert.tab-cue',
+      {}
+    >;
   };
 }>;
+
+// @public
+export const entityAlertExtensionInputs: readonly [
+  ConfigurableExtensionDataRef<JSX_3.Element, 'core.reactElement', {}>,
+  ConfigurableExtensionDataRef<
+    (entity: Entity) => boolean,
+    'catalog.entity-filter-function',
+    {
+      optional: true;
+    }
+  >,
+  ConfigurableExtensionDataRef<
+    string,
+    'catalog.entity-filter-expression',
+    {
+      optional: true;
+    }
+  >,
+  ConfigurableExtensionDataRef<
+    string,
+    'rhdh.entity-alert.route-path',
+    {
+      optional: true;
+    }
+  >,
+  ConfigurableExtensionDataRef<
+    () => Promise<ReactElement | null>,
+    'rhdh.entity-alert.loader',
+    {}
+  >,
+  ConfigurableExtensionDataRef<boolean, 'rhdh.entity-alert.tab-cue', {}>,
+];
 
 // @public
 export type EntityAlertProps = {
@@ -236,7 +299,18 @@ export type EntityAlertProps = {
 };
 
 // @public
+export function EntityAlertTabAttentionLabel(props: {
+  label: ReactNode;
+  attentionType?: EntityAlertType;
+}): JSX_2.Element;
+
+// @public
 export type EntityAlertType = 'critical' | 'warning' | 'info';
+
+// @public
+export function extractEntityAlertSeverity(
+  element: ReactElement | null | undefined,
+): EntityAlertType | undefined;
 
 // @public
 export const GlobalHeaderComponentBlueprint: ExtensionBlueprint<{
@@ -386,6 +460,12 @@ export function GlobalHeaderProvider(props: {
   menuItems: GlobalHeaderMenuItemData[];
   children: ReactNode;
 }): JSX_2.Element;
+
+// @public
+export function mergeEntityAlertSeverity(
+  current: EntityAlertType | undefined,
+  next: EntityAlertType,
+): EntityAlertType;
 
 // @public
 export const SidebarDividerBlueprint: ExtensionBlueprint<{

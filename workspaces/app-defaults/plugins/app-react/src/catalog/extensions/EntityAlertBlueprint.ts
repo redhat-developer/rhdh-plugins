@@ -25,9 +25,38 @@ import {
   ExtensionBoundary,
   coreExtensionData,
   createExtensionBlueprint,
+  createExtensionDataRef,
 } from '@backstage/frontend-plugin-api';
 import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import { z } from 'zod';
+
+const entityAlertRoutePathDataRef = createExtensionDataRef<string>().with({
+  id: 'rhdh.entity-alert.route-path',
+});
+
+const entityAlertLoaderDataRef = createExtensionDataRef<
+  () => Promise<ReactElement | null>
+>().with({
+  id: 'rhdh.entity-alert.loader',
+});
+
+const entityAlertTabCueDataRef = createExtensionDataRef<boolean>().with({
+  id: 'rhdh.entity-alert.tab-cue',
+});
+
+/**
+ * Shared input contract for layouts that consume `entity-alert` extensions.
+ *
+ * @public
+ */
+export const entityAlertExtensionInputs = [
+  coreExtensionData.reactElement,
+  EntityCardBlueprint.dataRefs.filterFunction.optional(),
+  EntityCardBlueprint.dataRefs.filterExpression.optional(),
+  entityAlertRoutePathDataRef.optional(),
+  entityAlertLoaderDataRef,
+  entityAlertTabCueDataRef,
+] as const;
 
 /**
  * Blueprint for plugins to contribute entity-scoped alerts on the Catalog
@@ -48,7 +77,13 @@ import { z } from 'zod';
  * rendered **after** built-in system warnings (orphan, relation, processing)
  * when the RHDH Overview layout from
  * `@red-hat-developer-hub/backstage-plugin-app-defaults` is installed.
- * Disabling that layout restores stock upstream Overview (alerts go with it).
+ * Disabling that layout restores stock upstream Overview (alerts go with it)
+ * and drops alert-derived tab attention icons.
+ *
+ * Optional `routePath` (for example `/scorecard`) is the catalog entity tab
+ * path. When the loader returns {@link EntityAlert}, the localized entity
+ * header shows the same severity beside that tab. Set `config.tabCue` to
+ * `false` to keep the Overview alert without a tab icon.
  *
  * @example
  * ```tsx
@@ -57,6 +92,7 @@ import { z } from 'zod';
  * export const failingMetricsAlert = EntityAlertBlueprint.make({
  *   name: 'failing-metrics',
  *   params: {
+ *     routePath: '/scorecard',
  *     filter: {
  *       $any: [{ 'spec.type': 'service' }, { 'spec.lifecycle': 'production' }],
  *     },
@@ -81,26 +117,42 @@ export const EntityAlertBlueprint = createExtensionBlueprint({
     coreExtensionData.reactElement,
     EntityCardBlueprint.dataRefs.filterFunction.optional(),
     EntityCardBlueprint.dataRefs.filterExpression.optional(),
+    entityAlertRoutePathDataRef.optional(),
+    entityAlertLoaderDataRef,
+    entityAlertTabCueDataRef,
   ],
   dataRefs: {
     filterFunction: EntityCardBlueprint.dataRefs.filterFunction,
     filterExpression: EntityCardBlueprint.dataRefs.filterExpression,
+    routePath: entityAlertRoutePathDataRef,
+    loader: entityAlertLoaderDataRef,
+    tabCue: entityAlertTabCueDataRef,
   },
   configSchema: {
     filter: z
       .union([z.string(), createZodV4FilterPredicateSchema()])
       .optional(),
+    tabCue: z.boolean().optional(),
   },
   *factory(
     {
       loader,
       filter,
+      routePath,
     }: {
       loader: () => Promise<ReactElement | null>;
       filter?: string | FilterPredicate | ((entity: Entity) => boolean);
+      /** Entity tab path (for example `/scorecard`) for header attention icons. */
+      routePath?: string;
     },
     { node, config },
   ) {
+    yield entityAlertLoaderDataRef(loader);
+    if (routePath) {
+      yield entityAlertRoutePathDataRef(routePath);
+    }
+    yield entityAlertTabCueDataRef(config.tabCue !== false);
+
     yield coreExtensionData.reactElement(
       ExtensionBoundary.lazy(node, async () => {
         const element = await loader();

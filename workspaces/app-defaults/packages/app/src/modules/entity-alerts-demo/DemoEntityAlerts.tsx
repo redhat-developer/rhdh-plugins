@@ -14,39 +14,51 @@
  * limitations under the License.
  */
 
-import { EntityAlert } from '@red-hat-developer-hub/backstage-plugin-app-react';
+import {
+  EntityAlert,
+  type EntityAlertProps,
+} from '@red-hat-developer-hub/backstage-plugin-app-react';
 
 /**
  * Stand-ins for alerts Scorecard / Topology / Kubernetes would contribute
  * via {@link EntityAlert} + `EntityAlertBlueprint`.
  */
 
+export const scorecardDemoAlertProps: EntityAlertProps = {
+  plugin: 'Scorecard',
+  type: 'warning',
+  title: '2 metrics failing',
+  description:
+    'Demo scorecard alert via entity-alert:scorecard/demo-failing-metrics. GitHub open PRs and code coverage are below threshold.',
+};
+
 /** Stand-in for a Scorecard failing-metrics Overview alert (critical). */
 export const ScorecardDemoAlert = () => (
-  <EntityAlert
-    plugin="Scorecard"
-    type="critical"
-    title="2 metrics failing"
-    description="Demo scorecard alert via entity-alert:scorecard/demo-failing-metrics. GitHub open PRs and code coverage are below threshold."
-  />
+  <EntityAlert {...scorecardDemoAlertProps} />
 );
+
+export const topologyDemoAlertProps: EntityAlertProps = {
+  plugin: 'Topology',
+  type: 'warning',
+  title: 'Missing Permission',
+  description:
+    'Demo topology alert via entity-alert:topology/demo-workload-warning. Grant kubernetes.clusters.read and kubernetes.resources.read to view Topology.',
+};
 
 /** Stand-in for a Topology permission / workload Overview alert (warning). */
 export const TopologyDemoAlert = () => (
-  <EntityAlert
-    plugin="Topology"
-    type="warning"
-    title="Missing Permission"
-    description="Demo topology alert via entity-alert:topology/demo-workload-warning. Grant kubernetes.clusters.read and kubernetes.resources.read to view Topology."
-  />
+  <EntityAlert {...topologyDemoAlertProps} />
 );
+
+export const kubernetesDemoAlertProps: EntityAlertProps = {
+  plugin: 'Kubernetes',
+  type: 'info',
+  title: 'Cluster info',
+  description:
+    'Demo kubernetes alert via entity-alert:kubernetes/demo-cluster-info. Cluster status is available on the Kubernetes entity tab.',
+};
 
 /** Stand-in for a Kubernetes cluster-info Overview alert (info). */
 export const KubernetesDemoAlert = () => (
-  <EntityAlert
-    plugin="Kubernetes"
-    type="info"
-    title="Cluster info"
-    description="Demo kubernetes alert via entity-alert:kubernetes/demo-cluster-info. Cluster status is available on the Kubernetes entity tab."
-  />
+  <EntityAlert {...kubernetesDemoAlertProps} />
 );

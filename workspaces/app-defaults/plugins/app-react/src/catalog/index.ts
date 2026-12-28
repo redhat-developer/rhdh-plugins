@@ -22,4 +22,10 @@ export type {
   EntityAlertProps,
   EntityAlertType,
 } from './extensions/EntityAlertTypes';
-export { EntityAlertBlueprint } from './extensions/EntityAlertBlueprint';
+export {
+  EntityAlertBlueprint,
+  entityAlertExtensionInputs,
+} from './extensions/EntityAlertBlueprint';
+export { extractEntityAlertSeverity } from './extensions/extractEntityAlertSeverity';
+export { EntityAlertTabAttentionLabel } from './extensions/EntityAlertTabAttentionLabel';
+export { mergeEntityAlertSeverity } from './extensions/mergeEntityAlertSeverity';

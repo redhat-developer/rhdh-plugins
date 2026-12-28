@@ -23,9 +23,13 @@ import {
   EntityContentLayoutBlueprint,
   type EntityContentLayoutProps,
 } from '@backstage/plugin-catalog-react/alpha';
-import { EntityAlertBlueprint } from '@red-hat-developer-hub/backstage-plugin-app-react';
+import {
+  EntityAlertBlueprint,
+  entityAlertExtensionInputs,
+} from '@red-hat-developer-hub/backstage-plugin-app-react';
 
 import { buildEntityFilterFn } from './buildEntityFilterFn';
+import { setRegisteredEntityAlerts } from './entityAlertRegistry';
 
 /**
  * RHDH overview column layout on the stock catalog Overview tab, with an
@@ -41,17 +45,25 @@ export const entityOverviewLayoutExtension =
   EntityContentLayoutBlueprint.makeWithOverrides({
     name: 'rhdh',
     inputs: {
-      alerts: createExtensionInput([
-        coreExtensionData.reactElement,
-        EntityAlertBlueprint.dataRefs.filterFunction.optional(),
-        EntityAlertBlueprint.dataRefs.filterExpression.optional(),
-      ]),
+      alerts: createExtensionInput([...entityAlertExtensionInputs]),
     },
     factory(originalFactory, { inputs }) {
+      const registeredAlerts = inputs.alerts.map(alert => ({
+        routePath: alert.get(EntityAlertBlueprint.dataRefs.routePath),
+        tabCue: alert.get(EntityAlertBlueprint.dataRefs.tabCue),
+        loader: alert.get(EntityAlertBlueprint.dataRefs.loader),
+        filter: buildEntityFilterFn(
+          alert.get(EntityAlertBlueprint.dataRefs.filterFunction),
+          alert.get(EntityAlertBlueprint.dataRefs.filterExpression),
+        ),
+      }));
+
+      setRegisteredEntityAlerts(registeredAlerts);
+
       return originalFactory({
         loader: async () => {
-          const { EntityOverviewLayout } = await import(
-            './entityOverviewLayout'
+          const { EntityOverviewLayoutWithAlertRegistry } = await import(
+            './EntityOverviewLayoutWithAlertRegistry'
           );
 
           const alerts = inputs.alerts.map(alert => ({
@@ -65,8 +77,9 @@ export const entityOverviewLayoutExtension =
           return (props: EntityContentLayoutProps) => {
             const { entity } = useEntity();
             return (
-              <EntityOverviewLayout
+              <EntityOverviewLayoutWithAlertRegistry
                 {...props}
+                registeredAlerts={registeredAlerts}
                 alerts={alerts.filter(alert => alert.filter(entity))}
               />
             );

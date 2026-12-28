@@ -24,6 +24,7 @@ import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { EntityContentLayoutBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import { EntityAlertBlueprint } from '@red-hat-developer-hub/backstage-plugin-app-react';
 
+import { resetRegisteredEntityAlertsForTests } from './entityAlertRegistry';
 import { entityOverviewLayoutExtension } from './entityOverviewLayoutExtension';
 
 jest.mock('./entityOverviewLayout', () => ({
@@ -56,6 +57,10 @@ const componentEntity = {
 };
 
 describe('entityOverviewLayoutExtension', () => {
+  afterEach(() => {
+    resetRegisteredEntityAlertsForTests();
+  });
+
   it('declares an alerts input on the RHDH overview layout', () => {
     const spec = JSON.parse(JSON.stringify(entityOverviewLayoutExtension));
 
