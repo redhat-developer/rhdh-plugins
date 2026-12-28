@@ -1,5 +1,12 @@
 # @red-hat-developer-hub/backstage-plugin-scaffolder-mcp-extras
 
+## 0.5.1
+
+### Patch Changes
+
+- f0d582e: Upgrade the MCP integrations workspace to Backstage 1.57.4.
+- 772a509: Upgrade the MCP integrations workspace to Backstage 1.58.0.
+
 ## 0.5.0
 
 ### Minor Changes
