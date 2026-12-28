@@ -14,6 +14,7 @@ import { FrontendModule } from '@backstage/frontend-plugin-api';
 import type { IconComponent } from '@backstage/core-plugin-api';
 import { JSX as JSX_2 } from 'react/jsx-runtime';
 import { JSX as JSX_3 } from 'react';
+import { JSXElementConstructor } from 'react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
 import { ReactElement } from 'react';
 import { ReactNode } from 'react';
@@ -260,7 +261,11 @@ export const EntityAlertBlueprint: ExtensionBlueprint<{
 
 // @public
 export const entityAlertExtensionInputs: readonly [
-  ConfigurableExtensionDataRef<JSX_3.Element, 'core.reactElement', {}>,
+  ConfigurableExtensionDataRef<
+    ReactElement<any, string | JSXElementConstructor<any>>,
+    'core.reactElement',
+    {}
+  >,
   ConfigurableExtensionDataRef<
     (entity: Entity) => boolean,
     'catalog.entity-filter-function',

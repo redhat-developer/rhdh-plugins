@@ -26,6 +26,7 @@ import {
   coreExtensionData,
   createExtensionBlueprint,
   createExtensionDataRef,
+  type ConfigurableExtensionDataRef,
 } from '@backstage/frontend-plugin-api';
 import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import { z } from 'zod';
@@ -50,7 +51,11 @@ const entityAlertTabCueDataRef = createExtensionDataRef<boolean>().with({
  * @public
  */
 export const entityAlertExtensionInputs = [
-  coreExtensionData.reactElement,
+  // Pin to ReactElement so api-extractor does not flap JSX_2 vs JSX_3 aliases.
+  coreExtensionData.reactElement as ConfigurableExtensionDataRef<
+    ReactElement,
+    'core.reactElement'
+  >,
   EntityCardBlueprint.dataRefs.filterFunction.optional(),
   EntityCardBlueprint.dataRefs.filterExpression.optional(),
   entityAlertRoutePathDataRef.optional(),
