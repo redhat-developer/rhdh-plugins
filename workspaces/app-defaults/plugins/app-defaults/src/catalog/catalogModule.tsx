@@ -17,6 +17,9 @@
 import { createFrontendModule } from '@backstage/frontend-plugin-api';
 import { EntityHeaderLayoutBlueprint } from '@backstage/plugin-catalog-react/alpha';
 
+import { catalogColumnBuiltinExtensions } from './catalogColumnBuiltinExtensions';
+import { catalogColumnFieldsExtension } from './catalogColumnFieldsExtension';
+
 /**
  * Custom entity header layout. With no `filter` it matches every entity, so it
  * becomes the header + tab bar for the whole catalog entity page and localizes
@@ -35,11 +38,16 @@ const localizedEntityHeaderLayout = EntityHeaderLayoutBlueprint.make({
 /**
  * Module for the Backstage catalog plugin that replaces the entity page header
  * layout with one that localizes the catalog tab titles through the
- * app-defaults translations.
+ * app-defaults translations, and registers Catalog index table column
+ * extensions (`catalog-column:catalog/*`).
  *
  * @public
  */
 export const catalogModule = createFrontendModule({
   pluginId: 'catalog',
-  extensions: [localizedEntityHeaderLayout],
+  extensions: [
+    localizedEntityHeaderLayout,
+    ...catalogColumnBuiltinExtensions,
+    catalogColumnFieldsExtension,
+  ],
 });

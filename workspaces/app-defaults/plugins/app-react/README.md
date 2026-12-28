@@ -254,6 +254,58 @@ app:
               - spec.lifecycle: production
 ```
 
+### Contributing Catalog Index Columns
+
+Use `CatalogColumnBlueprint` to add columns to the Catalog index table. Columns
+attach to `page:catalog` `columns` (provided by app-defaults). Deployers
+enable, disable, and reorder them under `app.extensions` (list order = column
+order), and can override display options in extension config:
+
+- `width` — percentage of the table only (e.g. `'20%'`; a bare number like `20`
+  means the same — pixels are not supported)
+- `sortable` — defaults to **`true`**; set `false` to disable sorting
+- `wrap` — when `true`, cell text wraps; **`lineClamp` is ignored**
+- `lineClamp` — max lines before ellipsis (default `1` for field-path columns);
+  only applies when `wrap` is not set
+- `kind` / `filter` — hide the whole column when the Catalog kind filter (or
+  loaded rows) cannot match; on mixed unfiltered lists non-matching cells stay
+  empty
+- `title`
+
+Builtin default order, disable/reorder rules, and the YAML
+`catalog-column:catalog/fields` contributor are documented in the app-defaults
+package README (**Catalog index table columns**).
+
+```tsx
+import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
+import { CatalogTable } from '@backstage/plugin-catalog';
+import { CatalogColumnBlueprint } from '@red-hat-developer-hub/backstage-plugin-app-react';
+
+const securityTierColumn = CatalogColumnBlueprint.make({
+  name: 'security-tier',
+  params: {
+    title: 'Security Tier',
+    field: "metadata.annotations['example.com/security-tier']",
+    width: '20%',
+  },
+});
+
+const ownerColumn = CatalogColumnBlueprint.make({
+  name: 'owner',
+  params: {
+    column: CatalogTable.columns.createOwnerColumn(),
+  },
+});
+
+export default createFrontendPlugin({
+  pluginId: 'my-plugin',
+  extensions: [securityTierColumn, ownerColumn],
+});
+```
+
+For YAML-only custom field-path columns without a plugin module, use
+`catalog-column:catalog/fields` from app-defaults (see that package README).
+
 ### Contributing Custom Sidebar Elements
 
 Entries that need their own React component, such as the search modal or the
@@ -428,6 +480,12 @@ import {
 - `GlobalHeaderComponentData` / `GlobalHeaderMenuItemData` / `GlobalHeaderMenuItemParams` / `GlobalHeaderComponentParams` types
 - `EntityAlertBlueprint` / `EntityAlert` -- Overview entity alerts (shared BUI-matched UI)
 - `EntityAlertProps` / `EntityAlertType` types
+- `CatalogColumnBlueprint` / `catalogColumnDataRef` -- Catalog index table columns
+- `createFieldPathColumn` / `resolveEntityFieldPath` / `applyColumnDisplayOptions` / `buildCatalogTableColumnsFunc`
+- `isCatalogColumnWidthPercent` / `normalizeCatalogColumnWidth` -- percentage-only column width helpers
+- `getCatalogTableEffectiveKind` / `isCatalogColumnVisibleInContext` /
+  `entityMatchesCatalogColumnFilter` -- kind/filter column visibility
+- `CatalogColumnContribution` / `CatalogColumnDisplayOptions` types
 
 ### Legacy entry (`@red-hat-developer-hub/backstage-plugin-app-react/legacy`)
 

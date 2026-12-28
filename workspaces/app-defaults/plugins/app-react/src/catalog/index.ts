@@ -23,3 +23,28 @@ export type {
   EntityAlertType,
 } from './extensions/EntityAlertTypes';
 export { EntityAlertBlueprint } from './extensions/EntityAlertBlueprint';
+export { CatalogColumnBlueprint } from './extensions/CatalogColumnBlueprint';
+export type {
+  ColumnFactory,
+  CatalogColumnFactory,
+} from './extensions/CatalogColumnBlueprint';
+export { catalogColumnDataRef } from './extensions/catalogColumnDataRef';
+export { applyColumnDisplayOptions } from './extensions/applyColumnDisplayOptions';
+export { createFieldPathColumn } from './extensions/createFieldPathColumn';
+export type { CreateFieldPathColumnOptions } from './extensions/createFieldPathColumn';
+export { resolveEntityFieldPath } from './extensions/resolveEntityFieldPath';
+export { buildCatalogTableColumnsFunc } from './extensions/catalogColumnTypes';
+export type {
+  CatalogColumnContribution,
+  CatalogColumnDisplayOptions,
+  CatalogColumnEntityFilter,
+} from './extensions/catalogColumnTypes';
+export {
+  isCatalogColumnWidthPercent,
+  normalizeCatalogColumnWidth,
+} from './extensions/catalogColumnWidth';
+export {
+  entityMatchesCatalogColumnFilter,
+  getCatalogTableEffectiveKind,
+  isCatalogColumnVisibleInContext,
+} from './extensions/catalogColumnVisibility';

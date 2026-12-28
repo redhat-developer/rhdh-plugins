@@ -40,8 +40,31 @@ export type {
   TemplateCardBadgeData,
 } from './templateCard';
 
-export { EntityAlert, EntityAlertBlueprint } from './catalog';
-export type { EntityAlertProps, EntityAlertType } from './catalog';
+export {
+  EntityAlert,
+  EntityAlertBlueprint,
+  CatalogColumnBlueprint,
+  catalogColumnDataRef,
+  applyColumnDisplayOptions,
+  createFieldPathColumn,
+  resolveEntityFieldPath,
+  buildCatalogTableColumnsFunc,
+  isCatalogColumnWidthPercent,
+  normalizeCatalogColumnWidth,
+  entityMatchesCatalogColumnFilter,
+  getCatalogTableEffectiveKind,
+  isCatalogColumnVisibleInContext,
+} from './catalog';
+export type {
+  EntityAlertProps,
+  EntityAlertType,
+  CatalogColumnContribution,
+  CatalogColumnDisplayOptions,
+  CatalogColumnEntityFilter,
+  CatalogColumnFactory,
+  ColumnFactory,
+  CreateFieldPathColumnOptions,
+} from './catalog';
 
 export { appReactTranslations, appReactTranslationRef } from './translations';
 
