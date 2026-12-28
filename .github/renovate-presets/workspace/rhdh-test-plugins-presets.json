@@ -1,0 +1,28 @@
+{
+  "packageRules": [
+    {
+      "description": "all Test Plugins minor updates",
+      "matchFileNames": ["workspaces/test-plugins/**"],
+      "extends": [
+        "github>redhat-developer/rhdh-plugins//.github/renovate-presets/base/rhdh-minor-presets(Test Plugins)"
+      ],
+      "addLabels": ["test-plugins"]
+    },
+    {
+      "description": "all Test Plugins patch updates",
+      "matchFileNames": ["workspaces/test-plugins/**"],
+      "extends": [
+        "github>redhat-developer/rhdh-plugins//.github/renovate-presets/base/rhdh-patch-presets(Test Plugins)"
+      ],
+      "addLabels": ["test-plugins"]
+    },
+    {
+      "description": "all Test Plugins dev dependency updates",
+      "matchFileNames": ["workspaces/test-plugins/**"],
+      "extends": [
+        "github>redhat-developer/rhdh-plugins//.github/renovate-presets/base/rhdh-devdependency-presets(Test Plugins)"
+      ],
+      "addLabels": ["test-plugins"]
+    }
+  ]
+}
