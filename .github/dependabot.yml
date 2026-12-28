@@ -1,0 +1,15 @@
+# Renovate handles dependency updates in this repository (see renovate.json).
+# This file exists only to stop Dependabot from opening Maven update PRs.
+# The only pom.xml is the security-remediation demo template, whose
+# dependencies are intentionally pinned to affected versions.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directories:
+      - '**/*'
+    schedule:
+      interval: monthly
+    # 0 disables version updates; the ignore rule also covers security updates.
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: '*'
