@@ -5,10 +5,11 @@ This workspace contains CLI modules and developer CLI tools for
 
 ## Packages
 
-- [`cli-module-rsdoctor`](./packages/cli-module-rsdoctor/README.md) — CLI module
-  that registers `backstage-cli rsdoctor` (`build`, `start`, `analyze`,
-  `check`, `diff`) for [Rsdoctor](https://rsdoctor.rs) bundle analysis and
-  gzip size-budget checks.
+- [`@red-hat-developer-hub/cli-module-rsdoctor`](./packages/cli-module-rsdoctor/README.md)
+  — published CLI module that registers `backstage-cli rsdoctor` (`build`,
+  `start`, `analyze`, `check`, `diff`) for [Rsdoctor](https://rsdoctor.rs)
+  bundle analysis and gzip size-budget checks. Install it as a root
+  `devDependency` in any Backstage workspace to use the commands.
 - `@red-hat-developer-hub/translations-cli` — TMS-oriented CLI for translation
   workflows (`packages/translations-cli`)
 
@@ -16,17 +17,25 @@ This workspace contains CLI modules and developer CLI tools for
 
 ```sh
 yarn install
-yarn start
 ```
 
-To generate knip reports for this app, run:
+Try Rsdoctor against the test plugin in this workspace:
+
+```sh
+yarn build:rsdoctor
+yarn rsdoctor:check
+yarn rsdoctor:analyze
+```
+
+To generate knip reports for this workspace, run:
 
 ```sh
 yarn backstage-repo-tools knip-reports
 ```
 
 See the [cli-module-rsdoctor README](./packages/cli-module-rsdoctor/README.md)
-for the full Rsdoctor command reference and budget configuration.
+for install instructions, the full command reference, budget configuration,
+and a `CI=true` pipeline example.
 
 ## English SOT (translation deltas)
 
