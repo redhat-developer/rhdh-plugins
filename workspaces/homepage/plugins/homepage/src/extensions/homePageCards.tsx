@@ -98,15 +98,18 @@ const template = makeDualHomeWidgets('rhdh-template-section', {
     })),
 });
 
+const quickAccessTitle = 'Quick Access';
+
 const quickAccess = makeDualHomeWidgets('quickaccess-card', {
   name: 'Quick Access Card',
-  title: 'Quick Access',
+  title: quickAccessTitle,
   layout: defaultCardLayout,
   components: () =>
     import('../components/QuickAccessCard').then(m => ({
       Content: m.QuickAccessCardContent,
       Renderer: createTranslatedCardRenderer('quickAccess.title', {
         quickAccessStyle: true,
+        defaultTitle: quickAccessTitle,
       }),
     })),
 });
