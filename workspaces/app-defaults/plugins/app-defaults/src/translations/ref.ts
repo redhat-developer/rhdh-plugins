@@ -64,6 +64,10 @@ export const appDefaultsTranslationRef = createTranslationRef({
         importButtonTitle: 'Register a component',
       },
     },
+    catalogEntityTabs: {
+      dependencies: 'Dependencies',
+      systemDiagram: 'System Diagram',
+    },
     learningPaths: {
       title: 'Learning Paths',
       error: {

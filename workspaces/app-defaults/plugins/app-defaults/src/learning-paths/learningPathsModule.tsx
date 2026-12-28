@@ -30,6 +30,7 @@ import {
   learningPathApiRef,
 } from './api/LearningPathApiClient';
 import { learningPathsRouteRef } from './routes';
+import { appDefaultsTranslationRef } from '../translations/ref';
 
 const learningPathsApi = ApiBlueprint.make({
   name: 'learning-paths',
@@ -49,13 +50,12 @@ const learningPathsApi = ApiBlueprint.make({
 });
 
 /**
- * Learning Paths page. Its English `title` is localized by the app sidebar
- * via the `pages.Learning Paths` key in app-react translations.
+ * Learning Paths page.
  */
 const learningPathsPage = PageBlueprint.make({
   name: 'learning-paths',
   params: {
-    title: 'Learning Paths',
+    title: appDefaultsTranslationRef('learningPaths.title'),
     icon: <SchoolIcon />,
     path: '/learning-paths',
     routeRef: learningPathsRouteRef,
