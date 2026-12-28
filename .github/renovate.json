@@ -92,6 +92,11 @@
       "groupName": "Upstream Backstage packages",
       "enabled": false,
       "matchDepNames": ["/^@backstage//"]
+    },
+    {
+      "description": "Disable Maven updates; the only pom.xml is the security-remediation demo template, whose dependencies are intentionally pinned to affected versions",
+      "enabled": false,
+      "matchManagers": ["maven"]
     }
   ],
   "ignorePaths": ["**/dist-dynamic/**"]
