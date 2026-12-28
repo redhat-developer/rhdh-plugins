@@ -15,6 +15,11 @@
  */
 import { ComponentType } from 'react';
 import { act, render } from '@testing-library/react';
+import {
+  ExampleActiveWidget,
+  FormWidgetsApi as PublicFormWidgetsApi,
+  useFetch,
+} from '@red-hat-developer-hub/backstage-plugin-orchestrator-form-widgets/active';
 import { FormWidgetsApi } from './FormWidgetsApi';
 import * as utils from './utils';
 
@@ -177,5 +182,44 @@ describe('FormWidgetsApi', () => {
     expect(
       (receivedProps[0].widgets as Record<string, unknown>).ActiveBoolean,
     ).toBe(OverrideBoolean);
+  });
+
+  it('registers ExampleActiveWidget from the public active entry point', async () => {
+    await import('./FormDecoratorContent');
+
+    expect(PublicFormWidgetsApi).toBe(FormWidgetsApi);
+    expect(useFetch).toEqual(expect.any(Function));
+
+    const api = new PublicFormWidgetsApi({
+      additionalWidgets: {
+        ExampleActiveWidget,
+      },
+    });
+    const receivedProps: Record<string, unknown>[] = [];
+
+    const DummyForm = (props: Record<string, unknown>) => {
+      receivedProps.push(props);
+      return <div data-testid="dummy-form" />;
+    };
+
+    const decorator = api.getFormDecorator();
+    const Decorated = decorator(
+      DummyForm as ComponentType<any>,
+    ) as ComponentType<any>;
+
+    render(
+      <Decorated
+        formData={{ current: { step: {} } }}
+        getIsChangedByUser={() => false}
+        setIsChangedByUser={() => {}}
+      />,
+    );
+
+    await act(async () => {});
+
+    expect(receivedProps).toHaveLength(1);
+    const widgets = receivedProps[0].widgets as Record<string, unknown>;
+    expect(widgets.ExampleActiveWidget).toBe(ExampleActiveWidget);
+    expect(widgets.ActiveBoolean).toBe(ExampleActiveWidget);
   });
 });

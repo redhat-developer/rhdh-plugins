@@ -743,6 +743,70 @@ test.describe('Orchestrator workflow runs', () => {
       await orchestratorHelper.verifyBreadcrumbLink(workflowName);
     });
 
+    test('ExampleActiveWidget registered by the app fetches, retriggers, and tolerates a silent error', async () => {
+      const workflowName = 'Test ExampleActiveWidget';
+
+      await orchestrator.searchWorkflow(workflowName);
+      await orchestrator.openWorkflowFromTable(workflowName);
+      await orchestrator.verifyWorkflowDetails();
+      await orchestrator.clickRunWorkflowFromDetails();
+
+      await expect(
+        sharedPage.getByText('Basic ExampleActiveWidget Tests'),
+      ).toBeVisible({ timeout: 30_000 });
+      await expect(
+        sharedPage.getByRole('checkbox', {
+          name: /Example Feature Flag/i,
+        }),
+      ).toBeVisible({ timeout: 30_000 });
+
+      await orchestratorHelper.clickButton(translations.common.next);
+      await expect(sharedPage.getByText('Example Retrigger Tests')).toBeVisible(
+        { timeout: 30_000 },
+      );
+
+      const productIdDropdown = sharedPage.getByRole('button', {
+        name: /Product ID.*5/i,
+      });
+      await expect(productIdDropdown).toBeVisible();
+      const dependentFeatureCheckbox = sharedPage.getByRole('checkbox', {
+        name: /Example Tenant Feature/i,
+      });
+      await expect(dependentFeatureCheckbox).toBeVisible({ timeout: 30_000 });
+
+      await productIdDropdown.click();
+      await sharedPage.getByRole('option', { name: '10' }).click();
+      await expect(dependentFeatureCheckbox).toBeVisible();
+
+      await orchestratorHelper.clickButton(translations.common.next);
+      await expect(
+        sharedPage.getByText('Example Error Handling Tests'),
+      ).toBeVisible({ timeout: 30_000 });
+      await expect(
+        sharedPage.getByRole('checkbox', {
+          name: /Silent Error Handling/i,
+        }),
+      ).toBeVisible();
+      await expect(
+        sharedPage.getByTestId(/silentErrorFeature-error-text/),
+      ).toHaveCount(0);
+      await expect(
+        sharedPage.getByRole('checkbox', {
+          name: /Feature with Retry/i,
+        }),
+      ).toBeVisible();
+
+      await orchestratorHelper.clickButton(translations.common.next);
+      await expect(
+        sharedPage.getByText(translations.run.title).first(),
+      ).toBeVisible({ timeout: 30_000 });
+      await orchestratorHelper.clickButton(translations.common.run);
+      await expect(sharedPage).toHaveURL(/\/orchestrator\/instances\/.+/, {
+        timeout: 60_000,
+      });
+      await orchestratorHelper.verifyBreadcrumbLink(workflowName);
+    });
+
     test('verify extended field-level help is displayed in Active form widgets', async ({}, testInfo) => {
       const workflowName = 'Test Field-level Help';
       const locale =

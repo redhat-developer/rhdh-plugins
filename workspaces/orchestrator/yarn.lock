@@ -14877,6 +14877,7 @@ __metadata:
     "@playwright/test": "npm:1.65.1"
     "@red-hat-developer-hub/backstage-plugin-app-defaults": "npm:^1.8.1"
     "@red-hat-developer-hub/backstage-plugin-orchestrator": "workspace:^"
+    "@red-hat-developer-hub/backstage-plugin-orchestrator-form-api": "workspace:^"
     "@red-hat-developer-hub/backstage-plugin-orchestrator-form-widgets": "workspace:^"
     "@red-hat-developer-hub/backstage-plugin-theme": "npm:^1.2.2"
     "@testing-library/dom": "npm:^9.0.0"
