@@ -34,12 +34,24 @@ function flattenMessages(obj: any, prefix = ''): Record<string, string> {
 
 const flattenedMessages = flattenMessages(intelligentAssistantMessages);
 
+function pluralSuffixForCount(count: number): '_zero' | '_one' | '_other' {
+  if (count === 0) {
+    return '_zero';
+  }
+  if (count === 1) {
+    return '_one';
+  }
+  return '_other';
+}
+
 export const mockT = (key: string, params?: any) => {
   let resolvedKey = key;
   if (params && typeof params.count === 'number') {
-    const pluralSuffix = params.count === 1 ? '_one' : '_other';
+    const pluralSuffix = pluralSuffixForCount(params.count);
     if (flattenedMessages[`${key}${pluralSuffix}`]) {
       resolvedKey = `${key}${pluralSuffix}`;
+    } else if (pluralSuffix === '_zero' && flattenedMessages[`${key}_other`]) {
+      resolvedKey = `${key}_other`;
     }
   }
   let message = flattenedMessages[resolvedKey] || key;

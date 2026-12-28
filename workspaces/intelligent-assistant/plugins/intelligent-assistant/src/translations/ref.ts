@@ -35,6 +35,7 @@ export const intelligentAssistantMessages = {
   'notebooks.empty.description':
     'Start a new notebook to organize your sources and generate AI-powered insights.',
   'notebooks.empty.action': 'Create a new notebook',
+  'notebooks.documents_zero': 'No Resources',
   'notebooks.documents_one': '{{count}} Resource',
   'notebooks.documents_other': '{{count}} Resources',
   'notebooks.actions.rename': 'Rename',
@@ -60,6 +61,7 @@ export const intelligentAssistantMessages = {
   // Notebook view
   'notebook.view.title': 'Untitled notebook',
   'notebook.view.close': 'Close notebook',
+  'notebook.view.documents.count_zero': 'No Resources',
   'notebook.view.documents.count_one': '{{count}} Resource',
   'notebook.view.documents.count_other': '{{count}} Resources',
   'notebook.view.documents.add': 'Add',

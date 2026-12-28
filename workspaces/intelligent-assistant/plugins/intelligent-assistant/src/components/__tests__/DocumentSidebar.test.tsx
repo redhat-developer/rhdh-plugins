@@ -73,6 +73,12 @@ describe('DocumentSidebar', () => {
     expect(screen.getByText('config.yaml')).toBeInTheDocument();
   });
 
+  it('should show No Resources for zero document count', () => {
+    render(<DocumentSidebar {...defaultProps} documents={[]} />);
+
+    expect(screen.getByText('No Resources')).toBeInTheDocument();
+  });
+
   it('should use singular form for single document count', () => {
     const documents = [mockDocument('doc-1', 'readme.md')];
     render(<DocumentSidebar {...defaultProps} documents={documents} />);
