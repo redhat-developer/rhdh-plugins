@@ -1,5 +1,12 @@
 # @red-hat-developer-hub/backstage-plugin-catalog-backend-module-extensions
 
+## 1.3.3
+
+### Patch Changes
+
+- 3d70f39: Upgrade `glob` to `^14.0.0` and remove the `@types/glob` dev dependency, since `glob` now ships its own types.
+  - @red-hat-developer-hub/backstage-plugin-extensions-common@1.3.3
+
 ## 1.3.2
 
 ### Patch Changes
