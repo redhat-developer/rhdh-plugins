@@ -1,0 +1,28 @@
+{
+  "packageRules": [
+    {
+      "description": "all Theme minor updates",
+      "matchFileNames": ["workspaces/theme/**"],
+      "extends": [
+        "github>redhat-developer/rhdh-plugins//.github/renovate-presets/base/rhdh-minor-presets(Theme)"
+      ],
+      "addLabels": ["theme"]
+    },
+    {
+      "description": "all Theme patch updates",
+      "matchFileNames": ["workspaces/theme/**"],
+      "extends": [
+        "github>redhat-developer/rhdh-plugins//.github/renovate-presets/base/rhdh-patch-presets(Theme)"
+      ],
+      "addLabels": ["theme"]
+    },
+    {
+      "description": "all Theme dev dependency updates",
+      "matchFileNames": ["workspaces/theme/**"],
+      "extends": [
+        "github>redhat-developer/rhdh-plugins//.github/renovate-presets/base/rhdh-devdependency-presets(Theme)"
+      ],
+      "addLabels": ["theme"]
+    }
+  ]
+}
