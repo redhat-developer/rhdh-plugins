@@ -15,22 +15,8 @@
  */
 
 import { createFrontendModule } from '@backstage/frontend-plugin-api';
-import { EntityHeaderLayoutBlueprint } from '@backstage/plugin-catalog-react/alpha';
 
-/**
- * Custom entity header layout. With no `filter` it matches every entity, so it
- * becomes the header + tab bar for the whole catalog entity page and localizes
- * the tab titles. Extension ID: `entity-header-layout:catalog/localized`.
- */
-const localizedEntityHeaderLayout = EntityHeaderLayoutBlueprint.make({
-  name: 'localized',
-  params: {
-    loader: () =>
-      import('./LocalizedEntityHeaderLayout').then(
-        m => m.LocalizedEntityHeaderLayout,
-      ),
-  },
-});
+import { localizedEntityHeaderLayoutExtension } from './localizedEntityHeaderLayoutExtension';
 
 /**
  * Module for the Backstage catalog plugin that replaces the entity page header
@@ -41,5 +27,5 @@ const localizedEntityHeaderLayout = EntityHeaderLayoutBlueprint.make({
  */
 export const catalogModule = createFrontendModule({
   pluginId: 'catalog',
-  extensions: [localizedEntityHeaderLayout],
+  extensions: [localizedEntityHeaderLayoutExtension],
 });

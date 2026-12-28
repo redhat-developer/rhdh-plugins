@@ -15,7 +15,10 @@
  */
 
 import { createFrontendModule } from '@backstage/frontend-plugin-api';
-import { EntityAlertBlueprint } from '@red-hat-developer-hub/backstage-plugin-app-react';
+import {
+  EntityAlert,
+  EntityAlertBlueprint,
+} from '@red-hat-developer-hub/backstage-plugin-app-react';
 
 /**
  * Local NFS overlays that attach Overview `entity-alert`s onto the Scorecard,
@@ -29,10 +32,13 @@ export const scorecardAlertsDemoModule = createFrontendModule({
     EntityAlertBlueprint.make({
       name: 'demo-failing-metrics',
       params: {
+        routePath: '/scorecard',
         filter: 'kind:component',
         loader: async () => {
-          const { ScorecardDemoAlert } = await import('./DemoEntityAlerts');
-          return <ScorecardDemoAlert />;
+          const { scorecardDemoAlertProps } = await import(
+            './DemoEntityAlerts'
+          );
+          return <EntityAlert {...scorecardDemoAlertProps} />;
         },
       },
     }),
@@ -46,10 +52,11 @@ export const topologyAlertsDemoModule = createFrontendModule({
     EntityAlertBlueprint.make({
       name: 'demo-workload-warning',
       params: {
+        routePath: '/topology',
         filter: 'kind:component',
         loader: async () => {
-          const { TopologyDemoAlert } = await import('./DemoEntityAlerts');
-          return <TopologyDemoAlert />;
+          const { topologyDemoAlertProps } = await import('./DemoEntityAlerts');
+          return <EntityAlert {...topologyDemoAlertProps} />;
         },
       },
     }),
@@ -63,10 +70,13 @@ export const kubernetesAlertsDemoModule = createFrontendModule({
     EntityAlertBlueprint.make({
       name: 'demo-cluster-info',
       params: {
+        routePath: '/kubernetes',
         filter: 'kind:component',
         loader: async () => {
-          const { KubernetesDemoAlert } = await import('./DemoEntityAlerts');
-          return <KubernetesDemoAlert />;
+          const { kubernetesDemoAlertProps } = await import(
+            './DemoEntityAlerts'
+          );
+          return <EntityAlert {...kubernetesDemoAlertProps} />;
         },
       },
     }),

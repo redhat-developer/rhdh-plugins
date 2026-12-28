@@ -26,15 +26,20 @@ import {
 const failingMetricsAlert = EntityAlertBlueprint.make({
   name: 'failing-metrics',
   params: {
+    routePath: '/scorecard',
     filter: 'kind:component',
-    loader: async () => (
-      <EntityAlert
-        plugin="Scorecard"
-        type="critical" // 'critical' | 'warning' | 'info'
-        title="2 metrics failing"
-        description="GitHub open PRs and code coverage are below threshold."
-      />
-    ),
+    loader: async () => {
+      const issue = await checkMetrics();
+      if (!issue) return null;
+      return (
+        <EntityAlert
+          plugin="Scorecard"
+          type="critical" // 'critical' | 'warning' | 'info'
+          title={issue.title}
+          description={issue.description}
+        />
+      );
+    },
   },
 });
 
@@ -46,15 +51,44 @@ export default createFrontendPlugin({
 
 `EntityAlert` props: `plugin`, `type`, `title`, optional `description`.
 
+Return `null` from `loader` when neither the Overview alert nor the tab cue
+should show. Optional `routePath` (for example `/scorecard`) matches the
+entity tab’s catalog path; when the loader returns `<EntityAlert type="…" />`,
+RHDH shows the same severity icon beside that tab in the localized entity
+header. Tab body code stays unchanged.
+
+Disable all alert-derived tab icons:
+
+```yaml
+app:
+  extensions:
+    - entity-header-layout:catalog/localized:
+        config:
+          tabAttentionFromAlerts: false
+```
+
+Disable the tab icon for one alert while keeping the Overview message:
+
+```yaml
+app:
+  extensions:
+    - entity-alert:scorecard/failing-metrics:
+        config:
+          tabCue: false
+```
+
 Filter resolution priority (highest first):
 
-1. `app-config` `config.filter` string (overrides params)
+1. `app-config` `config.filter` predicate object or string (overrides params)
 2. `params.filter` as a function `(entity) => boolean`
-3. `params.filter` as a string expression
+3. `params.filter` as a predicate object or string
+
+String filters are deprecated; prefer predicate objects.
 
 Extension id pattern: `entity-alert:<pluginId>/<name>` (for example
 `entity-alert:scorecard/failing-metrics`). Attach target:
-`entity-content-layout:catalog/rhdh` → input `alerts`.
+`entity-content-layout:catalog/rhdh` → input `alerts`. The localized header
+reads those same Overview alerts; it is not a second attach target.
 
 ## How admins disable or narrow plugin alerts
 
@@ -73,8 +107,8 @@ app:
 ## How admins disable the RHDH Overview layout
 
 Disable the RHDH layout to restore stock upstream Overview layout selection
-(`DefaultEntityContentLayout`). Plugin Overview alerts only render when this
-layout is active, so they disappear with it:
+(`DefaultEntityContentLayout`). Plugin Overview alerts and alert-derived tab
+icons only apply when this layout is active, so both disappear with it:
 
 ```yaml
 app:

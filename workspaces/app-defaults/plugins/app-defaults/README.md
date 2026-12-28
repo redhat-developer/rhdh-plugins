@@ -401,7 +401,7 @@ When this package’s **default feature loader** is enabled (`appDefaultsFeature
 
 - Extension: `entity-content-layout:catalog/rhdh` on stock `entity-content:catalog/overview` (upstream overview content is **not** replaced)
 - That layout declares an **`alerts`** input so plugins can contribute warning-band messages; `EntityAlertBlueprint` attaches here
-- Disabling `entity-content-layout:catalog/rhdh` restores stock upstream Overview layout selection (`DefaultEntityContentLayout`) and drops plugin alerts with the RHDH layout
+- Disabling `entity-content-layout:catalog/rhdh` restores stock upstream Overview layout selection (`DefaultEntityContentLayout`) and drops plugin alerts and alert-derived tab icons with the RHDH layout
 - **Info** cards (About, Links) → **left** column — `type: info` is set in `catalog-plugin-override`, not in app config
 - **Content** cards (default / `type: content`) → **right** column
 - Full-width warnings for orphan, relation, and processing errors (same as upstream), then plugin **alerts**
@@ -419,6 +419,7 @@ import {
 export const failingMetricsAlert = EntityAlertBlueprint.make({
   name: 'failing-metrics',
   params: {
+    routePath: '/scorecard',
     // Optional entity filter (string expression or predicate).
     filter: 'kind:component',
     loader: async () => (
@@ -435,9 +436,15 @@ export const failingMetricsAlert = EntityAlertBlueprint.make({
 
 Filter resolution priority (highest first):
 
-1. `app-config` `config.filter` string (overrides params)
+1. `app-config` `config.filter` predicate object or string (overrides params)
 2. `params.filter` as a function `(entity) => boolean`
-3. `params.filter` as a string expression
+3. `params.filter` as a predicate object or string
+
+String filters are deprecated; prefer predicate objects.
+
+Optional `routePath` matches the entity tab catalog path so the localized
+header can show the same severity beside that tab. Return `null` from `loader`
+when neither the Overview alert nor the tab icon should show.
 
 Disable or narrow per install:
 
@@ -449,6 +456,14 @@ app:
     - entity-alert:scorecard/failing-metrics:
         config:
           filter: kind:component
+    # keep the Overview alert, hide that alert's tab icon:
+    - entity-alert:scorecard/failing-metrics:
+        config:
+          tabCue: false
+    # hide all alert-derived tab icons; Overview alerts still render:
+    - entity-header-layout:catalog/localized:
+        config:
+          tabAttentionFromAlerts: false
 ```
 
 Optional override (only if you need to change defaults):

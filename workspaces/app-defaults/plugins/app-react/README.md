@@ -203,7 +203,11 @@ alerts match catalog system warnings (`EntityRelationWarning`,
 `EntityOrphanWarning`). Alerts attach to
 `entity-content-layout:catalog/rhdh` and render below system warnings when
 that RHDH Overview layout from app-defaults is installed. Title renders as
-`{plugin}: {title}`. Return `null` when inactive.
+`{plugin}: {title}`. Return `null` when inactive. Optional `params.routePath`
+(for example `/scorecard`) is the catalog entity tab path; when the loader
+returns `<EntityAlert type="…" />`, the localized entity header shows the
+same severity beside that tab. Disabling `entity-content-layout:catalog/rhdh`
+drops both Overview alerts and those tab icons.
 
 `EntityAlert` props: `plugin`, `type` (`critical` | `warning` | `info`),
 `title`, optional `description`. Filter resolution priority: app-config `config.filter` predicate/string, then
@@ -220,6 +224,7 @@ import {
 const failingMetricsAlert = EntityAlertBlueprint.make({
   name: 'failing-metrics',
   params: {
+    routePath: '/scorecard',
     filter: {
       $any: [{ 'spec.type': 'service' }, { 'spec.lifecycle': 'production' }],
     },
@@ -252,6 +257,10 @@ app:
             $any:
               - spec.type: service
               - spec.lifecycle: production
+          tabCue: false
+    - entity-header-layout:catalog/localized:
+        config:
+          tabAttentionFromAlerts: false
 ```
 
 ### Contributing Custom Sidebar Elements

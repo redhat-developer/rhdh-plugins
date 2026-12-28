@@ -181,6 +181,42 @@ describe('EntityAlertBlueprint', () => {
     ).toBe(true);
   });
 
+  it('defaults tabCue to true and omits routePath when unset', () => {
+    const tester = createExtensionTester(
+      EntityAlertBlueprint.make({
+        name: 'defaults',
+        params: {
+          loader: emptyAlert,
+        },
+      }),
+    );
+
+    expect(tester.get(EntityAlertBlueprint.dataRefs.tabCue)).toBe(true);
+    expect(tester.get(EntityAlertBlueprint.dataRefs.routePath)).toBeUndefined();
+  });
+
+  it('exposes routePath and tabCue from params and config', () => {
+    const extension = EntityAlertBlueprint.make({
+      name: 'tab-cue',
+      params: {
+        routePath: '/scorecard',
+        loader: emptyAlert,
+      },
+    });
+
+    const tester = createExtensionTester(extension, {
+      config: { tabCue: false },
+    });
+
+    expect(tester.get(EntityAlertBlueprint.dataRefs.routePath)).toBe(
+      '/scorecard',
+    );
+    expect(tester.get(EntityAlertBlueprint.dataRefs.tabCue)).toBe(false);
+    expect(tester.get(EntityAlertBlueprint.dataRefs.loader)).toEqual(
+      expect.any(Function),
+    );
+  });
+
   it('lets app-config predicate take priority over params.filter', () => {
     const filterFn = createExtensionTester(
       EntityAlertBlueprint.make({

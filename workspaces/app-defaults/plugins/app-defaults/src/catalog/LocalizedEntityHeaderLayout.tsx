@@ -18,8 +18,17 @@ import { type HeaderNavTabItem } from '@backstage/ui';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { EntityHeaderLayoutProps } from '@backstage/plugin-catalog-react/alpha';
 
-import { appReactTranslationRef } from '@red-hat-developer-hub/backstage-plugin-app-react';
+import {
+  EntityAlertTabAttentionLabel,
+  appReactTranslationRef,
+} from '@red-hat-developer-hub/backstage-plugin-app-react';
 import { EntityHeaderBui } from '@red-hat-developer-hub/backstage-plugin-app-react/alpha';
+
+import {
+  resolveGroupTabAttention,
+  resolveTabAttentionForPath,
+} from './resolveTabAttentionForPath';
+import { useEntityAlertTabAttentions } from './useEntityAlertTabAttentions';
 
 /**
  * Entity header layout that renders the Backstage `EntityHeaderBui` with
@@ -27,7 +36,14 @@ import { EntityHeaderBui } from '@red-hat-developer-hub/backstage-plugin-app-rea
  * Additional titles contributed by plugins we do not know about fall
  * through unchanged.
  */
-export function LocalizedEntityHeaderLayout(props: EntityHeaderLayoutProps) {
+export function LocalizedEntityHeaderLayout(
+  props: EntityHeaderLayoutProps & {
+    tabAttentionFromAlerts?: boolean;
+  },
+) {
+  const tabAttentions = useEntityAlertTabAttentions({
+    enabled: props.tabAttentionFromAlerts !== false,
+  });
   // The tab titles are translated under the `catalog.entityTabs.<title>` keys
   // and the group titles under `catalog.entityTabGroups.<title>`, where the key
   // is the English title itself (see the app-react translations). Since a
@@ -54,18 +70,44 @@ export function LocalizedEntityHeaderLayout(props: EntityHeaderLayoutProps) {
     });
   };
 
+  const labelWithAttention = (
+    label: string,
+    attentionType: ReturnType<typeof resolveTabAttentionForPath>,
+  ): HeaderNavTabItem['label'] =>
+    (
+      <EntityAlertTabAttentionLabel
+        attentionType={attentionType}
+        label={label}
+      />
+    ) as unknown as HeaderNavTabItem['label'];
+
   const translatedTabs: HeaderNavTabItem[] = props.tabs.map(tab =>
     'items' in tab
       ? {
           ...tab,
-          label: translate(tab.label),
+          label: labelWithAttention(
+            translate(tab.label),
+            resolveGroupTabAttention(tabAttentions, tab.items),
+          ),
           items: tab.items.map(item => ({
             ...item,
-            label: translate(item.label),
+            label: labelWithAttention(
+              translate(item.label),
+              resolveTabAttentionForPath(tabAttentions, item),
+            ),
           })),
         }
-      : { ...tab, label: translate(tab.label) },
+      : {
+          ...tab,
+          label: labelWithAttention(
+            translate(tab.label),
+            resolveTabAttentionForPath(tabAttentions, tab),
+          ),
+        },
   );
 
-  return <EntityHeaderBui {...props} tabs={translatedTabs} />;
+  const { tabAttentionFromAlerts: _tabAttentionFromAlerts, ...headerProps } =
+    props;
+
+  return <EntityHeaderBui {...headerProps} tabs={translatedTabs} />;
 }
