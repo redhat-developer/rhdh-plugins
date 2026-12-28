@@ -1,6 +1,6 @@
 # Knip report
 
-## Unused dependencies (9)
+## Unused dependencies (10)
 
 | Name                                                         | Location          | Severity |
 | :----------------------------------------------------------- | :---------------- | :------- |
@@ -10,7 +10,8 @@
 | @backstage/plugin-permission-node                            | package.json:39:6 | error    |
 | @backstage/plugin-auth-node                                  | package.json:31:6 | error    |
 | @backstage/config                                            | package.json:26:6 | error    |
-| node-gyp                                                     | package.json:51:6 | error    |
+| node-gyp                                                     | package.json:52:6 | error    |
+| mongodb                                                      | package.json:51:6 | error    |
 | app                                                          | package.json:49:6 | error    |
-| pg                                                           | package.json:52:6 | error    |
+| pg                                                           | package.json:53:6 | error    |
 

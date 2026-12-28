@@ -15,13 +15,40 @@
  */
 import { Page, expect } from '@playwright/test';
 
-function getEventsUrl(page: Page) {
-  const url = new URL(page.url());
-  // Map frontend port to backend port:
-  // 3000 -> 7007, 3001 -> 7008, 3002 -> 7009, 3003 -> 7010
+function getBackendUrl(frontendUrl: string) {
+  const url = new URL(frontendUrl);
+  // The dev server serves the frontend on port 3000 and the backend on 7007.
   const frontendPort = parseInt(url.port, 10);
   const backendPort = frontendPort + 4007;
-  return `${url.protocol}//${url.hostname}:${backendPort}/api/adoption-insights/events`;
+  return `${url.protocol}//${url.hostname}:${backendPort}`;
+}
+
+function getEventsUrl(page: Page) {
+  return `${getBackendUrl(page.url())}/api/adoption-insights/events`;
+}
+
+/**
+ * Deletes all adoption-insights events from the backend database.
+ *
+ * Uses the test-only `POST /api/adoption-insights/reset` endpoint, which is
+ * only routed when `app.analytics.adoptionInsights.enableResetEndpoint` is
+ * true (see e2e-tests/test_yamls/app-config-e2e.yaml).
+ */
+export async function resetEvents(page: Page, frontendUrl: string) {
+  const backendUrl = getBackendUrl(frontendUrl);
+
+  const tokenResp = await page.request.get(
+    `${backendUrl}/api/auth/guest/refresh`,
+    { headers: { 'x-requested-with': 'XMLHttpRequest' } },
+  );
+  expect(tokenResp.ok()).toBeTruthy();
+  const { backstageIdentity } = await tokenResp.json();
+
+  const resp = await page.request.post(
+    `${backendUrl}/api/adoption-insights/reset`,
+    { headers: { authorization: `Bearer ${backstageIdentity.token}` } },
+  );
+  expect(resp.ok()).toBeTruthy();
 }
 
 export async function visitComponent(

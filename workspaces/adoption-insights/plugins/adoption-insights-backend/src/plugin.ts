@@ -25,7 +25,10 @@ import { DatabaseFactory } from './database/DatabaseFactory';
 import { EventBatchProcessor } from './domain/EventBatchProcessor';
 import EventApiController from './controllers/EventApiController';
 import { schedulePartition } from './database/partition';
-import { getConfigurationOptions } from './utils/config';
+import {
+  getConfigurationOptions,
+  isResetEndpointEnabled,
+} from './utils/config';
 
 /**
  * adoptionInsightsPlugin backend plugin
@@ -94,11 +97,19 @@ export const adoptionInsightsPlugin = createBackendPlugin({
           schedulePartition(client, { logger, scheduler });
         }
 
+        const enableResetEndpoint = isResetEndpointEnabled(config);
+        if (enableResetEndpoint) {
+          logger.warn(
+            'The adoption-insights reset endpoint (POST /reset) is enabled. It deletes all events and must only be used in tests.',
+          );
+        }
+
         httpRouter.use(
           await createRouter({
             httpAuth,
             permissions,
             eventApiController,
+            enableResetEndpoint,
           }),
         );
 

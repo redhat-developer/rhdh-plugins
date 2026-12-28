@@ -25,6 +25,7 @@ const dcmTranslationJa: TranslationMessages<
   Record<string, string>
 > = createTranslationMessages({
   ref: dcmTranslationRef,
+  full: true,
   messages: {
     'page.title': 'データセンター',
     'page.notFound': 'ページが見つかりません',

@@ -51,5 +51,4 @@ export interface ProjectsProjectIdCollectArtifactsPostRequest {
  * @public
  */
 export type ProjectsProjectIdCollectArtifactsPostRequestStatusEnum =
-  | 'success'
-  | 'error';
+  'success' | 'error';

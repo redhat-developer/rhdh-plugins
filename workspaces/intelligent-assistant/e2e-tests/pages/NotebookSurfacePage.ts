@@ -168,6 +168,13 @@ export class NotebookSurfacePage {
     });
   }
 
+  /** Notebook message composer (enabled once at least one resource is attached). */
+  composerInput(): Locator {
+    return this.chatbotRegion().getByRole('textbox', {
+      name: this.t['notebook.view.input.placeholder'],
+    });
+  }
+
   sidebarCollapseButton(): Locator {
     return this.page.getByRole('button', {
       name: this.t['notebook.view.sidebar.collapse'],
@@ -532,9 +539,12 @@ export class NotebookSurfacePage {
 
   /**
    * Shown on each card as a pluralized count label (same pattern as NotebookCard.tsx:
-   * `t('notebooks.documents', { count })` with `_one`/`_other` suffixes).
+   * `t('notebooks.documents', { count })` with `_zero`/`_one`/`_other` suffixes).
    */
   formatNotebookCardDocumentsSummary(documentCount: number): string {
+    if (documentCount === 0) {
+      return this.t['notebooks.documents_zero'] as string;
+    }
     const category = this.pluralRules.select(documentCount);
     const key =
       category === 'one'

@@ -24,6 +24,7 @@ import { intelligentAssistantTranslationRef } from './ref';
  */
 const intelligentAssistantTranslationFr = createTranslationMessages({
   ref: intelligentAssistantTranslationRef,
+  full: true,
   messages: {
     'aria.chatHistoryMenu': "Menu de l'historique des conversations",
     'modelSelector.visionScreenshot.line1': "Analyse d'images prise en charge.",
@@ -78,6 +79,8 @@ const intelligentAssistantTranslationFr = createTranslationMessages({
     'common.retry': 'Réessayer',
     'conversation.addToPinnedChats': 'Pin',
     'conversation.announcement.responseStopped': 'Réponse interrompue.',
+    'conversation.stream.error':
+      "Une erreur s'est produite lors de la génération de la réponse. Veuillez réessayer.",
     'conversation.announcement.userMessage':
       "Message de l'utilisateur : {{prompt}}. Message du bot en cours de chargement.",
     'conversation.category.pinnedChats': 'Discussions épinglées',
@@ -270,6 +273,7 @@ const intelligentAssistantTranslationFr = createTranslationMessages({
     'notebook.upload.modal.title': 'Ajouter des ressources',
     'notebook.view.close': 'Fermer le carnet',
     'notebook.view.documents.add': 'Ajouter',
+    'notebook.view.documents.count_zero': 'Aucune ressource',
     'notebook.view.documents.count_one': '{{count}} Ressource',
     'notebook.view.documents.count_other': '{{count}} Ressources',
     'notebook.view.documents.maxReached':
@@ -297,6 +301,7 @@ const intelligentAssistantTranslationFr = createTranslationMessages({
       'Vous ne verrez plus ce carnet ici. Cela supprimera également les activités connexes telles que les invites, les réponses et les commentaires relatifs à votre activité.',
     'notebooks.delete.title': 'Supprimer {{name}} ?',
     'notebooks.delete.toast': 'Carnet supprimé !',
+    'notebooks.documents_zero': 'Aucune ressource',
     'notebooks.documents_one': '{{count}} Ressource',
     'notebooks.documents_other': '{{count}} Ressources',
     'notebooks.empty.action': 'Créer un nouveau bloc-notes',

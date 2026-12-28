@@ -42,5 +42,4 @@ export interface ProjectsProjectIdAdversarialRunPostRequest {
  * @public
  */
 export type ProjectsProjectIdAdversarialRunPostRequestPhaseEnum =
-  | 'analyze'
-  | 'migrate';
+  'analyze' | 'migrate';

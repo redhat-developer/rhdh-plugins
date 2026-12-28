@@ -140,9 +140,14 @@ jest.mock('../../hooks/useDeleteConversation', () => ({
 jest.mock('../../hooks/useConversationMessages', () => ({
   useConversationMessages: jest.fn().mockReturnValue({
     conversationMessages: [],
+    handleInputPrompt: jest.fn(),
+    stopStreaming: jest.fn(),
+    scrollToBottomRef: { current: null },
+    streamingConversationId: null,
+    isStreaming: false,
+    streamRequestId: '',
   }),
 }));
-
 jest.mock('../../hooks/useTranslation', () => ({
   useTranslation: jest.fn(() => mockUseTranslation()),
 }));
@@ -331,6 +336,8 @@ const fabContextValue = {
   setDraftMessage: jest.fn(),
   draftFileContents: [],
   setDraftFileContents: jest.fn(),
+  notebookDraftMessage: '',
+  setNotebookDraftMessage: jest.fn(),
   shellViewTab: 0,
   setShellViewTab: jest.fn(),
   activeNotebookId: undefined,
@@ -352,6 +359,8 @@ const chatDrawerContextValue = {
   setDraftMessage: jest.fn(),
   draftFileContents: [],
   setDraftFileContents: jest.fn(),
+  notebookDraftMessage: '',
+  setNotebookDraftMessage: jest.fn(),
   consumePendingOverlayThreadHandoff: jest.fn(() => false),
   shellViewTab: 0,
   setShellViewTab: jest.fn(),

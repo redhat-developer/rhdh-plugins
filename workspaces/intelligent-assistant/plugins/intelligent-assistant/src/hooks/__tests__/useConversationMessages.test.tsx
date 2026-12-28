@@ -19,22 +19,33 @@ import { useApi } from '@backstage/core-plugin-api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
+import { ChatStreamProvider } from '../../components/ChatStreamProvider';
+import { createChatStreamStore } from '../../components/chatStreamStore';
 import { TEMP_CONVERSATION_ID } from '../../const';
-import { getTimestamp } from '../../utils/lightspeed-chatbox-utils';
+import { getTimestamp } from '../../utils/lightspeed-chatbox-message-utils';
 import { resetSharedToolCallsCacheStoreForTests } from '../toolCallsCacheStore';
 import {
   useConversationMessages,
   useFetchConversationMessages,
 } from '../useConversationMessages';
 
-jest.mock('../../utils/lightspeed-chatbox-utils', () => ({
-  ...jest.requireActual('../../utils/lightspeed-chatbox-utils'),
+jest.mock('../../utils/lightspeed-chatbox-message-utils', () => ({
+  ...jest.requireActual('../../utils/lightspeed-chatbox-message-utils'),
   getTimestamp: jest.fn(),
 }));
 
 jest.mock('@backstage/core-plugin-api', () => ({
   ...jest.requireActual('@backstage/core-plugin-api'),
   useApi: jest.fn(),
+}));
+
+jest.mock('../useTranslation', () => ({
+  useTranslation: () => ({
+    t: (key: string) =>
+      key === 'conversation.stream.error'
+        ? 'Something went wrong while generating the response. Please try again.'
+        : key,
+  }),
 }));
 
 const mockLightspeedApi = {
@@ -94,7 +105,9 @@ const wrapper = ({
   conversationId?: string;
   children?: React.ReactNode;
 }): any => (
-  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  <QueryClientProvider client={queryClient}>
+    <ChatStreamProvider>{children}</ChatStreamProvider>
+  </QueryClientProvider>
 );
 
 describe('useFetchConversations', () => {
@@ -290,7 +303,12 @@ data: {"event": "token", "data": {"id": 2, "token": ""}}\n
       await result.current.handleInputPrompt('Hello there!');
     });
 
-    expect(onComplete).toHaveBeenCalledWith('Invalid JSON received');
+    // Parse errors are logged only; onComplete still fires when the stream ends
+    // (must not clear Stop/send UI mid-stream via a premature onComplete).
+    await waitFor(() => {
+      expect(onComplete).toHaveBeenCalled();
+    });
+    expect(onComplete).not.toHaveBeenCalledWith('Invalid JSON received');
   });
 
   it('should handle input prompt and update conversations with user and bot messages', async () => {
@@ -326,7 +344,7 @@ data: {"event": "token", "data": {"id": 2, "token": ""}}\n
       await result.current.handleInputPrompt(prompt);
     });
 
-    expect(result.current.conversations.testConversationId).toEqual([
+    expect(result.current.conversations.testConversationId).toMatchObject([
       {
         role: 'user',
         content: prompt,
@@ -351,6 +369,7 @@ data: {"event": "token", "data": {"id": 2, "token": ""}}\n
       'openai',
       'testConversationId',
       [],
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
   });
 
@@ -438,8 +457,13 @@ data: {"event": "token", "data": {"id": 2, "token": ""}}\n
         }),
         expect.objectContaining({
           role: 'bot',
-          content: 'Error: Failed to create message',
+          content:
+            'Something went wrong while generating the response. Please try again.',
           isLoading: false,
+          error: {
+            title:
+              'Something went wrong while generating the response. Please try again.',
+          },
         }),
       ]);
     });
@@ -838,6 +862,112 @@ data: {"event": "token", "data": {"id": 2, "token": ""}}\n
       expect(
         result.current.conversations[TEMP_CONVERSATION_ID],
       ).toBeUndefined();
+    });
+  });
+
+  it('keeps streaming tokens across hook remount (display-mode switch)', async () => {
+    mockLightspeedApi.getConversationMessages.mockResolvedValue([]);
+    const onComplete = jest.fn();
+    const sharedStore = createChatStreamStore();
+    const remountWrapper = ({ children }: { children?: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <ChatStreamProvider store={sharedStore}>{children}</ChatStreamProvider>
+      </QueryClientProvider>
+    );
+
+    let resolveSecondRead!: (value: IteratorResult<Uint8Array | null>) => void;
+    const secondReadPromise = new Promise<IteratorResult<Uint8Array | null>>(
+      resolve => {
+        resolveSecondRead = resolve;
+      },
+    );
+
+    const firstChunk = createSSEStream([
+      {
+        event: 'start',
+        data: { request_id: 'req-remount', conversation_id: 'c1' },
+      },
+      { event: 'token', data: { id: 0, token: 'Hello ', role: 'inference' } },
+    ]);
+    const secondChunk = createSSEStream([
+      { event: 'token', data: { id: 1, token: 'world!', role: 'inference' } },
+    ]);
+
+    const read = jest
+      .fn()
+      .mockResolvedValueOnce({
+        done: false,
+        value: new TextEncoder().encode(firstChunk),
+      })
+      .mockImplementationOnce(() => secondReadPromise)
+      .mockResolvedValueOnce({ done: true, value: null });
+
+    const lightSpeedApi = {
+      ...mockLightspeedApi,
+      createMessage: jest.fn().mockResolvedValue({ read }),
+    };
+    (useApi as jest.Mock).mockReturnValue(lightSpeedApi);
+
+    const { result, unmount } = renderHook(
+      () =>
+        useConversationMessages(
+          'conv-remount',
+          'test-user',
+          'gpt-3',
+          'openai',
+          'user.png',
+          onComplete,
+        ),
+      { wrapper: remountWrapper },
+    );
+
+    await act(async () => {
+      void result.current.handleInputPrompt('Hi');
+    });
+
+    await waitFor(() => {
+      expect(result.current.conversationMessages[1]?.content).toContain(
+        'Hello ',
+      );
+      expect(result.current.streamingConversationId).toBe('conv-remount');
+      expect(result.current.streamRequestId).toBe('req-remount');
+    });
+
+    unmount();
+
+    const { result: result2 } = renderHook(
+      () =>
+        useConversationMessages(
+          'conv-remount',
+          'test-user',
+          'gpt-3',
+          'openai',
+          'user.png',
+          onComplete,
+        ),
+      { wrapper: remountWrapper },
+    );
+
+    await waitFor(() => {
+      expect(result2.current.conversationMessages[1]?.content).toContain(
+        'Hello ',
+      );
+      expect(result2.current.streamingConversationId).toBe('conv-remount');
+      expect(result2.current.streamRequestId).toBe('req-remount');
+    });
+
+    await act(async () => {
+      resolveSecondRead({
+        done: false,
+        value: new TextEncoder().encode(secondChunk),
+      });
+    });
+
+    await waitFor(() => {
+      expect(result2.current.conversationMessages[1]?.content).toContain(
+        'world!',
+      );
+      expect(onComplete).toHaveBeenCalled();
     });
   });
 

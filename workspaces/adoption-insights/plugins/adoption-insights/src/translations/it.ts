@@ -23,6 +23,7 @@ import { adoptionInsightsTranslationRef } from './ref';
  */
 const adoptionInsightsTranslationIt = createTranslationMessages({
   ref: adoptionInsightsTranslationRef,
+  full: true,
   messages: {
     'activeUsers.averagePrefix':
       'Il numero medio di utenti attivi al picco è stato',
