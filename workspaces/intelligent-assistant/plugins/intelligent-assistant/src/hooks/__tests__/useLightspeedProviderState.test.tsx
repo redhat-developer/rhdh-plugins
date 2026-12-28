@@ -116,6 +116,13 @@ function HookHarness() {
       </button>
       <button
         type="button"
+        data-testid="go-settings"
+        onClick={() => navigate('/settings')}
+      >
+        Go settings
+      </button>
+      <button
+        type="button"
         data-testid="set-settings-tab"
         onClick={() => contextValue.setSettingsTab('saved-prompts')}
       >
@@ -287,7 +294,7 @@ describe('useLightspeedProviderState', () => {
       expect(mockOpenDrawer).toHaveBeenCalledWith(LIGHTSPEED_APP_DRAWER_ID);
     });
 
-    it('opens chatbot in persisted fullscreen (embedded) by navigating to /intelligent-assistant', async () => {
+    it('opens overlay via FAB off-route even when fullscreen preference is persisted', async () => {
       displayModeSettingsRef.displayMode = ChatbotDisplayMode.embedded;
 
       renderWithRouter(['/catalog']);
@@ -298,10 +305,11 @@ describe('useLightspeedProviderState', () => {
         expect(screen.getByTestId('is-open')).toHaveTextContent('open');
       });
 
+      expect(screen.getByTestId('pathname')).toHaveTextContent('/catalog');
       expect(screen.getByTestId('display-mode')).toHaveTextContent(
-        ChatbotDisplayMode.embedded,
+        ChatbotDisplayMode.default,
       );
-      expect(screen.getByTestId('overlay-modal-flag')).toHaveTextContent('no');
+      expect(screen.getByTestId('overlay-modal-flag')).toHaveTextContent('yes');
     });
   });
 
@@ -537,7 +545,7 @@ describe('useLightspeedProviderState', () => {
       });
     });
 
-    it('uses overlay when leaving /intelligent-assistant while fullscreen preference is persisted', async () => {
+    it('keeps overlay open when leaving /intelligent-assistant while fullscreen preference is persisted', async () => {
       displayModeSettingsRef.displayMode = ChatbotDisplayMode.embedded;
 
       renderWithRouter(['/intelligent-assistant']);
@@ -554,6 +562,78 @@ describe('useLightspeedProviderState', () => {
       await waitFor(() => {
         expect(screen.getByTestId('display-mode')).toHaveTextContent(
           ChatbotDisplayMode.default,
+        );
+        expect(screen.getByTestId('is-open')).toHaveTextContent('open');
+        expect(screen.getByTestId('overlay-modal-flag')).toHaveTextContent(
+          'yes',
+        );
+      });
+    });
+
+    it('keeps FAB toggle on overlay after leaving IA for Settings (RHDHBUGS-4169)', async () => {
+      displayModeSettingsRef.displayMode = ChatbotDisplayMode.embedded;
+
+      renderWithRouter(['/intelligent-assistant']);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('is-open')).toHaveTextContent('open');
+        expect(screen.getByTestId('display-mode')).toHaveTextContent(
+          ChatbotDisplayMode.embedded,
+        );
+      });
+
+      screen.getByTestId('go-settings').click();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('pathname')).toHaveTextContent('/settings');
+        expect(screen.getByTestId('is-open')).toHaveTextContent('open');
+        expect(screen.getByTestId('display-mode')).toHaveTextContent(
+          ChatbotDisplayMode.default,
+        );
+        expect(screen.getByTestId('overlay-modal-flag')).toHaveTextContent(
+          'yes',
+        );
+      });
+
+      screen.getByTestId('toggle-button').click();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('is-open')).toHaveTextContent('closed');
+        expect(screen.getByTestId('pathname')).toHaveTextContent('/settings');
+        expect(screen.getByTestId('overlay-modal-flag')).toHaveTextContent(
+          'no',
+        );
+      });
+
+      screen.getByTestId('toggle-button').click();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('pathname')).toHaveTextContent('/settings');
+        expect(screen.getByTestId('display-mode')).toHaveTextContent(
+          ChatbotDisplayMode.default,
+        );
+        expect(screen.getByTestId('is-open')).toHaveTextContent('open');
+        expect(screen.getByTestId('overlay-modal-flag')).toHaveTextContent(
+          'yes',
+        );
+      });
+
+      screen.getByTestId('toggle-button').click();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('is-open')).toHaveTextContent('closed');
+        expect(screen.getByTestId('pathname')).toHaveTextContent('/settings');
+      });
+
+      screen.getByTestId('toggle-button').click();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('pathname')).toHaveTextContent('/settings');
+        expect(screen.getByTestId('display-mode')).toHaveTextContent(
+          ChatbotDisplayMode.default,
+        );
+        expect(screen.getByTestId('overlay-modal-flag')).toHaveTextContent(
+          'yes',
         );
       });
     });

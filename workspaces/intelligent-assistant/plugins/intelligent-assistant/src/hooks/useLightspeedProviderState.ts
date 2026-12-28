@@ -205,8 +205,9 @@ export function useLightspeedProviderState(): {
         closeDrawer(LIGHTSPEED_APP_DRAWER_ID);
       }
     } else if (persistedDisplayMode === ChatbotDisplayMode.embedded) {
-      // Off /lightspeed there is no fullscreen surface; use overlay so FAB stays available.
-      // (Persisted preference remains "fullscreen" for the next open.)
+      // Off /lightspeed there is no fullscreen surface; keep/use overlay so the assistant
+      // can stay open across app navigation (e.g. fullscreen → Settings). FAB open must
+      // honor this shell mode — see openChatbot (RHDHBUGS-4169).
       setDisplayModeState(ChatbotDisplayMode.default);
     } else {
       setDisplayModeState(persistedDisplayMode);
@@ -234,17 +235,17 @@ export function useLightspeedProviderState(): {
 
   const openChatbot = useCallback(() => {
     openedViaFABRef.current = true;
-    const rawMode = persistedDisplayMode || ChatbotDisplayMode.default;
+    let rawMode = persistedDisplayMode || ChatbotDisplayMode.default;
+    // Off the IA route there is no fullscreen surface — the route effect already uses
+    // overlay as the shell. Opening via FAB must not jump back to /intelligent-assistant
+    // just because storage still says embedded (RHDHBUGS-4169). Fullscreen is entered
+    // via the display-mode menu (setDisplayMode), not the FAB, when off-route.
+    if (!isLightspeedRoute && rawMode === ChatbotDisplayMode.embedded) {
+      rawMode = ChatbotDisplayMode.default;
+    }
 
     if (rawMode === ChatbotDisplayMode.embedded) {
-      if (!isLightspeedRoute) {
-        capturePreFullscreenPath();
-        if (shellViewTabRef.current === 1) {
-          navigate(`${LIGHTSPEED_PATH}/notebooks`);
-        } else {
-          navigate(lightspeedRoutePath(currentConversationIdState));
-        }
-      }
+      // Reached only while already on the IA route (off-route embedded is remapped above).
       setDisplayModeState(ChatbotDisplayMode.embedded);
       closeDrawer(LIGHTSPEED_APP_DRAWER_ID);
       setIsOpen(true);
@@ -260,15 +261,7 @@ export function useLightspeedProviderState(): {
     }
 
     setIsOpen(true);
-  }, [
-    capturePreFullscreenPath,
-    closeDrawer,
-    currentConversationIdState,
-    isLightspeedRoute,
-    navigate,
-    openDrawer,
-    persistedDisplayMode,
-  ]);
+  }, [closeDrawer, isLightspeedRoute, openDrawer, persistedDisplayMode]);
 
   const closeChatbot = useCallback(() => {
     dockedAfterLeavingFullscreenRef.current = false;
