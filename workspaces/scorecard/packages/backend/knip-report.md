@@ -21,7 +21,7 @@
 
 ## Unlisted dependencies (1)
 
-| Name                     | Location                         | Severity |
-| :----------------------- | :------------------------------- | :------- |
-| @backstage/catalog-model | src/__fixtures__/mcpTestUtils.ts | error    |
+| Name                     | Location                               | Severity |
+| :----------------------- | :------------------------------------- | :------- |
+| @backstage/catalog-model | src/__fixtures__/mcpTestUtils.ts:17:30 | error    |
 
