@@ -15,7 +15,10 @@
  */
 
 import { coreExtensionData } from '@backstage/frontend-plugin-api';
-import { createExtensionTester } from '@backstage/frontend-test-utils';
+import {
+  createExtensionTester,
+  mockApis,
+} from '@backstage/frontend-test-utils';
 import scorecardPlugin, { scorecardTranslationsModule } from './index';
 import { scorecardApi } from './extensions/api';
 import { scorecardEntityContent } from './extensions/entityTab';
@@ -65,7 +68,9 @@ describe('scorecard NFS plugin wiring', () => {
       name: 'entity-content-scorecard',
       namespace: 'scorecard',
     });
-    const tester = createExtensionTester(scorecardEntityContent);
+    const tester = createExtensionTester(scorecardEntityContent, {
+      apis: [mockApis.translation()],
+    });
 
     expect(tester.get(coreExtensionData.routePath)).toBe('/scorecard');
     expect(tester.get(coreExtensionData.routeRef)).toBe(rootRouteRef);

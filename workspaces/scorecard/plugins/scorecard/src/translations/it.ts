@@ -25,6 +25,7 @@ const scorecardTranslationIt = createTranslationMessages({
   ref: scorecardTranslationRef,
   full: true,
   messages: {
+    'entityTab.title': 'Scorecard',
     'common.loading': 'Caricamento',
     'common.current': 'attuale',
     'card.menuAriaLabel': 'Altre opzioni',

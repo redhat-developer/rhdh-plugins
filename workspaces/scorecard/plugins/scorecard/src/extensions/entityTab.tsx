@@ -23,6 +23,7 @@ import {
 import { z } from 'zod';
 
 import { rootRouteRef } from '../routes';
+import { scorecardTranslationRef } from '../translations/ref';
 import { scorecardLayoutTitleDataRef } from '../blueprints/ScorecardLayoutBlueprint';
 
 /**
@@ -54,7 +55,7 @@ export const scorecardEntityContent = EntityContentBlueprint.makeWithOverrides({
     const layouts = inputs.layouts ?? [];
     return original({
       path: '/scorecard',
-      title: 'Scorecard',
+      title: scorecardTranslationRef('entityTab.title'),
       routeRef: rootRouteRef,
       filter: (entity: Entity): boolean => {
         const filters = config.allowedFilters;

@@ -25,6 +25,7 @@ const scorecardTranslationJa = createTranslationMessages({
   ref: scorecardTranslationRef,
   full: true,
   messages: {
+    'entityTab.title': 'スコアカード',
     'common.loading': '読み込み中',
     'common.current': '現在',
     'card.menuAriaLabel': 'その他のオプション',

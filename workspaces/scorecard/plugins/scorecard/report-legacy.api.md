@@ -50,6 +50,7 @@ export const scorecardTranslationRef: TranslationRef<
     readonly 'errors.noDataFoundMessage': 'To see your data here, check that your entities are reporting values related to this metric.';
     readonly 'errors.unsupportedAggregationType': 'This scorecard uses an aggregation type that is not supported by this version of the plugin.';
     readonly 'errors.authenticationErrorMessage': 'Please sign in to view your data.';
+    readonly 'entityTab.title': 'Scorecard';
     readonly 'emptyState.title': 'No scorecards added yet';
     readonly 'emptyState.description': 'Scorecards help you monitor component health at a glance. To begin, explore our documentation for setup guidelines.';
     readonly 'emptyState.button': 'View documentation';
