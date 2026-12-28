@@ -39,6 +39,8 @@ import {
 } from '../../__fixtures__/mcpHandlers';
 import { intelligentAssistantPlugin } from '../plugin';
 import { ModelCapabilitiesCache } from './attachment-validation';
+import { DocumentStore } from './notebooks/documents/documentStore';
+import { createMockDocumentDb } from './notebooks/documents/testUtils';
 import { SessionService } from './notebooks/sessions/sessionService';
 import { VectorStoresOperator } from './notebooks/VectorStoresOperator';
 
@@ -123,10 +125,11 @@ describe('JSON body parsing', () => {
     const logger = mockServices.logger.mock();
     operator = VectorStoresOperator.getInstance(LIGHTSPEED_CORE_ADDR, logger);
     // Keep fixture creation independent of the HTTP routes under test.
-    const session = await new SessionService(operator, logger).createSession(
-      userId,
-      'Original notebook',
-    );
+    const session = await new SessionService(
+      operator,
+      logger,
+      new DocumentStore(createMockDocumentDb().db),
+    ).createSession(userId, 'Original notebook');
     sessionId = session.session_id;
   });
 
@@ -352,14 +355,34 @@ describe('JSON body parsing', () => {
   );
 
   it('parses JSON for PATCH /notebooks/v1/sessions/:sessionId/documents/:documentId', async () => {
-    const file = await operator.files.create({
-      file: { name: 'original.json', buffer: Buffer.from('{}') },
-      purpose: 'assistants',
-    });
-    await operator.vectorStores.files.create(sessionId, {
-      file_id: file.id,
-      attributes: { title: 'Original', source_type: 'json' },
-    });
+    const upload = await request(backendServer)
+      .put(
+        `/api/intelligent-assistant/notebooks/v1/sessions/${sessionId}/documents`,
+      )
+      .field('title', 'Original')
+      .field('fileType', 'json')
+      .attach('file', Buffer.from('{}'), 'original.json');
+    expect(upload.status).toBe(202);
+
+    // Wait for the background pipeline to finish before renaming
+    const deadline = Date.now() + 5000;
+    for (;;) {
+      const status = await request(backendServer).get(
+        `/api/intelligent-assistant/notebooks/v1/sessions/${sessionId}/documents/Original/status`,
+      );
+      if (
+        status.status === 200 &&
+        (status.body.status === 'completed' || status.body.status === 'failed')
+      ) {
+        break;
+      }
+      if (Date.now() > deadline) {
+        throw new Error(
+          `Timed out waiting for document processing: ${JSON.stringify(status.body)}`,
+        );
+      }
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
 
     const response = await request(backendServer)
       .patch(
