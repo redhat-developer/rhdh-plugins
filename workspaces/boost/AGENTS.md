@@ -121,7 +121,7 @@ Use Backstage `cacheService`, `permissions`, `httpAuth`, `configApi`, `catalogAp
 
 ### Provider isolation
 
-Each AI provider module is a separate `createBackendModule`. Providers must not import from each other. Shared types live in `boost-common`.
+Each AI provider module is a separate `createBackendModule`. Providers must not import from each other. Shared AI Catalog types and taxonomy live in `ai-catalog-common`; entity-provider contracts live in `ai-catalog-entity-provider-sdk`.
 
 ### Capability checks, not identity checks
 
@@ -314,7 +314,7 @@ const endpoint = safeGetOptionalString(config, 'endpoint');
 - Extension point: `boostProviderExtensionPoint`
 - Service ref: `boostAiProviderServiceRef`
 - Plugin ID: `boost` (used in `createBackendModule({ pluginId: 'boost', ... })`)
-- Entity kind names (exact casing from `boost-common/src/aiAssetTaxonomy.ts`):
+- Entity kind names (exact casing from `plugins/ai-catalog-common/src/aiAssetTaxonomy.ts`):
   - `AiResource` — agents, skills, rules (NOT `AIResource`)
   - `AiModelServerAPI` — model servers (`spec.type: ai-model-server`)
   - `API` — MCP servers (`spec.type: mcp-server`)
@@ -395,12 +395,12 @@ match CI. The `:only` command reads from the `dist-types` produced by
 - **Icons**: use `@remixicon/react` (e.g., `RiCheckLine`, `RiDownload2Line`).
   Do NOT use `@mui/icons-material` — the plugin migrated in PR #3929.
 - **Entity type comparisons**: always normalize with `.toLowerCase()` (or
-  `.toLocaleLowerCase('en-US')` in `boost-common`, per its lint rule) before
-  comparing `spec.type` values (see `boost-common/src/aiAssetTaxonomy.ts`,
-  `categoryMeta.ts`). The AI asset kind/`spec.type` taxonomy
-  (`AI_ASSET_SPEC_TYPES`, `isAiAsset`, `buildAiAssetCatalogFilter`) lives in
-  `boost-common` as the single source of truth for both `boost` and
-  `boost-backend` — do not re-duplicate it in either plugin.
+  `.toLocaleLowerCase('en-US')` as used in the taxonomy helper) before
+  comparing `spec.type` values (see `plugins/ai-catalog-common/src/aiAssetTaxonomy.ts`
+  and `plugins/ai-catalog/src/utils/categoryMeta.ts`). The AI asset
+  kind/`spec.type` taxonomy (`AI_ASSET_SPEC_TYPES`, `isAiAsset`,
+  `buildAiAssetCatalogFilter`) lives in `ai-catalog-common`. Import its
+  helpers rather than duplicating the taxonomy in consuming plugins.
 
 ## What not to do
 
