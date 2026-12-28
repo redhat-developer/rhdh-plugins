@@ -264,6 +264,9 @@ body[data-theme-name='dark-customized'][data-theme-mode='dark'] {
   /*
    * Align the Dialog with PatternFly Modal https://www.patternfly.org/components/modal
    */
+  .bui-DialogOverlay {
+    z-index: 1300;
+  }
   .bui-Dialog {
     --dialog-border-radius: var(--bui-radius-6);
   }
