@@ -112,8 +112,11 @@ jest.mock('../../hooks/useConversationMessages', () => ({
   useConversationMessages: jest.fn().mockReturnValue({
     conversationMessages: [],
     handleInputPrompt: jest.fn(),
+    stopStreaming: jest.fn(),
     scrollToBottomRef: { current: null },
     streamingConversationId: null,
+    isStreaming: false,
+    streamRequestId: '',
   }),
 }));
 
@@ -333,6 +336,8 @@ describe('LightspeedChat', () => {
       setDraftMessage: jest.fn(),
       draftFileContents: [],
       setDraftFileContents: jest.fn(),
+      notebookDraftMessage: '',
+      setNotebookDraftMessage: jest.fn(),
       consumePendingOverlayThreadHandoff: jest.fn(() => false),
       shellViewTab: 0,
       setShellViewTab: jest.fn(),
@@ -348,8 +353,11 @@ describe('LightspeedChat', () => {
     mockUseConversationMessages.mockReturnValue({
       conversationMessages: [],
       handleInputPrompt: jest.fn(),
+      stopStreaming: jest.fn(),
       scrollToBottomRef: { current: null },
       streamingConversationId: null,
+      isStreaming: false,
+      streamRequestId: '',
     } as unknown as ReturnType<typeof useConversationMessages>);
   });
 
@@ -390,8 +398,11 @@ describe('LightspeedChat', () => {
         },
       ],
       handleInputPrompt: jest.fn(),
+      stopStreaming: jest.fn(),
       scrollToBottomRef: { current: null },
       streamingConversationId: null,
+      isStreaming: false,
+      streamRequestId: '',
     } as unknown as ReturnType<typeof useConversationMessages>);
 
     render(
@@ -411,8 +422,11 @@ describe('LightspeedChat', () => {
     mockUseConversationMessages.mockReturnValue({
       conversationMessages: [],
       handleInputPrompt: jest.fn(),
+      stopStreaming: jest.fn(),
       scrollToBottomRef: { current: null },
       streamingConversationId: null,
+      isStreaming: false,
+      streamRequestId: '',
     } as unknown as ReturnType<typeof useConversationMessages>);
 
     render(
@@ -849,6 +863,8 @@ describe('LightspeedChat', () => {
         setDraftMessage: jest.fn(),
         draftFileContents: [],
         setDraftFileContents: jest.fn(),
+        notebookDraftMessage: '',
+        setNotebookDraftMessage: jest.fn(),
         consumePendingOverlayThreadHandoff: jest.fn(() => false),
         shellViewTab: 1,
         setShellViewTab: jest.fn(),
@@ -894,6 +910,8 @@ describe('LightspeedChat', () => {
         setDraftMessage: jest.fn(),
         draftFileContents: [],
         setDraftFileContents: jest.fn(),
+        notebookDraftMessage: '',
+        setNotebookDraftMessage: jest.fn(),
         consumePendingOverlayThreadHandoff: jest.fn(() => false),
         shellViewTab: 0,
         setShellViewTab: jest.fn(),
@@ -954,6 +972,8 @@ describe('LightspeedChat', () => {
         setDraftMessage: jest.fn(),
         draftFileContents: [],
         setDraftFileContents: jest.fn(),
+        notebookDraftMessage: '',
+        setNotebookDraftMessage: jest.fn(),
         consumePendingOverlayThreadHandoff: jest.fn(() => false),
         shellViewTab: 0,
         setShellViewTab: jest.fn(),
@@ -989,6 +1009,8 @@ describe('LightspeedChat', () => {
         setDraftMessage: jest.fn(),
         draftFileContents: [],
         setDraftFileContents: jest.fn(),
+        notebookDraftMessage: '',
+        setNotebookDraftMessage: jest.fn(),
         consumePendingOverlayThreadHandoff: jest.fn(() => false),
         shellViewTab: 0,
         setShellViewTab: jest.fn(),
@@ -1027,6 +1049,8 @@ describe('LightspeedChat', () => {
         setDraftMessage: jest.fn(),
         draftFileContents: [],
         setDraftFileContents: jest.fn(),
+        notebookDraftMessage: '',
+        setNotebookDraftMessage: jest.fn(),
         consumePendingOverlayThreadHandoff: jest.fn(() => false),
         shellViewTab: 0,
         setShellViewTab: jest.fn(),
@@ -1065,6 +1089,8 @@ describe('LightspeedChat', () => {
         setDraftMessage: jest.fn(),
         draftFileContents: [],
         setDraftFileContents: jest.fn(),
+        notebookDraftMessage: '',
+        setNotebookDraftMessage: jest.fn(),
         consumePendingOverlayThreadHandoff: jest.fn(() => false),
         shellViewTab: 0,
         setShellViewTab: jest.fn(),
@@ -1158,6 +1184,8 @@ describe('LightspeedChat', () => {
         setDraftMessage: jest.fn(),
         draftFileContents: [],
         setDraftFileContents: jest.fn(),
+        notebookDraftMessage: '',
+        setNotebookDraftMessage: jest.fn(),
         consumePendingOverlayThreadHandoff: jest.fn(() => false),
         shellViewTab: 0,
         setShellViewTab: jest.fn(),
@@ -1198,6 +1226,8 @@ describe('LightspeedChat', () => {
         setDraftMessage: jest.fn(),
         draftFileContents: [],
         setDraftFileContents: jest.fn(),
+        notebookDraftMessage: '',
+        setNotebookDraftMessage: jest.fn(),
         consumePendingOverlayThreadHandoff: jest.fn(() => false),
         shellViewTab: 1,
         setShellViewTab: jest.fn(),
@@ -1277,6 +1307,8 @@ describe('LightspeedChat', () => {
         setDraftMessage: jest.fn(),
         draftFileContents: [],
         setDraftFileContents: jest.fn(),
+        notebookDraftMessage: '',
+        setNotebookDraftMessage: jest.fn(),
         consumePendingOverlayThreadHandoff: jest.fn(() => false),
         shellViewTab: 0,
         setShellViewTab: jest.fn(),
@@ -1316,6 +1348,8 @@ describe('LightspeedChat', () => {
         setDraftMessage: jest.fn(),
         draftFileContents: [],
         setDraftFileContents: jest.fn(),
+        notebookDraftMessage: '',
+        setNotebookDraftMessage: jest.fn(),
         consumePendingOverlayThreadHandoff: jest.fn(() => false),
         shellViewTab: 0,
         setShellViewTab: jest.fn(),

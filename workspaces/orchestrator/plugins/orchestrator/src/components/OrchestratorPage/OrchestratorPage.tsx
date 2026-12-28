@@ -37,9 +37,6 @@ import { CreateWorkflowMenu } from './CreateWorkflowMenu';
 import { WorkflowRunsTabContent } from './WorkflowRunsTabContent';
 import { WorkflowsTabContent } from './WorkflowsTabContent';
 
-// Hidden until Workflow Builder is complete; /orchestrator/builder stays enabled for testing.
-const SHOW_CREATE_WORKFLOW_MENU = false;
-
 const TAB_ICON_PROPS = {
   fontSize: 'small' as const,
 };
@@ -119,11 +116,7 @@ export const OrchestratorPage = () => {
     <BaseOrchestratorPage
       title={t('page.title')}
       noPadding
-      headerAction={
-        isWorkflowsTab && SHOW_CREATE_WORKFLOW_MENU ? (
-          <CreateWorkflowMenu />
-        ) : undefined
-      }
+      headerAction={isWorkflowsTab ? <CreateWorkflowMenu /> : undefined}
     >
       <Box className={classes.tabbedLayout}>
         <TabbedLayout>

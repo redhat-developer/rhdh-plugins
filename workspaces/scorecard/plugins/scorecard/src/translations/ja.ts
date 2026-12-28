@@ -23,6 +23,7 @@ import { scorecardTranslationRef } from './ref';
  */
 const scorecardTranslationJa = createTranslationMessages({
   ref: scorecardTranslationRef,
+  full: true,
   messages: {
     'common.loading': '読み込み中',
     'common.current': '現在',

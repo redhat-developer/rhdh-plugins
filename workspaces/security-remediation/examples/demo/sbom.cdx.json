@@ -1,0 +1,95 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:6f1f6a52-0d1a-4a3e-9d31-2c1b0a8e0001",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-10-23T09:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "security-remediation-demo",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "pkg:maven/com.redhat.lightwell.demo/hello-world-app@1.0.0",
+      "group": "com.redhat.lightwell.demo",
+      "name": "hello-world-app",
+      "version": "1.0.0",
+      "purl": "pkg:maven/com.redhat.lightwell.demo/hello-world-app@1.0.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/ch.qos.logback/logback-classic@1.2.11",
+      "group": "ch.qos.logback",
+      "name": "logback-classic",
+      "version": "1.2.11",
+      "purl": "pkg:maven/ch.qos.logback/logback-classic@1.2.11",
+      "licenses": [{ "license": { "id": "EPL-1.0" } }]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/ch.qos.logback/logback-core@1.2.11",
+      "group": "ch.qos.logback",
+      "name": "logback-core",
+      "version": "1.2.11",
+      "purl": "pkg:maven/ch.qos.logback/logback-core@1.2.11",
+      "licenses": [{ "license": { "id": "EPL-1.0" } }]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.yaml/snakeyaml@1.33",
+      "group": "org.yaml",
+      "name": "snakeyaml",
+      "version": "1.33",
+      "purl": "pkg:maven/org.yaml/snakeyaml@1.33",
+      "licenses": [{ "license": { "id": "Apache-2.0" } }]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.apache.commons/commons-lang3@3.12.0",
+      "group": "org.apache.commons",
+      "name": "commons-lang3",
+      "version": "3.12.0",
+      "purl": "pkg:maven/org.apache.commons/commons-lang3@3.12.0",
+      "licenses": [{ "license": { "id": "Apache-2.0" } }]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.13.2.2",
+      "group": "com.fasterxml.jackson.core",
+      "name": "jackson-databind",
+      "version": "2.13.2.2",
+      "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.13.2.2",
+      "licenses": [{ "license": { "id": "Apache-2.0" } }]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/com.google.guava/guava@31.0-jre",
+      "group": "com.google.guava",
+      "name": "guava",
+      "version": "31.0-jre",
+      "purl": "pkg:maven/com.google.guava/guava@31.0-jre",
+      "licenses": [{ "license": { "id": "Apache-2.0" } }]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:maven/com.redhat.lightwell.demo/hello-world-app@1.0.0",
+      "dependsOn": [
+        "pkg:maven/ch.qos.logback/logback-classic@1.2.11",
+        "pkg:maven/ch.qos.logback/logback-core@1.2.11",
+        "pkg:maven/org.yaml/snakeyaml@1.33",
+        "pkg:maven/org.apache.commons/commons-lang3@3.12.0",
+        "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.13.2.2",
+        "pkg:maven/com.google.guava/guava@31.0-jre"
+      ]
+    }
+  ]
+}

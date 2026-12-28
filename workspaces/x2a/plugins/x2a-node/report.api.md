@@ -172,12 +172,7 @@ export type JsonObject = {
 
 // @public
 export type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | JsonObject;
+  string | number | boolean | null | JsonValue[] | JsonObject;
 
 // @public (undocumented)
 export const KUBE_SERVICE_ID = 'x2a-kubernetes';

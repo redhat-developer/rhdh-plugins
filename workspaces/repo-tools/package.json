@@ -39,11 +39,11 @@
     ]
   },
   "dependencies": {
-    "@backstage/cli": "^0.36.8",
-    "@backstage/cli-defaults": "^0.1.8",
-    "@backstage/repo-tools": "^0.19.3",
+    "@backstage/cli": "^0.37.0",
+    "@backstage/cli-defaults": "^0.1.9",
+    "@backstage/repo-tools": "^0.20.0",
     "@changesets/cli": "^2.27.1",
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.66.1",
     "prettier": "^3.4.2",
     "ts-morph": "^23.0.0",
     "typescript": "~5.8.0"

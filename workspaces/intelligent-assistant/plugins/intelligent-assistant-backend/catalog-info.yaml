@@ -1,0 +1,21 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: rhdh-pkg-intelligent-assistant-backend
+  title: '@red-hat-developer-hub/backstage-plugin-intelligent-assistant-backend'
+  description: Connects the Intelligent Assistant frontend to a model server with an OpenAI-compatible API.
+  tags:
+    - backend-plugin
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-plugins
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/intelligent-assistant/plugins/intelligent-assistant-backend/
+    rhdh.redhat.com/npm-package: '@red-hat-developer-hub/backstage-plugin-intelligent-assistant-backend'
+  links:
+    - url: https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/intelligent-assistant/plugins/intelligent-assistant-backend
+      title: Package source
+      icon: github
+spec:
+  type: backstage-backend-plugin
+  lifecycle: active
+  owner: group:default/rhdh-ai
+  subcomponentOf: component:default/developer-intelligent-assistant

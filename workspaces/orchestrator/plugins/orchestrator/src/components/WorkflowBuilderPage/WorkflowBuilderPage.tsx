@@ -23,6 +23,7 @@ import { Box } from '@backstage/ui';
 
 import { useTranslation } from '../../hooks/useTranslation';
 import { orchestratorRootRouteRef } from '../../routes';
+import type { AppliedBuilderSession } from './applyEditedWorkflowFiles';
 import { EditWorkflowFilesDialog } from './EditWorkflowFilesDialog';
 import {
   createStarterWorkflowFiles,
@@ -247,6 +248,42 @@ export const WorkflowBuilderPage = () => {
     [rebuildFiles],
   );
 
+  /**
+   * Apply edited file drafts to the open session. Stores exact draft text
+   * (comments preserved) and does not call rebuildFiles.
+   */
+  const handleApplyEditedFiles = useCallback(
+    (nextFiles: WorkflowBuilderFiles, session: AppliedBuilderSession) => {
+      setIdentity(session.identity);
+      setSteps(session.steps);
+      setCatalog(session.catalog);
+      setQuestions(session.questions);
+      setQuestionSteps(session.questionSteps);
+      setBuilderFunctions(session.functions);
+      setAdvancedSettings(session.advancedSettings);
+      setOutputSchema(session.outputSchema);
+      sessionRef.current = {
+        identity: session.identity,
+        steps: session.steps,
+        catalog: session.catalog,
+        questions: session.questions,
+        questionSteps: session.questionSteps,
+        functions: session.functions,
+        advancedSettings: session.advancedSettings,
+        outputSchema: session.outputSchema,
+      };
+      setSelectedStepId(current =>
+        current && session.steps.some(step => step.id === current)
+          ? current
+          : null,
+      );
+      setFiles(nextFiles);
+      setDirty(true);
+      setEditFilesOpen(false);
+    },
+    [],
+  );
+
   useEffect(() => {
     if (!dirty) {
       return undefined;
@@ -379,6 +416,7 @@ export const WorkflowBuilderPage = () => {
         files={files}
         workflowId={identity.workflowId}
         onClose={() => setEditFilesOpen(false)}
+        onApply={handleApplyEditedFiles}
       />
 
       <UnsavedChangesDialog

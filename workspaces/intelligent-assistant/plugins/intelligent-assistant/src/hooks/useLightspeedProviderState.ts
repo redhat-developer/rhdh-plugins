@@ -72,10 +72,11 @@ export function useLightspeedProviderState(): {
   const [draftFileContents, setDraftFileContentsState] = useState<
     FileContent[]
   >([]);
+  const [notebookDraftMessage, setNotebookDraftMessageState] = useState('');
   const [shellViewTab, setShellViewTabState] = useState(0);
-  const [activeNotebookId, setActiveNotebookId] = useState<string | undefined>(
-    undefined,
-  );
+  const [activeNotebookId, setActiveNotebookIdState] = useState<
+    string | undefined
+  >(undefined);
   const [settingsTab, setSettingsTabState] = useState<SettingsTab | null>(null);
   const setSettingsTab = useCallback((tab: SettingsTab | null) => {
     setSettingsTabState(tab);
@@ -95,6 +96,8 @@ export function useLightspeedProviderState(): {
   const pendingOverlayThreadHandoffRef = useRef(false);
   /** Used to detect in-app moves (e.g. Chat ↔ Notebooks) so display mode is not reset to embedded. */
   const lightspeedPathnamePrevRef = useRef<string | null>(null);
+  /** Path to restore when leaving fullscreen (pathname + search). */
+  const preFullscreenPathRef = useRef<string | null>(null);
 
   const isLightspeedRouteRef = useRef(false);
   const isOnNotebooksPathRef = useRef(false);
@@ -127,22 +130,42 @@ export function useLightspeedProviderState(): {
     [closeDrawer, isLightspeedRoute, openDrawer],
   );
 
+  const resolveReturnPath = useCallback(() => {
+    const stored = preFullscreenPathRef.current;
+    preFullscreenPathRef.current = null;
+    if (!stored) {
+      return '/catalog';
+    }
+    const pathOnly = stored.split('?')[0] || stored;
+    if (pathOnly.startsWith(LIGHTSPEED_PATH)) {
+      return '/catalog';
+    }
+    return stored;
+  }, []);
+
+  const capturePreFullscreenPath = useCallback(() => {
+    if (location.pathname.startsWith(LIGHTSPEED_PATH)) {
+      return;
+    }
+    preFullscreenPathRef.current = `${location.pathname}${location.search}`;
+  }, [location.pathname, location.search]);
+
   const navigateBackOrGoToCatalog = useCallback(() => {
     if (!openedViaFABRef.current) {
-      navigate('/catalog');
+      navigate(resolveReturnPath());
       openedViaFABRef.current = true;
       return;
     }
     navigate(-1);
-  }, [navigate]);
+  }, [navigate, resolveReturnPath]);
 
   /**
    * Leaving /lightspeed for overlay/docked must not use navigate(-1): after the first FAB
    * open, navigateBackOrGoToCatalog uses -1 and can land back on /lightspeed (fullscreen).
    */
   const leaveLightspeedRouteForShellDisplayMode = useCallback(() => {
-    navigate('/catalog', { replace: true });
-  }, [navigate]);
+    navigate(resolveReturnPath(), { replace: true });
+  }, [navigate, resolveReturnPath]);
 
   useEffect(() => {
     const pathname = location.pathname;
@@ -183,8 +206,9 @@ export function useLightspeedProviderState(): {
         closeDrawer(LIGHTSPEED_APP_DRAWER_ID);
       }
     } else if (persistedDisplayMode === ChatbotDisplayMode.embedded) {
-      // Off /lightspeed there is no fullscreen surface; use overlay so FAB stays available.
-      // (Persisted preference remains "fullscreen" for the next open.)
+      // Off /lightspeed there is no fullscreen surface; keep/use overlay so the assistant
+      // can stay open across app navigation (e.g. fullscreen → Settings). FAB open must
+      // honor this shell mode — see openChatbot (RHDHBUGS-4169).
       setDisplayModeState(ChatbotDisplayMode.default);
     } else {
       setDisplayModeState(persistedDisplayMode);
@@ -212,16 +236,17 @@ export function useLightspeedProviderState(): {
 
   const openChatbot = useCallback(() => {
     openedViaFABRef.current = true;
-    const rawMode = persistedDisplayMode || ChatbotDisplayMode.default;
+    let rawMode = persistedDisplayMode || ChatbotDisplayMode.default;
+    // Off the IA route there is no fullscreen surface — the route effect already uses
+    // overlay as the shell. Opening via FAB must not jump back to /intelligent-assistant
+    // just because storage still says embedded (RHDHBUGS-4169). Fullscreen is entered
+    // via the display-mode menu (setDisplayMode), not the FAB, when off-route.
+    if (!isLightspeedRoute && rawMode === ChatbotDisplayMode.embedded) {
+      rawMode = ChatbotDisplayMode.default;
+    }
 
     if (rawMode === ChatbotDisplayMode.embedded) {
-      if (!isLightspeedRoute) {
-        if (shellViewTabRef.current === 1) {
-          navigate(`${LIGHTSPEED_PATH}/notebooks`);
-        } else {
-          navigate(lightspeedRoutePath(currentConversationIdState));
-        }
-      }
+      // Reached only while already on the IA route (off-route embedded is remapped above).
       setDisplayModeState(ChatbotDisplayMode.embedded);
       closeDrawer(LIGHTSPEED_APP_DRAWER_ID);
       setIsOpen(true);
@@ -237,14 +262,7 @@ export function useLightspeedProviderState(): {
     }
 
     setIsOpen(true);
-  }, [
-    closeDrawer,
-    currentConversationIdState,
-    isLightspeedRoute,
-    navigate,
-    openDrawer,
-    persistedDisplayMode,
-  ]);
+  }, [closeDrawer, isLightspeedRoute, openDrawer, persistedDisplayMode]);
 
   const closeChatbot = useCallback(() => {
     dockedAfterLeavingFullscreenRef.current = false;
@@ -302,6 +320,23 @@ export function useLightspeedProviderState(): {
     setDraftFileContentsState(files);
   }, []);
 
+  const setNotebookDraftMessage = useCallback((message: string) => {
+    setNotebookDraftMessageState(message);
+  }, []);
+
+  const activeNotebookIdRef = useRef(activeNotebookId);
+  activeNotebookIdRef.current = activeNotebookId;
+
+  // Clear notebook draft when switching notebooks so drafts do not leak.
+  // Display-mode remounts keep the same id, so the draft is preserved.
+  const setActiveNotebookId = useCallback((id: string | undefined) => {
+    if (activeNotebookIdRef.current !== id) {
+      setNotebookDraftMessageState('');
+    }
+    activeNotebookIdRef.current = id;
+    setActiveNotebookIdState(id);
+  }, []);
+
   const consumePendingOverlayThreadHandoff = useCallback(() => {
     if (!pendingOverlayThreadHandoffRef.current) {
       return false;
@@ -323,6 +358,7 @@ export function useLightspeedProviderState(): {
       syncShellDrawerForMode(mode);
 
       if (mode === ChatbotDisplayMode.embedded) {
+        capturePreFullscreenPath();
         if (embeddedNotebooks) {
           const path =
             embeddedNotebooks === 'notebooks'
@@ -346,6 +382,7 @@ export function useLightspeedProviderState(): {
       }
     },
     [
+      capturePreFullscreenPath,
       currentConversationIdState,
       displayModeState,
       isLightspeedRoute,
@@ -375,6 +412,8 @@ export function useLightspeedProviderState(): {
       setDraftMessage,
       draftFileContents,
       setDraftFileContents,
+      notebookDraftMessage,
+      setNotebookDraftMessage,
       consumePendingOverlayThreadHandoff,
       shellViewTab,
       setShellViewTab,
@@ -395,6 +434,8 @@ export function useLightspeedProviderState(): {
       setDraftMessage,
       draftFileContents,
       setDraftFileContents,
+      notebookDraftMessage,
+      setNotebookDraftMessage,
       consumePendingOverlayThreadHandoff,
       shellViewTab,
       setShellViewTab,

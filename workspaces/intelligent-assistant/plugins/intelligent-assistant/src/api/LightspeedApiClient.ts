@@ -74,6 +74,7 @@ export class LightspeedApiClient implements LightspeedAPI {
     selectedProvider: string,
     conversation_id: string,
     attachments: Attachment[],
+    options?: { signal?: AbortSignal },
   ) {
     const baseUrl = await this.getBaseUrl();
 
@@ -92,6 +93,7 @@ export class LightspeedApiClient implements LightspeedAPI {
         query: prompt,
         attachments,
       }),
+      signal: options?.signal,
     });
 
     if (!response.body) {

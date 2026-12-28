@@ -1,0 +1,39 @@
+@layer components {
+  .widget {
+    min-width: 0;
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--bui-space-4);
+  }
+
+  .metric {
+    display: flex;
+    flex-direction: column;
+    gap: var(--bui-space-1);
+    min-width: 0;
+  }
+
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .listItem {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--bui-space-2);
+    padding: var(--bui-space-2) 0;
+    border-top: 1px solid var(--bui-border);
+  }
+
+  .componentDetails {
+    display: flex;
+    flex-direction: column;
+    gap: var(--bui-space-1);
+  }
+}

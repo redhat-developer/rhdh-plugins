@@ -24,6 +24,7 @@ import { intelligentAssistantTranslationRef } from './ref';
  */
 const intelligentAssistantTranslationDe = createTranslationMessages({
   ref: intelligentAssistantTranslationRef,
+  full: true,
   messages: {
     'aria.chatHistoryMenu': 'Chatverlauf-Menü',
     'modelSelector.visionScreenshot.line1': 'Bildanalyse wird unterstützt.',
@@ -77,6 +78,8 @@ const intelligentAssistantTranslationDe = createTranslationMessages({
     'common.retry': 'Versuchen Sie es erneut',
     'conversation.addToPinnedChats': 'Anheften',
     'conversation.announcement.responseStopped': 'Antwort angehalten.',
+    'conversation.stream.error':
+      'Beim Generieren der Antwort ist etwas schiefgelaufen. Bitte versuchen Sie es erneut.',
     'conversation.announcement.userMessage':
       'Nachricht vom Benutzer: {{prompt}}. Nachricht vom Bot wird geladen.',
     'conversation.category.pinnedChats': 'Angeheftete Chats',
@@ -270,6 +273,7 @@ const intelligentAssistantTranslationDe = createTranslationMessages({
     'notebook.upload.modal.title': 'Ressourcen hinzufügen',
     'notebook.view.close': 'Notizbuch schließen',
     'notebook.view.documents.add': 'Hinzufügen',
+    'notebook.view.documents.count_zero': 'Keine Ressourcen',
     'notebook.view.documents.count_one': '{{count}} Ressource',
     'notebook.view.documents.count_other': '{{count}} Ressourcen',
     'notebook.view.documents.maxReached':
@@ -299,6 +303,7 @@ const intelligentAssistantTranslationDe = createTranslationMessages({
       'Dieses Notizbuch wird hier nicht mehr angezeigt. Dadurch werden auch zugehörige Aktivitäten wie Prompts, Antworten und Feedback aus Ihren Aktivitäten gelöscht.',
     'notebooks.delete.title': '{{name}} löschen?',
     'notebooks.delete.toast': 'Notizbuch gelöscht!',
+    'notebooks.documents_zero': 'Keine Ressourcen',
     'notebooks.documents_one': '{{count}} Ressource',
     'notebooks.documents_other': '{{count}} Ressourcen',
     'notebooks.empty.action': 'Neues Notizbuch erstellen',

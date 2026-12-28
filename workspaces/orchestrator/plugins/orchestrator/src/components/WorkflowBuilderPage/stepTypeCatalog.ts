@@ -65,7 +65,7 @@ export type StepTypeCatalogEntry = {
 
 /**
  * Stroke colors: PF tokens when present. Fallbacks are theme-aware CSS vars
- * from WorkflowBuilderPage.module.css (prototype light/dark resolved values)
+ * from WorkflowBuilderPage.module.css (light/dark resolved values)
  * because local Backstage often leaves PF tokens empty.
  */
 const STROKE_SUCCESS =

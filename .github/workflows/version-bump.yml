@@ -107,6 +107,13 @@ jobs:
       - name: Run dedupe
         working-directory: ./workspaces/${{ matrix.workspace }}
         run: yarn dedupe
+      - name: Run fix
+        working-directory: ./workspaces/${{ matrix.workspace }}
+        run: yarn fix
+      - name: Update API reports
+        working-directory: ./workspaces/${{ matrix.workspace }}
+        run: yarn tsc:full && yarn build:api-reports:only
+        continue-on-error: true
       - name: 'Check for changes'
         id: check_for_changes
         run: |
@@ -125,6 +132,10 @@ jobs:
           RELEASE_VERSION: ${{ steps.set_release_name.outputs.release_version }}
           BUMP_TYPE: ${{ inputs.version-bump-type || 'minor' }}
         run: node ../../scripts/ci/generate-version-bump-changeset.js "$RELEASE_VERSION" "$BUMP_TYPE"
+      - name: Format version bump
+        if: ${{ steps.check_for_changes.outputs.HAS_CHANGES == '1' && matrix.workspace != 'noop' }}
+        working-directory: ./workspaces/${{ matrix.workspace }}
+        run: yarn prettier:fix
       - name: 'Commit changes'
         if: ${{ steps.check_for_changes.outputs.HAS_CHANGES == 1 }}
         env:

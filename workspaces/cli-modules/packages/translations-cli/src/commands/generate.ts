@@ -19,7 +19,7 @@ import path from 'node:path';
 import { OptionValues } from 'commander';
 import chalk from 'chalk';
 import fs from 'fs-extra';
-import glob from 'glob';
+import { globSync } from 'glob';
 
 import { extractTranslationKeys } from '../lib/i18n/extractKeys';
 import { generateTranslationFiles } from '../lib/i18n/generateFiles';
@@ -162,11 +162,11 @@ async function findEnglishReferenceFiles(
   includePattern: string,
   excludePattern: string,
 ): Promise<string[]> {
-  const allSourceFiles = glob.sync(includePattern, {
+  const allSourceFiles = globSync(includePattern, {
     cwd: sourceDir,
     ignore: excludePattern,
     absolute: true,
-  });
+  }).sort();
 
   const sourceFiles: string[] = [];
 
@@ -206,7 +206,7 @@ async function findJsonTranslationFiles(sourceDir: string): Promise<string[]> {
   for (const pattern of jsonPatterns) {
     try {
       // Try from sourceDir first
-      const filesFromSource = glob.sync(pattern, {
+      const filesFromSource = globSync(pattern, {
         cwd: sourceDir,
         ignore: [
           '**/node_modules/**',
@@ -215,12 +215,12 @@ async function findJsonTranslationFiles(sourceDir: string): Promise<string[]> {
           '**/test/**',
         ],
         absolute: true,
-      });
+      }).sort();
       jsonFiles.push(...filesFromSource);
 
       // Also try from repo root for root-level patterns
       if (pattern.startsWith('translations/')) {
-        const filesFromRoot = glob.sync(pattern, {
+        const filesFromRoot = globSync(pattern, {
           cwd: repoRoot,
           ignore: [
             '**/node_modules/**',
@@ -229,7 +229,7 @@ async function findJsonTranslationFiles(sourceDir: string): Promise<string[]> {
             '**/test/**',
           ],
           absolute: true,
-        });
+        }).sort();
         jsonFiles.push(...filesFromRoot);
       }
     } catch {
@@ -428,7 +428,7 @@ async function findBackstagePluginTranslationRefs(
   const pluginRefFiles: string[] = [];
   for (const pattern of patterns) {
     try {
-      const files = glob.sync(pattern, {
+      const files = globSync(pattern, {
         cwd: backstageRepoPath,
         ignore: [
           '**/build/**',
@@ -440,7 +440,7 @@ async function findBackstagePluginTranslationRefs(
           '**/*.spec.d.ts',
         ],
         absolute: true,
-      });
+      }).sort();
       // Filter files to only include those in paths containing 'translations' or 'i18n'
       // This matches the original: grep -E "(translations|i18n)"
       // Also filter out non-English language files (ONLY extract English messages)
@@ -694,7 +694,7 @@ async function checkSourceCodeImports(
 
   for (const pattern of searchPatterns) {
     try {
-      const files = glob.sync(pattern, {
+      const files = globSync(pattern, {
         cwd: repoRoot,
         ignore: [
           '**/node_modules/**',
@@ -704,7 +704,7 @@ async function checkSourceCodeImports(
           '**/*.spec.*',
         ],
         absolute: true,
-      });
+      }).sort();
 
       for (const file of files.slice(0, 50)) {
         try {
@@ -1374,7 +1374,7 @@ async function findCorePluginsTranslatedFiles(
 
   for (const pattern of corePluginsJsonPatterns) {
     try {
-      const files = glob.sync(pattern, {
+      const files = globSync(pattern, {
         cwd: repoRoot,
         ignore: [
           '**/node_modules/**',
@@ -1383,7 +1383,7 @@ async function findCorePluginsTranslatedFiles(
           '**/test/**',
         ],
         absolute: true,
-      });
+      }).sort();
 
       const filteredFiles = filterTranslatedFiles(
         files,
@@ -1649,7 +1649,7 @@ async function processRhdhPlugins(
 ): Promise<Record<string, { en: Record<string, string> }>> {
   console.log(chalk.yellow(`📁 Scanning ${sourceDir} for translation keys...`));
 
-  const allSourceFiles = glob.sync(includePattern, {
+  const allSourceFiles = globSync(includePattern, {
     cwd: sourceDir,
     ignore: excludePattern,
     absolute: true,

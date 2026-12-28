@@ -64,6 +64,7 @@ describe('prCompassPlugin (startTestBackend)', () => {
 
   beforeEach(() => {
     mockGithubPullRequestProvider.listPullRequests.mockClear();
+    mockGithubPullRequestProvider.getPullRequest.mockClear();
   });
 
   afterAll(() => {
@@ -127,6 +128,70 @@ describe('prCompassPlugin (startTestBackend)', () => {
       expect(
         mockGithubPullRequestProvider.listPullRequests,
       ).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('GET /api/pr-compass/pull-request', () => {
+    it('returns pull request details through a registered provider', async () => {
+      const res = await request(server)
+        .get('/api/pr-compass/pull-request')
+        .query('id=github.com/acme/platform%23841&provider=github')
+        .set('authorization', mockCredentials.user.header())
+        .set(
+          SCM_TOKENS_HEADER,
+          JSON.stringify({ 'github:github.com': 'ghu_x' }),
+        );
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({
+        id: 'github.com/acme/platform#841',
+        title: 'Add retry to the API client',
+        description: "Description of 'Add retry to the API client'",
+        ciStatus: { state: 'Success' },
+        comments: [
+          {
+            id: 'github.com/acme/platform#841/comment/1',
+            body: 'Comment body',
+          },
+        ],
+      });
+      expect(mockGithubPullRequestProvider.getPullRequest).toHaveBeenCalledWith(
+        expect.objectContaining({
+          host: 'github.com',
+          token: 'ghu_x',
+          repo: 'acme/platform',
+          number: 841,
+        }),
+      );
+    });
+
+    it('returns 404 when no source combines the provider and host', async () => {
+      const res = await request(server)
+        .get('/api/pr-compass/pull-request')
+        .query('id=github.com/acme/platform%23841&provider=gitlab')
+        .set('authorization', mockCredentials.user.header())
+        .set(
+          SCM_TOKENS_HEADER,
+          JSON.stringify({ 'github:github.com': 'ghu_x' }),
+        );
+
+      expect(res.status).toBe(404);
+      expect(
+        mockGithubPullRequestProvider.getPullRequest,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 for a pull request the provider does not know', async () => {
+      const res = await request(server)
+        .get('/api/pr-compass/pull-request')
+        .query('id=github.com/acme/unknown%23999&provider=github')
+        .set('authorization', mockCredentials.user.header())
+        .set(
+          SCM_TOKENS_HEADER,
+          JSON.stringify({ 'github:github.com': 'ghu_x' }),
+        );
+
+      expect(res.status).toBe(404);
     });
   });
 

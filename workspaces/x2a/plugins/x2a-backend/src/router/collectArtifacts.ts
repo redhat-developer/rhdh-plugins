@@ -289,8 +289,7 @@ export function registerCollectArtifactsRoutes(
 
         const callbackToken = CallbackToken.from(jobWithToken.callbackToken);
         const providedSignature = req.headers['x-callback-signature'] as
-          | string
-          | undefined;
+          string | undefined;
 
         authHandler.validateSignature(
           rawBody,

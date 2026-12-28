@@ -4,7 +4,7 @@ kind: Component
 metadata:
   name: red-hat-developer-hub-bulk-import-backend
   title: '@red-hat-developer-hub/backstage-plugin-bulk-import-backend'
-  description: Bulk Import Backend Plugin
+  description: Provides the REST API that handles bulk software catalog imports.
   annotations:
     github.com/project-slug: red-hat-developer-hub/backstage-plugins
     github.com/team-slug: rhdh/maintainers-plugins
@@ -17,9 +17,8 @@ metadata:
 spec:
   type: backstage-backend-plugin
   lifecycle: active
-  owner: rhdh-team
-  system: rhdh
-  subcomponentOf: red-hat-developer-hub-bulk-import
+  owner: group:default/rhdh-team
+  subcomponentOf: component:default/red-hat-developer-hub-bulk-import
   providesApis:
     - red-hat-developer-hub-bulk-import-backend-api
 

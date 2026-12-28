@@ -124,7 +124,7 @@ describe('WorkflowBuilderPage', () => {
       `specVersion: "${DEFAULT_WORKFLOW_SPEC_VERSION}"`,
     );
     expect(
-      screen.getByTestId('builder-files-starter-warning'),
+      screen.getByTestId('builder-files-not-ready-alert'),
     ).toBeInTheDocument();
     expect(screen.getByTestId('builder-files-copy')).toBeInTheDocument();
     expect(screen.getByTestId('builder-files-download')).toBeInTheDocument();

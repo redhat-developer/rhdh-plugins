@@ -15,7 +15,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { glob } from 'glob';
+import { globSync } from 'glob';
 import yaml from 'js-yaml';
 import { Entity } from '@backstage/catalog-model';
 import { JsonFileData } from '../types';
@@ -56,7 +56,10 @@ export const findTopmostFolder = (
 export const readYamlFiles = <T extends Entity>(
   folderPath: string,
 ): JsonFileData<T>[] => {
-  const yamlFiles = glob.sync(path.join(folderPath, '**/*.@(yaml|yml)'));
+  // glob >= 9 no longer sorts results; sort to keep the order deterministic
+  const yamlFiles = globSync(path.join(folderPath, '**/*.@(yaml|yml)')).sort(
+    (a, b) => a.localeCompare(b, 'en'),
+  );
   const jsonFiles: JsonFileData<T>[] = [];
 
   yamlFiles.forEach(filePath => {

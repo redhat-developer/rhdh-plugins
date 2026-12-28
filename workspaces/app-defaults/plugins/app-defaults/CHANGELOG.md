@@ -1,5 +1,12 @@
 # @red-hat-developer-hub/backstage-plugin-app-defaults
 
+## 2.1.2
+
+### Patch Changes
+
+- 4e74ecc: Align the `@backstage-community/plugin-rbac-common` dependency with the current RBAC major (`^2.3.0`), dropping the stale v1 major. The `policyEntityCreatePermission` export used by this plugin is unchanged in v2.
+  - @red-hat-developer-hub/backstage-plugin-app-react@2.1.2
+
 ## 2.1.1
 
 ### Patch Changes

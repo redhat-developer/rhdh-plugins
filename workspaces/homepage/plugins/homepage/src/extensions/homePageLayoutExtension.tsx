@@ -39,9 +39,8 @@ export const homePageLayoutExtension =
 
       return originalFactory({
         loader: async () => {
-          const { HomePageLayout } = await import(
-            '../components/HomePageLayout'
-          );
+          const { HomePageLayout } =
+            await import('../components/HomePageLayout');
 
           return function CustomHomePageLayout({ widgets }) {
             return (

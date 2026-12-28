@@ -10,6 +10,6 @@ metadata:
   #   backstage.io/techdocs-ref: dir:.
 spec:
   type: backstage-plugin
-  owner: rhdh-ui-team
+  owner: group:default/rhdh-ui-team
   lifecycle: active
-  subcomponentOf: rhdh-plugins
+  system: rhdh-plugins

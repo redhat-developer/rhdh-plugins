@@ -22,9 +22,4 @@
  * @public
  */
 export type JobStatusEnum =
-  | 'pending'
-  | 'running'
-  | 'success'
-  | 'error'
-  | 'cancelled'
-  | 'stale';
+  'pending' | 'running' | 'success' | 'error' | 'cancelled' | 'stale';

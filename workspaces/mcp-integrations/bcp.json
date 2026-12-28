@@ -1,3 +1,4 @@
 {
-  "listDeprecations": true
+  "listDeprecations": true,
+  "knip-reports": true
 }
