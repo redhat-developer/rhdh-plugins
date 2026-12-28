@@ -1,5 +1,11 @@
 # @red-hat-developer-hub/backstage-plugin-homepage
 
+## 3.3.1
+
+### Patch Changes
+
+- 7be446f: Updated dependency `@testing-library/user-event` to `14.6.15`.
+
 ## 3.3.0
 
 ### Minor Changes
