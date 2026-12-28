@@ -1,5 +1,13 @@
 # @red-hat-developer-hub/translations-cli
 
+## 0.5.1
+
+### Patch Changes
+
+- c36a052: Docs-only: point TESTING.md examples at cli-modules / app-defaults after the
+  global-header and translations migrations. No package release needed.
+- 2c64baa: Upgrade `glob` from v8 to v14, in line with Backstage, and drop the `@types/glob` dev dependency because glob v14 ships its own types. File discovery results are still sorted explicitly, so output order does not change.
+
 ## 0.5.0
 
 ### Minor Changes
