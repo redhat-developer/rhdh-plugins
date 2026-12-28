@@ -132,6 +132,31 @@ for (const mode of ['Overlay', 'Dock to window'] as const) {
       await notebooks.expectDocumentFileListedInSidebar(fileName);
     });
 
+    test('display mode switch preserves notebook draft prompt', async () => {
+      const draft = `RHIDP-20605 draft ${mode}`;
+      const otherMode: DisplayMode =
+        mode === 'Overlay' ? 'Dock to window' : 'Overlay';
+
+      const input = notebooks.composerInput();
+      await expect(input).toBeEnabled({ timeout: 10_000 });
+      await input.fill(draft);
+      await expect(input).toHaveValue(draft);
+
+      await selectDisplayMode(sharedPage, translations, otherMode);
+
+      await expect(notebooks.notebooksTab()).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      const inputAfterSwitch = notebooks.composerInput();
+      await expect(inputAfterSwitch).toBeEnabled({ timeout: 10_000 });
+      await expect(inputAfterSwitch).toHaveValue(draft);
+
+      // Return to the describe's starting mode for subsequent serial tests.
+      await selectDisplayMode(sharedPage, translations, mode);
+      await expect(notebooks.composerInput()).toHaveValue(draft);
+    });
+
     test('remove resource modal renders within panel', async () => {
       await notebooks.ensureDocumentSidebarExpanded();
       await notebooks.openDeleteFirstDocumentConfirmation();

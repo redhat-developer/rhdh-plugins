@@ -34,6 +34,8 @@ describe('useLightspeedDrawerContext', () => {
     setDraftMessage: jest.fn(),
     draftFileContents: [],
     setDraftFileContents: jest.fn(),
+    notebookDraftMessage: '',
+    setNotebookDraftMessage: jest.fn(),
     consumePendingOverlayThreadHandoff: jest.fn(() => false),
     shellViewTab: 0,
     setShellViewTab: jest.fn(),
@@ -264,5 +266,47 @@ describe('useLightspeedDrawerContext', () => {
 
     result.current.setDraftMessage('new draft message');
     expect(mockSetDraftMessage).toHaveBeenCalledWith('new draft message');
+  });
+
+  it('should return notebookDraftMessage from context', () => {
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <LightspeedDrawerContext.Provider
+        value={{
+          ...mockContextValue,
+          notebookDraftMessage: 'notebook draft prompt',
+        }}
+      >
+        {children}
+      </LightspeedDrawerContext.Provider>
+    );
+
+    const { result } = renderHook(() => useLightspeedDrawerContext(), {
+      wrapper,
+    });
+
+    expect(result.current.notebookDraftMessage).toBe('notebook draft prompt');
+  });
+
+  it('should provide working setNotebookDraftMessage function', () => {
+    const mockSetNotebookDraftMessage = jest.fn();
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <LightspeedDrawerContext.Provider
+        value={{
+          ...mockContextValue,
+          setNotebookDraftMessage: mockSetNotebookDraftMessage,
+        }}
+      >
+        {children}
+      </LightspeedDrawerContext.Provider>
+    );
+
+    const { result } = renderHook(() => useLightspeedDrawerContext(), {
+      wrapper,
+    });
+
+    result.current.setNotebookDraftMessage('new notebook draft');
+    expect(mockSetNotebookDraftMessage).toHaveBeenCalledWith(
+      'new notebook draft',
+    );
   });
 });

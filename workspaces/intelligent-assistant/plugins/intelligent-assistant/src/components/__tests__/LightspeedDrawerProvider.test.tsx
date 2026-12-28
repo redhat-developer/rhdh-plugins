@@ -69,6 +69,8 @@ function baseContextValue(): LightspeedDrawerContextType {
     setDraftMessage: jest.fn(),
     draftFileContents: [],
     setDraftFileContents: jest.fn(),
+    notebookDraftMessage: '',
+    setNotebookDraftMessage: jest.fn(),
     consumePendingOverlayThreadHandoff: jest.fn(() => false),
     shellViewTab: 0,
     setShellViewTab: jest.fn(),

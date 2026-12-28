@@ -168,6 +168,13 @@ export class NotebookSurfacePage {
     });
   }
 
+  /** Notebook message composer (enabled once at least one resource is attached). */
+  composerInput(): Locator {
+    return this.chatbotRegion().getByRole('textbox', {
+      name: this.t['notebook.view.input.placeholder'],
+    });
+  }
+
   sidebarCollapseButton(): Locator {
     return this.page.getByRole('button', {
       name: this.t['notebook.view.sidebar.collapse'],

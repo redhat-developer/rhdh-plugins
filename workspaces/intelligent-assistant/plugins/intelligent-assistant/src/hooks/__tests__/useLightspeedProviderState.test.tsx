@@ -70,6 +70,12 @@ function HookHarness() {
       </div>
       <div data-testid="shell-view-tab">{contextValue.shellViewTab}</div>
       <div data-testid="settings-tab">{contextValue.settingsTab ?? 'none'}</div>
+      <div data-testid="notebook-draft">
+        {contextValue.notebookDraftMessage || 'empty'}
+      </div>
+      <div data-testid="active-notebook-id">
+        {contextValue.activeNotebookId ?? 'none'}
+      </div>
       <button
         type="button"
         data-testid="toggle-button"
@@ -186,6 +192,43 @@ function HookHarness() {
         onClick={() => contextValue.setDisplayMode(ChatbotDisplayMode.embedded)}
       >
         Set embedded plain
+      </button>
+      <button
+        type="button"
+        data-testid="set-notebook-draft"
+        onClick={() =>
+          contextValue.setNotebookDraftMessage('preserve me across modes')
+        }
+      >
+        Set notebook draft
+      </button>
+      <button
+        type="button"
+        data-testid="clear-notebook-draft"
+        onClick={() => contextValue.setNotebookDraftMessage('')}
+      >
+        Clear notebook draft
+      </button>
+      <button
+        type="button"
+        data-testid="set-notebook-a"
+        onClick={() => contextValue.setActiveNotebookId('notebook-a')}
+      >
+        Open notebook A
+      </button>
+      <button
+        type="button"
+        data-testid="set-notebook-b"
+        onClick={() => contextValue.setActiveNotebookId('notebook-b')}
+      >
+        Open notebook B
+      </button>
+      <button
+        type="button"
+        data-testid="set-notebook-a-again"
+        onClick={() => contextValue.setActiveNotebookId('notebook-a')}
+      >
+        Reopen notebook A
       </button>
     </div>
   );
@@ -697,6 +740,105 @@ describe('useLightspeedProviderState', () => {
           'late-from-stream',
         );
       });
+    });
+  });
+
+  describe('notebook draft message', () => {
+    it('preserves notebook draft across display mode changes', async () => {
+      renderWithRouter();
+
+      screen.getByTestId('set-notebook-a').click();
+      screen.getByTestId('set-notebook-draft').click();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('notebook-draft')).toHaveTextContent(
+          'preserve me across modes',
+        );
+      });
+
+      screen.getByTestId('set-mode-button').click();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('display-mode')).toHaveTextContent(
+          ChatbotDisplayMode.docked,
+        );
+      });
+
+      expect(screen.getByTestId('notebook-draft')).toHaveTextContent(
+        'preserve me across modes',
+      );
+      expect(screen.getByTestId('active-notebook-id')).toHaveTextContent(
+        'notebook-a',
+      );
+    });
+
+    it('clears notebook draft when switching to a different notebook', async () => {
+      renderWithRouter();
+
+      screen.getByTestId('set-notebook-a').click();
+      screen.getByTestId('set-notebook-draft').click();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('notebook-draft')).toHaveTextContent(
+          'preserve me across modes',
+        );
+      });
+
+      screen.getByTestId('set-notebook-b').click();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('active-notebook-id')).toHaveTextContent(
+          'notebook-b',
+        );
+        expect(screen.getByTestId('notebook-draft')).toHaveTextContent('empty');
+      });
+    });
+
+    it('keeps notebook draft when setting the same notebook id again', async () => {
+      renderWithRouter();
+
+      screen.getByTestId('set-notebook-a').click();
+      screen.getByTestId('set-notebook-draft').click();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('notebook-draft')).toHaveTextContent(
+          'preserve me across modes',
+        );
+      });
+
+      screen.getByTestId('set-notebook-a-again').click();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('active-notebook-id')).toHaveTextContent(
+          'notebook-a',
+        );
+      });
+
+      expect(screen.getByTestId('notebook-draft')).toHaveTextContent(
+        'preserve me across modes',
+      );
+    });
+
+    it('does not restore stale draft after clearing', async () => {
+      renderWithRouter();
+
+      screen.getByTestId('set-notebook-a').click();
+      screen.getByTestId('set-notebook-draft').click();
+      screen.getByTestId('clear-notebook-draft').click();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('notebook-draft')).toHaveTextContent('empty');
+      });
+
+      screen.getByTestId('set-mode-button').click();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('display-mode')).toHaveTextContent(
+          ChatbotDisplayMode.docked,
+        );
+      });
+
+      expect(screen.getByTestId('notebook-draft')).toHaveTextContent('empty');
     });
   });
 });

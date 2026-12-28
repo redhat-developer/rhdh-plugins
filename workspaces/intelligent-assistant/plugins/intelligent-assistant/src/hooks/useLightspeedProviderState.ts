@@ -72,10 +72,11 @@ export function useLightspeedProviderState(): {
   const [draftFileContents, setDraftFileContentsState] = useState<
     FileContent[]
   >([]);
+  const [notebookDraftMessage, setNotebookDraftMessageState] = useState('');
   const [shellViewTab, setShellViewTabState] = useState(0);
-  const [activeNotebookId, setActiveNotebookId] = useState<string | undefined>(
-    undefined,
-  );
+  const [activeNotebookId, setActiveNotebookIdState] = useState<
+    string | undefined
+  >(undefined);
   const [settingsTab, setSettingsTabState] = useState<SettingsTab | null>(null);
   const setSettingsTab = useCallback((tab: SettingsTab | null) => {
     setSettingsTabState(tab);
@@ -326,6 +327,23 @@ export function useLightspeedProviderState(): {
     setDraftFileContentsState(files);
   }, []);
 
+  const setNotebookDraftMessage = useCallback((message: string) => {
+    setNotebookDraftMessageState(message);
+  }, []);
+
+  const activeNotebookIdRef = useRef(activeNotebookId);
+  activeNotebookIdRef.current = activeNotebookId;
+
+  // Clear notebook draft when switching notebooks so drafts do not leak.
+  // Display-mode remounts keep the same id, so the draft is preserved.
+  const setActiveNotebookId = useCallback((id: string | undefined) => {
+    if (activeNotebookIdRef.current !== id) {
+      setNotebookDraftMessageState('');
+    }
+    activeNotebookIdRef.current = id;
+    setActiveNotebookIdState(id);
+  }, []);
+
   const consumePendingOverlayThreadHandoff = useCallback(() => {
     if (!pendingOverlayThreadHandoffRef.current) {
       return false;
@@ -401,6 +419,8 @@ export function useLightspeedProviderState(): {
       setDraftMessage,
       draftFileContents,
       setDraftFileContents,
+      notebookDraftMessage,
+      setNotebookDraftMessage,
       consumePendingOverlayThreadHandoff,
       shellViewTab,
       setShellViewTab,
@@ -421,6 +441,8 @@ export function useLightspeedProviderState(): {
       setDraftMessage,
       draftFileContents,
       setDraftFileContents,
+      notebookDraftMessage,
+      setNotebookDraftMessage,
       consumePendingOverlayThreadHandoff,
       shellViewTab,
       setShellViewTab,

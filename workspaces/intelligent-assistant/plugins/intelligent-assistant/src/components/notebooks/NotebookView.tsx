@@ -57,6 +57,7 @@ import { useRenameDocument } from '../../hooks/notebooks/useRenameDocument';
 import { useRenameNotebookWithAlert } from '../../hooks/notebooks/useRenameNotebookWithAlert';
 import { useUploadDocument } from '../../hooks/notebooks/useUploadDocument';
 import { useConversationMessages } from '../../hooks/useConversationMessages';
+import { useLightspeedDrawerContext } from '../../hooks/useLightspeedDrawerContext';
 import { useNotebookWelcomePrompts } from '../../hooks/useNotebookWelcomePrompts';
 import { useStopConversation } from '../../hooks/useStopConversation';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -354,6 +355,8 @@ export const NotebookView = ({
   const configApi = useApi(configApiRef);
   const notebooksApi = useApi(notebooksApiRef);
   const { mutateAsync: notebookCreateMessage } = useCreateNotebookMessage();
+  const { notebookDraftMessage, setNotebookDraftMessage } =
+    useLightspeedDrawerContext();
 
   // Use notebook-specific model from config instead of chat's selected model
   const notebookModel =
@@ -447,6 +450,7 @@ export const NotebookView = ({
     (message: string | number) => {
       const text = message.toString();
       if (!text.trim()) return;
+      setNotebookDraftMessage('');
       setAnnouncement(
         t('conversation.announcement.userMessage', { prompt: text }),
       );
@@ -473,6 +477,7 @@ export const NotebookView = ({
       notebookModel,
       notebookCreateMessage,
       sessionId,
+      setNotebookDraftMessage,
       t,
     ],
   );
@@ -980,6 +985,10 @@ export const NotebookView = ({
                             hasStopButton={false}
                             isSendButtonDisabled
                             isDisabled
+                            value={notebookDraftMessage}
+                            onChange={(_event, nextValue) =>
+                              setNotebookDraftMessage(String(nextValue))
+                            }
                             onSendMessage={sendMessage}
                             placeholder={t('notebook.view.input.placeholder')}
                             forceMultilineLayout
@@ -1002,6 +1011,10 @@ export const NotebookView = ({
                           isStreaming ? handleStopButton : undefined
                         }
                         isSendButtonDisabled={isStreaming}
+                        value={notebookDraftMessage}
+                        onChange={(_event, nextValue) =>
+                          setNotebookDraftMessage(String(nextValue))
+                        }
                         onSendMessage={sendMessage}
                         placeholder={t('notebook.view.input.placeholder')}
                         forceMultilineLayout
