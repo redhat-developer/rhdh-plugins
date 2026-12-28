@@ -19,9 +19,9 @@ import { assertError } from '@backstage/errors';
 
 type ActionFunc = (...args: any[]) => Promise<void>;
 type ActionExports<TModule extends object> = {
-  [KName in keyof TModule as TModule[KName] extends ActionFunc
-    ? KName
-    : never]: TModule[KName];
+  [
+    KName in keyof TModule as TModule[KName] extends ActionFunc ? KName : never
+  ]: TModule[KName];
 };
 
 // Wraps an action function so that it always exits and handles errors
@@ -64,6 +64,14 @@ export const registerCommands = (program: Command) => {
   program
     .command('workspace')
     .command('create')
+    .option(
+      '--name <name>',
+      'Name of the new workspace (skips the interactive name prompt)',
+    )
+    .option(
+      '--owner <owner>',
+      'GitHub handle or group for the workspace owner (skips the interactive owner prompt)',
+    )
     .action(lazy(() => import('./workspace/create'), 'default'));
 
   const lintCommand = program

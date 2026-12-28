@@ -1,0 +1,17 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ${{ values.name | dump }}
+  description: ${{ values.description | dump }}
+  tags:
+    - java
+    - maven
+    - security-remediation
+  annotations:
+    security-remediation.io/component-purl: pkg:maven/com.redhat.lightwell.demo/${{ values.name }}@1.0.0
+    # Pin a specific SBOM only when the package URL match is wrong or ambiguous.
+    # security-remediation.io/sbom-id: urn:uuid:...
+spec:
+  type: service
+  owner: ${{ values.owner | dump }}
+  lifecycle: experimental

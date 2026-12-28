@@ -32,7 +32,7 @@ import {
 } from './types';
 
 describe('buildWorkflowFiles', () => {
-  it('serializes the five MVP step types under spec 0.8', () => {
+  it('serializes the five step types under spec 0.8', () => {
     let steps = [createDefaultStartStep()];
     steps = appendStep(steps, createStep('inject', 'Inject data'));
     steps = appendStep(steps, createStep('switch', 'Choose path'));

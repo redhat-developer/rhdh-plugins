@@ -23,6 +23,7 @@ import { adoptionInsightsTranslationRef } from './ref';
  */
 const adoptionInsightsTranslationJa = createTranslationMessages({
   ref: adoptionInsightsTranslationRef,
+  full: true,
   messages: {
     'activeUsers.averagePrefix': '平均ピークアクティブユーザー数は',
     'activeUsers.averageSuffix': ' でした (対象期間中)。',

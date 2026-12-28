@@ -1,0 +1,62 @@
+---
+# https://backstage.io/docs/features/software-catalog/descriptor-format#kind-system
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: examples
+spec:
+  owner: guests
+---
+# https://backstage.io/docs/features/software-catalog/descriptor-format#kind-component
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: example-website
+spec:
+  type: website
+  lifecycle: experimental
+  owner: guests
+  system: examples
+  providesApis: [example-grpc-api]
+---
+# https://backstage.io/docs/features/software-catalog/descriptor-format#kind-api
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: example-grpc-api
+spec:
+  type: grpc
+  lifecycle: experimental
+  owner: guests
+  system: examples
+  definition: |
+    syntax = "proto3";
+
+    service Exampler {
+      rpc Example (ExampleMessage) returns (ExampleMessage) {};
+    }
+
+    message ExampleMessage {
+      string example = 1;
+    };
+---
+# Security remediation demo component. Upload examples/demo/sbom.cdx.json from the
+# Security remediation tab, or pin the returned id with the security-remediation.io/sbom-id
+# annotation.
+# apiVersion: backstage.io/v1alpha1
+# kind: Component
+# metadata:
+#   name: hello-world-app
+#   description: Java service used to demonstrate SBOM-driven remediation with security-remediation
+#   tags:
+#     - java
+#     - maven
+#     - security-remediation
+#   annotations:
+#     backstage.io/source-location: url:https://github.com/redhat-ads-tech/LightwellDeveloperDemo
+#     security-remediation.io/devspaces-devfile: my-app/devfile.yaml
+#     security-remediation.io/component-purl: pkg:maven/com.example/hello-world-app@1.0-SNAPSHOT
+# spec:
+#   type: service
+#   lifecycle: experimental
+#   owner: guests

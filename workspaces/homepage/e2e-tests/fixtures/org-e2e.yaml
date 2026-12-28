@@ -9,4 +9,3 @@ spec:
   # In both groups so unless can win on overlapping membership
   memberOf: [admins, developers]
 ---
-

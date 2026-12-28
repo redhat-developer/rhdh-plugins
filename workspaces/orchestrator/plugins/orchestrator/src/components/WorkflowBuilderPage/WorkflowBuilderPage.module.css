@@ -3,7 +3,7 @@
   --builder-recessed: var(--bui-bg-neutral-on-surface-0, #f2f2f2);
   /*
    * Step stroke / badge fallbacks when PF tokens are unset (local Backstage).
-   * Values match prototype light-theme resolved PF tokens.
+   * Values match light-theme resolved PF tokens.
    */
   --builder-step-stroke-brand: #0066cc;
   --builder-step-stroke-success: #3d7317;
@@ -28,7 +28,7 @@
 :global([data-theme='dark']) .page {
   --builder-surface: var(--bui-redhat-theme-bg-primary, #292929);
   --builder-recessed: var(--bui-bg-neutral-on-surface-0, #151515);
-  /* Prototype dark-theme resolved PF tokens. */
+  /* Dark-theme resolved PF tokens. */
   --builder-step-stroke-brand: #92c5f9;
   --builder-step-stroke-success: #87bb62;
   --builder-step-stroke-info: #b6a6e9;

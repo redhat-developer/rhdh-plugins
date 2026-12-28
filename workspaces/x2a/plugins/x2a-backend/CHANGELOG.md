@@ -1,5 +1,15 @@
 # @red-hat-developer-hub/backstage-plugin-x2a-backend
 
+## 2.2.1
+
+### Patch Changes
+
+- 6e7679a: Generate AAP Config-as-Code during Publish and add a Scaffolder action for publishing the generated files to an AAP configuration repository.
+- 24c4e72: Restore the AAP project sync and link in the publish phase.
+- Updated dependencies [6e7679a]
+  - @red-hat-developer-hub/backstage-plugin-x2a-common@2.2.1
+  - @red-hat-developer-hub/backstage-plugin-x2a-node@1.1.2
+
 ## 2.2.0
 
 ### Minor Changes

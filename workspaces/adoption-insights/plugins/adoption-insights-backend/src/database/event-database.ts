@@ -49,6 +49,7 @@ export interface EventDatabase {
     errorMessage: string,
     maxRetries: number,
   ): Promise<void>;
+  deleteAllEvents(): Promise<void>;
   isJsonSupported(): boolean;
   isTimezoneSupported(): boolean;
   isPartitionSupported(): boolean;

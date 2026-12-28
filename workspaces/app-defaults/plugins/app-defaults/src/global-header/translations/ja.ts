@@ -23,6 +23,7 @@ import { globalHeaderTranslationRef } from './ref';
  */
 const globalHeaderTranslationJa = createTranslationMessages({
   ref: globalHeaderTranslationRef,
+  full: true,
   messages: {
     'help.tooltip': 'ヘルプ',
     'help.noSupportLinks': 'サポートリンクがありません',
@@ -70,6 +71,7 @@ const globalHeaderTranslationJa = createTranslationMessages({
     'create.templates.noTemplatesAvailable':
       '利用できるテンプレートがありません',
     'components.visualizerDashboard': 'ビジュアライザーダッシュボード',
+    'applicationLauncher.developerHub': 'Developer Hub',
   },
 });
 

@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import { Administration } from '@backstage-community/plugin-rbac';
 import {
   Sidebar,
   SidebarDivider,
@@ -36,9 +35,9 @@ export const SidebarContent = NavContentBlueprint.make({
       ));
 
       nav.take('page:app/home-redirect');
-      nav.take('page:rbac');
       const catalog = nav.take('page:catalog');
       const userSettings = nav.take('page:user-settings');
+      const rbac = nav.take('page:rbac');
 
       return (
         <Sidebar>
@@ -52,7 +51,7 @@ export const SidebarContent = NavContentBlueprint.make({
           </SidebarGroup>
           <SidebarSpace />
           <SidebarDivider />
-          <Administration />
+          {rbac}
           <SidebarGroup
             label="Settings"
             icon={<UserSettingsSignInAvatar />}

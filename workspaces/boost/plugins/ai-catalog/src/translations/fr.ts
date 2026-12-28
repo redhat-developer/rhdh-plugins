@@ -23,6 +23,7 @@ import { aiCatalogTranslationRef } from './ref';
  */
 const aiCatalogTranslationFr = createTranslationMessages({
   ref: aiCatalogTranslationRef,
+  full: true,
   messages: {
     'catalog.card.sourceTitle': 'Source',
     'catalog.card.sourceAssetsTitle': 'Ressources de cette source',

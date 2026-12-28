@@ -1,0 +1,7 @@
+dist
+dist-types
+coverage
+.vscode
+.eslintrc.js
+*.local.yaml
+knip-report.md

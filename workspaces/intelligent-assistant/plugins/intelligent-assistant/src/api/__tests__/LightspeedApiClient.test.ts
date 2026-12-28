@@ -849,5 +849,27 @@ describe('LightspeedApiClient', () => {
         client.createMessage('Hello', 'granite', 'openai', 'conv-123', []),
       ).rejects.toThrow('failed to create message: Invalid request');
     });
+
+    it('should forward AbortSignal to fetch', async () => {
+      const mockReader = { read: jest.fn() };
+      const mockBody = { getReader: jest.fn().mockReturnValue(mockReader) };
+      const controller = new AbortController();
+
+      mockFetchApi.fetch.mockResolvedValue({
+        ok: true,
+        body: mockBody,
+      } as unknown as Response);
+
+      await client.createMessage('Hello', 'granite', 'openai', 'conv-123', [], {
+        signal: controller.signal,
+      });
+
+      expect(mockFetchApi.fetch).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({
+          signal: controller.signal,
+        }),
+      );
+    });
   });
 });

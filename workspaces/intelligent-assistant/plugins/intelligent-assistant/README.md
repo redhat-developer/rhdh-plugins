@@ -174,7 +174,7 @@ The Skills menu and status messages follow the selected application language. Sk
 
 ### Display modes and chat continuity
 
-Intelligent assistant supports multiple **display modes** from the chatbot options (3-dots) menu (for example overlay, docked, embedded, and fullscreen). Switching modes can remount the chat surface; your **current conversation** and **tool-call metadata** for that thread stay with the session so the active chat is not reset. Live streaming text may not update continuously across a mode switch until the assistant response finishes loading.
+Intelligent assistant supports multiple **display modes** from the chatbot options (3-dots) menu (for example overlay, docked, embedded, and fullscreen). Switching modes can remount the chat surface; your **current conversation**, **in-flight stream** (tokens, tool calls, Stop), and **tool-call metadata** stay with the session so the active chat is not reset. Exiting fullscreen restores the page you were on before entering it (falling back to `/catalog` when there is no prior path).
 
 ### Screen Context
 

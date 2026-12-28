@@ -431,6 +431,28 @@ describe('useLightspeedProviderState', () => {
         expect(screen.getByTestId('shell-view-tab')).toHaveTextContent('1');
       });
     });
+
+    it('restores pre-fullscreen path when leaving embedded for overlay', async () => {
+      renderWithRouter(['/topology?tab=graph']);
+
+      screen.getByTestId('set-embedded-plain').click();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('pathname')).toHaveTextContent(
+          '/intelligent-assistant',
+        );
+      });
+
+      screen.getByTestId('set-overlay-mode').click();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('pathname')).toHaveTextContent('/topology');
+        expect(screen.getByTestId('search')).toHaveTextContent('?tab=graph');
+        expect(screen.getByTestId('display-mode')).toHaveTextContent(
+          ChatbotDisplayMode.default,
+        );
+      });
+    });
   });
 
   describe('/intelligent-assistant route handling', () => {
@@ -627,7 +649,7 @@ describe('useLightspeedProviderState', () => {
       });
     });
 
-    it('navigates to /catalog when switching from fullscreen route to overlay', async () => {
+    it('falls back to /catalog when leaving fullscreen with no stored return path', async () => {
       displayModeSettingsRef.displayMode = ChatbotDisplayMode.embedded;
 
       renderWithRouter(['/intelligent-assistant/conversation/stream-done']);
@@ -651,24 +673,26 @@ describe('useLightspeedProviderState', () => {
     it('does not navigate to /intelligent-assistant when late stream sets id after overlay switch', async () => {
       displayModeSettingsRef.displayMode = ChatbotDisplayMode.embedded;
 
-      renderWithRouter(['/intelligent-assistant/conversation/before-switch']);
+      renderWithRouter(['/topology']);
+
+      screen.getByTestId('set-embedded-plain').click();
 
       await waitFor(() => {
         expect(screen.getByTestId('pathname')).toHaveTextContent(
-          '/intelligent-assistant/conversation/before-switch',
+          '/intelligent-assistant',
         );
       });
 
       screen.getByTestId('set-overlay-mode').click();
 
       await waitFor(() => {
-        expect(screen.getByTestId('pathname')).toHaveTextContent('/catalog');
+        expect(screen.getByTestId('pathname')).toHaveTextContent('/topology');
       });
 
       screen.getByTestId('late-conversation-id').click();
 
       await waitFor(() => {
-        expect(screen.getByTestId('pathname')).toHaveTextContent('/catalog');
+        expect(screen.getByTestId('pathname')).toHaveTextContent('/topology');
         expect(screen.getByTestId('conversation-id')).toHaveTextContent(
           'late-from-stream',
         );

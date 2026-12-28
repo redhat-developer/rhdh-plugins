@@ -106,6 +106,12 @@
   min-height: 32px;
 }
 
+/* Multi-line fields need block padding so the first line does not touch the
+   top border (single-line inputs stay vertically centered via min-height). */
+.outlinedFields textarea {
+  padding-block: 8px !important;
+}
+
 .outlinedFields [class*='SearchFieldInputWrapper'] {
   background-color: transparent !important;
   border: none !important;

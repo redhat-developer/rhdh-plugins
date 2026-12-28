@@ -18,6 +18,7 @@ import { lazy, PropsWithChildren, Suspense } from 'react';
 
 import { useLightspeedProviderState } from '../hooks/useLightspeedProviderState';
 import { ChatLoadingFallback } from './ChatLoadingFallback';
+import { ChatStreamProvider } from './ChatStreamProvider';
 import { LightspeedDrawerContext } from './LightspeedDrawerContext';
 import { NotebookStreamProvider } from './notebooks/NotebookStreamProvider';
 
@@ -36,17 +37,19 @@ export const LightspeedDrawerProvider = ({ children }: PropsWithChildren) => {
 
   return (
     <LightspeedDrawerContext.Provider value={contextValue}>
-      <NotebookStreamProvider>
-        {children}
-        {shouldRenderOverlayModal && (
-          <Suspense fallback={<ChatLoadingFallback variant="overlay" />}>
-            <LazyLightspeedOverlayChat
-              displayMode={contextValue.displayMode}
-              onEscapePress={() => closeChatbot()}
-            />
-          </Suspense>
-        )}
-      </NotebookStreamProvider>
+      <ChatStreamProvider>
+        <NotebookStreamProvider>
+          {children}
+          {shouldRenderOverlayModal && (
+            <Suspense fallback={<ChatLoadingFallback variant="overlay" />}>
+              <LazyLightspeedOverlayChat
+                displayMode={contextValue.displayMode}
+                onEscapePress={() => closeChatbot()}
+              />
+            </Suspense>
+          )}
+        </NotebookStreamProvider>
+      </ChatStreamProvider>
     </LightspeedDrawerContext.Provider>
   );
 };

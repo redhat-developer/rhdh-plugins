@@ -1,6 +1,6 @@
 {
   "name": "@red-hat-developer-hub/backstage-plugin-orchestrator-backend",
-  "version": "8.16.2",
+  "version": "8.16.4",
   "license": "Apache-2.0",
   "main": "src/index.ts",
   "types": "src/index.ts",
@@ -91,7 +91,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@backstage-community/plugin-rbac-common": "^1.29.0",
+    "@backstage-community/plugin-rbac-common": "^2.3.0",
     "@backstage/backend-test-utils": "^1.12.0",
     "@backstage/cli": "^0.36.8",
     "@backstage/plugin-mcp-actions-backend": "^0.2.4",
@@ -101,11 +101,11 @@
     "@types/fs-extra": "11.0.4",
     "@types/luxon": "^3.7.1",
     "@types/supertest": "^7.2.0",
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "supertest": "^7.2.2"
   },
   "peerDependencies": {
-    "@backstage-community/plugin-rbac-common": "^1.28.0"
+    "@backstage-community/plugin-rbac-common": "^2.0.0"
   },
   "maintainers": [
     "@mlibra",

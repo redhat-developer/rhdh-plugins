@@ -53,7 +53,16 @@ export const BaseOrchestratorPage = ({
         type={type}
         typeLink={typeLink}
       >
-        {headerAction}
+        {headerAction ? (
+          // Header wraps children in a MUI Grid (`spacing={4}`), whose negative
+          // container margin pulls bare children 16px into the right padding.
+          // Compensate so page actions align with the header title/content.
+          <div
+            style={{ display: 'flex', alignItems: 'center', paddingRight: 16 }}
+          >
+            {headerAction}
+          </div>
+        ) : null}
       </Header>
       <Content noPadding={noPadding}>{children}</Content>
     </Page>

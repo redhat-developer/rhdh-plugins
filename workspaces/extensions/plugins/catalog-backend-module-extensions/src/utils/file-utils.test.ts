@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import fs from 'fs';
-import glob from 'glob';
+import { globSync } from 'glob';
 import yaml from 'js-yaml';
 import { findTopmostFolder, readYamlFiles } from './file-utils';
 
@@ -102,7 +102,7 @@ describe('findTopmostFolder', () => {
 });
 
 describe('readYamlFiles', () => {
-  const mockGlobSync = glob.sync as unknown as jest.Mock;
+  const mockGlobSync = globSync as unknown as jest.Mock;
   const mockReadFileSync = fs.readFileSync as jest.Mock;
   const mockYamlLoad = yaml.load as jest.Mock;
   const folderPath = '/path/to/yaml';
@@ -158,5 +158,17 @@ name: test-package`,
   it('returns an empty array when no files are found', () => {
     mockGlobSync.mockReturnValue([]);
     expect(readYamlFiles(folderPath)).toEqual([]);
+  });
+
+  it('reads files in sorted order', () => {
+    mockGlobSync.mockReturnValue(['b.yaml', 'c.yml', 'a.yaml']);
+    mockReadFileSync.mockImplementation((filePath: string) => filePath);
+    mockYamlLoad.mockImplementation((content: string) => ({ name: content }));
+
+    expect(readYamlFiles(folderPath).map(file => file.filePath)).toEqual([
+      'a.yaml',
+      'b.yaml',
+      'c.yml',
+    ]);
   });
 });

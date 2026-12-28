@@ -1,0 +1,21 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: rhdh-pkg-cost-management
+  title: '@red-hat-developer-hub/plugin-cost-management'
+  description: Displays OpenShift cost data, workload usage trends, and resource optimization recommendations.
+  tags:
+    - frontend-plugin
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-plugins
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/cost-management/plugins/cost-management/
+    rhdh.redhat.com/npm-package: '@red-hat-developer-hub/plugin-cost-management'
+  links:
+    - url: https://github.com/redhat-developer/rhdh-plugins/tree/main/workspaces/cost-management/plugins/cost-management
+      title: Package source
+      icon: github
+spec:
+  type: backstage-frontend-plugin
+  lifecycle: active
+  owner: group:default/resource-optimization-openshift-team
+  subcomponentOf: component:default/cost-management

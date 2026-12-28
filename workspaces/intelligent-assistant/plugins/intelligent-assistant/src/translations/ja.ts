@@ -24,6 +24,7 @@ import { intelligentAssistantTranslationRef } from './ref';
  */
 const intelligentAssistantTranslationJa = createTranslationMessages({
   ref: intelligentAssistantTranslationRef,
+  full: true,
   messages: {
     'aria.chatHistoryMenu': 'チャット履歴メニュー',
     'modelSelector.visionScreenshot.line1': '画像分析に対応しています。',
@@ -77,6 +78,8 @@ const intelligentAssistantTranslationJa = createTranslationMessages({
     'common.retry': '再試行してください',
     'conversation.addToPinnedChats': '固定',
     'conversation.announcement.responseStopped': '応答が停止しました。',
+    'conversation.stream.error':
+      '応答の生成中に問題が発生しました。もう一度お試しください。',
     'conversation.announcement.userMessage':
       'ユーザーからのメッセージ: {{prompt}}。ボットからのメッセージを読み込んでいます。',
     'conversation.category.pinnedChats': 'ピン留めされたチャット',
@@ -263,6 +266,7 @@ const intelligentAssistantTranslationJa = createTranslationMessages({
     'notebook.upload.modal.title': 'リソースを追加する',
     'notebook.view.close': 'ノートブックを閉じる',
     'notebook.view.documents.add': '追加',
+    'notebook.view.documents.count_zero': 'リソースなし',
     'notebook.view.documents.count_one': '{{count}} 個のリソース',
     'notebook.view.documents.count_other': '{{count}} 個のリソース',
     'notebook.view.documents.maxReached':
@@ -290,6 +294,7 @@ const intelligentAssistantTranslationJa = createTranslationMessages({
       'このノートブックはここに表示されなくなります。これにより、アクティビティーからプロンプト、応答、フィードバックなどの関連するアクティビティーも削除されます。',
     'notebooks.delete.title': '{{name}} を削除しますか?',
     'notebooks.delete.toast': 'ノートが削除されました!',
+    'notebooks.documents_zero': 'リソースなし',
     'notebooks.documents_one': '{{count}} 個のリソース',
     'notebooks.documents_other': '{{count}} 個のリソース',
     'notebooks.empty.action': '新しいノートブックの作成',

@@ -1,0 +1,341 @@
+app:
+  title: Security Remediation Developer Demo
+  baseUrl: http://localhost:3000
+
+  # Enable all packages by default, this will discover packages from packages/app/package.json
+  packages: all
+
+  extensions:
+    # RHDH homepage at the root; the catalog keeps its default /catalog path.
+    - page:homepage:
+        config:
+          path: /
+          title: Home
+
+    # Only the RHDH homepage is mounted; the upstream community home page and
+    # its widgets are not part of this app.
+    - page:home: false
+
+    # Renders homepage.defaultWidgets as-is. In customizable
+    # mode the grid reuses each user's saved layout, so a previously saved
+    # empty layout hides the defaults.
+    - home-page-layout:homepage/dynamic-homepage-layout:
+        config:
+          customizable: true
+
+    # Visit tracking feeds the Recently visited and Most visited widgets.
+    - api:home/visits: true
+    - app-root-element:home/visit-listener: true
+
+# Default widgets for the RHDH homepage. Entries are filtered per user by the
+# homepage backend: `if.groups` comes from catalog membership.
+homepage:
+  defaultWidgets:
+    - id: onboarding
+      ref: 'rhdh-onboarding-section'
+      tags: [public]
+      layout:
+        xl: { w: 12, h: 6 }
+        lg: { w: 12, h: 6 }
+        md: { w: 12, h: 7 }
+        sm: { w: 12, h: 8 }
+        xs: { w: 12, h: 9 }
+        xxs: { w: 12, h: 14 }
+
+    - id: entity-list
+      ref: 'rhdh-entity-section'
+      layout:
+        xl: { w: 12, h: 7 }
+        lg: { w: 12, h: 7 }
+        md: { w: 12, h: 8 }
+        sm: { w: 12, h: 9 }
+        xs: { w: 12, h: 11 }
+        xxs: { w: 12, h: 15 }
+
+    - id: template-list
+      ref: 'rhdh-template-section'
+      tags: [developer]
+      layout:
+        xl: { w: 12, h: 5 }
+        lg: { w: 12, h: 5 }
+        md: { w: 12, h: 5 }
+        sm: { w: 12, h: 5 }
+        xs: { w: 12, h: 7.5 }
+        xxs: { w: 12, h: 13.5 }
+
+    - id: quickaccess-card
+      ref: quickaccess-card
+      tags: [general]
+      layout:
+        xl: { w: 6, h: 8, x: 6 }
+        lg: { w: 6, h: 8, x: 6 }
+        md: { w: 6, h: 8, x: 6 }
+        sm: { w: 12, h: 8, x: 6 }
+        xs: { w: 12, h: 8, x: 6 }
+        xxs: { w: 12, h: 8, x: 6 }
+
+    - id: recently-visited
+      ref: recently-visited-card
+      tags: [developer]
+      layout:
+        xl: { w: 6, h: 4 }
+        lg: { w: 6, h: 4 }
+        md: { w: 6, h: 4 }
+        sm: { w: 12, h: 4 }
+        xs: { w: 12, h: 4 }
+        xxs: { w: 12, h: 4 }
+
+    - id: top-visited
+      ref: top-visited-card
+      tags: [developer]
+      layout:
+        xl: { w: 6, h: 4 }
+        lg: { w: 6, h: 4 }
+        md: { w: 6, h: 4 }
+        sm: { w: 12, h: 4 }
+        xs: { w: 12, h: 4 }
+        xxs: { w: 12, h: 4 }
+
+    # Security remediation widgets: only members of the security team see them.
+    # `ref` must match the extension name (last segment of
+    # home-page-widget:security-remediation/<name>), not params.name.
+    - id: security-remediation-component-health
+      ref: component-health-rhdh
+      if:
+        groups: [group:default/security-team]
+      layout:
+        xl: { w: 6, h: 5 }
+        lg: { w: 6, h: 5 }
+        md: { w: 6, h: 5 }
+        sm: { w: 12, h: 5 }
+        xs: { w: 12, h: 5 }
+        xxs: { w: 12, h: 5 }
+
+    - id: security-remediation-advisories
+      ref: advisories-rhdh
+      if:
+        groups: [group:default/security-team]
+      layout:
+        xl: { w: 6, h: 5 }
+        lg: { w: 6, h: 5 }
+        md: { w: 6, h: 5 }
+        sm: { w: 12, h: 5 }
+        xs: { w: 12, h: 5 }
+        xxs: { w: 12, h: 5 }
+
+organization:
+  name: Red Hat Security Remediation
+
+backend:
+  # Used for enabling authentication, secret is shared by all backend plugins
+  # See https://backstage.io/docs/auth/service-to-service-auth for
+  # information on the format
+  # auth:
+  #   keys:
+  #     - secret: ${BACKEND_SECRET}
+  baseUrl: http://localhost:7007
+  listen:
+    port: 7007
+    # Uncomment the following host directive to bind to specific interfaces
+    # host: 127.0.0.1
+  csp:
+    connect-src: ["'self'", 'http:', 'https:']
+    # Content-Security-Policy directives follow the Helmet format: https://helmetjs.github.io/#reference
+    # Default Helmet Content-Security-Policy values can be removed by setting the key to false
+  cors:
+    origin: http://localhost:3000
+    methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+    credentials: true
+  # This is for local development only, it is not recommended to use this in production
+  # The production database configuration is stored in app-config.production.yaml
+  database:
+    client: better-sqlite3
+    connection: ':memory:'
+  # see https://backstage.io/docs/ai/mcp-actions#actions-configuration for more details
+  actions:
+    pluginSources:
+      - auth
+      - catalog
+      - scaffolder
+  # workingDirectory: /tmp # Use this to configure a working directory for the scaffolder, defaults to the OS temp-dir
+
+integrations:
+  github:
+    - host: github.com
+      # This is a Personal Access Token or PAT from GitHub. You can find out how to generate this token, and more information
+      # about setting up the GitHub integration here: https://backstage.io/docs/integrations/github/locations#configuration
+      token: ${GITHUB_TOKEN}
+    ### Example for how to add your GitHub Enterprise instance using the API:
+    # - host: ghe.example.net
+    #   apiBaseUrl: https://ghe.example.net/api/v3
+    #   token: ${GHE_TOKEN}
+
+proxy:
+  ### Example for how to add a proxy endpoint for the frontend.
+  ### A typical reason to do this is to handle HTTPS and CORS for internal services.
+  # endpoints:
+  #   '/test':
+  #     target: 'https://example.com'
+  #     changeOrigin: true
+
+# Reference documentation http://backstage.io/docs/features/techdocs/configuration
+# Note: After experimenting with basic setup, use CI/CD to generate docs
+# and an external cloud storage when deploying TechDocs for production use-case.
+# https://backstage.io/docs/features/techdocs/how-to-guides#how-to-migrate-from-techdocs-basic-to-recommended-deployment-approach
+techdocs:
+  builder: 'local' # Alternatives - 'external'
+  generator:
+    runIn: 'docker' # Alternatives - 'local'
+  publisher:
+    type: 'local' # Alternatives - 'googleGcs' or 'awsS3'. Read documentation for using alternatives.
+
+auth:
+  # see https://backstage.io/docs/auth/ to learn about auth providers
+  # The RHDH sign-in page only offers guest in development.
+  environment: development
+  providers:
+    # See https://backstage.io/docs/auth/guest/provider
+    guest: {}
+    # GitHub sign-in. Create an OAuth App with the callback
+    # http://localhost:7007/api/auth/github/handler/frame and export
+    # AUTH_GITHUB_CLIENT_ID / AUTH_GITHUB_CLIENT_SECRET before starting.
+    github:
+      development:
+        clientId: ${AUTH_GITHUB_CLIENT_ID:-}
+        clientSecret: ${AUTH_GITHUB_CLIENT_SECRET:-}
+        signIn:
+          resolvers:
+            - resolver: usernameMatchingUserEntityName
+  # see https://backstage.io/docs/ai/mcp-actions#client-id-metadata-documents
+  # to learn more about client id metadata documents
+  clientIdMetadataDocuments:
+    enabled: false
+    # Optional: restrict which `client_id` URLs are allowed (defaults to ['*'])
+    # allowedClientIdPatterns:
+    #   - 'https://example.com/*'
+    #   - 'https://*.trusted-domain.com/*'
+    # Optional: restrict which redirect URIs are allowed (defaults to ['*'])
+    # allowedRedirectUriPatterns:
+    #   - 'http://localhost:*'
+    #   - 'https://*.example.com/*'
+
+scaffolder:
+  # see https://backstage.io/docs/features/software-templates/configuration for software template options
+
+catalog:
+  import:
+    entityFilename: catalog-info.yaml
+    pullRequestBranchName: backstage-integration
+  rules:
+    - allow: [Component, System, API, Resource, Location]
+  locations:
+    # Local example data, file locations are relative to the backend process, typically `packages/backend`
+    - type: file
+      target: ../../examples/entities.yaml
+
+    # Local Java and Python Security remediation demo
+    - type: file
+      target: ../../examples/demo/hello-world-app.yaml
+      rules:
+        - allow: [Component]
+    - type: file
+      target: ../../examples/demo/security-remediation-python-demo.yaml
+      rules:
+        - allow: [Component]
+
+    # Local example template
+    - type: file
+      target: ../../examples/template/template.yaml
+      rules:
+        - allow: [Template]
+
+    # Local example organizational data
+    - type: file
+      target: ../../examples/org.yaml
+      rules:
+        - allow: [User, Group]
+
+    ## Uncomment these lines to add more example data
+    # - type: url
+    #   target: https://github.com/backstage/backstage/blob/master/packages/catalog-model/examples/all.yaml
+
+    ## Uncomment these lines to add an example org
+    # - type: url
+    #   target: https://github.com/backstage/backstage/blob/master/packages/catalog-model/examples/acme-corp.yaml
+    #   rules:
+    #     - allow: [User, Group]
+
+kubernetes:
+  # see https://backstage.io/docs/features/kubernetes/configuration for kubernetes configuration options
+
+# see https://backstage.io/docs/permissions/getting-started for more on the permission framework
+permission:
+  # `false` disables the permission framework; the RBAC module then installs an
+  # allow-all policy, so every signed-in user can read and upload SBOMs.
+  # Override this in app-config.local.yaml to demo the unrestricted mode.
+  enabled: false
+  rbac:
+    # Roles, users and groups live in this Casbin CSV file. The path is
+    # relative to packages/backend, the backend's working directory.
+    policies-csv-file: ./rbac-policies.csv
+    # Re-read the file without restarting the backend.
+    policyFileReload: true
+    admin:
+      users:
+        - name: group:default/security-team
+    # RBAC denies by default. Give every signed-in user enough to browse the
+    # catalog; SBOM reads and uploads stay restricted to the CSV role above.
+    defaultPermissions:
+      defaultRole: role:default/authenticated
+      basicPermissions:
+        - permission: catalog.entity.read
+          action: read
+        - permission: catalog-entity
+          action: read
+        # The RHDH homepage reads its default widget list through this
+        # permission; without it the layout renders empty for everyone.
+        - permission: homepage.default-widgets.read
+          action: read
+
+# see https://backstage.io/docs/ai/mcp-actions for more details
+mcpActions:
+  name: 'My Company Backstage' # defaults to "backstage"
+  description: 'Tools for managing your software catalog, creating new services from templates, and exploring your developer portal' # optional
+
+security-remediation:
+  # TPA and integrations use backend service credentials only.
+  tpa:
+    # SBOM inventory, advisories, packages, uploads and coverage come from TPA.
+    baseUrl: ${SECURITY_REMEDIATION_TPA_URL:-http://localhost:8080}
+    uiBaseUrl: ${SECURITY_REMEDIATION_TPA_UI_URL:-http://localhost:8080}
+    timeoutMs: 10000
+    # Optional credentials; omit for an unauthenticated TPA.
+    # auth:
+    #   token: ${SECURITY_REMEDIATION_TPA_TOKEN}
+    #   # Or use OAuth2 client credentials, cached and refreshed by the backend:
+    #   clientCredentials:
+    #     tokenUrl: ${OIDC_TOKEN_URL}
+    #     clientId: ${OIDC_CLIENT_ID}
+    #     clientSecret: ${OIDC_CLIENT_SECRET}
+    #     scopes: [openid, api.read]
+    #     tokenEndpointAuthMethod: client_secret_basic
+  # Optional remediation provider. `lightwell` is the only supported key for
+  # this release; providers enrich findings but never block them.
+  integrations:
+    lightwell:
+      baseUrl: ${SECURITY_REMEDIATION_LIGHTWELL_URL:-https://console.redhat.com/api/lightwell/v0.1}
+      auth:
+        # Prefer a short-lived token from the process environment; never commit one.
+        token: ${SECURITY_REMEDIATION_TOKEN:-}
+        # OR Client credentials are also supported and refreshed by the backend.
+        # clientCredentials:
+        #   tokenUrl: ${LIGHTWELL_TOKEN_URL}
+        #   clientId: ${LIGHTWELL_CLIENT_ID}
+        #   clientSecret: ${LIGHTWELL_CLIENT_SECRET}
+        #   scopes: [openid]
+  devspaces:
+    baseUrl: ${SECURITY_REMEDIATION_DEVSPACES_URL:-}
+    editor: ${SECURITY_REMEDIATION_DEVSPACES_EDITOR:-che-incubator/che-code/latest}
+
+# RHDH sign-in page provider order (app-auth). Omit to follow auth.providers.
+signInPage: [guest, github]

@@ -22,6 +22,7 @@ import { appDefaultsTranslationRef } from './ref';
  */
 export default createTranslationMessages({
   ref: appDefaultsTranslationRef,
+  full: true,
   messages: {
     'catalog.emptyState.title': 'Keine Katalogelemente verfügbar',
     'catalog.emptyState.description':

@@ -25,10 +25,11 @@ import type { EntityAlertType } from './EntityAlertTypes';
 
 const TAB_ATTENTION_ICON_PX = 14;
 
+/** Same tokens RHDH applies to `.bui-AlertIcon` (PatternFly status borders). */
 const TAB_ATTENTION_COLOR: Record<EntityAlertType, string> = {
-  critical: 'var(--bui-color-text-danger, #f44336)',
-  warning: 'var(--bui-color-text-warning, #ed6c02)',
-  info: 'var(--bui-color-text-info, #0288d1)',
+  critical: 'var(--bui-border-danger)',
+  warning: 'var(--bui-border-warning)',
+  info: 'var(--bui-border-info)',
 };
 
 const TAB_ATTENTION_LABEL: Record<EntityAlertType, string> = {
@@ -41,7 +42,9 @@ const TAB_ATTENTION_LABEL: Record<EntityAlertType, string> = {
  * Severity icon shown beside an entity tab label until BUI
  * `HeaderNavTab.indicator` lands upstream.
  *
- * Glyphs match `@backstage/ui` Alert (`icon`) as used by {@link EntityAlert}:
+ * Glyphs and colors match `@backstage/ui` Alert (`icon`) as used by
+ * {@link EntityAlert} after the RHDH PatternFly override (`.bui-AlertIcon`
+ * uses `--bui-border-danger` / `--bui-border-warning` / `--bui-border-info`):
  * critical → danger `RiAlertLine`, warning → `RiErrorWarningLine`,
  * info → `RiInformationLine`.
  *

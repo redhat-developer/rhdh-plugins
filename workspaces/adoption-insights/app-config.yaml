@@ -17,6 +17,11 @@ app:
           availableLanguages: ['en', 'de', 'es', 'fr', 'it', 'ja']
           defaultLanguage: 'en'
 
+    - sidebar-item:app/create:
+        config:
+          title: Self-service
+          icon: add
+
     # RHDH homepage (required to verify Popular Content / Top Plugins widgets)
     - page:home: false
     - page:homepage:

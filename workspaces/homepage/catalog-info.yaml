@@ -23,5 +23,5 @@ metadata:
 spec:
   type: backstage-plugin
   lifecycle: active
-  owner: rhdh-ui-team
-  subcomponentOf: rhdh-plugins
+  owner: group:default/rhdh-ui-team
+  system: rhdh-plugins

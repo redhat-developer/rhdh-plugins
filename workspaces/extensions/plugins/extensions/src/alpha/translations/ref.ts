@@ -22,6 +22,10 @@ import { createTranslationRef } from '@backstage/core-plugin-api/alpha';
  * @alpha
  */
 export const extensionsMessages = {
+  page: {
+    title: 'Extensions',
+  },
+
   // Page headers and titles
   header: {
     title: 'Extensions',

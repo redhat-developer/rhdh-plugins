@@ -47,6 +47,32 @@ export const PullRequestBadges: {
 };
 
 // @public
+export type PullRequestCIState =
+  (typeof PullRequestCIStates)[keyof typeof PullRequestCIStates];
+
+// @public
+export const PullRequestCIStates: {
+  readonly Success: 'Success';
+  readonly Failure: 'Failure';
+  readonly Pending: 'Pending';
+  readonly Unknown: 'Unknown';
+};
+
+// @public
+export type PullRequestCIStatus = {
+  state: PullRequestCIState;
+};
+
+// @public
+export type PullRequestComment = {
+  id: string;
+  author: ScmUser;
+  body: string;
+  createdAt: string;
+  updatedAt?: string;
+};
+
+// @public
 export type PullRequestContributor = {
   id: string;
   name: string;
@@ -58,6 +84,14 @@ export type PullRequestContributorActivity = PullRequestContributor & {
   pullRequestCount: number;
   latestUpdatedAt: string;
   repositories: PullRequestRepository[];
+};
+
+// @public
+export type PullRequestDetails = PullRequest & {
+  description: string;
+  ciStatus: PullRequestCIStatus;
+  comments: PullRequestComment[];
+  commentsTruncated: boolean;
 };
 
 // @public
@@ -125,6 +159,7 @@ export const SourceErrorCodes: {
   readonly SCM_SESSION_REQUIRED: 'SCM_SESSION_REQUIRED';
   readonly UNAUTHORIZED: 'UNAUTHORIZED';
   readonly FORBIDDEN: 'FORBIDDEN';
+  readonly NOT_FOUND: 'NOT_FOUND';
   readonly RATE_LIMITED: 'RATE_LIMITED';
   readonly FETCH_FAILED: 'FETCH_FAILED';
 };

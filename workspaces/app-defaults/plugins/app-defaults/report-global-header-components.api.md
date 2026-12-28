@@ -5,7 +5,7 @@
 ```ts
 import type Button from '@mui/material/Button';
 import type { ComponentProps } from 'react';
-import { JSX as JSX_2 } from 'react/jsx-runtime';
+import { JSX as JSX_2 } from 'react';
 import type { ReactNode } from 'react';
 
 // @public

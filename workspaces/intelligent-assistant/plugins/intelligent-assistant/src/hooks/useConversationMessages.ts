@@ -14,48 +14,44 @@
  * limitations under the License.
  */
 
-import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 import { useApi } from '@backstage/core-plugin-api';
 
 import { useTheme } from '@mui/material/styles';
-import { MessageProps } from '@patternfly/chatbot';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { lightspeedApiRef } from '../api/api';
+import { useChatStreamStore } from '../components/ChatStreamProvider';
+import type { ExtendedMessageProps } from '../components/chatStreamStore';
 import { ScrollContainerHandle } from '../components/LightspeedChatBox';
 import { TEMP_CONVERSATION_ID } from '../const';
 import botAvatarDark from '../images/bot-avatar-dark.svg';
 import botAvatarLight from '../images/bot-avatar.svg';
 import userAvatar from '../images/user-avatar.svg';
-import { Attachment, BaseMessage, LCSConversation, ToolCall } from '../types';
+import { Attachment, BaseMessage, LCSConversation } from '../types';
 import {
   createBotMessage,
   createUserMessage,
+  enrichMessagesWithRagLabels,
   getConversationsData,
-  getTimestamp,
-  normalizeChatUserInput,
   transformDocumentsToSources,
 } from '../utils/lightspeed-chatbox-utils';
-import {
-  applyToolResultToToolCalls,
-  createTempToolCallsCacheSessionPrefix,
-  normalizeToolCalls,
-  parseSSEBuffer,
-  parseToolCallFromEvent,
-  parseToolResultFromEvent,
-  toolCallIdKey,
-} from '../utils/stream-event-helpers';
-import {
-  clearSharedToolCallsCacheSessionPrefix,
-  getSharedToolCallsCache,
-  migrateSharedToolCallsCacheSessionPrefixToConversation,
-  setSharedToolCallsCache,
-} from './toolCallsCacheStore';
+import { getSharedToolCallsCache } from './toolCallsCacheStore';
 import {
   CreateMessageVariables,
   useCreateConversationMessage,
 } from './useCreateCoversationMessage';
+import { useTranslation } from './useTranslation';
 
 // Fetch all conversation messages
 export const useFetchConversationMessages = (
@@ -76,11 +72,6 @@ export const useFetchConversationMessages = (
   });
 };
 
-// Extended message type to include tool calls
-interface ExtendedMessageProps extends MessageProps {
-  toolCalls?: ToolCall[];
-}
-
 type Conversations = { [_key: string]: ExtendedMessageProps[] };
 
 export type UseConversationMessagesReturn = {
@@ -89,9 +80,15 @@ export type UseConversationMessagesReturn = {
     prompt: string,
     attachments?: Attachment[],
   ) => Promise<void>;
+  /** Abort the in-flight stream for the active/streaming conversation (store). */
+  stopStreaming: () => void;
   conversations: Conversations;
   scrollToBottomRef: RefObject<ScrollContainerHandle | null>;
   streamingConversationId: string | null;
+  /** True while the viewed conversation has an in-flight store stream. */
+  isStreaming: boolean;
+  /** Server request id for the active stream (survives display-mode remount). */
+  streamRequestId: string;
   data?: BaseMessage[] | undefined;
   error: Error | null;
   isPending: boolean;
@@ -102,14 +99,62 @@ export type UseConversationMessagesReturn = {
   refetch: () => void;
 };
 
+function historyToMessages(
+  conversationsData: BaseMessage[],
+  currentConversation: string,
+  avatar: string,
+  userName: string | undefined,
+  botAvatar: string,
+  selectedModel: string,
+): ExtendedMessageProps[] {
+  const messages: ExtendedMessageProps[] = [];
+  for (let i = 0; i < conversationsData.length; i++) {
+    const [userMessage, aiMessage] = getConversationsData(
+      conversationsData[i] as unknown as LCSConversation,
+    );
+
+    const userMsg = createUserMessage({
+      avatar,
+      name: userName,
+      content: userMessage.content,
+      timestamp: userMessage.timestamp,
+    });
+
+    const botMsg = createBotMessage({
+      avatar: botAvatar,
+      isLoading: false,
+      name: conversationsData[i].model ?? selectedModel,
+      content: aiMessage.content,
+      timestamp: aiMessage.timestamp,
+      sources: transformDocumentsToSources(
+        aiMessage?.referenced_documents ?? [],
+      ),
+    });
+
+    const cacheKey = `${currentConversation}-${i}`;
+    const cachedToolCalls = getSharedToolCallsCache(cacheKey);
+    if (cachedToolCalls && cachedToolCalls.length > 0) {
+      botMsg.toolCalls = cachedToolCalls;
+    }
+
+    messages.push(userMsg, botMsg);
+  }
+  return messages;
+}
+
 /**
- * Fetches all the messages for given conversation_id
- * @param conversationId
- * @param userName
- * @param selectedModel
- * @param selectedProvider
- * @param avatar
+ * Fetches messages for a conversation and owns send/stream via the chat stream
+ * store ({@link ChatStreamProvider} — required; survives display-mode remounts).
  *
+ * @param conversationId - Active conversation id (may be the provisional temp id).
+ * @param userName - Display name for user messages.
+ * @param selectedModel - Model name for the bot turn.
+ * @param selectedProvider - Provider id for createMessage.
+ * @param avatar - User avatar URL.
+ * @param onComplete - Fired when a stream finishes (success or error).
+ * @param onStart - Fired when a TEMP conversation migrates to a real id.
+ * @param createMessageOverride - Optional test/override for createMessage.
+ * @param onRequestIdReady - Fired when the SSE start event provides a request id.
  */
 export const useConversationMessages = (
   conversationId: string,
@@ -125,576 +170,274 @@ export const useConversationMessages = (
   onRequestIdReady?: (request_id: string, conversation_id?: string) => void,
 ): UseConversationMessagesReturn => {
   const theme = useTheme();
+  const { t } = useTranslation();
   const botAvatar =
     theme.palette.mode === 'dark' ? botAvatarDark : botAvatarLight;
   const { mutateAsync: defaultCreateMessage } = useCreateConversationMessage();
   const createMessage = createMessageOverride ?? defaultCreateMessage;
   const scrollToBottomRef = useRef<ScrollContainerHandle>(null);
+  const chatStore = useChatStreamStore();
+  const streamErrorMessage = t('conversation.stream.error');
 
-  const [currentConversation, setCurrentConversation] =
-    useState(conversationId);
-  const [conversations, setConversations] = useState<Conversations>({
-    [currentConversation]: [],
-  });
-  const streamingConversations = useRef<Conversations>({
-    [currentConversation]: [],
-  });
+  // Subscribe/history keyed directly by the prop — do not mirror into useState
+  // (a lagged currentConversation left the previous stream transcript on screen
+  // after sidebar switches → duplicate user bubbles / e2e strict-mode failures).
+  const [historyByConversation, setHistoryByConversation] =
+    useState<Conversations>({
+      [conversationId]: [],
+    });
 
-  /** True while a send on the provisional thread is still running (even if UI switched to another conv). */
-  const isTempStreamInProgressRef = useRef(false);
-
-  const [streamingConversationId, setStreamingConversationId] = useState<
-    string | null
-  >(null);
-
-  // Track pending tool calls during streaming
-  const pendingToolCalls = useRef<Record<string, ToolCall>>({});
-
-  useEffect(() => {
-    if (currentConversation !== conversationId) {
-      setCurrentConversation(conversationId);
-      setConversations(prev => {
-        // New chat from the nav resets TEMP to []. When returning to a still-streaming temp thread,
-        // keep existing messages so the user sees the full inflight exchange (RHDHBUGS-3040).
-        if (conversationId === TEMP_CONVERSATION_ID) {
-          if (
-            isTempStreamInProgressRef.current &&
-            (prev[TEMP_CONVERSATION_ID]?.length ?? 0) > 0
-          ) {
-            return prev;
-          }
-          return { ...prev, [TEMP_CONVERSATION_ID]: [] };
-        }
-        if (prev[conversationId]) return prev;
-        return {
-          ...prev,
-          [conversationId]: [],
-        };
-      });
-    }
-  }, [currentConversation, conversationId]);
+  useLayoutEffect(() => {
+    setHistoryByConversation(prev => {
+      if (conversationId === TEMP_CONVERSATION_ID) {
+        // Keep any in-flight temp transcript from the store; history stays empty.
+        return prev[TEMP_CONVERSATION_ID]
+          ? prev
+          : { ...prev, [TEMP_CONVERSATION_ID]: [] };
+      }
+      if (prev[conversationId]) return prev;
+      return {
+        ...prev,
+        [conversationId]: [],
+      };
+    });
+  }, [conversationId]);
 
   const { data: conversationsData = [], ...queryProps } =
-    useFetchConversationMessages(currentConversation);
+    useFetchConversationMessages(conversationId);
 
   useEffect(() => {
-    if (!Array.isArray(conversationsData) || conversationsData.length === 0)
+    if (!Array.isArray(conversationsData) || conversationsData.length === 0) {
       return;
-
-    const newConvoIndex: number[] = [];
-
-    if (conversations) {
-      const _conversations: { [key: string]: any[] } = {
-        [currentConversation]: [],
-      };
-
-      let index = 0;
-      for (let i = 0; i < conversationsData.length; i++) {
-        const [userMessage, aiMessage] = getConversationsData(
-          conversationsData[i] as unknown as LCSConversation,
-        );
-
-        // Create user message
-        const userMsg = createUserMessage({
-          avatar,
-          name: userName,
-          content: userMessage.content,
-          timestamp: userMessage.timestamp,
-        });
-
-        // Create bot message
-        const botMsg = createBotMessage({
-          avatar: botAvatar,
-          isLoading: false,
-          name: conversationsData[i].model ?? selectedModel,
-          content: aiMessage.content,
-          timestamp: aiMessage.timestamp,
-          sources: transformDocumentsToSources(
-            aiMessage?.referenced_documents ?? [],
-          ),
-        });
-
-        // Merge cached tool calls if available
-        const cacheKey = `${currentConversation}-${i}`;
-        const cachedToolCalls = getSharedToolCallsCache(cacheKey);
-        if (cachedToolCalls && cachedToolCalls.length > 0) {
-          botMsg.toolCalls = cachedToolCalls;
-        }
-
-        _conversations[currentConversation].push(userMsg, botMsg);
-
-        newConvoIndex.push(index);
-        index++;
-      }
-
-      if (streamingConversations.current[currentConversation]) {
-        _conversations[currentConversation].push(
-          ...streamingConversations.current[currentConversation],
-        );
-      }
-
-      setConversations(prev => ({
-        ...prev,
-        ..._conversations,
-      }));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
+    const history = historyToMessages(
+      conversationsData,
+      conversationId,
+      avatar,
+      userName,
+      botAvatar,
+      selectedModel,
+    );
+
+    setHistoryByConversation(prev => ({
+      ...prev,
+      [conversationId]: history,
+    }));
   }, [
     conversationsData,
     userName,
     avatar,
-    currentConversation,
+    botAvatar,
+    conversationId,
     selectedModel,
-    streamingConversations,
+  ]);
+
+  const subscribeConversation = useCallback(
+    (listener: () => void) => chatStore.subscribe(conversationId, listener),
+    [chatStore, conversationId],
+  );
+
+  const getConversationSnapshot = useCallback(
+    () => chatStore.getSnapshot(conversationId),
+    [chatStore, conversationId],
+  );
+
+  const streamSnapshot = useSyncExternalStore(
+    subscribeConversation,
+    getConversationSnapshot,
+    getConversationSnapshot,
+  );
+
+  const subscribeActive = useCallback(
+    (listener: () => void) => chatStore.subscribeActive(listener),
+    [chatStore],
+  );
+  const getActiveStreamingId = useCallback(
+    () => chatStore.getActiveStreamingConversationId(),
+    [chatStore],
+  );
+
+  const streamingConversationId = useSyncExternalStore(
+    subscribeActive,
+    getActiveStreamingId,
+    getActiveStreamingId,
+  );
+
+  const historyMessages = useMemo(
+    () => historyByConversation[conversationId] ?? [],
+    [historyByConversation, conversationId],
+  );
+
+  const conversationMessages = useMemo((): ExtendedMessageProps[] => {
+    const snap = streamSnapshot;
+    let raw: ExtendedMessageProps[];
+    if (snap.status === 'idle') {
+      raw = historyMessages;
+    } else if (snap.status === 'streaming' || snap.status === 'stopped') {
+      raw = snap.messages as ExtendedMessageProps[];
+    } else if (snap.status === 'complete' || snap.status === 'error') {
+      raw =
+        historyMessages.length >= snap.messages.length
+          ? historyMessages
+          : (snap.messages as ExtendedMessageProps[]);
+    } else {
+      raw = historyMessages;
+    }
+    // Store keeps sources CSS-clean; attach RagSourceLabel pills in the chat UI.
+    return enrichMessagesWithRagLabels(raw);
+  }, [streamSnapshot, historyMessages]);
+
+  const conversations = useMemo(() => {
+    const next: Conversations = { ...historyByConversation };
+    const omitEmptyTemp =
+      conversationId === TEMP_CONVERSATION_ID &&
+      conversationMessages.length === 0 &&
+      !Object.prototype.hasOwnProperty.call(
+        historyByConversation,
+        TEMP_CONVERSATION_ID,
+      );
+
+    if (!omitEmptyTemp) {
+      next[conversationId] = conversationMessages;
+    } else {
+      delete next[TEMP_CONVERSATION_ID];
+    }
+
+    if (streamingConversationId && streamingConversationId !== conversationId) {
+      const other = chatStore.getSnapshot(streamingConversationId);
+      if (other.status !== 'idle' && other.messages.length > 0) {
+        next[streamingConversationId] = enrichMessagesWithRagLabels(
+          other.messages as ExtendedMessageProps[],
+        );
+      }
+    }
+
+    // After TEMP→real rekey, the entry moves under the real id while the view
+    // may still be on TEMP until onStart updates the parent.
+    if (
+      streamSnapshot.conversationId &&
+      streamSnapshot.conversationId !== conversationId &&
+      streamSnapshot.messages.length > 0
+    ) {
+      next[streamSnapshot.conversationId] = enrichMessagesWithRagLabels(
+        streamSnapshot.messages as ExtendedMessageProps[],
+      );
+    }
+
+    return next;
+  }, [
+    historyByConversation,
+    conversationId,
+    conversationMessages,
+    chatStore,
+    streamingConversationId,
+    streamSnapshot,
   ]);
 
   const handleInputPrompt = useCallback(
     async (prompt: string, attachments: Attachment[] = []) => {
-      const normalizedPrompt = normalizeChatUserInput(prompt);
-      if (!normalizedPrompt) {
-        return;
-      }
+      const seedMessages =
+        streamSnapshot.status !== 'idle' &&
+        streamSnapshot.messages.length > 0 &&
+        (streamSnapshot.status === 'complete' ||
+          streamSnapshot.status === 'error' ||
+          streamSnapshot.status === 'stopped')
+          ? (streamSnapshot.messages as ExtendedMessageProps[])
+          : historyMessages;
 
-      const streamStartedOnTemp = currentConversation === TEMP_CONVERSATION_ID;
-      if (streamStartedOnTemp) {
-        isTempStreamInProgressRef.current = true;
-      }
-
-      try {
-        let newConversationId = '';
-        let requestId = '';
-        setStreamingConversationId(currentConversation);
-
-        const toolCallsCacheKeyPrefix =
-          currentConversation === TEMP_CONVERSATION_ID
-            ? createTempToolCallsCacheSessionPrefix()
-            : currentConversation;
-
-        const conversationTuple = [
-          createUserMessage({
-            avatar,
-            name: userName,
-            content: normalizedPrompt,
-            timestamp: getTimestamp(Date.now()) ?? '',
-          }),
-          createBotMessage({
-            avatar: botAvatar,
-            isLoading: true,
-            name: selectedModel,
-            content: '',
-            timestamp: '',
-          }),
-        ];
-
-        streamingConversations.current = {
-          ...streamingConversations.current,
-          [currentConversation]: conversationTuple,
-        };
-
-        setConversations((prevConv: Conversations) => {
-          return {
-            ...prevConv,
-            [currentConversation]: [
-              ...(prevConv?.[currentConversation] ?? []),
-              ...conversationTuple,
-            ],
-          };
-        });
-
-        setTimeout(() => {
-          scrollToBottomRef.current?.scrollToBottom();
-        }, 0);
-        const finalMessages: string[] = [];
-        let buffer = '';
-
-        try {
-          const reader = await createMessage({
-            prompt: normalizedPrompt,
-            selectedModel,
-            selectedProvider,
-            currentConversation,
-            attachments,
-          });
-
-          const decoder = new TextDecoder('utf-8');
-          let streamEnded = false;
-
-          while (!streamEnded) {
-            const { value, done } = await reader.read();
-            if (done) {
-              streamEnded = true;
-              break;
-            }
-
-            buffer += decoder.decode(value, { stream: true });
-
-            const {
-              events: parsedEvents,
-              parseErrors,
-              remainder,
-            } = parseSSEBuffer(buffer);
-            buffer = remainder;
-
-            if (parseErrors.length > 0) {
-              // eslint-disable-next-line no-console
-              console.warn('Error parsing JSON:', parseErrors[0]);
-              if (typeof onComplete === 'function') {
-                onComplete('Invalid JSON received');
-              }
-            }
-
-            for (const { event, data } of parsedEvents) {
-              try {
-                if (event === 'start') {
-                  requestId = data?.request_id;
-
-                  if (currentConversation === TEMP_CONVERSATION_ID) {
-                    newConversationId = data?.conversation_id;
-                  }
-
-                  onRequestIdReady?.(requestId, newConversationId || undefined);
-                }
-
-                if (event === 'tool_call') {
-                  const toolCall = parseToolCallFromEvent(data);
-
-                  if (toolCall && data.id !== null) {
-                    const newToolCall: ToolCall = toolCall;
-                    pendingToolCalls.current[toolCallIdKey(data.id)] =
-                      newToolCall;
-
-                    setConversations(prevConversations => {
-                      const conversation =
-                        prevConversations[currentConversation] ?? [];
-                      const lastMessageIndex = conversation.length - 1;
-
-                      if (lastMessageIndex < 0) return prevConversations;
-
-                      const lastMessage = { ...conversation[lastMessageIndex] };
-                      const existingToolCalls = normalizeToolCalls(
-                        lastMessage.toolCalls,
-                      );
-                      const nextToolCalls: ToolCall[] = [
-                        ...existingToolCalls,
-                        newToolCall,
-                      ];
-                      lastMessage.toolCalls = nextToolCalls;
-
-                      const messageIndex = Math.floor(lastMessageIndex / 2);
-                      const cacheKey = `${toolCallsCacheKeyPrefix}-${messageIndex}`;
-                      setSharedToolCallsCache(cacheKey, nextToolCalls);
-
-                      const updatedConversation = [
-                        ...conversation.slice(0, lastMessageIndex),
-                        lastMessage,
-                      ];
-
-                      return {
-                        ...prevConversations,
-                        [currentConversation]: updatedConversation,
-                      };
-                    });
-
-                    const [humanMessage, aiMessage] =
-                      streamingConversations.current[currentConversation] || [];
-                    if (aiMessage) {
-                      const existingStreamingToolCalls = normalizeToolCalls(
-                        aiMessage.toolCalls,
-                      );
-                      streamingConversations.current[currentConversation] = [
-                        humanMessage,
-                        {
-                          ...aiMessage,
-                          toolCalls: [
-                            ...existingStreamingToolCalls,
-                            newToolCall,
-                          ],
-                        },
-                      ];
-                    }
-                  }
-                }
-
-                if (event === 'tool_result') {
-                  const result = parseToolResultFromEvent(
-                    data,
-                    pendingToolCalls.current,
-                  );
-
-                  if (result) {
-                    setConversations(prevConversations => {
-                      const conversation =
-                        prevConversations[currentConversation] ?? [];
-                      const lastMessageIndex = conversation.length - 1;
-
-                      if (lastMessageIndex < 0) return prevConversations;
-
-                      const lastMessage = { ...conversation[lastMessageIndex] };
-                      const updatedToolCalls = applyToolResultToToolCalls(
-                        lastMessage.toolCalls || [],
-                        result,
-                      );
-
-                      lastMessage.toolCalls = updatedToolCalls;
-
-                      const messageIndex = Math.floor(lastMessageIndex / 2);
-                      const cacheKey = `${toolCallsCacheKeyPrefix}-${messageIndex}`;
-                      setSharedToolCallsCache(cacheKey, updatedToolCalls);
-
-                      const updatedConversation = [
-                        ...conversation.slice(0, lastMessageIndex),
-                        lastMessage,
-                      ];
-
-                      return {
-                        ...prevConversations,
-                        [currentConversation]: updatedConversation,
-                      };
-                    });
-
-                    const [humanMessage, aiMessage] =
-                      streamingConversations.current[currentConversation] || [];
-                    if (aiMessage) {
-                      const updatedToolCalls = applyToolResultToToolCalls(
-                        aiMessage.toolCalls || [],
-                        result,
-                      );
-                      streamingConversations.current[currentConversation] = [
-                        humanMessage,
-                        { ...aiMessage, toolCalls: updatedToolCalls },
-                      ];
-                    }
-
-                    delete pendingToolCalls.current[result.toolIdKey];
-                  }
-                }
-
-                if (event === 'token') {
-                  const content = data?.token || '';
-
-                  finalMessages.push(content);
-
-                  // Store streaming message
-                  const [humanMessage, aiMessage] =
-                    streamingConversations.current[currentConversation];
-                  streamingConversations.current[currentConversation] = [
-                    humanMessage,
-                    { ...aiMessage, content: aiMessage.content + content },
-                  ];
-
-                  setConversations(prevConversations => {
-                    const conversation =
-                      prevConversations[currentConversation] ?? [];
-
-                    const lastMessageIndex = conversation.length - 1;
-                    const lastMessage =
-                      conversation.length === 0
-                        ? createBotMessage({
-                            content: '',
-                            timestamp: getTimestamp(Date.now()),
-                          })
-                        : { ...conversation[lastMessageIndex] };
-
-                    if ((lastMessage?.content ?? '').trim().length > 0) {
-                      lastMessage.isLoading = false;
-                    }
-                    lastMessage.content += content;
-                    lastMessage.name =
-                      data?.response_metadata?.model || selectedModel;
-                    lastMessage.timestamp = getTimestamp(
-                      // TODO: To be fixed in the query response
-                      data?.response_metadata?.created_at || Date.now(),
-                    );
-
-                    const updatedConversation = [
-                      ...conversation.slice(0, lastMessageIndex),
-                      lastMessage,
-                    ];
-
-                    return {
-                      ...prevConversations,
-                      [currentConversation]: updatedConversation,
-                    };
-                  });
-                }
-
-                if (event === 'interrupted') {
-                  if (
-                    currentConversation === TEMP_CONVERSATION_ID &&
-                    data?.conversation_id
-                  ) {
-                    newConversationId = data.conversation_id;
-                  }
-                  setConversations(prevConversations => {
-                    const conversation =
-                      prevConversations[currentConversation] ?? [];
-                    const lastMessageIndex = conversation.length - 1;
-                    const lastMessage =
-                      conversation.length === 0
-                        ? createBotMessage({
-                            content: '',
-                            isLoading: false,
-                            timestamp: getTimestamp(Date.now()),
-                          })
-                        : {
-                            ...conversation[lastMessageIndex],
-                            isLoading: false,
-                          };
-                    const updatedConversation = [
-                      ...conversation.slice(0, lastMessageIndex),
-                      lastMessage,
-                    ];
-                    return {
-                      ...prevConversations,
-                      [currentConversation]: updatedConversation,
-                    };
-                  });
-                  streamEnded = true;
-                  break;
-                }
-
-                if (event === 'end') {
-                  const documents = data?.referenced_documents || [];
-
-                  setConversations(prevConversations => {
-                    const conversation =
-                      prevConversations[currentConversation] ?? [];
-
-                    const lastMessageIndex = conversation.length - 1;
-                    const lastMessage =
-                      conversation.length === 0
-                        ? createBotMessage({
-                            content: '',
-                            isLoading: false,
-                            timestamp: getTimestamp(Date.now()),
-                          })
-                        : {
-                            ...conversation[lastMessageIndex],
-                            isLoading: false,
-                          };
-
-                    const sourcesFromDocs =
-                      transformDocumentsToSources(documents);
-                    if (sourcesFromDocs) {
-                      lastMessage.sources = sourcesFromDocs;
-                    }
-
-                    const updatedConversation = [
-                      ...conversation.slice(0, lastMessageIndex),
-                      lastMessage,
-                    ];
-
-                    return {
-                      ...prevConversations,
-                      [currentConversation]: updatedConversation,
-                    };
-                  });
-                }
-              } catch (error) {
-                // eslint-disable-next-line no-console
-                console.warn('Error parsing JSON:', error);
-                if (typeof onComplete === 'function') {
-                  onComplete('Invalid JSON received');
-                }
-              }
-            }
-            if (streamEnded) break;
-          }
-        } catch (e) {
-          setConversations(prevConversations => {
-            const conversation = prevConversations[currentConversation] ?? [];
-
-            const lastMessageIndex = conversation.length - 1;
-            const lastMessage =
-              conversation.length === 0
-                ? createBotMessage({
-                    content: '',
-                    timestamp: getTimestamp(Date.now()),
-                  })
-                : { ...conversation[lastMessageIndex] };
-
-            lastMessage.isLoading = false;
-            lastMessage.content += e;
-            lastMessage.error = {
-              title: e.message,
+      chatStore.send({
+        prompt,
+        seedMessages,
+        conversationId,
+        userName,
+        avatar,
+        botAvatar,
+        selectedModel,
+        selectedProvider,
+        attachments,
+        createMessage: (vars, options) =>
+          createMessage({ ...vars, signal: options?.signal }),
+        onComplete,
+        onStart: (id: string) => {
+          const streamed = chatStore.getSnapshot(id).messages;
+          setHistoryByConversation(prev => {
+            const next = {
+              ...prev,
+              [id]:
+                streamed.length > 0
+                  ? (streamed as ExtendedMessageProps[])
+                  : (prev[TEMP_CONVERSATION_ID] ?? prev[id] ?? []),
             };
-            lastMessage.timestamp = getTimestamp(Date.now());
-
-            const updatedConversation = [
-              ...conversation.slice(0, lastMessageIndex),
-              lastMessage,
-            ];
-
-            finalMessages.push(`${e}`);
-
-            return {
-              ...prevConversations,
-              [newConversationId.length > 0
-                ? newConversationId
-                : currentConversation]: updatedConversation,
-            };
+            // Defer TEMP removal so conversationId sync can settle (same as before).
+            setTimeout(() => {
+              setHistoryByConversation(p => {
+                const { [TEMP_CONVERSATION_ID]: _, ...rest } = p;
+                return rest;
+              });
+            }, 0);
+            return next;
           });
-        }
-        // reset current streaming
-        streamingConversations.current[currentConversation] = [];
-        if (typeof onComplete === 'function') {
-          onComplete(finalMessages.join(''));
-        }
-        // Swap temp conversation messages with new conversation
+          onStart?.(id);
+        },
+        onRequestIdReady,
+        errorMessage: streamErrorMessage,
+      });
 
-        if (currentConversation === TEMP_CONVERSATION_ID && newConversationId) {
-          migrateSharedToolCallsCacheSessionPrefixToConversation(
-            toolCallsCacheKeyPrefix,
-            newConversationId,
-          );
-
-          setConversations(prevConversations => {
-            return {
-              ...prevConversations,
-              [newConversationId]: prevConversations[TEMP_CONVERSATION_ID],
-            };
-          });
-
-          onStart?.(newConversationId);
-
-          // Defer removal so it runs after the sync useEffect updates currentConversation.
-          setTimeout(() => {
-            setConversations(prev => {
-              const { [TEMP_CONVERSATION_ID]: _, ...rest } = prev;
-              return rest;
-            });
-          }, 0);
-        } else if (currentConversation === TEMP_CONVERSATION_ID) {
-          clearSharedToolCallsCacheSessionPrefix(toolCallsCacheKeyPrefix);
-        }
-      } finally {
-        if (streamStartedOnTemp) {
-          isTempStreamInProgressRef.current = false;
-        }
-        setStreamingConversationId(null);
-      }
+      setTimeout(() => {
+        scrollToBottomRef.current?.scrollToBottom();
+      }, 0);
     },
-
     [
+      chatStore,
+      streamSnapshot,
+      historyMessages,
+      conversationId,
+      userName,
       avatar,
       botAvatar,
-      userName,
-      onComplete,
-      onStart,
-      onRequestIdReady,
       selectedModel,
       selectedProvider,
       createMessage,
-      currentConversation,
+      onComplete,
+      onStart,
+      onRequestIdReady,
+      streamErrorMessage,
     ],
   );
 
+  const stopStreaming = useCallback(() => {
+    const id = streamingConversationId ?? conversationId;
+    chatStore.stop(id);
+  }, [chatStore, streamingConversationId, conversationId]);
+
+  let streamRequestId = '';
+  if (streamSnapshot.status === 'streaming') {
+    streamRequestId = streamSnapshot.requestId;
+  } else if (streamingConversationId) {
+    streamRequestId = chatStore.getSnapshot(streamingConversationId).requestId;
+  }
+
+  // Drive Stop/send UI from store status (notebook pattern), not local flags.
+  // Match by map key or resolved snapshot conversationId (TEMP → real before rekey).
+  const activeStreamSnap = streamingConversationId
+    ? chatStore.getSnapshot(streamingConversationId)
+    : undefined;
+  const isStreaming =
+    streamSnapshot.status === 'streaming' ||
+    (activeStreamSnap?.status === 'streaming' &&
+      (streamingConversationId === conversationId ||
+        activeStreamSnap.conversationId === conversationId));
+
   return {
-    conversationMessages: conversations[currentConversation] ?? [],
+    conversationMessages,
     handleInputPrompt,
+    stopStreaming,
     conversations,
     scrollToBottomRef,
     streamingConversationId,
+    isStreaming,
+    streamRequestId,
     ...queryProps,
   };
 };

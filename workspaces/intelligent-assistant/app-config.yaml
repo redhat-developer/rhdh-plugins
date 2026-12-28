@@ -42,6 +42,10 @@ intelligent-assistant:
   #     auth: dcr
   #   - name: test-mcp-server
   #     token: ${MCP_TOKEN_1}
+  # mcp:
+  #   tokenEncryption:
+  #     keys:
+  #       - secret: ${LIGHTSPEED_MCP_TOKEN_SECRET}
   screen-context:
     enabled: true
   notebooks:

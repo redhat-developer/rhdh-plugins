@@ -5,3 +5,4 @@ coverage
 .eslintrc.js
 dist-dynamic
 report.api.md
+knip-report.md

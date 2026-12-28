@@ -66,6 +66,12 @@ import { orchestratorTranslationRef } from '../../translations';
 import { AddFunctionDialog, nextFunctionName } from './AddFunctionDialog';
 import quietActionStyles from './builderQuietAction.module.css';
 import { EditQuestionsDialog } from './EditQuestionsDialog';
+import {
+  customErrorNameFromOption,
+  isCustomErrorOption,
+  selectedErrorOptionId,
+  withCustomErrorOption,
+} from './errorOptions';
 import { StepEditor } from './StepEditor';
 import {
   newId,
@@ -1686,21 +1692,40 @@ export const WorkflowBuilderSidePanel = ({
                           description={t('builder.advanced.errorHelper')}
                           size="small"
                           isRequired
-                          selectedKey={error.code}
+                          selectedKey={selectedErrorOptionId(
+                            error.code,
+                            error.name,
+                          )}
                           onSelectionChange={key => {
                             if (!key) {
                               return;
                             }
-                            const code = String(
-                              key,
-                            ) as WorkflowBuilderHttpErrorCode;
+                            const selected = String(key);
+                            const customName = isCustomErrorOption(selected)
+                              ? customErrorNameFromOption(selected)
+                              : undefined;
                             updateAdvanced({
-                              errors: advancedSettings.errors.map(item =>
-                                item.id === error.id ? { ...item, code } : item,
-                              ),
+                              errors: advancedSettings.errors.map(item => {
+                                if (item.id !== error.id) {
+                                  return item;
+                                }
+                                if (customName) {
+                                  return { ...item, name: customName };
+                                }
+                                return {
+                                  ...item,
+                                  code: selected as WorkflowBuilderHttpErrorCode,
+                                  // Choosing a code replaces a custom error.
+                                  name: undefined,
+                                  rawCode: undefined,
+                                };
+                              }),
                             });
                           }}
-                          options={httpErrorOptions}
+                          options={withCustomErrorOption(
+                            httpErrorOptions,
+                            error.name,
+                          )}
                         />
                         <Select
                           label={t('builder.advanced.errorWhenOccurs')}
