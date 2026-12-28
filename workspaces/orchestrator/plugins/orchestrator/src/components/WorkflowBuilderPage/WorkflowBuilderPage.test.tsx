@@ -128,7 +128,7 @@ describe('WorkflowBuilderPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId('builder-files-copy')).toBeInTheDocument();
     expect(screen.getByTestId('builder-files-download')).toBeInTheDocument();
-    expect(screen.getByTestId('builder-files-download-zip')).toBeDisabled();
+    expect(screen.getByTestId('builder-files-download-zip')).toBeEnabled();
     expect(screen.getByTestId('builder-files-apply')).toBeDisabled();
   });
 
