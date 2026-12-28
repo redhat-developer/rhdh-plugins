@@ -1,5 +1,18 @@
 # @red-hat-developer-hub/backstage-plugin-bulk-import-backend
 
+## 9.4.0
+
+### Patch Changes
+
+- f485064: Updated dependency `git-url-parse` to `^16.1.0`, which ships its own type definitions, and removed the deprecated `@types/git-url-parse` stub package.
+- 7ce48d8: Updated dependency `prettier` to `3.10.3`.
+- d97ef79: Updated dependency `@openapitools/openapi-generator-cli` to `2.44.1`.
+  Updated dependency `@playwright/test` to `1.66.0`.
+- 93adb26: Updated dependency `prettier` to `3.10.2`.
+- Updated dependencies [7ce48d8]
+- Updated dependencies [93adb26]
+  - @red-hat-developer-hub/backstage-plugin-bulk-import-common@9.4.0
+
 ## 9.3.0
 
 ### Minor Changes

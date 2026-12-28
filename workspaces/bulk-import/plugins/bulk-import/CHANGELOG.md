@@ -1,5 +1,27 @@
 # @red-hat-developer-hub/backstage-plugin-bulk-import
 
+## 9.4.0
+
+### Minor Changes
+
+- 40a0486: Show in-product Missing Configuration guidance when SCM integrations are present without matching `auth.providers` for the active `auth.environment`, instead of opening a broken OAuth login that fails with a raw 404. In mixed GitHub/GitLab setups the approval-tool selector stays visible so users can switch back to a working provider; guidance appears in the table content for the selected tool only.
+
+  Upgrade note: Bulk Import now treats a usable `auth.providers.<github|gitlab>.<auth.environment>.clientId` as required alongside the matching `integrations` entry. The plugin config schema exposes that `clientId` to the frontend (OAuth client IDs are public; secrets remain backend-only) so the UI can detect the misconfiguration.
+
+### Patch Changes
+
+- 7f68a6f: Mark all translations as `full` so that missing keys are caught by the type check, and add the missing "Log in to view projects/repositories" translations for German, Spanish, French, Italian and Japanese.
+- 7ce48d8: Updated dependency `prettier` to `3.10.3`.
+- cd4f25f: Updated dependency `@playwright/test` to `1.66.1`.
+- 7be446f: Updated dependency `@testing-library/user-event` to `14.6.15`.
+- d97ef79: Updated dependency `@openapitools/openapi-generator-cli` to `2.44.1`.
+  Updated dependency `@playwright/test` to `1.66.0`.
+- 93adb26: Updated dependency `prettier` to `3.10.2`.
+- 1b6e250: Use the `page.title` translation for the Bulk import page title.
+- Updated dependencies [7ce48d8]
+- Updated dependencies [93adb26]
+  - @red-hat-developer-hub/backstage-plugin-bulk-import-common@9.4.0
+
 ## 9.3.0
 
 ### Minor Changes
