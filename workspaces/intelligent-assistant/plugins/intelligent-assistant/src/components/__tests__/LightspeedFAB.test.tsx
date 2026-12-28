@@ -58,6 +58,8 @@ describe('LightspeedFAB', () => {
     setDraftMessage: jest.fn(),
     draftFileContents: [],
     setDraftFileContents: jest.fn(),
+    notebookDraftMessage: '',
+    setNotebookDraftMessage: jest.fn(),
     shellViewTab: 0,
     setShellViewTab: jest.fn(),
     activeNotebookId: undefined,

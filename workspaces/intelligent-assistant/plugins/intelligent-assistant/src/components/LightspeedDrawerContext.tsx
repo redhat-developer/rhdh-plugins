@@ -94,6 +94,15 @@ export interface LightspeedDrawerContextType {
    */
   setDraftFileContents: (files: FileContent[]) => void;
   /**
+   * The message in the notebook input box.
+   * Used to preserve input content when switching between display modes.
+   */
+  notebookDraftMessage: string;
+  /**
+   * To save the notebook input message as a draft when switching modes
+   */
+  setNotebookDraftMessage: (message: string) => void;
+  /**
    * @internal After leaving fullscreen for overlay/docked, the next overlay/docked chat
    * mount should seed the thread from currentConversationId (or TEMP) instead of storage
    * lastOpened. Returns true at most once per handoff.
