@@ -35,26 +35,38 @@ const QuickAccessInfoCard = styled(InfoCard)({
  * Blueprint `params.title` stays English for the Add-widget catalog
  * (`AddWidgetDialog` does not translate widget titles). This Renderer is
  * the NFS equivalent of translating inside Content.
+ *
+ * A title from the widget's `props` wins over the translation. The Renderer
+ * gets `params.title` when none is configured, so a widget that sets
+ * `params.title` must pass the same value as `defaultTitle`. All other props
+ * are forwarded to Content, as the default card of Backstage does.
  */
 export function createTranslatedCardRenderer(
   titleKey: string,
-  options?: { quickAccessStyle?: boolean },
+  options?: { quickAccessStyle?: boolean; defaultTitle?: string },
 ) {
-  return function TranslatedCardRenderer({ Content, title }: RendererProps) {
+  return function TranslatedCardRenderer({
+    Content,
+    title,
+    ...contentProps
+  }: RendererProps) {
     const { t } = useTranslation();
-    const displayTitle = getTranslatedTextWithFallback(t, titleKey, title);
+    const displayTitle =
+      title && title !== options?.defaultTitle
+        ? title
+        : getTranslatedTextWithFallback(t, titleKey, title);
 
     if (options?.quickAccessStyle) {
       return (
         <QuickAccessInfoCard title={displayTitle} noPadding>
-          <Content />
+          <Content {...contentProps} />
         </QuickAccessInfoCard>
       );
     }
 
     return (
       <InfoCard title={displayTitle} divider={!!displayTitle}>
-        <Content />
+        <Content {...contentProps} />
       </InfoCard>
     );
   };
