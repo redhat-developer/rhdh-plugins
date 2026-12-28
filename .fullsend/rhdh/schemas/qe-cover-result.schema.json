@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "qe-cover-result.schema.json",
+  "title": "RHDH Plugins QE Cover Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "pr",
+    "analyzed_head_sha",
+    "workspace",
+    "layers",
+    "failure_to_catch",
+    "files",
+    "verification",
+    "commit",
+    "summary",
+    "e2e"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "status": { "enum": ["committed", "covered", "blocked"] },
+    "pr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number", "head_sha", "head_ref"],
+      "properties": {
+        "number": { "type": "integer", "minimum": 1 },
+        "head_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "head_ref": { "type": "string", "minLength": 1, "maxLength": 256 }
+      }
+    },
+    "analyzed_head_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "workspace": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "layers": {
+      "type": "array",
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": { "enum": ["unit", "component", "integration", "e2e"] }
+    },
+    "failure_to_catch": {
+      "type": "array",
+      "maxItems": 8,
+      "items": { "type": "string", "minLength": 1, "maxLength": 500 }
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 15,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 512,
+        "pattern": "^workspaces/[a-z0-9][a-z0-9-]*/[^\\r\\n]+$"
+      }
+    },
+    "verification": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["command", "exit_code", "passed", "summary"],
+        "properties": {
+          "command": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "pattern": "^[^\\r\\n]+$"
+          },
+          "exit_code": { "type": "integer", "minimum": 0, "maximum": 255 },
+          "passed": { "type": "boolean" },
+          "summary": { "type": "string", "minLength": 1, "maxLength": 2048 }
+        }
+      }
+    },
+    "commit": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 4096 },
+    "e2e": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "reason", "files"],
+      "properties": {
+        "required": { "type": "boolean" },
+        "reason": { "type": "string", "maxLength": 2000 },
+        "files": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "contents"],
+            "properties": {
+              "path": {
+                "type": "string",
+                "maxLength": 256,
+                "pattern": "^workspaces/[a-z0-9][a-z0-9-]*/e2e-tests/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.spec\\.ts$"
+              },
+              "contents": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30000
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "status": { "const": "committed" } },
+        "required": ["status"]
+      },
+      "then": {
+        "properties": {
+          "commit": { "type": "string" },
+          "files": { "minItems": 1 },
+          "layers": { "minItems": 1 },
+          "failure_to_catch": { "minItems": 1 },
+          "verification": { "minItems": 1 }
+        }
+      },
+      "else": {
+        "properties": {
+          "commit": { "type": "null" },
+          "files": { "maxItems": 0 }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e2e": {
+            "properties": { "required": { "const": true } },
+            "required": ["required"]
+          }
+        },
+        "required": ["e2e"]
+      },
+      "then": {
+        "properties": {
+          "e2e": {
+            "properties": {
+              "reason": { "minLength": 1 },
+              "files": { "minItems": 1 }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "e2e": { "properties": { "files": { "maxItems": 0 } } }
+        }
+      }
+    }
+  ]
+}

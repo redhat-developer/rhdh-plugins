@@ -1,0 +1,120 @@
+name: Fullsend QE cover
+
+# When a dev pull request opens, dispatch the qe-cover agent. It adds the
+# cheapest missing tests on a branch stacked on that PR. A browser spec is a
+# separate PR in rhdh-plugin-export-overlays, and only when in-process tests
+# cannot catch the failure.
+#
+# /qe-cover is intentional. A /fs-qe comment is claimed by fullsend.yaml and
+# the built-in router treats unknown /fs-* comments on a PR as review.
+#
+# The paths list must match ENROLLED_WORKSPACES in scripts/ci/fullsend-qe-cover.cjs.
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, reopened]
+    paths:
+      - "workspaces/adoption-insights/**"
+      - "workspaces/ai-integrations/**"
+      - "workspaces/app-defaults/**"
+      - "workspaces/boost/**"
+      - "workspaces/bulk-import/**"
+      - "workspaces/global-header/**"
+      - "workspaces/homepage/**"
+      - "workspaces/intelligent-assistant/**"
+      - "workspaces/orchestrator/**"
+      - "workspaces/quickstart/**"
+      - "workspaces/scorecard/**"
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Open same-repo pull request to cover
+        required: true
+        type: string
+
+concurrency:
+  group: fullsend-qe-cover-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  prepare:
+    name: Decide whether this PR needs QE cover
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'issue_comment'
+          && github.event.issue.pull_request
+          && startsWith(github.event.comment.body, '/qe-cover')
+          && github.event.comment.user.type != 'Bot')
+      || (github.event_name == 'pull_request'
+          && github.event.pull_request.draft == false
+          && github.event.pull_request.head.repo.id == github.repository_id)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    outputs:
+      matrix: ${{ steps.intake.outputs.matrix }}
+      pr_number: ${{ steps.intake.outputs.pr_number }}
+    steps:
+      - name: Build the QE cover dispatch
+        id: intake
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
+        env:
+          QE_PR_NUMBER: ${{ inputs.pr_number }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const os = require('node:os');
+            const path = require('node:path');
+            const ref = context.payload.repository?.default_branch;
+            if (!ref) throw new Error('Default branch is unavailable');
+            const response = await github.rest.repos.getContent({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              path: 'scripts/ci/fullsend-qe-cover.cjs',
+              ref,
+            });
+            if (Array.isArray(response.data) || response.data.type !== 'file') {
+              throw new Error('Trusted QE helper is not a regular file');
+            }
+            const helperPath = path.join(os.tmpdir(), 'fullsend-qe-cover.cjs');
+            fs.writeFileSync(
+              helperPath,
+              Buffer.from(response.data.content, response.data.encoding),
+              { mode: 0o600 },
+            );
+            const intake = require(helperPath);
+            await intake.prepareQeCover({github, context, core, env: process.env});
+
+  cover:
+    name: Run QE cover agent
+    needs: prepare
+    if: ${{ needs.prepare.outputs.matrix != '' && needs.prepare.outputs.matrix != '{"include":[]}' }}
+    permissions:
+      actions: write
+      contents: write
+      id-token: write
+      issues: write
+      packages: read
+      pull-requests: write
+    uses: fullsend-ai/fullsend/.github/workflows/reusable-dispatch.yml@d11de3ea0dde5aa652110b6716c19e000c426df7 # v0.57.1
+    with:
+      event_action: qe_cover
+      matrix: ${{ needs.prepare.outputs.matrix }}
+      mint_url: ${{ vars.FULLSEND_MINT_URL }}
+      gcp_region: ${{ vars.FULLSEND_GCP_REGION }}
+      project_number: ${{ vars.FULLSEND_PROJECT_NUMBER }}
+      runner_image: ubuntu-24.04
+    secrets:
+      FULLSEND_GCP_WIF_PROVIDER: ${{ secrets.FULLSEND_GCP_WIF_PROVIDER }}
+      FULLSEND_GCP_PROJECT_ID: ${{ secrets.FULLSEND_GCP_PROJECT_ID }}
+      OTEL_EXPORTER_OTLP_TRACES_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_TRACES_HEADERS }}
+      OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
+      # Always include the key so the harness can resolve QE_OVERLAY_TOKEN.
+      # An empty value skips the overlay PR and comments on the dev PR instead.
+      FULLSEND_GITHUB_RUNNER_SECRETS: ${{ format('{{"QE_OVERLAY_TOKEN":"{0}"}}', secrets.RHDH_BOT_TOKEN) }}

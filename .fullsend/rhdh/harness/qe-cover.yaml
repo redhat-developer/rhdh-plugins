@@ -1,0 +1,93 @@
+# QE cover: cheapest missing tests for an open dev pull request.
+# The host post-script opens a PR stacked on the dev branch. A browser spec
+# is pushed to rhdh-plugin-export-overlays only when the agent sets
+# e2e.required and QE_OVERLAY_TOKEN is present. No CEL trigger: the
+# fullsend-qe-cover workflow dispatches this agent by name. A /fs-qe comment
+# would be routed to review by the built-in command fallback.
+
+agent: rhdh/agents/qe-cover.md
+model: claude-opus-4-6
+image: ghcr.io/redhat-developer/rhdh-fullsend-code:0.57.1
+policy: rhdh/policies/qe-cover.yaml
+role: coder
+slug: fullsend-ai-qe
+
+host_files:
+  - src: ${GOOGLE_APPLICATION_CREDENTIALS}
+    dest: /tmp/.gcp-credentials.json
+  - src: ${GCP_OIDC_TOKEN_FILE}
+    dest: /sandbox/workspace/.gcp-oidc-token
+    optional: true
+  - src: rhdh/bin/yarn
+    dest: /sandbox/workspace/bin/yarn
+  - src: rhdh/env/yarn-proxy.env
+    dest: /sandbox/workspace/.env.d/yarn-proxy.env
+  - src: rhdh/env/node-proxy.env
+    dest: /sandbox/workspace/.env.d/node-proxy.env
+  - src: /tmp/workspace/qe-context.json
+    dest: /sandbox/workspace/qe-context.json
+    optional: true
+  - src: /tmp/workspace/overlay-e2e.tar
+    dest: /sandbox/workspace/overlay-e2e.tar
+    optional: true
+
+pre_script: rhdh/scripts/pre-qe-cover.sh
+post_script: rhdh/scripts/post-qe-cover.sh
+
+forge:
+  github:
+    pre_script: rhdh/scripts/pre-qe-cover.sh
+    post_script: rhdh/scripts/post-qe-cover.sh
+
+validation_loop:
+  script: rhdh/scripts/validate-output-schema.sh
+  schema: rhdh/schemas/qe-cover-result.schema.json
+  max_iterations: 2
+  feedback_mode: append
+  preflight_check: 'python3 -c "import jsonschema"'
+
+timeout_minutes: 45
+
+env:
+  runner:
+    GH_TOKEN: ${GH_TOKEN}
+    REPO_FULL_NAME: ${REPO_FULL_NAME}
+    GITHUB_ISSUE_URL: ${GITHUB_ISSUE_URL}
+    QE_CONTEXT_FILE: ${GITHUB_WORKSPACE}/.fullsend/dispatch/event-payload.json
+    # Host-side only. ADR 0136 keeps runner secrets out of the sandbox.
+    QE_OVERLAY_TOKEN: ${QE_OVERLAY_TOKEN}
+  sandbox:
+    GH_TOKEN: ${GH_TOKEN}
+    REPO_FULL_NAME: ${REPO_FULL_NAME}
+    GITHUB_ISSUE_URL: ${GITHUB_ISSUE_URL}
+    QE_CONTEXT_FILE: /sandbox/workspace/qe-context.json
+    NODE_USE_ENV_PROXY: "1"
+    FULLSEND_OUTPUT_FILE: agent-result.json
+    CLAUDE_CODE_USE_VERTEX: "1"
+    ANTHROPIC_VERTEX_PROJECT_ID: ${ANTHROPIC_VERTEX_PROJECT_ID}
+    CLOUD_ML_REGION: ${CLOUD_ML_REGION}
+    GOOGLE_APPLICATION_CREDENTIALS: /tmp/.gcp-credentials.json
+    GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT}
+
+overlays:
+  - when: 'runtime.forge == "github"'
+    env:
+      runner:
+        GH_TOKEN: "${GH_TOKEN}"
+        REPO_FULL_NAME: "${REPO_FULL_NAME}"
+        ISSUE_URL: "${GITHUB_ISSUE_URL}"
+        GITHUB_ISSUE_URL: "${GITHUB_ISSUE_URL}"
+        QE_CONTEXT_FILE: "${GITHUB_WORKSPACE}/.fullsend/dispatch/event-payload.json"
+        QE_OVERLAY_TOKEN: "${QE_OVERLAY_TOKEN}"
+        FULLSEND_OUTPUT_FILE: agent-result.json
+      sandbox:
+        ISSUE_URL: "${GITHUB_ISSUE_URL}"
+        REPO_FULL_NAME: "${REPO_FULL_NAME}"
+        QE_CONTEXT_FILE: /sandbox/workspace/qe-context.json
+        NODE_USE_ENV_PROXY: "1"
+        FULLSEND_OUTPUT_FILE: agent-result.json
+        CLAUDE_CODE_USE_VERTEX: "1"
+        ANTHROPIC_VERTEX_PROJECT_ID: "${ANTHROPIC_VERTEX_PROJECT_ID}"
+        CLOUD_ML_REGION: "${CLOUD_ML_REGION}"
+        GOOGLE_APPLICATION_CREDENTIALS: /tmp/.gcp-credentials.json
+        GOOGLE_CLOUD_PROJECT: "${GOOGLE_CLOUD_PROJECT}"
