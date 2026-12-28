@@ -61,7 +61,13 @@ export const CardWrapper = ({
       role={role}
       data-testid={dataTestId}
     >
-      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+        }}
+      >
         <CardHeader
           title={
             <Tooltip title={title}>
@@ -70,6 +76,11 @@ export const CardWrapper = ({
           }
           subheader={subheader ?? undefined}
           sx={{
+            flex: 1,
+            minWidth: 0,
+            '& .MuiCardHeader-content, & .v5-MuiCardHeader-content': {
+              minWidth: 0,
+            },
             '& .v5-MuiCardHeader-title, & .v5-MuiCardHeader-subheader': {
               fontSize: '1.25rem',
               fontWeight: 500,
@@ -78,11 +89,14 @@ export const CardWrapper = ({
               WebkitLineClamp: 1,
               overflow: 'hidden',
               textOverflow: 'ellipsis',
+              overflowWrap: 'break-word',
             },
           }}
         />
         {info && (
-          <Box sx={{ display: 'flex', alignItems: 'center' }}>{info}</Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+            {info}
+          </Box>
         )}
       </Box>
       <Divider />
@@ -95,7 +109,7 @@ export const CardWrapper = ({
         }}
       >
         {description && (
-          <Box sx={{ pb: 2, width: '100%', minWidth: 316 }}>
+          <Box sx={{ pb: 2, width: '100%', minWidth: 0 }}>
             <Tooltip title={description}>
               <Typography
                 variant="body2"
@@ -108,6 +122,7 @@ export const CardWrapper = ({
                   WebkitLineClamp: 2,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
+                  overflowWrap: 'break-word',
                 }}
               >
                 {description}
