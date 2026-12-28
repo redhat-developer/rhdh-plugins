@@ -1,5 +1,12 @@
 # @red-hat-developer-hub/backstage-plugin-app-defaults
 
+## 2.1.3
+
+### Patch Changes
+
+- d73d414: Mark all translations as `full` so that missing keys are caught by the type check, and add the missing `applicationLauncher.developerHub` translation to all languages.
+  - @red-hat-developer-hub/backstage-plugin-app-react@2.1.3
+
 ## 2.1.2
 
 ### Patch Changes
