@@ -15,6 +15,9 @@ app:
             - fr
             - it
             - ja
+    # ExampleActiveWidget is registered by packages/app. Disable the default
+    # form-widgets API so orchestratorFormApiRef has a single factory.
+    - api:orchestrator-form-widgets: false
 
 organization:
   name: Red Hat

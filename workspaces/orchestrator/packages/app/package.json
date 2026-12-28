@@ -35,6 +35,7 @@
     "@mui/material": "^5.17.1",
     "@red-hat-developer-hub/backstage-plugin-app-defaults": "^1.8.1",
     "@red-hat-developer-hub/backstage-plugin-orchestrator": "workspace:^",
+    "@red-hat-developer-hub/backstage-plugin-orchestrator-form-api": "workspace:^",
     "@red-hat-developer-hub/backstage-plugin-orchestrator-form-widgets": "workspace:^",
     "@red-hat-developer-hub/backstage-plugin-theme": "^1.2.2",
     "react": "^18.0.2",

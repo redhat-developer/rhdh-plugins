@@ -24,4 +24,11 @@ describe('orchestrator-form-widgets NFS', () => {
   it('should have the correct plugin id', () => {
     expect(plugin.pluginId).toBe('orchestrator-form-widgets');
   });
+
+  it('registers the default form API at api:orchestrator-form-widgets', () => {
+    const extensionIds = (
+      plugin as { extensions?: ReadonlyArray<{ id: string }> }
+    ).extensions?.map(extension => extension.id);
+    expect(extensionIds).toEqual(['api:orchestrator-form-widgets']);
+  });
 });
