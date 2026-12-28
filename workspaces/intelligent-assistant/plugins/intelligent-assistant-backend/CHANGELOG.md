@@ -1,5 +1,19 @@
 # @red-hat-developer-hub/backstage-plugin-intelligent-assistant-backend
 
+## 5.7.0
+
+### Minor Changes
+
+- 8b820f1: Add dedicated MCP token-encryption keys config and fail closed in production when no encryption keys are configured.
+
+### Patch Changes
+
+- 7ce48d8: Updated dependency `prettier` to `3.10.3`.
+- 93adb26: Updated dependency `prettier` to `3.10.2`.
+- Updated dependencies [7ce48d8]
+- Updated dependencies [93adb26]
+  - @red-hat-developer-hub/backstage-plugin-intelligent-assistant-common@5.7.0
+
 ## 5.6.0
 
 ### Patch Changes
