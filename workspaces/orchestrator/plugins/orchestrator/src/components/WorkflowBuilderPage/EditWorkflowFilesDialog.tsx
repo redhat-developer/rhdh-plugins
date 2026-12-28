@@ -46,6 +46,10 @@ import {
   type FileValidationError,
 } from './applyEditedWorkflowFiles';
 import inlineAlertStyles from './builderInlineAlert.module.css';
+import {
+  downloadActiveFile,
+  downloadWorkflowZip,
+} from './downloadWorkflowFiles';
 import styles from './EditWorkflowFilesDialog.module.css';
 import { getBuilderFileName } from './starterFiles';
 import type { WorkflowBuilderFiles } from './types';
@@ -109,7 +113,6 @@ export type EditWorkflowFilesDialogProps = {
 
 /**
  * Edit all four builder files, validate, and Apply into the open session.
- * Download ZIP stays disabled (later story).
  */
 export const EditWorkflowFilesDialog = ({
   open,
@@ -316,16 +319,12 @@ export const EditWorkflowFilesDialog = ({
   );
 
   const handleDownload = useCallback(() => {
-    const blob = new Blob([draftContent], {
-      type: 'text/plain;charset=utf-8',
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = activeFileName;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadActiveFile(draftContent, activeFileName);
   }, [draftContent, activeFileName]);
+
+  const handleDownloadZip = useCallback(() => {
+    void downloadWorkflowZip(drafts, workflowId);
+  }, [drafts, workflowId]);
 
   const handleApply = useCallback(() => {
     if (!canApply) {
@@ -512,7 +511,7 @@ export const EditWorkflowFilesDialog = ({
             variant="secondary"
             size="small"
             className={`${styles.dialogBtn} ${styles.dialogBtnSecondary}`}
-            isDisabled
+            onClick={handleDownloadZip}
             data-testid="builder-files-download-zip"
           >
             {t('builder.files.downloadZip')}

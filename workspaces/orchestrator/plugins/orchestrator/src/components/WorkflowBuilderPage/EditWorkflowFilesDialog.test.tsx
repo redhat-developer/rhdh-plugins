@@ -369,4 +369,87 @@ spec:
       expect(screen.getByTestId('builder-files-apply')).toBeEnabled(),
     );
   });
+
+  it('downloads the active file when clicking Download', async () => {
+    const files = createStarterWorkflowFiles();
+    const createObjectURLMock = jest
+      .spyOn(URL, 'createObjectURL')
+      .mockReturnValue('blob:mock-url');
+    const revokeObjectURLMock = jest
+      .spyOn(URL, 'revokeObjectURL')
+      .mockImplementation(() => {});
+    const clickMock = jest.fn();
+    const originalCreateElement = document.createElement.bind(document);
+    jest.spyOn(document, 'createElement').mockImplementation(((
+      tagName: string,
+    ) => {
+      if (tagName === 'a') {
+        return {
+          href: '',
+          download: '',
+          click: clickMock,
+        } as unknown as HTMLAnchorElement;
+      }
+      return originalCreateElement(tagName as any);
+    }) as any);
+
+    render(
+      <EditWorkflowFilesDialog
+        open
+        files={files}
+        workflowId="new-workflow"
+        onClose={jest.fn()}
+        onApply={jest.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('builder-files-download'));
+    expect(createObjectURLMock).toHaveBeenCalledTimes(1);
+    expect(clickMock).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURLMock).toHaveBeenCalledWith('blob:mock-url');
+
+    jest.restoreAllMocks();
+  });
+
+  it('triggers ZIP download when clicking Download ZIP', async () => {
+    const files = createStarterWorkflowFiles();
+    const createObjectURLMock = jest
+      .spyOn(URL, 'createObjectURL')
+      .mockReturnValue('blob:zip-url');
+    const revokeObjectURLMock = jest
+      .spyOn(URL, 'revokeObjectURL')
+      .mockImplementation(() => {});
+    const clickMock = jest.fn();
+    const originalCreateElement = document.createElement.bind(document);
+    jest.spyOn(document, 'createElement').mockImplementation(((
+      tagName: string,
+    ) => {
+      if (tagName === 'a') {
+        return {
+          href: '',
+          download: '',
+          click: clickMock,
+        } as unknown as HTMLAnchorElement;
+      }
+      return originalCreateElement(tagName as any);
+    }) as any);
+
+    render(
+      <EditWorkflowFilesDialog
+        open
+        files={files}
+        workflowId="new-workflow"
+        onClose={jest.fn()}
+        onApply={jest.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('builder-files-download-zip'));
+    // Wait for async ZIP generation
+    await waitFor(() => expect(createObjectURLMock).toHaveBeenCalledTimes(1));
+    expect(clickMock).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURLMock).toHaveBeenCalledWith('blob:zip-url');
+
+    jest.restoreAllMocks();
+  });
 });
