@@ -16,7 +16,7 @@
 
 import { test, expect, Page } from '@playwright/test';
 import { modelBaseUrl, models } from './fixtures/responses';
-import { openLightspeed } from './utils/testHelper';
+import { openLightspeed, openUserSettings } from './utils/testHelper';
 import {
   openChatbot,
   selectDisplayMode,
@@ -96,6 +96,52 @@ test.describe('Intelligent assistant UI', () => {
 
       await expectConversationArea(sharedPage, translations, 'Fullscreen');
       await expectEmptyChatHistory(sharedPage, translations);
+    });
+
+    test('should keep overlay when leaving fullscreen for Settings and reopening from the FAB', async () => {
+      await openChatbot(sharedPage, translations);
+      await selectDisplayMode(sharedPage, translations, 'Fullscreen');
+      await expect(sharedPage).toHaveURL(/\/intelligent-assistant/);
+
+      await openUserSettings(sharedPage);
+
+      const chatbot = sharedPage.getByLabel('Chatbot', { exact: true });
+      // The overlay dialog marks the rest of the page aria-hidden, including the FAB.
+      const closeFab = sharedPage.getByRole('button', {
+        name: translations['tooltip.fab.close'],
+        includeHidden: true,
+      });
+      const openFab = sharedPage.getByRole('button', {
+        name: translations['tooltip.fab.open'],
+        includeHidden: true,
+      });
+
+      await expect(sharedPage).toHaveURL(/\/settings/);
+      await expect(chatbot).toBeVisible();
+      await expect(closeFab).toBeVisible();
+
+      await closeFab.click();
+      await expect(sharedPage).toHaveURL(/\/settings/);
+      await expect(chatbot).toBeHidden();
+      await expect(openFab).toBeVisible();
+
+      await openFab.click();
+      await expect(sharedPage).toHaveURL(/\/settings/);
+      await expect(chatbot).toBeVisible();
+      await expect(closeFab).toBeVisible();
+
+      await closeFab.click();
+      await expect(sharedPage).toHaveURL(/\/settings/);
+      await expect(openFab).toBeVisible();
+
+      await openFab.click();
+      await expect(sharedPage).toHaveURL(/\/settings/);
+      await expect(chatbot).toBeVisible();
+      await expect(closeFab).toBeVisible();
+
+      await selectDisplayMode(sharedPage, translations, 'Fullscreen');
+      await expect(sharedPage).toHaveURL(/\/intelligent-assistant/);
+      await expect(closeFab).toBeHidden();
     });
   });
 
