@@ -271,6 +271,207 @@ describe('createRouter – modules', () => {
     );
   });
 
+  describe('PATCH /projects/:projectId/modules/:moduleId', () => {
+    const customProfileConfig = {
+      modelProfiles: {
+        'test-fast': {
+          label: 'Test Fast',
+          credentials: { LLM_MODEL: 'fast-model' },
+        },
+      },
+    };
+
+    it.each(supportedDatabaseIds)(
+      'should update a module model profile - %p',
+      async databaseId => {
+        const { client, x2aDatabase } =
+          await createDatabaseAndService(databaseId);
+        const app = await createApp(
+          client,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          customProfileConfig,
+        );
+        const project = await createTestProject(x2aDatabase);
+        const module = await createTestModule(x2aDatabase, project.id);
+
+        const response = await request(app)
+          .patch(`/projects/${project.id}/modules/${module.id}`)
+          .send({ modelProfileId: 'test-fast' });
+
+        expect(response.status).toBe(200);
+        expect(response.body).toMatchObject({
+          id: module.id,
+          modelProfileId: 'test-fast',
+        });
+      },
+      LONG_TEST_TIMEOUT,
+    );
+
+    it.each(supportedDatabaseIds)(
+      'should reset a module to inherit its project profile - %p',
+      async databaseId => {
+        const { client, x2aDatabase } =
+          await createDatabaseAndService(databaseId);
+        const app = await createApp(client);
+        const project = await createTestProject(x2aDatabase);
+        const module = await createTestModule(x2aDatabase, project.id);
+
+        const response = await request(app)
+          .patch(`/projects/${project.id}/modules/${module.id}`)
+          .send({ modelProfileId: null });
+
+        expect(response.status).toBe(200);
+        expect(response.body).toMatchObject({
+          id: module.id,
+        });
+        expect(response.body).not.toHaveProperty('modelProfileId');
+      },
+      LONG_TEST_TIMEOUT,
+    );
+
+    it.each(supportedDatabaseIds)(
+      'should return 404 when project does not exist - %p',
+      async databaseId => {
+        const { client } = await createDatabaseAndService(databaseId);
+        const app = await createApp(client);
+
+        const response = await request(app)
+          .patch(`/projects/${nonExistentId}/modules/${nonExistentId}`)
+          .send({ modelProfileId: 'default' });
+
+        expect(response.status).toBe(404);
+      },
+      LONG_TEST_TIMEOUT,
+    );
+
+    it.each(supportedDatabaseIds)(
+      'should return 404 for a missing module even with an unknown profile - %p',
+      async databaseId => {
+        const { client, x2aDatabase } =
+          await createDatabaseAndService(databaseId);
+        const app = await createApp(client);
+        const project = await createTestProject(x2aDatabase);
+
+        const response = await request(app)
+          .patch(`/projects/${project.id}/modules/${nonExistentId}`)
+          .send({ modelProfileId: 'missing-profile' });
+
+        expect(response.status).toBe(404);
+        expect(response.body.error.message).toBe(
+          `Module "${nonExistentId}" not found.`,
+        );
+      },
+      LONG_TEST_TIMEOUT,
+    );
+
+    it.each(supportedDatabaseIds)(
+      'should return 404 for another project module even with an unknown profile - %p',
+      async databaseId => {
+        const { client, x2aDatabase } =
+          await createDatabaseAndService(databaseId);
+        const app = await createApp(client);
+        const project1 = await createTestProject(x2aDatabase);
+        const project2 = await createTestProject(x2aDatabase, mockProject2);
+        const moduleOfProject2 = await createTestModule(
+          x2aDatabase,
+          project2.id,
+        );
+
+        const response = await request(app)
+          .patch(`/projects/${project1.id}/modules/${moduleOfProject2.id}`)
+          .send({ modelProfileId: 'missing-profile' });
+
+        expect(response.status).toBe(404);
+        expect(response.body.error.message).toBe(
+          `Module "${moduleOfProject2.id}" does not belong to project "${project1.id}".`,
+        );
+      },
+      LONG_TEST_TIMEOUT,
+    );
+
+    it.each(supportedDatabaseIds)(
+      'should return 400 when model profile ID is invalid - %p',
+      async databaseId => {
+        const { client, x2aDatabase } =
+          await createDatabaseAndService(databaseId);
+        const app = await createApp(client);
+        const project = await createTestProject(x2aDatabase);
+        const module = await createTestModule(x2aDatabase, project.id);
+
+        const response = await request(app)
+          .patch(`/projects/${project.id}/modules/${module.id}`)
+          .send({ modelProfileId: 'Invalid_Profile' });
+
+        expect(response.status).toBe(400);
+      },
+      LONG_TEST_TIMEOUT,
+    );
+
+    it.each(supportedDatabaseIds)(
+      'should return 400 when request contains unknown fields - %p',
+      async databaseId => {
+        const { client, x2aDatabase } =
+          await createDatabaseAndService(databaseId);
+        const app = await createApp(client);
+        const project = await createTestProject(x2aDatabase);
+        const module = await createTestModule(x2aDatabase, project.id);
+
+        const response = await request(app)
+          .patch(`/projects/${project.id}/modules/${module.id}`)
+          .send({ modelProfileId: 'default', unexpected: 'value' });
+
+        expect(response.status).toBe(400);
+      },
+      LONG_TEST_TIMEOUT,
+    );
+
+    it.each(supportedDatabaseIds)(
+      'should return 400 when model profile is unknown - %p',
+      async databaseId => {
+        const { client, x2aDatabase } =
+          await createDatabaseAndService(databaseId);
+        const app = await createApp(client);
+        const project = await createTestProject(x2aDatabase);
+        const module = await createTestModule(x2aDatabase, project.id);
+
+        const response = await request(app)
+          .patch(`/projects/${project.id}/modules/${module.id}`)
+          .send({ modelProfileId: 'missing-profile' });
+
+        expect(response.status).toBe(400);
+      },
+      LONG_TEST_TIMEOUT,
+    );
+
+    it.each(supportedDatabaseIds)(
+      'should return 403 when user cannot update the project - %p',
+      async databaseId => {
+        const { client, x2aDatabase } =
+          await createDatabaseAndService(databaseId);
+        const project = await createTestProject(x2aDatabase);
+        const module = await createTestModule(x2aDatabase, project.id);
+        const app = await createApp(
+          client,
+          AuthorizeResult.DENY,
+          AuthorizeResult.DENY,
+          undefined,
+          AuthorizeResult.DENY,
+        );
+
+        const response = await request(app)
+          .patch(`/projects/${project.id}/modules/${module.id}`)
+          .send({ modelProfileId: 'default' });
+
+        expect(response.status).toBe(403);
+      },
+      LONG_TEST_TIMEOUT,
+    );
+  });
+
   describe('GET /projects/:projectId/modules/:moduleId', () => {
     it.each(supportedDatabaseIds)(
       'should return 200 and module when project and module exist - %p',

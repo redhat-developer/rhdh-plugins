@@ -206,5 +206,24 @@ export interface Config {
         skipSSLVerification?: boolean;
       };
     };
+    /**
+     * Administrator-defined model profiles.
+     *
+     * Profile IDs contain lowercase letters, numbers, and hyphens, with a
+     * maximum length of 63 characters. The ID `default` is reserved.
+     *
+     * Custom profiles require a non-empty `LLM_MODEL` in `env` or `credentials`
+     * and a non-empty `credentials` map. `env` takes precedence over
+     * `credentials`. Profiles do not inherit `credentials.llm`.
+     * @visibility backend
+     */
+    modelProfiles?: {
+      [profileId: string]: {
+        label?: string;
+        description?: string;
+        credentials?: { [key: string]: string | number | boolean | null };
+        env?: { [key: string]: string | number | boolean | null };
+      };
+    };
   };
 }

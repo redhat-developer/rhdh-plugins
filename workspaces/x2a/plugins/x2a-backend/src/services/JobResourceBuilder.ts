@@ -26,60 +26,7 @@ import fs from 'node:fs';
 import { Phase } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
 import { X2AConfig, JobCreateParams, AAPCredentials, GitRepo } from './types';
 import { applyDeploymentPatch } from './applyDeploymentPatch';
-
-/**
- * Coerces a set of environment-variable values into the string map that a
- * Kubernetes Secret's `stringData` requires.
- *
- * Values under `x2a.credentials` are read straight from app-config without
- * schema coercion, so an unquoted YAML scalar such as `MAX_TOKENS: 32000`
- * arrives here as a number. Sending that to the API server makes it reject the
- * entire Secret with "cannot unmarshal number into Go struct field
- * Secret.stringData of type string", which surfaces to the user as a generic
- * 400 during project creation. Null and undefined values (an env var that was
- * never substituted) are dropped rather than stringified into "null".
- *
- * Only strings, booleans, and finite numbers are coerced. Objects, arrays,
- * and other non-scalars are rejected: `String()` would turn a nested map into
- * the literal "[object Object]" and the API server would accept it. Integers
- * outside the safe integer range are rejected too, because YAML parsing may
- * already have rounded them and `String()` cannot recover the original digits.
- *
- * Applied to every Secret this builder produces, so the guarantee holds
- * regardless of where a value originated.
- */
-function toStringData(values: Record<string, unknown>): Record<string, string> {
-  const entries: [string, string][] = [];
-  for (const [key, value] of Object.entries(values)) {
-    if (value === undefined || value === null) {
-      continue;
-    }
-    if (typeof value === 'string') {
-      entries.push([key, value]);
-      continue;
-    }
-    if (typeof value === 'boolean') {
-      entries.push([key, String(value)]);
-      continue;
-    }
-    if (typeof value === 'number') {
-      if (!Number.isFinite(value)) {
-        throw new Error(`Secret value "${key}" must be a finite number`);
-      }
-      if (Number.isInteger(value) && !Number.isSafeInteger(value)) {
-        throw new Error(
-          `Secret value "${key}" is an integer outside the safe range. Quote it in app-config so the digits are preserved.`,
-        );
-      }
-      entries.push([key, String(value)]);
-      continue;
-    }
-    throw new Error(
-      `Secret value "${key}" must be a string, number, or boolean`,
-    );
-  }
-  return Object.fromEntries(entries);
-}
+import { toStringData } from '../utils';
 
 /**
  * Builds Kubernetes Job and Secret resources for X2A migration jobs
@@ -87,7 +34,7 @@ function toStringData(values: Record<string, unknown>): Record<string, string> {
 export class JobResourceBuilder {
   /**
    * Builds a Kubernetes Secret for a project containing long-lived credentials
-   * This secret contains LLM and AAP credentials only (no Git credentials)
+   * This secret contains AAP credentials only (no Git or model credentials)
    *
    * @param projectId - The project UUID
    * @param aapCredentials - Optional AAP credentials override from user
@@ -100,9 +47,6 @@ export class JobResourceBuilder {
     config: X2AConfig,
   ): V1Secret {
     const secretName = `x2a-project-secret-${projectId}`;
-
-    // Get LLM credentials from config - generic key-value pairs
-    const llmCredentials = config.credentials.llm;
 
     // Determine AAP credentials source - user-provided takes precedence over config
     let aapSource = aapCredentials;
@@ -170,7 +114,7 @@ export class JobResourceBuilder {
         annotations: {
           'x2a.redhat.com/created-by': 'x2a-backend-plugin',
           'x2a.redhat.com/description':
-            'Long-lived credentials for X2A migration project (LLM + AAP)',
+            'Long-lived AAP credentials for X2A migration project',
           'x2a.redhat.com/aap-auth-method': hasOAuthToken
             ? 'oauth-token'
             : 'basic',
@@ -182,9 +126,6 @@ export class JobResourceBuilder {
       },
       type: 'Opaque',
       stringData: toStringData({
-        // LLM credentials from config (generic key-value env vars)
-        ...llmCredentials,
-
         // AAP credentials (from config or user override)
         ...aapEnvVars,
 
@@ -195,7 +136,7 @@ export class JobResourceBuilder {
   }
 
   /**
-   * Builds a Kubernetes Secret for a specific job containing ephemeral Git credentials
+   * Builds a Kubernetes Secret for a specific job containing ephemeral model and Git credentials
    *
    * The ownerReference links this secret to the Job so it is automatically
    * garbage-collected when the Job is deleted by the TTL controller.
@@ -203,6 +144,7 @@ export class JobResourceBuilder {
    * @param jobId - The job UUID
    * @param projectId - The project UUID
    * @param phase - The migration phase
+   * @param modelEnvironment - Environment resolved from the selected model profile
    * @param gitCredentials - Git repository credentials from the user
    * @param ownerReference - Owner reference to the parent Job for garbage collection
    * @returns V1Secret resource ready to be created in Kubernetes
@@ -211,6 +153,7 @@ export class JobResourceBuilder {
     jobId: string,
     projectId: string,
     phase: string,
+    modelEnvironment: Record<string, unknown>,
     gitCredentials: {
       sourceRepo: GitRepo;
       targetRepo: GitRepo;
@@ -235,12 +178,15 @@ export class JobResourceBuilder {
         annotations: {
           'x2a.redhat.com/created-by': 'x2a-backend-plugin',
           'x2a.redhat.com/description':
-            'Ephemeral Git credentials for X2A job (auto-deleted with job)',
+            'Ephemeral model and Git credentials for X2A job (auto-deleted with job)',
         },
         ownerReferences: [ownerReference],
       },
       type: 'Opaque',
       stringData: toStringData({
+        // Resolved model credentials and non-secret converter settings
+        ...modelEnvironment,
+
         // Git source repository credentials from user
         SOURCE_REPO_URL: gitCredentials.sourceRepo.url,
         SOURCE_REPO_TOKEN: gitCredentials.sourceRepo.token,
@@ -333,23 +279,37 @@ export class JobResourceBuilder {
                   config.kubernetes.imagePullPolicy ?? 'IfNotPresent',
                 command: ['/bin/bash', '-c'],
                 args: [this.buildMainContainerScript(params, config)],
-                // Mount both secrets:
-                // 1. Project secret (LLM + AAP) - long-lived
-                // 2. Job secret (Git credentials) - ephemeral, auto-deleted with job
+                // Import model and Git settings only from the job secret.
                 envFrom: [
-                  {
-                    secretRef: {
-                      name: projectSecretName,
-                    },
-                  },
                   {
                     secretRef: {
                       name: jobSecretName,
                     },
                   },
                 ],
-                // Additional env vars specific to this job (metadata, not credentials)
                 env: [
+                  // Select only AAP keys; legacy model keys in project secrets are ignored.
+                  ...[
+                    'AAP_CONTROLLER_URL',
+                    'AAP_ORG_NAME',
+                    'AAP_OAUTH_TOKEN',
+                    'AAP_USERNAME',
+                    'AAP_PASSWORD',
+                    'AAP_VERIFY_SSL',
+                  ].map(key => ({
+                    name: key,
+                    valueFrom: {
+                      secretKeyRef: {
+                        name: projectSecretName,
+                        key,
+                        // Auth keys vary by method; SSL can use the converter default.
+                        optional:
+                          key !== 'AAP_CONTROLLER_URL' &&
+                          key !== 'AAP_ORG_NAME',
+                      },
+                    },
+                  })),
+                  // Additional job metadata and converter settings
                   // OpenShift compatibility: redirect HOME and caches to writable workspace
                   {
                     name: 'HOME',

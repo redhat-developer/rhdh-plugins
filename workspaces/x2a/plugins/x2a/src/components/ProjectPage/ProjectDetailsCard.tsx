@@ -16,9 +16,12 @@
 
 import { useState } from 'react';
 import { InfoCard } from '@backstage/core-components';
-import { Grid, GridProps, IconButton } from '@material-ui/core';
+import { Grid, GridProps, IconButton, Typography } from '@material-ui/core';
 import EditIcon from '@material-ui/icons/Edit';
-import { Project } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
+import {
+  DEFAULT_MODEL_PROFILE_ID,
+  Project,
+} from '@red-hat-developer-hub/backstage-plugin-x2a-common';
 
 import { ItemField } from '../ItemField';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -29,6 +32,7 @@ import { Repository } from '../Repository';
 import { ExternalLink } from '../ExternalLink';
 import { buildProjectDirUrl } from '../tools';
 import { useScmHostMap } from '../../hooks/useScmHostMap';
+import { useModelProfiles } from '../../hooks/useModelProfiles';
 import { EditProjectDialog } from './EditProjectDialog';
 
 const gridItemProps: GridProps = {
@@ -49,6 +53,11 @@ export const ProjectDetailsCard = ({
   const { canWriteProject } = useProjectWriteAccess();
   const canEdit = canWriteProject(project);
   const hostMap = useScmHostMap();
+  const modelProfiles = useModelProfiles();
+  const { getProfileLabel, error: modelProfilesError } = modelProfiles;
+  const modelProfileLabel = getProfileLabel(
+    project.modelProfileId ?? DEFAULT_MODEL_PROFILE_ID,
+  );
 
   return (
     <>
@@ -100,6 +109,21 @@ export const ProjectDetailsCard = ({
             <ItemField
               label={t('projectDetailsCard.ownedBy')}
               value={project.ownedBy || empty}
+            />
+          </Grid>
+
+          <Grid {...gridItemProps}>
+            <ItemField
+              label={t('projectDetailsCard.modelProfile')}
+              value={
+                modelProfilesError ? (
+                  <Typography color="error" role="alert">
+                    {t('modelProfiles.fetchError')}
+                  </Typography>
+                ) : (
+                  modelProfileLabel
+                )
+              }
             />
           </Grid>
 
@@ -157,6 +181,7 @@ export const ProjectDetailsCard = ({
         onClose={() => setEditOpen(false)}
         onUpdated={onUpdated}
         project={project}
+        modelProfiles={modelProfiles}
       />
     </>
   );

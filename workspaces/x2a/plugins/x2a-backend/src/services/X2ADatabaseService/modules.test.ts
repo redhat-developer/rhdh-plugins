@@ -66,6 +66,39 @@ describe('X2ADatabaseService – modules', () => {
         expect(row.name).toBe(moduleInput.name);
         expect(row.source_path).toBe(moduleInput.sourcePath);
         expect(row.project_id).toBe(moduleInput.projectId);
+        expect(row.model_profile_id).toBeNull();
+      },
+      LONG_TEST_TIMEOUT,
+    );
+
+    it.each(supportedDatabaseIds)(
+      'persists an explicit profile and nullable inheritance - %p',
+      async databaseId => {
+        const { client } = await createDatabase(databaseId);
+        const service = createService(client);
+        const project = await service.createProject(
+          {
+            name: 'Test Project',
+            description: 'Profile persistence',
+            ...defaultProjectRepoFields,
+          },
+          { credentials: mockCredentials.user() },
+        );
+
+        for (const modelProfileId of ['deep-analysis', null]) {
+          const module = await service.createModule({
+            name: modelProfileId ?? 'Inherited',
+            sourcePath: '/path/to/module',
+            projectId: project.id,
+            modelProfileId,
+          });
+
+          expect(module.modelProfileId).toBe(modelProfileId ?? undefined);
+          const savedModule = await service.getModule({ id: module.id });
+          expect(savedModule?.modelProfileId).toBe(modelProfileId ?? undefined);
+          const row = await client('modules').where('id', module.id).first();
+          expect(row.model_profile_id).toBe(modelProfileId);
+        }
       },
       LONG_TEST_TIMEOUT,
     );

@@ -255,3 +255,16 @@ x2a:
       username: ${AAP_USERNAME}
       password: ${AAP_PASSWORD}
       # skipSSLVerification: false   # Set to true for dev/test environments with self-signed certs
+  # Optional model profiles selectable as project defaults or module overrides.
+  # credentials.llm above remains the system default. Each custom profile supplies
+  # its complete credentials; it does not inherit credentials.llm.
+  # modelProfiles:
+  #   deep-analysis:
+  #     label: Deep analysis
+  #     description: Model configuration for complex modules.
+  #     credentials:
+  #       AWS_REGION: ${AWS_REGION}
+  #       AWS_BEARER_TOKEN_BEDROCK: ${AWS_BEARER_TOKEN_BEDROCK}
+  #     env:
+  #       LLM_MODEL: ${DEEP_LLM_MODEL}
+  #       MAX_TOKENS: '32000'

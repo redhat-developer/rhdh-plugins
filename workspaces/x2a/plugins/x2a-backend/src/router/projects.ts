@@ -38,6 +38,8 @@ import {
   useEnforceX2APermissions,
 } from './common';
 import { GitRepositoryResolver } from './GitRepositoryResolver';
+import { resolveRequestedModelProfile } from './modelProfiles';
+import { ModelProfileResolver } from '../services/ModelProfileResolver';
 import { ProjectsGet, ProjectsPost } from '../schema/openapi';
 
 const projectUpdateSchema = z
@@ -45,6 +47,7 @@ const projectUpdateSchema = z
     name: z.string().min(1).optional(),
     ownedBy: z.string().regex(ENTITY_REF_RE).optional(),
     description: z.string().optional(),
+    modelProfileId: z.string().min(1).nullable().optional(),
   })
   .strict();
 
@@ -63,6 +66,7 @@ export function registerProjectRoutes(
     config,
   } = deps;
   const gitRepoResolver = new GitRepositoryResolver(config);
+  const modelProfiles = new ModelProfileResolver(config);
 
   router.get('/projects', async (req, res) => {
     const endpoint = 'GET /projects';
@@ -156,6 +160,7 @@ export function registerProjectRoutes(
       sourceRepoBranch: z.string(),
       targetRepoBranch: z.string(),
       acceptedRuleIds: z.array(z.string()).optional(),
+      modelProfileId: z.string().min(1).optional(),
     });
 
     const parsedBody = projectCreateRequestSchema
@@ -183,6 +188,10 @@ export function registerProjectRoutes(
 
     // Pre-validate rule IDs and total size before inserting the project
     await x2aDatabase.validateAcceptedRules(requestBody.acceptedRuleIds ?? []);
+    resolveRequestedModelProfile(
+      modelProfiles,
+      requestBody.modelProfileId ?? null,
+    );
 
     // create project
     const newProject = await x2aDatabase.createProject(requestBody, {
@@ -292,20 +301,25 @@ export function registerProjectRoutes(
       throw new InputError(`Invalid body ${endpoint}: ${parsedBody.error}`);
     }
 
-    const { name, ownedBy, description } = parsedBody.data;
+    const { name, ownedBy, description, modelProfileId } = parsedBody.data;
     if (
       name === undefined &&
       ownedBy === undefined &&
-      description === undefined
+      description === undefined &&
+      modelProfileId === undefined
     ) {
       throw new InputError(
-        `${endpoint}: At least one field (name, ownedBy, description) must be provided`,
+        `${endpoint}: At least one field (name, ownedBy, description, modelProfileId) must be provided`,
       );
+    }
+
+    if (modelProfileId !== undefined) {
+      resolveRequestedModelProfile(modelProfiles, modelProfileId);
     }
 
     const updated = await x2aDatabase.updateProject(
       { projectId },
-      { name, ownedBy, description },
+      { name, ownedBy, description, modelProfileId },
       {
         credentials,
         canWriteAll,
@@ -416,12 +430,19 @@ export function registerProjectRoutes(
       });
 
       const callbackToken = CallbackToken.generate();
+      const { modelConfigSnapshot, modelEnvironment } =
+        resolveRequestedModelProfile(
+          modelProfiles,
+          project.modelProfileId ?? null,
+        );
       const job = await x2aDatabase.createJob({
         projectId,
         moduleId: undefined, // Init jobs have no module
         phase: 'init',
         status: 'pending',
         callbackToken: callbackToken.value,
+        modelProfileId: modelConfigSnapshot.profileId,
+        modelConfigSnapshot,
       });
 
       // Create Kubernetes job (will create both project and job secrets)
@@ -452,6 +473,7 @@ export function registerProjectRoutes(
         userPrompt,
         acceptedRules,
         refresh,
+        modelEnvironment,
       });
 
       // Update job with k8s job name
@@ -557,12 +579,19 @@ export function registerProjectRoutes(
       });
 
       const callbackToken = CallbackToken.generate();
+      const { modelConfigSnapshot, modelEnvironment } =
+        resolveRequestedModelProfile(
+          modelProfiles,
+          module.modelProfileId ?? project.modelProfileId ?? null,
+        );
       const job = await x2aDatabase.createJob({
         projectId,
         moduleId,
         phase: adversarialPhase.value,
         status: 'pending',
         callbackToken: callbackToken.value,
+        modelProfileId: modelConfigSnapshot.profileId,
+        modelConfigSnapshot,
       });
 
       const baseUrl =
@@ -584,6 +613,7 @@ export function registerProjectRoutes(
         sourceRepo: targetRepo,
         targetRepo,
         adversarialAgents: adversarialAgents.map(a => a.toConfig()),
+        modelEnvironment,
       });
 
       await x2aDatabase.updateJob({

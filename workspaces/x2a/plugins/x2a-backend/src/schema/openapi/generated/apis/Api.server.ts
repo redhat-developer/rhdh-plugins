@@ -23,6 +23,7 @@ import { AdversarialAgent } from '../models/AdversarialAgent.model';
 import { AdversarialAgentsGet200Response } from '../models/AdversarialAgentsGet200Response.model';
 import { AdversarialAgentsPostRequest } from '../models/AdversarialAgentsPostRequest.model';
 import { MigrationPhase } from '../models/MigrationPhase.model';
+import { ModelProfilesGet200Response } from '../models/ModelProfilesGet200Response.model';
 import { Module } from '../models/Module.model';
 import { Project } from '../models/Project.model';
 import { ProjectsGet200Response } from '../models/ProjectsGet200Response.model';
@@ -33,6 +34,7 @@ import { ProjectsProjectIdCollectArtifactsPost200Response } from '../models/Proj
 import { ProjectsProjectIdCollectArtifactsPostRequest } from '../models/ProjectsProjectIdCollectArtifactsPostRequest.model';
 import { ProjectsProjectIdDelete200Response } from '../models/ProjectsProjectIdDelete200Response.model';
 import { ProjectsProjectIdModulesModuleIdCancelPostRequest } from '../models/ProjectsProjectIdModulesModuleIdCancelPostRequest.model';
+import { ProjectsProjectIdModulesModuleIdPatchRequest } from '../models/ProjectsProjectIdModulesModuleIdPatchRequest.model';
 import { ProjectsProjectIdModulesModuleIdRunPostRequest } from '../models/ProjectsProjectIdModulesModuleIdRunPostRequest.model';
 import { ProjectsProjectIdPatchRequest } from '../models/ProjectsProjectIdPatchRequest.model';
 import { ProjectsProjectIdRunPost200Response } from '../models/ProjectsProjectIdRunPost200Response.model';
@@ -86,6 +88,12 @@ export type AdversarialAgentsIdPut = {
 export type AdversarialAgentsPost = {
   body: AdversarialAgentsPostRequest;
   response: AdversarialAgent | void;
+};
+/**
+ * @public
+ */
+export type ModelProfilesGet = {
+  response: ModelProfilesGet200Response;
 };
 /**
  * @public
@@ -217,6 +225,17 @@ export type ProjectsProjectIdModulesModuleIdLogGet = {
 /**
  * @public
  */
+export type ProjectsProjectIdModulesModuleIdPatch = {
+  path: {
+    projectId: string;
+    moduleId: string;
+  };
+  body: ProjectsProjectIdModulesModuleIdPatchRequest;
+  response: Module | void | void;
+};
+/**
+ * @public
+ */
 export type ProjectsProjectIdModulesModuleIdRunPost = {
   path: {
     projectId: string;
@@ -298,6 +317,8 @@ export type EndpointMap = {
 
   '#post|/adversarial-agents': AdversarialAgentsPost;
 
+  '#get|/model-profiles': ModelProfilesGet;
+
   '#get|/projects': ProjectsGet;
 
   '#post|/projects': ProjectsPost;
@@ -319,6 +340,8 @@ export type EndpointMap = {
   '#get|/projects/{projectId}/modules/{moduleId}': ProjectsProjectIdModulesModuleIdGet;
 
   '#get|/projects/{projectId}/modules/{moduleId}/log': ProjectsProjectIdModulesModuleIdLogGet;
+
+  '#patch|/projects/{projectId}/modules/{moduleId}': ProjectsProjectIdModulesModuleIdPatch;
 
   '#post|/projects/{projectId}/modules/{moduleId}/run': ProjectsProjectIdModulesModuleIdRunPost;
 

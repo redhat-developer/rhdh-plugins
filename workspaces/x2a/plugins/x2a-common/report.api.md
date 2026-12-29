@@ -269,6 +269,9 @@ export const CREATE_PROJECT_TEMPLATE_PATH =
 export type CsvProjectRow = ProjectsPost['body'];
 
 // @public
+export const DEFAULT_MODEL_PROFILE_ID = 'default';
+
+// @public
 export const DEFAULT_PAGE_ORDER = 'desc';
 
 // @public
@@ -307,6 +310,10 @@ export class DefaultApiClient {
     request: AdversarialAgentsPost,
     options?: RequestOptions,
   ): Promise<TypedResponse<AdversarialAgent>>;
+  modelProfilesGet(
+    request: ModelProfilesGet,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<ModelProfilesGet200Response>>;
   projectsGet(
     request: ProjectsGet,
     options?: RequestOptions,
@@ -351,6 +358,10 @@ export class DefaultApiClient {
     request: ProjectsProjectIdModulesModuleIdLogGet,
     options?: RequestOptions,
   ): Promise<TypedResponse<string>>;
+  projectsProjectIdModulesModuleIdPatch(
+    request: ProjectsProjectIdModulesModuleIdPatch,
+    options?: RequestOptions,
+  ): Promise<TypedResponse<Module>>;
   projectsProjectIdModulesModuleIdRunPost(
     request: ProjectsProjectIdModulesModuleIdRunPost,
     options?: RequestOptions,
@@ -451,6 +462,9 @@ export interface Job {
   firstAttemptAt?: Date;
   id: string;
   k8sJobName: string;
+  // (undocumented)
+  modelConfigSnapshot?: ModelConfigSnapshot;
+  modelProfileId?: string | null;
   moduleId?: string;
   // (undocumented)
   phase: MigrationPhase;
@@ -536,6 +550,32 @@ export type MigrationPhase =
   | 'adversarial-migrate';
 
 // @public (undocumented)
+export interface ModelConfigSnapshot {
+  credentialKeys: Array<string>;
+  envKeys: Array<string>;
+  label: string;
+  model: string;
+  profileId: string;
+}
+
+// @public (undocumented)
+export interface ModelProfile {
+  description?: string;
+  displayModel: string;
+  id: string;
+  label: string;
+}
+
+// @public (undocumented)
+export type ModelProfilesGet = {};
+
+// @public (undocumented)
+export interface ModelProfilesGet200Response {
+  // (undocumented)
+  items: Array<ModelProfile>;
+}
+
+// @public (undocumented)
 export interface Module {
   // (undocumented)
   adversarialAnalyze?: Job;
@@ -547,6 +587,7 @@ export interface Module {
   id: string;
   // (undocumented)
   migrate?: Job;
+  modelProfileId?: string | null;
   name: string;
   projectId: string;
   // (undocumented)
@@ -684,6 +725,7 @@ export interface Project {
   initJob?: Job;
   // (undocumented)
   migrationPlan?: Artifact;
+  modelProfileId?: string | null;
   name: string;
   ownedBy: string;
   sourceRepoBranch: string;
@@ -731,6 +773,7 @@ export type ProjectsPost = {
 export interface ProjectsPostRequest {
   acceptedRuleIds?: Array<string>;
   description: string;
+  modelProfileId?: string;
   name: string;
   ownedByGroup?: string;
   sourceRepoBranch: string;
@@ -873,6 +916,20 @@ export type ProjectsProjectIdModulesModuleIdLogGet = {
 };
 
 // @public (undocumented)
+export type ProjectsProjectIdModulesModuleIdPatch = {
+  path: {
+    projectId: string;
+    moduleId: string;
+  };
+  body: ProjectsProjectIdModulesModuleIdPatchRequest;
+};
+
+// @public (undocumented)
+export interface ProjectsProjectIdModulesModuleIdPatchRequest {
+  modelProfileId: string | null;
+}
+
+// @public (undocumented)
 export type ProjectsProjectIdModulesModuleIdRunPost = {
   path: {
     projectId: string;
@@ -904,6 +961,7 @@ export type ProjectsProjectIdPatch = {
 // @public (undocumented)
 export interface ProjectsProjectIdPatchRequest {
   description?: string;
+  modelProfileId?: string | null;
   name?: string;
   ownedBy?: string;
 }

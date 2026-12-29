@@ -94,6 +94,61 @@ describe('PhaseDetails', () => {
     mockProjectIdLogGet.mockReset();
     mockModulesModuleIdLogGet.mockReset();
   });
+
+  describe('recorded model configuration', () => {
+    it('shows the saved label and model without looking up the current profile', async () => {
+      const phase: Job = {
+        ...baseJob,
+        status: 'success',
+        modelProfileId: 'removed-profile',
+        modelConfigSnapshot: {
+          profileId: 'removed-profile',
+          label: 'Original profile label',
+          model: 'original-model',
+          envKeys: [],
+          credentialKeys: [],
+        },
+      };
+
+      await act(async () => {
+        render(
+          <PhaseDetails
+            phase={phase}
+            projectId="proj-1"
+            phaseName="analyze"
+            moduleId="mod-1"
+          />,
+        );
+      });
+
+      expect(getPhaseField('Profile name')).toHaveTextContent(
+        'Original profile label',
+      );
+      expect(getPhaseField('Model')).toHaveTextContent('original-model');
+    });
+
+    it.each([
+      { name: 'an older job', phase: baseJob, expected: 'Not recorded' },
+      { name: 'a phase without a job', phase: undefined, expected: '-' },
+    ])('shows $expected for $name', async ({ phase, expected }) => {
+      await act(async () => {
+        render(
+          <PhaseDetails
+            phase={phase}
+            projectId="proj-1"
+            phaseName="analyze"
+            moduleId="mod-1"
+          />,
+        );
+      });
+
+      expect(getPhaseField('Profile name')).toHaveTextContent(
+        `Profile name${expected}`,
+      );
+      expect(getPhaseField('Model')).toHaveTextContent(`Model${expected}`);
+    });
+  });
+
   describe('duration field', () => {
     it('shows formatted duration when job has both startedAt and finishedAt', async () => {
       const phase: Job = {

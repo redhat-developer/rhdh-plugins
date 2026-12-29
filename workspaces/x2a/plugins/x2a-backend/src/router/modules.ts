@@ -38,6 +38,8 @@ import {
   useEnforceProjectPermissions,
 } from './common';
 import { GitRepositoryResolver } from './GitRepositoryResolver';
+import { resolveRequestedModelProfile } from './modelProfiles';
+import { ModelProfileResolver } from '../services/ModelProfileResolver';
 
 export function registerModuleRoutes(
   router: express.Router,
@@ -54,6 +56,7 @@ export function registerModuleRoutes(
     catalog,
   } = deps;
   const gitRepoResolver = new GitRepositoryResolver(config);
+  const modelProfiles = new ModelProfileResolver(config);
 
   router.get('/projects/:projectId/modules', async (req, res) => {
     const endpoint = 'GET /projects/:projectId/modules';
@@ -128,6 +131,72 @@ export function registerModuleRoutes(
 
     res.json(module);
   });
+
+  router.patch(
+    '/projects/:projectId/modules/:moduleId',
+    async (req: express.Request, res: express.Response) => {
+      const endpoint = 'PATCH /projects/:projectId/modules/:moduleId';
+      const { projectId, moduleId } = req.params;
+      logger.info(
+        `${endpoint} request received: projectId=${projectId}, moduleId=${moduleId}`,
+      );
+
+      await useEnforceProjectPermissions({
+        req,
+        readOnly: false,
+        projectId,
+        x2aDatabase,
+        httpAuth,
+        permissionsSvc,
+        catalog,
+      });
+
+      const moduleUpdateSchema = z
+        .object({
+          modelProfileId: z.string().min(1).nullable(),
+        })
+        .strict();
+      const parsedBody = moduleUpdateSchema.safeParse(req.body);
+      if (!parsedBody.success) {
+        throw new InputError(`Invalid body ${endpoint}: ${parsedBody.error}`);
+      }
+
+      const { modelProfileId } = parsedBody.data;
+
+      const module = await x2aDatabase.getModule({
+        id: moduleId,
+        skipEnrichment: false,
+      });
+      if (!module) {
+        throw new NotFoundError(`Module "${moduleId}" not found.`);
+      }
+      if (module.projectId !== projectId) {
+        throw new NotFoundError(
+          `Module "${moduleId}" does not belong to project "${projectId}".`,
+        );
+      }
+
+      resolveRequestedModelProfile(modelProfiles, modelProfileId);
+
+      const updatedCount = await x2aDatabase.updateModule({
+        id: moduleId,
+        modelProfileId,
+      });
+      if (updatedCount === 0) {
+        throw new NotFoundError(`Module "${moduleId}" not found.`);
+      }
+
+      const updatedModule = await x2aDatabase.getModule({
+        id: moduleId,
+        skipEnrichment: false,
+      });
+      if (!updatedModule) {
+        throw new NotFoundError(`Module "${moduleId}" not found.`);
+      }
+
+      res.json(updatedModule);
+    },
+  );
 
   router.post(
     '/projects/:projectId/modules/:moduleId/run',
@@ -230,12 +299,19 @@ export function registerModuleRoutes(
       }
 
       const callbackToken = CallbackToken.generate();
+      const { modelConfigSnapshot, modelEnvironment } =
+        resolveRequestedModelProfile(
+          modelProfiles,
+          module.modelProfileId ?? project.modelProfileId ?? null,
+        );
       const job = await x2aDatabase.createJob({
         projectId,
         moduleId,
         phase,
         status: 'pending',
         callbackToken: callbackToken.value,
+        modelProfileId: modelConfigSnapshot.profileId,
+        modelConfigSnapshot,
       });
 
       // Create Kubernetes job (will create both project and job secrets)
@@ -266,6 +342,7 @@ export function registerModuleRoutes(
         targetRepo,
         aapCredentials,
         acceptedRules,
+        modelEnvironment,
       });
 
       // Re-read the job to detect cancellation during the K8s creation window

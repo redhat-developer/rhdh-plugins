@@ -51,151 +51,18 @@ describe('JobResourceBuilder', () => {
   describe('buildProjectSecret', () => {
     const projectId = 'proj-123';
 
-    describe('LLM credential handling', () => {
-      it('should include all LLM credentials from config', () => {
+    describe('model credential separation', () => {
+      it('should not include model credentials from config', () => {
         const secret = JobResourceBuilder.buildProjectSecret(
           projectId,
           undefined,
           mockConfig,
         );
 
-        // All LLM credentials should be included as-is
-        expect(secret.stringData).toMatchObject({
-          LLM_MODEL: 'anthropic.claude-v2',
-          AWS_REGION: 'us-east-1',
-          AWS_ACCESS_KEY_ID: 'AKIA_TEST',
-          AWS_SECRET_ACCESS_KEY: 'test-secret-key', // NOSONAR
-        });
-      });
-
-      it('should stringify non-string LLM values from app-config', () => {
-        // An unquoted YAML scalar such as `MAX_TOKENS: 32000` reaches the
-        // builder as a number. Kubernetes rejects the whole Secret if a
-        // stringData value is not a string.
-        mockConfig.credentials.llm = {
-          LLM_MODEL: 'anthropic.claude-v2',
-          MAX_TOKENS: 32000,
-          ZERO_TOKENS: 0,
-          TEMPERATURE: 0.5,
-          STREAMING: false,
-          EMPTY: '',
-        } as unknown as Record<string, string>;
-
-        const secret = JobResourceBuilder.buildProjectSecret(
-          projectId,
-          undefined,
-          mockConfig,
-        );
-
-        expect(secret.stringData).toMatchObject({
-          LLM_MODEL: 'anthropic.claude-v2',
-          MAX_TOKENS: '32000',
-          ZERO_TOKENS: '0',
-          TEMPERATURE: '0.5',
-          STREAMING: 'false',
-          EMPTY: '',
-        });
-        for (const value of Object.values(secret.stringData!)) {
-          expect(typeof value).toBe('string');
-        }
-      });
-
-      it('should drop LLM values that are null or undefined', () => {
-        mockConfig.credentials.llm = {
-          LLM_MODEL: 'anthropic.claude-v2',
-          UNRESOLVED: undefined,
-          EMPTIED: null,
-        } as unknown as Record<string, string>;
-
-        const secret = JobResourceBuilder.buildProjectSecret(
-          projectId,
-          undefined,
-          mockConfig,
-        );
-
-        expect(secret.stringData!.LLM_MODEL).toBe('anthropic.claude-v2');
-        expect(secret.stringData).not.toHaveProperty('UNRESOLVED');
-        expect(secret.stringData).not.toHaveProperty('EMPTIED');
-      });
-
-      it.each([
-        {
-          label: 'a nested map',
-          extra: { NESTED: { model: 'x' } },
-          message: 'Secret value "NESTED" must be a string, number, or boolean',
-        },
-        {
-          label: 'a list',
-          extra: { NESTED: ['a', 'b'] },
-          message: 'Secret value "NESTED" must be a string, number, or boolean',
-        },
-        {
-          label: 'an integer too large to represent exactly',
-          extra: { MAX_TOKENS: Number.MAX_SAFE_INTEGER + 1 },
-          message:
-            'Secret value "MAX_TOKENS" is an integer outside the safe range. Quote it in app-config so the digits are preserved.',
-        },
-        {
-          label: 'a non-finite number',
-          extra: { TEMPERATURE: Number.POSITIVE_INFINITY },
-          message: 'Secret value "TEMPERATURE" must be a finite number',
-        },
-      ])('should reject an LLM value that is $label', ({ extra, message }) => {
-        mockConfig.credentials.llm = {
-          LLM_MODEL: 'anthropic.claude-v2',
-          ...extra,
-        } as unknown as Record<string, string>;
-
-        expect(() =>
-          JobResourceBuilder.buildProjectSecret(
-            projectId,
-            undefined,
-            mockConfig,
-          ),
-        ).toThrow(message);
-      });
-
-      it('should support alternative LLM credential formats', () => {
-        mockConfig.credentials.llm = {
-          LLM_MODEL: 'anthropic.claude-v2',
-          AWS_REGION: 'us-east-1',
-          AWS_BEARER_TOKEN_BEDROCK: 'test-bearer-token', // NOSONAR
-        };
-
-        const secret = JobResourceBuilder.buildProjectSecret(
-          projectId,
-          undefined,
-          mockConfig,
-        );
-
-        // Should include exactly what was in the config
-        expect(secret.stringData).toMatchObject({
-          LLM_MODEL: 'anthropic.claude-v2',
-          AWS_REGION: 'us-east-1',
-          AWS_BEARER_TOKEN_BEDROCK: 'test-bearer-token', // NOSONAR
-        });
+        expect(secret.stringData!.LLM_MODEL).toBeUndefined();
+        expect(secret.stringData!.AWS_REGION).toBeUndefined();
         expect(secret.stringData!.AWS_ACCESS_KEY_ID).toBeUndefined();
         expect(secret.stringData!.AWS_SECRET_ACCESS_KEY).toBeUndefined();
-      });
-
-      it('should support generic LLM providers (e.g., OpenAI)', () => {
-        mockConfig.credentials.llm = {
-          OPENAI_API_KEY: 'sk-test-key', // NOSONAR
-          OPENAI_MODEL: 'gpt-4',
-          OPENAI_ORG_ID: 'org-test',
-        };
-
-        const secret = JobResourceBuilder.buildProjectSecret(
-          projectId,
-          undefined,
-          mockConfig,
-        );
-
-        expect(secret.stringData).toMatchObject({
-          OPENAI_API_KEY: 'sk-test-key', // NOSONAR
-          OPENAI_MODEL: 'gpt-4',
-          OPENAI_ORG_ID: 'org-test',
-        });
       });
     });
 
@@ -411,7 +278,7 @@ describe('JobResourceBuilder', () => {
         mockConfig,
       );
 
-      // Project secret should only have LLM + AAP credentials
+      // Project secret should only have AAP credentials
       expect(secret.stringData!.SOURCE_REPO_URL).toBeUndefined();
       expect(secret.stringData!.SOURCE_REPO_TOKEN).toBeUndefined();
       expect(secret.stringData!.SOURCE_REPO_BRANCH).toBeUndefined();
@@ -456,7 +323,7 @@ describe('JobResourceBuilder', () => {
         expect(secret.metadata?.annotations).toMatchObject({
           'x2a.redhat.com/created-by': 'x2a-backend-plugin',
           'x2a.redhat.com/description':
-            'Long-lived credentials for X2A migration project (LLM + AAP)',
+            'Long-lived AAP credentials for X2A migration project',
           'x2a.redhat.com/secret-type': 'project',
         });
       });
@@ -479,6 +346,7 @@ describe('JobResourceBuilder', () => {
     const jobId = 'job-456';
     const projectId = 'proj-123';
     const phase = 'init';
+    const modelEnvironment = { LLM_MODEL: 'test-model' };
     const gitCredentials = {
       sourceRepo: {
         url: 'https://github.com/org/source',
@@ -503,6 +371,7 @@ describe('JobResourceBuilder', () => {
         jobId,
         projectId,
         phase,
+        modelEnvironment,
         gitCredentials,
         ownerReference,
       );
@@ -519,6 +388,7 @@ describe('JobResourceBuilder', () => {
         jobId,
         projectId,
         phase,
+        modelEnvironment,
         {
           sourceRepo: {
             url: 'https://github.com/org/source',
@@ -548,6 +418,7 @@ describe('JobResourceBuilder', () => {
         jobId,
         projectId,
         phase,
+        modelEnvironment,
         {
           sourceRepo: {
             url: 'https://github.com/org/source',
@@ -575,6 +446,7 @@ describe('JobResourceBuilder', () => {
         jobId,
         projectId,
         phase,
+        modelEnvironment,
         gitCredentials,
         ownerReference,
       );
@@ -586,20 +458,59 @@ describe('JobResourceBuilder', () => {
       });
     });
 
-    it('should NOT include LLM or AAP credentials in job secret', () => {
+    it('should include model credentials but no AAP credentials in the job secret', () => {
       const secret = JobResourceBuilder.buildJobSecret(
         jobId,
         projectId,
         phase,
+        modelEnvironment,
         gitCredentials,
         ownerReference,
       );
 
-      // Job secret should only have Git credentials
-      expect(secret.stringData!.LLM_MODEL).toBeUndefined();
-      expect(secret.stringData!.AWS_REGION).toBeUndefined();
-      expect(secret.stringData!.AAP_CONTROLLER_URL).toBeUndefined();
-      expect(secret.stringData!.AAP_ORG_NAME).toBeUndefined();
+      expect(secret.stringData!.LLM_MODEL).toBe('test-model');
+      const hasAapCredentials = Object.keys(secret.stringData!).some(key =>
+        key.startsWith('AAP_'),
+      );
+      expect(hasAapCredentials).toBe(false);
+    });
+
+    it('should stringify non-string model environment values', () => {
+      const secret = JobResourceBuilder.buildJobSecret(
+        jobId,
+        projectId,
+        phase,
+        {
+          LLM_MODEL: 'test-model',
+          MAX_TOKENS: 32000,
+          ZERO_TOKENS: 0,
+          TEMPERATURE: 0.5,
+          STREAMING: false,
+        },
+        gitCredentials,
+        ownerReference,
+      );
+
+      expect(secret.stringData).toMatchObject({
+        LLM_MODEL: 'test-model',
+        MAX_TOKENS: '32000',
+        ZERO_TOKENS: '0',
+        TEMPERATURE: '0.5',
+        STREAMING: 'false',
+      });
+    });
+
+    it('should reject invalid model environment values', () => {
+      expect(() =>
+        JobResourceBuilder.buildJobSecret(
+          jobId,
+          projectId,
+          phase,
+          { NESTED: { model: 'x' } },
+          gitCredentials,
+          ownerReference,
+        ),
+      ).toThrow('Secret value "NESTED" must be a string, number, or boolean');
     });
 
     it('should include correct labels', () => {
@@ -607,6 +518,7 @@ describe('JobResourceBuilder', () => {
         jobId,
         projectId,
         phase,
+        modelEnvironment,
         gitCredentials,
         ownerReference,
       );
@@ -626,6 +538,7 @@ describe('JobResourceBuilder', () => {
         jobId,
         projectId,
         phase,
+        modelEnvironment,
         gitCredentials,
         ownerReference,
       );
@@ -638,6 +551,7 @@ describe('JobResourceBuilder', () => {
         jobId,
         projectId,
         phase,
+        modelEnvironment,
         gitCredentials,
         ownerReference,
       );
@@ -645,7 +559,7 @@ describe('JobResourceBuilder', () => {
       expect(secret.metadata?.annotations).toMatchObject({
         'x2a.redhat.com/created-by': 'x2a-backend-plugin',
         'x2a.redhat.com/description':
-          'Ephemeral Git credentials for X2A job (auto-deleted with job)',
+          'Ephemeral model and Git credentials for X2A job (auto-deleted with job)',
       });
     });
 
@@ -654,6 +568,7 @@ describe('JobResourceBuilder', () => {
         jobId,
         projectId,
         phase,
+        modelEnvironment,
         gitCredentials,
         ownerReference,
       );
@@ -666,6 +581,7 @@ describe('JobResourceBuilder', () => {
         jobId,
         projectId,
         phase,
+        modelEnvironment,
         gitCredentials,
         ownerReference,
       );
@@ -696,6 +612,7 @@ describe('JobResourceBuilder', () => {
         token: 'target-token', // NOSONAR
         branch: 'main',
       },
+      modelEnvironment: { LLM_MODEL: 'test-model' },
     };
 
     describe('deploymentPatch across phases', () => {
@@ -1084,21 +1001,60 @@ describe('JobResourceBuilder', () => {
         expect(projectDirEnv!.value).toBe('original-name-proj-1');
       });
 
-      it('should mount both project and job secrets via envFrom', () => {
+      it('should load only the job secret via envFrom', () => {
         const job = JobResourceBuilder.buildJobSpec(baseParams, mockConfig);
 
         const container = job.spec?.template.spec?.containers![0];
         expect(container!.envFrom).toEqual([
           {
             secretRef: {
-              name: 'x2a-project-secret-proj-123',
-            },
-          },
-          {
-            secretRef: {
               name: 'x2a-job-secret-init-job-123',
             },
           },
+        ]);
+      });
+
+      it('should reference only known AAP keys from the project secret', () => {
+        const job = JobResourceBuilder.buildJobSpec(baseParams, mockConfig);
+        const container = job.spec!.template.spec!.containers[0];
+        const secretEnv = container.env!.filter(env => env.valueFrom);
+
+        expect(secretEnv).toEqual([
+          {
+            name: 'AAP_CONTROLLER_URL',
+            valueFrom: {
+              secretKeyRef: {
+                name: 'x2a-project-secret-proj-123',
+                key: 'AAP_CONTROLLER_URL',
+                optional: false,
+              },
+            },
+          },
+          {
+            name: 'AAP_ORG_NAME',
+            valueFrom: {
+              secretKeyRef: {
+                name: 'x2a-project-secret-proj-123',
+                key: 'AAP_ORG_NAME',
+                optional: false,
+              },
+            },
+          },
+          ...[
+            'AAP_OAUTH_TOKEN',
+            'AAP_USERNAME',
+            'AAP_PASSWORD',
+            'AAP_VERIFY_SSL',
+          ].map(key => ({
+            name: key,
+            valueFrom: {
+              secretKeyRef: {
+                name: 'x2a-project-secret-proj-123',
+                key,
+                optional: true,
+              },
+            },
+          })),
         ]);
       });
 

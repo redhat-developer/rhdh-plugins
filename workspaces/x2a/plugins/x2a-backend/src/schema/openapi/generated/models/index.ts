@@ -26,6 +26,9 @@ export * from '../models/GitRepoAuth.model';
 export * from '../models/Job.model';
 export * from '../models/JobStatusEnum.model';
 export * from '../models/MigrationPhase.model';
+export * from '../models/ModelConfigSnapshot.model';
+export * from '../models/ModelProfile.model';
+export * from '../models/ModelProfilesGet200Response.model';
 export * from '../models/Module.model';
 export * from '../models/ModulePhase.model';
 export * from '../models/ModuleStatus.model';
@@ -43,6 +46,7 @@ export * from '../models/ProjectsProjectIdCollectArtifactsPost200Response.model'
 export * from '../models/ProjectsProjectIdCollectArtifactsPostRequest.model';
 export * from '../models/ProjectsProjectIdDelete200Response.model';
 export * from '../models/ProjectsProjectIdModulesModuleIdCancelPostRequest.model';
+export * from '../models/ProjectsProjectIdModulesModuleIdPatchRequest.model';
 export * from '../models/ProjectsProjectIdModulesModuleIdRunPostRequest.model';
 export * from '../models/ProjectsProjectIdPatchRequest.model';
 export * from '../models/ProjectsProjectIdRunPost200Response.model';

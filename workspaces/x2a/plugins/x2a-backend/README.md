@@ -119,6 +119,52 @@ x2a:
 
 **Note:** If `LLM_MODEL` is not provided, it defaults to `anthropic.claude-v2`.
 
+### Model Profiles
+
+Administrators can expose approved model configurations under `x2a.modelProfiles`.
+The virtual `default` profile resolves to `x2a.credentials.llm` and is always
+available; it cannot be defined under `modelProfiles`.
+
+```yaml
+x2a:
+  modelProfiles:
+    deep-analysis:
+      label: Deep analysis
+      description: Stronger model for complex modules.
+      credentials:
+        AWS_REGION: ${AWS_REGION}
+        AWS_BEARER_TOKEN_BEDROCK: ${AWS_BEARER_TOKEN_BEDROCK}
+      env:
+        LLM_MODEL: ${DEEP_LLM_MODEL}
+        MAX_TOKENS: '32000'
+```
+
+Profile IDs contain lowercase letters, numbers, and hyphens, and are at most 63
+characters long. Custom profiles require a non-empty `LLM_MODEL` in `env` or
+`credentials` and a non-empty `credentials` map. The environment is formed by
+merging `credentials` and then `env`, so `env.LLM_MODEL` takes precedence over
+`credentials.LLM_MODEL`. A blank effective `LLM_MODEL` is rejected. Profiles do
+not inherit `credentials.llm`; each profile contains its complete provider
+credential set. The existing `x2a.credentials.llm` configuration continues to
+supply the built-in default profile.
+
+Profiles are validated when the backend starts. An invalid custom profile
+prevents the X2A backend plugin from starting; it is not deferred to a job or
+API request. Correct the profile configuration and restart the backend.
+
+Projects can select a default profile, and modules can either inherit that
+default or select an override. New jobs record the selected profile ID and a
+non-secret model configuration snapshot. The snapshot contains environment and
+credential key names, never values.
+
+The effective model environment is stored in the ephemeral job Secret alongside
+Git credentials. AAP credentials remain in the long-lived project Secret. The
+pod references only the known AAP keys through individual `secretKeyRef`
+entries; it does not import the entire project Secret or copy AAP credentials
+into the job Secret. Legacy model settings in existing project Secrets are
+ignored and can be removed. Profile configuration is read when the backend
+starts or reloads; editing profiles requires a restart or reload.
+
 ### Ansible Automation Platform (AAP) Credentials
 
 AAP credentials can be provided in two ways:

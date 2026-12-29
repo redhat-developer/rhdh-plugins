@@ -34,4 +34,8 @@ export interface ProjectsProjectIdPatchRequest {
    * Description of the project
    */
   description?: string;
+  /**
+   * Project default model profile. Null selects the built-in default profile.
+   */
+  modelProfileId?: string | null;
 }

@@ -25,6 +25,15 @@ const x2aPluginTranslationJa = createTranslationMessages({
   ref: x2aPluginTranslationRef,
   full: true,
   messages: {
+    'modelProfiles.default': 'システムのデフォルト',
+    'modelProfiles.unknownProfile': '不明なプロファイル ({{profileId}})',
+    'modelProfiles.loading': 'モデルプロファイルを読み込み中...',
+    'modelProfiles.fetchError': 'モデルプロファイルを取得できませんでした',
+    'modelProfiles.inheritProjectProfile': 'プロジェクトのプロファイルを使用',
+    'modelProfiles.inheritedFromProject': 'プロジェクトから継承',
+    'modelProfiles.currentProjectProfile':
+      '現在のプロジェクトプロファイル: {{profile}}',
+    'modelProfiles.model': 'モデル: {{model}}',
     'sidebar.x2a.title': 'Conversion Hub',
     'page.title': 'Conversion Hub',
     'page.subtitle':
@@ -38,6 +47,13 @@ const x2aPluginTranslationJa = createTranslationMessages({
     'projectModulesCard.published': '公開済み',
     'initPhaseCard.title': '検出フェーズ',
     'modulePage.title': 'モジュールの詳細',
+    'modulePage.modelProfile.label': 'モデルプロファイル',
+    'modulePage.modelProfile.edit': 'モデルプロファイルを編集',
+    'modulePage.modelProfile.editTitle': 'モデルプロファイルを編集',
+    'modulePage.modelProfile.cancel': 'キャンセル',
+    'modulePage.modelProfile.update': '更新',
+    'modulePage.modelProfile.updateError':
+      'モデルプロファイルを更新できませんでした',
     'modulePage.artifacts.title': 'レビュー対象のアーティファクト',
     'modulePage.artifacts.migration_plan': 'プロジェクト全体の移行計画',
     'modulePage.artifacts.module_migration_plan': '分析に基づくモジュール計画',
@@ -49,6 +65,9 @@ const x2aPluginTranslationJa = createTranslationMessages({
     'modulePage.artifacts.description':
       'これらのアーティファクトは変換プロセスによって生成されたものであり、レビューに使用できます。',
     'modulePage.phases.title': '移行フェーズ',
+    'modulePage.phases.modelProfile': 'プロファイル名',
+    'modulePage.phases.model': 'モデル',
+    'modulePage.phases.modelNotRecorded': '未記録',
     'modulePage.phases.id': 'ID',
     'modulePage.phases.duration': '期間',
     'modulePage.phases.k8sJobName': 'Kubernetes ジョブ名',
@@ -314,6 +333,7 @@ const x2aPluginTranslationJa = createTranslationMessages({
     'projectDetailsCard.description': '説明',
     'projectDetailsCard.sourceRepo': 'ソースリポジトリー',
     'projectDetailsCard.targetRepo': 'ターゲットリポジトリー',
+    'projectDetailsCard.modelProfile': 'モデルプロファイル',
     'projectModulesCard.noModules': 'モジュールはまだ見つかりません...',
     'projectModulesCard.toReview': 'レビュー',
     'modulePage.phases.rerunAnalyze': '分析の再実行',

@@ -31,12 +31,15 @@ import {
 } from '@material-ui/core';
 import Autocomplete from '@material-ui/lab/Autocomplete';
 import {
+  DEFAULT_MODEL_PROFILE_ID,
   ENTITY_REF_RE,
   Project,
   x2aAdminWritePermission,
 } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
 import { useClientService } from '../../ClientService';
+import { ModelProfileSelect } from '../ModelProfileSelect';
 import { useTranslation } from '../../hooks/useTranslation';
+import type { ModelProfilesState } from '../../hooks/useModelProfiles';
 import { extractResponseError } from '../tools';
 
 export const EditProjectDialog = ({
@@ -44,11 +47,13 @@ export const EditProjectDialog = ({
   onClose,
   onUpdated,
   project,
+  modelProfiles,
 }: {
   open: boolean;
   onClose: () => void;
   onUpdated: () => void;
   project: Project;
+  modelProfiles: ModelProfilesState;
 }) => {
   const { t } = useTranslation();
   const clientService = useClientService();
@@ -59,6 +64,9 @@ export const EditProjectDialog = ({
   const [name, setName] = useState(project.name);
   const [ownedBy, setOwnedBy] = useState(project.ownedBy);
   const [description, setDescription] = useState(project.description ?? '');
+  const [modelProfileId, setModelProfileId] = useState(
+    project.modelProfileId ?? DEFAULT_MODEL_PROFILE_ID,
+  );
   const [error, setError] = useState<Error | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showOwnerConfirm, setShowOwnerConfirm] = useState(false);
@@ -84,6 +92,7 @@ export const EditProjectDialog = ({
       setName(project.name);
       setOwnedBy(project.ownedBy);
       setDescription(project.description ?? '');
+      setModelProfileId(project.modelProfileId ?? DEFAULT_MODEL_PROFILE_ID);
       setError(null);
       setShowOwnerConfirm(false);
     }
@@ -97,6 +106,9 @@ export const EditProjectDialog = ({
     trimmedName !== project.name ||
     trimmedOwnedBy !== project.ownedBy ||
     trimmedDescription !== (project.description ?? '');
+  const modelProfileChanged =
+    modelProfileId !== (project.modelProfileId ?? DEFAULT_MODEL_PROFILE_ID);
+  const hasChangesWithModelProfile = hasChanges || modelProfileChanged;
 
   const ownerChanged = trimmedOwnedBy !== project.ownedBy;
 
@@ -110,12 +122,20 @@ export const EditProjectDialog = ({
     setIsSubmitting(true);
 
     try {
-      const body: { name?: string; ownedBy?: string; description?: string } =
-        {};
+      const body: {
+        name?: string;
+        ownedBy?: string;
+        description?: string;
+        modelProfileId?: string | null;
+      } = {};
       if (trimmedName !== project.name) body.name = trimmedName;
       if (trimmedOwnedBy !== project.ownedBy) body.ownedBy = trimmedOwnedBy;
       if (trimmedDescription !== (project.description ?? ''))
         body.description = trimmedDescription;
+      if (modelProfileChanged) {
+        body.modelProfileId =
+          modelProfileId === DEFAULT_MODEL_PROFILE_ID ? null : modelProfileId;
+      }
 
       const response = await clientService.projectsProjectIdPatch({
         path: { projectId: project.id },
@@ -215,6 +235,15 @@ export const EditProjectDialog = ({
             onChange={e => setDescription(e.target.value)}
             disabled={isSubmitting}
           />
+          <ModelProfileSelect
+            modelProfiles={modelProfiles}
+            value={modelProfileId}
+            onChange={setModelProfileId}
+            label={t('projectDetailsCard.modelProfile')}
+            fullWidth
+            margin="dense"
+            disabled={isSubmitting}
+          />
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} variant="outlined" disabled={isSubmitting}>
@@ -224,7 +253,9 @@ export const EditProjectDialog = ({
             variant="contained"
             color="primary"
             onClick={handleUpdate}
-            disabled={isSubmitting || !hasChanges || hasValidationErrors}
+            disabled={
+              isSubmitting || !hasChangesWithModelProfile || hasValidationErrors
+            }
           >
             {isSubmitting ? (
               <CircularProgress size={24} />

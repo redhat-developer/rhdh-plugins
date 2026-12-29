@@ -25,6 +25,7 @@ import {
   SourceTechnology,
   Telemetry,
 } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
+import type { ModelConfigSnapshot } from '@red-hat-developer-hub/backstage-plugin-x2a-node';
 
 export function mapRowToProject(row: Record<string, unknown>): Project {
   return {
@@ -38,6 +39,7 @@ export function mapRowToProject(row: Record<string, unknown>): Project {
     ownedBy: row.owned_by as string,
     createdAt: new Date(row.created_at as string | Date),
     dirName: (row.dir_name as string) || undefined,
+    modelProfileId: (row.model_profile_id as string) ?? undefined,
     acceptedRules: parseAcceptedRules(row.accepted_rules as string | undefined),
   };
 }
@@ -62,6 +64,7 @@ export function mapRowToModule(row: Record<string, unknown>): Module {
     sourcePath: row.source_path as string,
     technology: (row.technology as SourceTechnology) || undefined,
     projectId: row.project_id as string,
+    modelProfileId: (row.model_profile_id as string) ?? undefined,
     removedAt: row.removed_at
       ? new Date(row.removed_at as string | Date)
       : undefined,
@@ -86,11 +89,30 @@ export function mapRowToJob(
     errorDetails: (row.error_details as string | undefined) ?? undefined,
     k8sJobName: (row.k8s_job_name as string) ?? undefined,
     callbackToken: (row.callback_token as string | undefined) ?? undefined,
+    modelProfileId: (row.model_profile_id as string) ?? undefined,
+    modelConfigSnapshot: parseModelConfigSnapshot(
+      row.model_config_snapshot as string | undefined,
+    ),
     commitId: (row.commit_id as string | undefined) ?? undefined,
     telemetry: parseTelemetry(
       (row.telemetry as string | undefined) ?? undefined,
     ),
   };
+}
+
+function parseModelConfigSnapshot(
+  raw: string | undefined,
+): ModelConfigSnapshot | undefined {
+  if (!raw) {
+    return undefined;
+  }
+
+  try {
+    return JSON.parse(raw) as ModelConfigSnapshot;
+  } catch {
+    console.error('Failed to parse model config snapshot JSON:', raw);
+    return undefined;
+  }
 }
 
 export function parseTelemetry(raw: string | undefined): Telemetry | undefined {

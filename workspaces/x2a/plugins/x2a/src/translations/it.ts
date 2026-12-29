@@ -29,6 +29,15 @@ const x2aPluginTranslationIt = createTranslationMessages({
     'page.title': 'Hub di conversione',
     'page.subtitle':
       'Avvia e monitora la conversione asincrona di automazione esistente in playbook Ansible pronti per la produzione.',
+    'modelProfiles.default': 'Predefinito di sistema',
+    'modelProfiles.unknownProfile': 'Profilo sconosciuto ({{profileId}})',
+    'modelProfiles.loading': 'Caricamento dei profili modello...',
+    'modelProfiles.fetchError': 'Impossibile recuperare i profili modello',
+    'modelProfiles.inheritProjectProfile': 'Usa il profilo del progetto',
+    'modelProfiles.inheritedFromProject': 'Ereditato dal progetto',
+    'modelProfiles.currentProjectProfile':
+      'Profilo attuale del progetto: {{profile}}',
+    'modelProfiles.model': 'Modello: {{model}}',
     'table.columns.name': 'Nome',
     'table.columns.status': 'Stato',
     'portfolio.noModules': 'Nessun modulo è stato ancora scoperto.',
@@ -67,6 +76,7 @@ const x2aPluginTranslationIt = createTranslationMessages({
     'projectDetailsCard.description': 'Descrizione',
     'projectDetailsCard.sourceRepo': 'Repository sorgente',
     'projectDetailsCard.targetRepo': 'Repository di destinazione',
+    'projectDetailsCard.modelProfile': 'Profilo modello',
     'projectDetailsCard.edit': 'Modifica',
     'editProjectDialog.title': 'Modifica progetto',
     'editProjectDialog.cancel': 'Annulla',
@@ -163,6 +173,13 @@ const x2aPluginTranslationIt = createTranslationMessages({
     'artifact.types.ansible_project': 'Progetto AAP',
     'artifact.types.aap_config': 'Configurazione AAP',
     'modulePage.title': 'Dettagli del modulo',
+    'modulePage.modelProfile.label': 'Profilo modello',
+    'modulePage.modelProfile.edit': 'Modifica profilo modello',
+    'modulePage.modelProfile.editTitle': 'Modifica profilo modello',
+    'modulePage.modelProfile.cancel': 'Annulla',
+    'modulePage.modelProfile.update': 'Aggiorna',
+    'modulePage.modelProfile.updateError':
+      'Impossibile aggiornare il profilo modello',
     'modulePage.artifacts.title': 'Artefatti da rivedere',
     'modulePage.artifacts.migration_plan':
       'Piano di migrazione complessivo del progetto',
@@ -176,6 +193,9 @@ const x2aPluginTranslationIt = createTranslationMessages({
     'modulePage.artifacts.description':
       'Questi artefatti sono generati dal processo di conversione e sono disponibili per la revisione.',
     'modulePage.phases.title': 'Fasi di migrazione',
+    'modulePage.phases.modelProfile': 'Nome del profilo',
+    'modulePage.phases.model': 'Modello',
+    'modulePage.phases.modelNotRecorded': 'Non registrato',
     'modulePage.phases.id': 'ID',
     'modulePage.phases.duration': 'Durata',
     'modulePage.phases.k8sJobName': 'Nome del job Kubernetes',

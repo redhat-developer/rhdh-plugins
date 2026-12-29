@@ -34,6 +34,34 @@ export const spec = {
     }
   ],
   "paths": {
+    "/model-profiles": {
+      "get": {
+        "summary": "Returns administrator-approved model profiles.",
+        "responses": {
+          "200": {
+            "description": "Public model profile metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ModelProfile"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/projects": {
       "get": {
         "summary": "Returns a list of projects.",
@@ -172,6 +200,11 @@ export const spec = {
                       "type": "string"
                     },
                     "description": "UUIDs of rules the project accepts (required rules auto-appended)"
+                  },
+                  "modelProfileId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+                    "description": "Administrator-defined model profile used as the project default. Uses the built-in default profile when omitted."
                   }
                 },
                 "required": [
@@ -724,6 +757,12 @@ export const spec = {
                   "description": {
                     "type": "string",
                     "description": "Description of the project"
+                  },
+                  "modelProfileId": {
+                    "type": "string",
+                    "nullable": true,
+                    "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+                    "description": "Project default model profile. Null selects the built-in default profile."
                   }
                 }
               }
@@ -897,6 +936,67 @@ export const spec = {
           },
           "404": {
             "description": "Project or module not found"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Updates a module.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "moduleId",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "minProperties": 1,
+                "properties": {
+                  "modelProfileId": {
+                    "type": "string",
+                    "nullable": true,
+                    "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+                    "description": "Module model-profile override. Null inherits the project default."
+                  }
+                },
+                "required": [
+                  "modelProfileId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated module.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Module"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request data."
+          },
+          "404": {
+            "description": "Project or module not found."
           }
         }
       }
@@ -1361,6 +1461,71 @@ export const spec = {
       }
     },
     "schemas": {
+      "ModelProfile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+            "description": "Stable profile identifier"
+          },
+          "label": {
+            "type": "string",
+            "description": "User-facing profile label"
+          },
+          "description": {
+            "type": "string",
+            "description": "User-facing profile description"
+          },
+          "displayModel": {
+            "type": "string",
+            "description": "Model name shown to users"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "displayModel"
+        ]
+      },
+      "ModelConfigSnapshot": {
+        "type": "object",
+        "properties": {
+          "profileId": {
+            "type": "string",
+            "description": "Profile identifier used by the job"
+          },
+          "label": {
+            "type": "string",
+            "description": "Profile label captured when the job was created"
+          },
+          "model": {
+            "type": "string",
+            "description": "Model captured when the job was created"
+          },
+          "envKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Non-secret environment setting names captured for the job"
+          },
+          "credentialKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Credential key names captured for the job; values are never stored"
+          }
+        },
+        "required": [
+          "profileId",
+          "label",
+          "model",
+          "envKeys",
+          "credentialKeys"
+        ]
+      },
       "Project": {
         "type": "object",
         "properties": {
@@ -1423,6 +1588,11 @@ export const spec = {
               "$ref": "#/components/schemas/RuleSnapshot"
             },
             "description": "Snapshot of rules accepted at project creation time"
+          },
+          "modelProfileId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Project default model profile; null or missing means the built-in default profile"
           }
         },
         "required": [
@@ -1484,6 +1654,11 @@ export const spec = {
             "type": "string",
             "format": "date-time",
             "description": "Timestamp when the module was soft-deleted during a migration plan resync. Null/missing for active modules."
+          },
+          "modelProfileId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Explicit module override; null or missing means inherit the project profile"
           }
         },
         "required": [
@@ -1724,6 +1899,15 @@ export const spec = {
             "type": "string",
             "format": "date-time",
             "description": "When the very first attempt for this phase was started."
+          },
+          "modelProfileId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Profile used by this job; null only for jobs created before model profiles existed"
+          },
+          "modelConfigSnapshot": {
+            "$ref": "#/components/schemas/ModelConfigSnapshot",
+            "description": "Non-secret model configuration captured when the job was created"
           }
         }
       },

@@ -13,6 +13,7 @@ import { Job } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
 import type { JobStatusEnum } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
 import type { LoggerService } from '@backstage/backend-plugin-api';
 import type { MigrationPhase } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
+import { ModelConfigSnapshot } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
 import { Module } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
 import { ModuleStatus } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
 import type { PermissionsService } from '@backstage/backend-plugin-api';
@@ -82,6 +83,10 @@ export interface CreateJobInput {
   // (undocumented)
   log?: string | null;
   // (undocumented)
+  modelConfigSnapshot?: ModelConfigSnapshot;
+  // (undocumented)
+  modelProfileId?: string;
+  // (undocumented)
   moduleId?: string | null;
   // (undocumented)
   phase: MigrationPhase;
@@ -131,6 +136,8 @@ export interface JobCreateParams {
   callbackUrl: string;
   // (undocumented)
   jobId: string;
+  // (undocumented)
+  modelEnvironment: Record<string, string>;
   // (undocumented)
   moduleId?: string;
   // (undocumented)
@@ -202,6 +209,20 @@ export function listModulesWithReconciledStatuses(
   modules: Module[],
   deps: ReconcileJobDeps,
 ): Promise<Module[]>;
+
+export { ModelConfigSnapshot };
+
+// @public (undocumented)
+export interface ModelProfileConfig {
+  // (undocumented)
+  credentials?: Record<string, unknown>;
+  // (undocumented)
+  description?: string;
+  // (undocumented)
+  env?: Record<string, unknown>;
+  // (undocumented)
+  label?: string;
+}
 
 // @public
 export interface ReconcileJobDeps {
@@ -285,6 +306,8 @@ export interface X2AConfig {
       };
     };
   };
+  // (undocumented)
+  modelProfiles?: Record<string, ModelProfileConfig>;
 }
 
 // @public
@@ -310,6 +333,7 @@ export interface X2ADatabaseServiceApi {
     sourcePath: string;
     projectId: string;
     technology?: SourceTechnology;
+    modelProfileId?: string | null;
   }): Promise<Module>;
   // (undocumented)
   createProject(
@@ -321,6 +345,7 @@ export interface X2ADatabaseServiceApi {
       targetRepoUrl: string;
       sourceRepoBranch: string;
       targetRepoBranch: string;
+      modelProfileId?: string | null;
     },
     options: {
       credentials: BackstageCredentials<BackstageUserPrincipal>;
@@ -459,6 +484,7 @@ export interface X2ADatabaseServiceApi {
     id: string;
     sourcePath?: string;
     technology?: Module['technology'];
+    modelProfileId?: string | null;
   }): Promise<number>;
   // (undocumented)
   updateProject(
@@ -469,6 +495,7 @@ export interface X2ADatabaseServiceApi {
       name?: string;
       ownedBy?: string;
       description?: string;
+      modelProfileId?: string | null;
     },
     options: {
       credentials: BackstageCredentials<BackstageUserPrincipal>;

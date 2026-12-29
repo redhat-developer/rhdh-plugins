@@ -25,23 +25,9 @@ import {
   Telemetry,
   Phase,
 } from '@red-hat-developer-hub/backstage-plugin-x2a-common';
+import type { CreateJobInput } from '@red-hat-developer-hub/backstage-plugin-x2a-node';
 
 import { mapRowToJob, mapRowToArtifact } from './mappers';
-
-/** @public */
-export interface CreateJobInput {
-  projectId: string;
-  moduleId?: string | null;
-  log?: string | null;
-  startedAt?: Date;
-  finishedAt?: Date | null;
-  status?: JobStatusEnum;
-  phase: MigrationPhase;
-  errorDetails?: string | null;
-  k8sJobName?: string | null;
-  callbackToken?: string | null;
-  artifacts?: Pick<Artifact, 'type' | 'value'>[];
-}
 
 export class JobOperations {
   readonly #logger: LoggerService;
@@ -104,6 +90,10 @@ export class JobOperations {
       error_details: job.errorDetails || null,
       k8s_job_name: job.k8sJobName || null,
       callback_token: job.callbackToken || null,
+      model_profile_id: job.modelProfileId ?? null,
+      model_config_snapshot: job.modelConfigSnapshot
+        ? JSON.stringify(job.modelConfigSnapshot)
+        : null,
     });
 
     if (artifacts.length > 0) {
@@ -140,6 +130,8 @@ export class JobOperations {
         'error_details',
         'k8s_job_name',
         'callback_token',
+        'model_profile_id',
+        'model_config_snapshot',
         'telemetry',
         'commit_id',
       )
@@ -274,6 +266,8 @@ export class JobOperations {
         'error_details',
         'k8s_job_name',
         'callback_token',
+        'model_profile_id',
+        'model_config_snapshot',
         'telemetry',
         'commit_id',
       )

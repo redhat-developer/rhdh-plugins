@@ -72,6 +72,8 @@ describe('X2ADatabaseService – jobs', () => {
           status: 'pending',
           artifacts: [],
         });
+        expect(job.modelProfileId).toBeUndefined();
+        expect(job.modelConfigSnapshot).toBeUndefined();
         expect(job.id).toBeDefined();
         expect(job.startedAt).toBeInstanceOf(Date);
         expect(job.finishedAt).toBeUndefined();
@@ -81,6 +83,8 @@ describe('X2ADatabaseService – jobs', () => {
         expect(row.module_id).toBe(module.id);
         expect(row.status).toBe('pending');
         expect(row.log).toBeNull();
+        expect(row.model_profile_id).toBeNull();
+        expect(row.model_config_snapshot).toBeNull();
       },
       LONG_TEST_TIMEOUT,
     );

@@ -23,6 +23,16 @@ import { createTranslationRef } from '@backstage/core-plugin-api/alpha';
  * @public
  */
 export const x2aPluginMessages = {
+  modelProfiles: {
+    default: 'System default',
+    unknownProfile: 'Unknown profile ({{profileId}})' as const,
+    loading: 'Loading model profiles...',
+    fetchError: 'Failed to fetch model profiles',
+    inheritProjectProfile: 'Use project profile',
+    inheritedFromProject: 'Inherited from project',
+    currentProjectProfile: 'Current project profile: {{profile}}' as const,
+    model: 'Model: {{model}}' as const,
+  },
   sidebar: {
     x2a: {
       title: 'Conversion Hub',
@@ -58,6 +68,7 @@ export const x2aPluginMessages = {
     description: 'Description',
     sourceRepo: 'Source Repository',
     targetRepo: 'Target Repository',
+    modelProfile: 'Model profile',
     edit: 'Edit',
   },
   editProjectDialog: {
@@ -86,6 +97,14 @@ export const x2aPluginMessages = {
   },
   modulePage: {
     title: 'Module Details',
+    modelProfile: {
+      label: 'Model profile',
+      edit: 'Edit model profile',
+      editTitle: 'Edit model profile',
+      cancel: 'Cancel',
+      update: 'Update',
+      updateError: 'Failed to update model profile',
+    },
     artifacts: {
       title: 'Artifacts to review',
       migration_plan: 'Overall project migration plan',
@@ -100,6 +119,9 @@ export const x2aPluginMessages = {
     },
     phases: {
       title: 'Migration Phases',
+      modelProfile: 'Profile name',
+      model: 'Model',
+      modelNotRecorded: 'Not recorded',
       id: 'ID',
       duration: 'Duration',
       k8sJobName: 'Kubernetes Job Name',
