@@ -1,0 +1,65 @@
+/*
+ * Copyright Red Hat, Inc.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ */
+
+import { RhoaiMcpCatalogClient } from './client';
+
+describe('RhoaiMcpCatalogClient', () => {
+  it('uses bearer authentication and opaque pagination without redirects', async () => {
+    const fetchApi = jest.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          items: [],
+          nextPageToken: 'next',
+          pageSize: 25,
+          size: 0,
+        }),
+      ),
+    );
+    const tokenProvider = jest.fn().mockResolvedValue(' rotating-token ');
+    const client = new RhoaiMcpCatalogClient(
+      'https://catalog.example.com/root/',
+      tokenProvider,
+      fetchApi,
+    );
+
+    await expect(
+      client.listMcpServers({ pageSize: 25, nextPageToken: '+/%opaque' }),
+    ).resolves.toMatchObject({ nextPageToken: 'next' });
+    const [url, init] = fetchApi.mock.calls[0];
+    expect(url.pathname).toBe('/root/api/mcp_catalog/v1alpha1/mcp_servers');
+    expect(url.searchParams.get('nextPageToken')).toBe('+/%opaque');
+    expect(init).toEqual({
+      headers: {
+        Accept: 'application/json',
+        Authorization: 'Bearer rotating-token',
+      },
+      redirect: 'error',
+    });
+    expect(tokenProvider).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not include response bodies or tokens in HTTP errors', async () => {
+    const client = new RhoaiMcpCatalogClient(
+      'https://catalog.example.com',
+      async () => 'TOP_SECRET',
+      jest.fn().mockResolvedValue(new Response('SECRET_BODY', { status: 401 })),
+    );
+    const error = await client.listMcpServers({}).catch(value => value);
+    expect(String(error)).toContain('HTTP 401');
+    expect(String(error)).not.toMatch(/TOP_SECRET|SECRET_BODY/);
+  });
+
+  it.each([null, {}, { items: [] }])(
+    'rejects malformed response %j',
+    async body => {
+      const client = new RhoaiMcpCatalogClient(
+        'https://catalog.example.com',
+        async () => 'token',
+        jest.fn().mockResolvedValue(new Response(JSON.stringify(body ?? null))),
+      );
+      await expect(client.listMcpServers({})).rejects.toThrow(/invalid page/);
+    },
+  );
+});

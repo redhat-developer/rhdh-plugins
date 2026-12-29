@@ -39,6 +39,7 @@ import aiModelServerCatalogModule from '@red-hat-developer-hub/backstage-plugin-
 import aiResourceAgentCatalogModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-resource-agent';
 import aiResourceExtensionsCatalogModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-resource-extensions';
 import mcpRegistryProviderCatalogModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-mcp-registry-provider';
+import rhoaiMcpCatalogProviderModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-rhoai-mcp-catalog-provider';
 import modelCatalogModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-model-catalog';
 import skillsCatalogProviderModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-skills-catalog-provider';
 import techdocUrlReaderBackend from '@red-hat-developer-hub/backstage-plugin-catalog-techdoc-url-reader-backend';
@@ -107,6 +108,7 @@ backend.add(aiResourceExtensionsCatalogModule);
 backend.add(aiResourceAgentCatalogModule);
 backend.add(aiModelServerCatalogModule);
 backend.add(mcpRegistryProviderCatalogModule);
+backend.add(rhoaiMcpCatalogProviderModule);
 backend.add(kserveKubeflowConnectorBackend);
 backend.add(npxSkillConnectorBackend);
 backend.add(skillImageConnectorBackend);
