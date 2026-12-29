@@ -102,13 +102,16 @@ export const waitForChatbotVisible = async (page: Page) => {
   await chatbot.waitFor({ state: 'visible', timeout: 1_000 });
 };
 
-/** Sidebar user-settings link. Labels follow Backstage core locales used by this suite. */
-const USER_SETTINGS_LINK_NAME =
-  /^(Settings|Einstellungen|Ajustes|Paramètres|Impostazioni|設定)$/i;
-
-/** Open Backstage user settings (General) without a full page reload. */
+/**
+ * Open Backstage user settings (General) without a full page reload.
+ * The sidebar label is translated by Backstage core (`Settings`, `Configuración`, …),
+ * so match the stable `/settings` route inside the sidebar nav.
+ */
 export const openUserSettings = async (page: Page) => {
-  await page.getByRole('link', { name: USER_SETTINGS_LINK_NAME }).click();
+  await page
+    .getByRole('navigation', { name: 'sidebar nav' })
+    .locator('a[href="/settings"]')
+    .click();
   await page.waitForURL(/\/settings/);
 };
 
