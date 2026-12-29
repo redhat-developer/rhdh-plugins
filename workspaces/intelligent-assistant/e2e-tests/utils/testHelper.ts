@@ -102,6 +102,19 @@ export const waitForChatbotVisible = async (page: Page) => {
   await chatbot.waitFor({ state: 'visible', timeout: 1_000 });
 };
 
+/**
+ * Open Backstage user settings (General) without a full page reload.
+ * The sidebar label is translated by Backstage core (`Settings`, `Configuración`, …),
+ * so match the stable `/settings` route inside the sidebar nav.
+ */
+export const openUserSettings = async (page: Page) => {
+  await page
+    .getByRole('navigation', { name: 'sidebar nav' })
+    .locator('a[href="/settings"]')
+    .click();
+  await page.waitForURL(/\/settings/);
+};
+
 export const openLightspeed = async (page: Page) => {
   await page.goto('/intelligent-assistant');
   await ensureGuestSession(page);

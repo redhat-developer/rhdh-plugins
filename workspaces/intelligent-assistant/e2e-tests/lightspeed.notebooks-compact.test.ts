@@ -152,6 +152,16 @@ for (const mode of ['Overlay', 'Dock to window'] as const) {
       await expect(inputAfterSwitch).toBeEnabled({ timeout: 10_000 });
       await expect(inputAfterSwitch).toHaveValue(draft);
 
+      // Fullscreen remounts the notebook view on the IA route (RHIDP-20605).
+      await selectDisplayMode(sharedPage, translations, 'Fullscreen');
+      await expect(notebooks.notebooksTab()).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      const inputAfterFullscreen = notebooks.composerInput();
+      await expect(inputAfterFullscreen).toBeEnabled({ timeout: 10_000 });
+      await expect(inputAfterFullscreen).toHaveValue(draft);
+
       // Return to the describe's starting mode for subsequent serial tests.
       await selectDisplayMode(sharedPage, translations, mode);
       await expect(notebooks.composerInput()).toHaveValue(draft);
