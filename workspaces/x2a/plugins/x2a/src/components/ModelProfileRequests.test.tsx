@@ -22,8 +22,12 @@ import type { Project } from '@red-hat-developer-hub/backstage-plugin-x2a-common
 import { mockUseTranslation } from '../test-utils/mockTranslations';
 import { ModuleDetailsCard } from './ModulePage/ModuleDetailsCard';
 import { ProjectDetailsCard } from './ProjectPage/ProjectDetailsCard';
+import { EditProjectDialog } from './ProjectPage/EditProjectDialog';
 
-const mockClientService = { modelProfilesGet: jest.fn() };
+const mockClientService = {
+  modelProfilesGet: jest.fn(),
+  projectsProjectIdPatch: jest.fn(),
+};
 
 jest.mock('../ClientService', () => ({
   useClientService: () => mockClientService,
@@ -61,6 +65,75 @@ const project: Project = {
   ownedBy: 'user:default/test',
   modelProfileId: 'custom',
 };
+
+describe('project profile updates', () => {
+  const modelProfiles = {
+    profiles: [
+      { id: 'default', label: 'System default', displayModel: 'default-model' },
+      { id: 'custom', label: 'Custom profile', displayModel: 'custom-model' },
+    ],
+    loading: false,
+    error: undefined,
+    getProfileLabel: (id: string) =>
+      id === 'default' ? 'System default' : 'Custom profile',
+  };
+
+  beforeEach(() => {
+    mockClientService.projectsProjectIdPatch.mockReset();
+    mockClientService.projectsProjectIdPatch.mockResolvedValue({ ok: true });
+  });
+
+  it('leaves an implicit default unchanged when editing another field', async () => {
+    await renderInTestApp(
+      <TestApiProvider apis={[[identityApiRef, identityApi]]}>
+        <EditProjectDialog
+          open
+          project={{ ...project, modelProfileId: undefined }}
+          modelProfiles={modelProfiles}
+          onClose={jest.fn()}
+          onUpdated={jest.fn()}
+        />
+      </TestApiProvider>,
+    );
+
+    fireEvent.change(screen.getByDisplayValue(project.name), {
+      target: { value: 'Renamed project' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+
+    await waitFor(() =>
+      expect(mockClientService.projectsProjectIdPatch).toHaveBeenCalledWith({
+        path: { projectId: project.id },
+        body: { name: 'Renamed project' },
+      }),
+    );
+  });
+
+  it('sends null when switching a custom profile back to the system default', async () => {
+    await renderInTestApp(
+      <TestApiProvider apis={[[identityApiRef, identityApi]]}>
+        <EditProjectDialog
+          open
+          project={project}
+          modelProfiles={modelProfiles}
+          onClose={jest.fn()}
+          onUpdated={jest.fn()}
+        />
+      </TestApiProvider>,
+    );
+
+    fireEvent.mouseDown(screen.getByRole('button', { name: 'Custom profile' }));
+    fireEvent.click(screen.getByRole('option', { name: 'System default' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+
+    await waitFor(() =>
+      expect(mockClientService.projectsProjectIdPatch).toHaveBeenCalledWith({
+        path: { projectId: project.id },
+        body: { modelProfileId: null },
+      }),
+    );
+  });
+});
 
 describe.each(['project', 'module'] as const)(
   '%s model profile requests',

@@ -144,6 +144,7 @@ export class JobResourceBuilder {
    * @param jobId - The job UUID
    * @param projectId - The project UUID
    * @param phase - The migration phase
+   * @param modelEnvironment - Environment resolved from the selected model profile
    * @param gitCredentials - Git repository credentials from the user
    * @param ownerReference - Owner reference to the parent Job for garbage collection
    * @returns V1Secret resource ready to be created in Kubernetes
@@ -278,23 +279,37 @@ export class JobResourceBuilder {
                   config.kubernetes.imagePullPolicy ?? 'IfNotPresent',
                 command: ['/bin/bash', '-c'],
                 args: [this.buildMainContainerScript(params, config)],
-                // Mount both secrets:
-                // 1. Project secret (AAP credentials) - long-lived
-                // 2. Job secret (model and Git credentials) - ephemeral, auto-deleted with job
+                // Import model and Git settings only from the job secret.
                 envFrom: [
-                  {
-                    secretRef: {
-                      name: projectSecretName,
-                    },
-                  },
                   {
                     secretRef: {
                       name: jobSecretName,
                     },
                   },
                 ],
-                // Additional env vars specific to this job (metadata, not credentials)
                 env: [
+                  // Select only AAP keys; legacy model keys in project secrets are ignored.
+                  ...[
+                    'AAP_CONTROLLER_URL',
+                    'AAP_ORG_NAME',
+                    'AAP_OAUTH_TOKEN',
+                    'AAP_USERNAME',
+                    'AAP_PASSWORD',
+                    'AAP_VERIFY_SSL',
+                  ].map(key => ({
+                    name: key,
+                    valueFrom: {
+                      secretKeyRef: {
+                        name: projectSecretName,
+                        key,
+                        // Auth keys vary by method; SSL can use the converter default.
+                        optional:
+                          key !== 'AAP_CONTROLLER_URL' &&
+                          key !== 'AAP_ORG_NAME',
+                      },
+                    },
+                  })),
+                  // Additional job metadata and converter settings
                   // OpenShift compatibility: redirect HOME and caches to writable workspace
                   {
                     name: 'HOME',

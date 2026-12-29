@@ -349,7 +349,7 @@ describe('createRouter – modules', () => {
     );
 
     it.each(supportedDatabaseIds)(
-      'should return 404 when module does not exist - %p',
+      'should return 404 for a missing module even with an unknown profile - %p',
       async databaseId => {
         const { client, x2aDatabase } =
           await createDatabaseAndService(databaseId);
@@ -358,7 +358,7 @@ describe('createRouter – modules', () => {
 
         const response = await request(app)
           .patch(`/projects/${project.id}/modules/${nonExistentId}`)
-          .send({ modelProfileId: 'default' });
+          .send({ modelProfileId: 'missing-profile' });
 
         expect(response.status).toBe(404);
         expect(response.body.error.message).toBe(
@@ -369,7 +369,7 @@ describe('createRouter – modules', () => {
     );
 
     it.each(supportedDatabaseIds)(
-      'should return 404 when module belongs to different project - %p',
+      'should return 404 for another project module even with an unknown profile - %p',
       async databaseId => {
         const { client, x2aDatabase } =
           await createDatabaseAndService(databaseId);
@@ -383,7 +383,7 @@ describe('createRouter – modules', () => {
 
         const response = await request(app)
           .patch(`/projects/${project1.id}/modules/${moduleOfProject2.id}`)
-          .send({ modelProfileId: 'default' });
+          .send({ modelProfileId: 'missing-profile' });
 
         expect(response.status).toBe(404);
         expect(response.body.error.message).toBe(

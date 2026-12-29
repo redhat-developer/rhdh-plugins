@@ -458,7 +458,7 @@ describe('JobResourceBuilder', () => {
       });
     });
 
-    it('should include model credentials but not AAP credentials in job secret', () => {
+    it('should include model credentials but no AAP credentials in the job secret', () => {
       const secret = JobResourceBuilder.buildJobSecret(
         jobId,
         projectId,
@@ -468,10 +468,11 @@ describe('JobResourceBuilder', () => {
         ownerReference,
       );
 
-      // Job secret should have model and Git credentials, but no AAP credentials
       expect(secret.stringData!.LLM_MODEL).toBe('test-model');
-      expect(secret.stringData!.AAP_CONTROLLER_URL).toBeUndefined();
-      expect(secret.stringData!.AAP_ORG_NAME).toBeUndefined();
+      const hasAapCredentials = Object.keys(secret.stringData!).some(key =>
+        key.startsWith('AAP_'),
+      );
+      expect(hasAapCredentials).toBe(false);
     });
 
     it('should stringify non-string model environment values', () => {
@@ -1000,21 +1001,60 @@ describe('JobResourceBuilder', () => {
         expect(projectDirEnv!.value).toBe('original-name-proj-1');
       });
 
-      it('should mount both project and job secrets via envFrom', () => {
+      it('should load only the job secret via envFrom', () => {
         const job = JobResourceBuilder.buildJobSpec(baseParams, mockConfig);
 
         const container = job.spec?.template.spec?.containers![0];
         expect(container!.envFrom).toEqual([
           {
             secretRef: {
-              name: 'x2a-project-secret-proj-123',
-            },
-          },
-          {
-            secretRef: {
               name: 'x2a-job-secret-init-job-123',
             },
           },
+        ]);
+      });
+
+      it('should reference only known AAP keys from the project secret', () => {
+        const job = JobResourceBuilder.buildJobSpec(baseParams, mockConfig);
+        const container = job.spec!.template.spec!.containers[0];
+        const secretEnv = container.env!.filter(env => env.valueFrom);
+
+        expect(secretEnv).toEqual([
+          {
+            name: 'AAP_CONTROLLER_URL',
+            valueFrom: {
+              secretKeyRef: {
+                name: 'x2a-project-secret-proj-123',
+                key: 'AAP_CONTROLLER_URL',
+                optional: false,
+              },
+            },
+          },
+          {
+            name: 'AAP_ORG_NAME',
+            valueFrom: {
+              secretKeyRef: {
+                name: 'x2a-project-secret-proj-123',
+                key: 'AAP_ORG_NAME',
+                optional: false,
+              },
+            },
+          },
+          ...[
+            'AAP_OAUTH_TOKEN',
+            'AAP_USERNAME',
+            'AAP_PASSWORD',
+            'AAP_VERIFY_SSL',
+          ].map(key => ({
+            name: key,
+            valueFrom: {
+              secretKeyRef: {
+                name: 'x2a-project-secret-proj-123',
+                key,
+                optional: true,
+              },
+            },
+          })),
         ]);
       });
 

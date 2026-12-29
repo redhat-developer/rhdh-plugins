@@ -159,7 +159,7 @@ export class KubeService implements KubeServiceApi {
   }
 
   /**
-   * Creates or updates a project secret with long-lived AAP credentials
+   * Creates a project secret with long-lived AAP credentials if it is missing
    * This secret persists across multiple jobs for the same project
    */
   async createProjectSecret(
@@ -280,7 +280,7 @@ export class KubeService implements KubeServiceApi {
    * Creates a Kubernetes job for running an X2A migration phase
    * This method orchestrates the creation of both secrets and the job:
    * 1. Builds and validates the K8s job locally
-   * 2. Creates/updates project secret (AAP credentials)
+   * 2. Creates project secret (AAP credentials) if it is missing
    * 3. Creates the K8s job
    * 4. Creates ephemeral job secret (model and Git credentials) owned by the job
    * 5. Creates rules ConfigMap if rules are present
@@ -307,7 +307,7 @@ export class KubeService implements KubeServiceApi {
       adversarialAgentsConfigMapName,
     );
 
-    // Step 2: Create/update project secret (AAP only)
+    // Step 2: Create project secret (AAP only) if it is missing
     await this.createProjectSecret(params.projectId, params.aapCredentials);
 
     // Step 3: Create the Kubernetes job

@@ -126,13 +126,16 @@ export const EditProjectDialog = ({
         name?: string;
         ownedBy?: string;
         description?: string;
-        modelProfileId?: string;
+        modelProfileId?: string | null;
       } = {};
       if (trimmedName !== project.name) body.name = trimmedName;
       if (trimmedOwnedBy !== project.ownedBy) body.ownedBy = trimmedOwnedBy;
       if (trimmedDescription !== (project.description ?? ''))
         body.description = trimmedDescription;
-      if (modelProfileChanged) body.modelProfileId = modelProfileId;
+      if (modelProfileChanged) {
+        body.modelProfileId =
+          modelProfileId === DEFAULT_MODEL_PROFILE_ID ? null : modelProfileId;
+      }
 
       const response = await clientService.projectsProjectIdPatch({
         path: { projectId: project.id },

@@ -162,7 +162,6 @@ export function registerModuleRoutes(
       }
 
       const { modelProfileId } = parsedBody.data;
-      resolveRequestedModelProfile(modelProfiles, modelProfileId);
 
       const module = await x2aDatabase.getModule({
         id: moduleId,
@@ -176,6 +175,8 @@ export function registerModuleRoutes(
           `Module "${moduleId}" does not belong to project "${projectId}".`,
         );
       }
+
+      resolveRequestedModelProfile(modelProfiles, modelProfileId);
 
       const updatedCount = await x2aDatabase.updateModule({
         id: moduleId,

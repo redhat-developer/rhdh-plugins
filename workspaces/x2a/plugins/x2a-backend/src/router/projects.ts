@@ -309,7 +309,7 @@ export function registerProjectRoutes(
       modelProfileId === undefined
     ) {
       throw new InputError(
-        `${endpoint}: At least one field (name, ownedBy, description) must be provided`,
+        `${endpoint}: At least one field (name, ownedBy, description, modelProfileId) must be provided`,
       );
     }
 

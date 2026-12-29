@@ -267,6 +267,65 @@ describe('KubeService', () => {
       mockCoreV1Api.createNamespacedSecret.mockResolvedValue({});
     });
 
+    it.each([false, true])(
+      'keeps AAP credentials in the project secret (existing: %p)',
+      async projectSecretExists => {
+        if (projectSecretExists) {
+          mockCoreV1Api.createNamespacedSecret.mockRejectedValueOnce({
+            statusCode: 409,
+          });
+        }
+        mockBatchV1Api.createNamespacedJob.mockResolvedValue({
+          metadata: { uid: 'uid-123' },
+        });
+
+        await kubeService.createJob({
+          ...params,
+          modelEnvironment: {
+            LLM_MODEL: 'selected-model',
+            OPENAI_API_KEY: 'selected-key',
+          },
+        });
+
+        const jobSecret = mockCoreV1Api.createNamespacedSecret.mock.calls.find(
+          ([call]) => call.body.metadata.name === 'x2a-job-secret-init-job-123',
+        )![0].body;
+        expect(jobSecret.stringData).toEqual({
+          LLM_MODEL: 'selected-model',
+          OPENAI_API_KEY: 'selected-key',
+          SOURCE_REPO_URL: params.sourceRepo.url,
+          SOURCE_REPO_TOKEN: params.sourceRepo.token,
+          SOURCE_REPO_BRANCH: params.sourceRepo.branch,
+          TARGET_REPO_URL: params.targetRepo.url,
+          TARGET_REPO_TOKEN: params.targetRepo.token,
+          TARGET_REPO_BRANCH: params.targetRepo.branch,
+        });
+        expect(mockCoreV1Api.readNamespacedSecret).not.toHaveBeenCalled();
+
+        const container =
+          mockBatchV1Api.createNamespacedJob.mock.calls[0][0].body.spec.template
+            .spec.containers[0];
+        expect(container.envFrom).toEqual([
+          { secretRef: { name: 'x2a-job-secret-init-job-123' } },
+        ]);
+        const projectReferences = container.env.filter(
+          (env: { valueFrom?: { secretKeyRef?: { name: string } } }) =>
+            env.valueFrom?.secretKeyRef?.name === 'x2a-project-secret-proj-123',
+        );
+        const referencedKeys = projectReferences.map(
+          (env: { name: string }) => env.name,
+        );
+        expect(referencedKeys).toEqual([
+          'AAP_CONTROLLER_URL',
+          'AAP_ORG_NAME',
+          'AAP_OAUTH_TOKEN',
+          'AAP_USERNAME',
+          'AAP_PASSWORD',
+          'AAP_VERIFY_SSL',
+        ]);
+      },
+    );
+
     it('isolates the supplied model environments for concurrent jobs', async () => {
       mockBatchV1Api.createNamespacedJob.mockResolvedValue({
         metadata: { uid: 'uid-123' },
@@ -336,7 +395,7 @@ describe('KubeService', () => {
         }),
       );
 
-      // Should create job secret (model and Git credentials) with ownerReference to the job
+      // Should create job secret with model and Git credentials and ownerReference to the job
       expect(mockCoreV1Api.createNamespacedSecret).toHaveBeenCalledWith(
         expect.objectContaining({
           namespace: 'test-namespace',
@@ -363,7 +422,7 @@ describe('KubeService', () => {
       );
     });
 
-    it('should create job with correct structure and mount both secrets', async () => {
+    it('should create job with correct structure and import only the job secret via envFrom', async () => {
       mockBatchV1Api.createNamespacedJob.mockResolvedValue({
         metadata: { name: 'job-x2a-init-abc123', uid: 'uid-123' },
       });
@@ -392,7 +451,6 @@ describe('KubeService', () => {
                   expect.objectContaining({
                     name: 'x2a',
                     envFrom: [
-                      { secretRef: { name: 'x2a-project-secret-proj-123' } },
                       { secretRef: { name: 'x2a-job-secret-init-job-123' } },
                     ],
                   }),
