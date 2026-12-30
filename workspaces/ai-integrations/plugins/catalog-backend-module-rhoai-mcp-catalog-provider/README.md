@@ -37,8 +37,8 @@ catalog:
       default:
         enabled: true
         baseUrl: https://model-catalog-route.example.com
-        # Prefer a projected rotating token file in production.
-        tokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+        # Optional; defaults to Kubernetes' projected service-account token.
+        # tokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
         # Alternatively use an environment-substituted token.
         # token: ${RHOAI_MCP_CATALOG_TOKEN}
         # Optional KubeConfig-style base64-encoded PEM CA certificate.
