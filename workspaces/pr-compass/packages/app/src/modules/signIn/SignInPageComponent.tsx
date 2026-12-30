@@ -15,8 +15,23 @@
  */
 
 import { SignInPage } from '@backstage/core-components';
+import { githubAuthApiRef } from '@backstage/core-plugin-api';
 import type { SignInPageProps } from '@backstage/plugin-app-react';
 
 export function SignInPageComponent(props: SignInPageProps) {
-  return <SignInPage {...props} auto providers={['guest']} />;
+  return (
+    <SignInPage
+      {...props}
+      auto
+      providers={[
+        'guest',
+        {
+          id: 'github',
+          title: 'GitHub',
+          message: 'Sign in using GitHub',
+          apiRef: githubAuthApiRef,
+        },
+      ]}
+    />
+  );
 }

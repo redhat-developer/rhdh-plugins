@@ -61,6 +61,8 @@ PR Compass can show pull requests from all repositories the user owns, in additi
 
 To resolve the owned repositories, the backend asks the software catalog for the repositories the requesting user owns — the `Component` catalog entities owned by the user or any of their groups, resolved to `owner/repo` through their `backstage.io/source-location` annotation, and capped at **500** repositories. Each provider receives the owned repositories for its host and returns their pull requests in addition to review requests.
 
+Pull requests from owned repositories that do not request the user's review are classified either as `InProgress`, or as `MergeReady` once they are ready to merge.
+
 ### Ownership
 
 Entities owned by the user directly or by their direct groups are included. Whether groups higher up the hierarchy count depends on transitive parent group membership. If you are using Red Hat Developer Hub (RHDH), see the [transitive parent group enablement documentation](https://docs.redhat.com/en/documentation/red_hat_developer_hub/1.5/html-single/authorization_in_red_hat_developer_hub/index#enabling-transitive-parent-groups) to enable it.
@@ -71,6 +73,7 @@ Owned repositories are resolved on a best-effort basis:
 
 - Source locations from `backstage.io/source-location` annotation with unusual URL layouts, such as an SCM served under a sub-path, may not resolve to the correct `owner/repo`.
 - Owned repositories are capped at 500 to bound how many repositories providers fetch per request.
+- Batches are queried in catalog order and the gather cap cuts them in that order, so pull requests may be left out of repositories later in the catalog even if they were updated more recently, the source is reported as truncated when that happens.
 
 ## API
 
@@ -181,8 +184,8 @@ The `id` has the format `type:host` and is used as the key in `x-scm-tokens`. Th
 
 Pull requests are sorted by badge in the order below, then by most recently updated within each badge.
 
-| Badge         | Title            | Meaning                                                |
-| ------------- | ---------------- | ------------------------------------------------------ |
-| `NeedsReview` | Needs your input | You still owe a review on the pull request.            |
-| `InProgress`  | In progress      | The pull request is moving, but is not waiting on you. |
-| `MergeReady`  | Merge-ready      | The pull request is approved and mergeable.            |
+| Badge         | Title            | Meaning                                                          |
+| ------------- | ---------------- | ---------------------------------------------------------------- |
+| `NeedsReview` | Needs your input | You still owe a review on the pull request.                      |
+| `InProgress`  | In progress      | The pull request is moving, but is not waiting on you or a draft |
+| `MergeReady`  | Merge-ready      | The pull request is approved and mergeable.                      |

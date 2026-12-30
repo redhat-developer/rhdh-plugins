@@ -116,7 +116,7 @@ Run `yarn tsc` from the workspace root to type-check the whole workspace.
 
 ## When this harness is not enough
 
-The workspace's `packages/app` and `packages/backend` provide a Backstage app with the PR Compass backend. Start them from `workspaces/pr-compass` with `yarn start`. No pull request provider is registered by default, so the sources list is empty until a provider module is added.
+The workspace's `packages/app` and `packages/backend` provide a Backstage app with the PR Compass backend. Start them from `workspaces/pr-compass` with `yarn start`. The [GitHub module](../pr-compass-backend-module-github/DEVELOPING.md) is registered in `packages/backend`, so the sources list includes the configured GitHub integrations.
 
 To use a real provider with the backend harness, add its module as a development dependency, register it in `dev/index.ts` in place of the fixture providers, and configure its SCM integration in the harness [`app-config.yaml`](./app-config.yaml). Supply a real user token with the necessary repository permissions in `X-SCM-Tokens`.
 
@@ -126,7 +126,7 @@ Testing permissions requires Backstage app. The standalone harness uses mock aut
 
 These steps require the workspace app and backend started.
 
-In the workspace app, the guest user can manage roles at `/rbac` but does not automatically have `pr-compass.pull-request.read`. Create a role for `user:development/guest` and grant that permission to allow listing pull requests. Remove the permission to test the denied response.
+In the workspace app, the guest user can manage roles at `/rbac`. The example [`rbac-policy.csv`](../../examples/rbac-policy.csv) grants `pr-compass.pull-request.read` to `group:development/guests`, which includes the guest user, so listing pull requests is allowed by default. Remove the permission to test the denied response.
 
 To call the endpoint as the guest user, obtain a Backstage token and use it in the request:
 

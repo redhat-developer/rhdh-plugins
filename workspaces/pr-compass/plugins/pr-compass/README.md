@@ -25,4 +25,10 @@ BACKSTAGE_ENV=fixtures yarn start
 
 Open `/pr-compass` and sign in as a guest. This profile exercises the list API with real guest authentication and RBAC. It grants the local guest account read access. The public GitHub fixture is already connected. Use **Connect GitHub** for the second host to exercise a truncated result. Set `APP_CONFIG_prCompassFixtures_failEnterprise=true` before startup to exercise a failing second host instead. Fixtures run in development mode and use synthetic credentials and PR data.
 
-For live GitHub testing, start from the default workspace config and add the real provider and OAuth settings. Use one GitHub provider at a time because the backend registers providers by SCM type.
+For live GitHub testing:
+
+```shell
+yarn start
+```
+
+Configure GitHub OAuth as described in [Sign in with GitHub](../../README.md#sign-in-with-github) so the app can request a GitHub token, open `/pr-compass`, and connect your account.

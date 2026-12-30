@@ -27,6 +27,13 @@ auth:
   environment: development
   providers:
     guest: {}
+    github:
+      development:
+        clientId: ${GITHUB_CLIENT_ID}
+        clientSecret: ${GITHUB_CLIENT_SECRET}
+        signIn:
+          resolvers:
+            - resolver: usernameMatchingUserEntityName
 
 catalog:
   rules:
@@ -48,6 +55,7 @@ permission:
       - catalog
       - permission
       - pr-compass
+    policies-csv-file: ../../examples/rbac-policy.csv
     admin:
       users:
         - name: user:development/guest
