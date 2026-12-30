@@ -41,7 +41,7 @@ export const catalogModuleRhoaiMcpCatalogProvider = createBackendModule({
         const providerConfig = readRhoaiMcpCatalogProviderConfig(config);
         if (!providerConfig) {
           logger.info(
-            'catalog.providers.rhoaiMcpCatalog.rhoaiMcpCatalog not configured; RHOAI MCP Catalog provider is inactive.',
+            'catalog.providers.rhoaiMcpCatalog.default not configured; RHOAI MCP Catalog provider is inactive.',
           );
           return;
         }

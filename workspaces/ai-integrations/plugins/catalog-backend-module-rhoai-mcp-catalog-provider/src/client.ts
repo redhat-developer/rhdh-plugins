@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { Agent } from 'undici';
 import type { AccessTokenProvider, RhoaiMcpCatalogPage } from './types';
 
 const MCP_SERVERS_PATH = 'api/mcp_catalog/v1alpha1/mcp_servers';
@@ -24,6 +25,7 @@ export class RhoaiMcpCatalogClient {
     private readonly baseUrl: string,
     private readonly tokenProvider: AccessTokenProvider,
     private readonly fetchApi: typeof fetch = fetch,
+    private readonly dispatcher?: Agent,
   ) {}
 
   /** Reads one page without following the opaque continuation token. */
@@ -48,7 +50,8 @@ export class RhoaiMcpCatalogClient {
         Authorization: `Bearer ${token}`,
       },
       redirect: 'error',
-    });
+      ...(this.dispatcher ? { dispatcher: this.dispatcher } : {}),
+    } as RequestInit & { dispatcher?: Agent });
     if (!response.ok) {
       throw new Error(
         `RHOAI MCP Catalog request failed with HTTP ${response.status}`,
@@ -57,6 +60,18 @@ export class RhoaiMcpCatalogClient {
 
     return parsePage(await response.json());
   }
+}
+
+/** Creates provider-scoped trust from KubeConfig-style CA data. */
+export function createCaDispatcher(caData?: string): Agent | undefined {
+  if (!caData) return undefined;
+  const ca = Buffer.from(caData, 'base64').toString('utf8');
+  if (!ca.includes('-----BEGIN CERTIFICATE-----')) {
+    throw new Error(
+      'catalog.providers.rhoaiMcpCatalog.default.caData must be a base64-encoded PEM CA certificate',
+    );
+  }
+  return new Agent({ connect: { ca } });
 }
 
 function ensureTrailingSlash(value: string): string {

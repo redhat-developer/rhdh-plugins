@@ -34,13 +34,15 @@ inactive unless the reserved provider instance is present.
 catalog:
   providers:
     rhoaiMcpCatalog:
-      rhoaiMcpCatalog:
+      default:
         enabled: true
         baseUrl: https://model-catalog-route.example.com
         # Prefer a projected rotating token file in production.
         tokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
         # Alternatively use an environment-substituted token.
         # token: ${RHOAI_MCP_CATALOG_TOKEN}
+        # Optional KubeConfig-style base64-encoded PEM CA certificate.
+        # caData: ${RHOAI_MCP_CATALOG_CA_DATA}
         pageSize: 100
         defaultOwner: unknown
         defaultLifecycle: production
@@ -75,13 +77,9 @@ are deployment-specific.
 
 The provider always validates HTTPS certificates and deliberately has no
 `skipTLSVerify` option. A route using a publicly trusted certificate needs no
-additional configuration. For an internal or service CA:
-
-1. Store or inject the CA bundle in a ConfigMap or Secret.
-2. Mount it into the RHDH container as a read-only file.
-3. Set `NODE_EXTRA_CA_CERTS` to the mounted absolute path before RHDH starts.
-
-This uses the Node/RHDH process trust store, keeps trust material out of the
-provider configuration, and applies consistently to Helm- and Operator-managed
-RHDH deployments. The client also rejects redirects so bearer credentials
-cannot be forwarded to another origin.
+additional configuration. For a self-signed or private endpoint, set `caData`
+to a base64-encoded PEM CA certificate through secret-backed environment
+substitution. This follows the existing KubeConfig-style AI integration
+configuration and scopes the extra trust to this provider. Do not put the CA
+value directly in source-controlled configuration. The client also rejects
+redirects so bearer credentials cannot be forwarded to another origin.

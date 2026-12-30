@@ -18,7 +18,7 @@ export interface Config {
   catalog?: {
     providers?: {
       rhoaiMcpCatalog?: {
-        rhoaiMcpCatalog?: {
+        default?: {
           /** Set to false to disable this provider without removing its remaining configuration. @visibility backend */
           enabled?: boolean;
           /** HTTPS base URL of the same-cluster RHOAI model-catalog route. Required when enabled. @visibility backend */
@@ -27,6 +27,8 @@ export interface Config {
           token?: string;
           /** Absolute path to a projected or Secret-mounted rotating bearer token. @visibility backend */
           tokenFile?: string;
+          /** Base64-encoded PEM CA certificate for the RHOAI endpoint. @visibility secret */
+          caData?: string;
           /** @visibility backend */
           pageSize?: number;
           /** @visibility backend */

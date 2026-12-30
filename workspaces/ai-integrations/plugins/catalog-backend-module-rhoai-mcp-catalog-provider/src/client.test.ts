@@ -3,7 +3,7 @@
  * Licensed under the Apache License, Version 2.0 (the "License");
  */
 
-import { RhoaiMcpCatalogClient } from './client';
+import { createCaDispatcher, RhoaiMcpCatalogClient } from './client';
 
 describe('RhoaiMcpCatalogClient', () => {
   it('uses bearer authentication and opaque pagination without redirects', async () => {
@@ -49,6 +49,19 @@ describe('RhoaiMcpCatalogClient', () => {
     const error = await client.listMcpServers({}).catch(value => value);
     expect(String(error)).toContain('HTTP 401');
     expect(String(error)).not.toMatch(/TOP_SECRET|SECRET_BODY/);
+  });
+
+  it('creates a TLS dispatcher from base64-encoded PEM CA data', async () => {
+    const caData = Buffer.from(
+      '-----BEGIN CERTIFICATE-----\ntest\n-----END CERTIFICATE-----',
+    ).toString('base64');
+    const dispatcher = createCaDispatcher(caData);
+    expect(dispatcher).toBeDefined();
+    await dispatcher?.close();
+
+    expect(() =>
+      createCaDispatcher(Buffer.from('not a certificate').toString('base64')),
+    ).toThrow(/base64-encoded PEM CA certificate/);
   });
 
   it.each([null, {}, { items: [] }])(

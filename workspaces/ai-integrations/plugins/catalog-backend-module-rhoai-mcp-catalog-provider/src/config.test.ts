@@ -21,7 +21,7 @@ function root(
       ? {
           catalog: {
             providers: {
-              rhoaiMcpCatalog: { rhoaiMcpCatalog: provider },
+              rhoaiMcpCatalog: { default: provider },
             },
           },
         }
@@ -91,6 +91,17 @@ describe('RHOAI MCP Catalog provider config', () => {
         }),
       ),
     ).toThrow(/absolute path/);
+  });
+
+  it('accepts KubeConfig-style base64 CA data', () => {
+    const caData = Buffer.from(
+      '-----BEGIN CERTIFICATE-----\ntest\n-----END CERTIFICATE-----',
+    ).toString('base64');
+    expect(
+      readRhoaiMcpCatalogProviderConfig(
+        root({ baseUrl: 'https://catalog.example.com', caData }),
+      ),
+    ).toMatchObject({ caData });
   });
 
   it('rereads a mounted token file so projected tokens can rotate', async () => {

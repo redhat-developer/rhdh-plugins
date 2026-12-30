@@ -23,7 +23,7 @@ import {
 } from './ingestion';
 import type { AccessTokenProvider } from './types';
 
-export const RHOAI_MCP_CATALOG_INSTANCE_ID = 'rhoaiMcpCatalog';
+export const RHOAI_MCP_CATALOG_INSTANCE_ID = 'default';
 export const RHOAI_MCP_CATALOG_CONFIG_PATH = `catalog.providers.rhoaiMcpCatalog.${RHOAI_MCP_CATALOG_INSTANCE_ID}`;
 export const DEFAULT_SERVICE_ACCOUNT_TOKEN_FILE =
   '/var/run/secrets/kubernetes.io/serviceaccount/token';
@@ -33,6 +33,7 @@ export interface RhoaiMcpCatalogProviderConfig {
   baseUrl: string;
   token?: string;
   tokenFile?: string;
+  caData?: string;
   pageSize?: number;
   defaultOwner: string;
   defaultLifecycle: string;
@@ -57,6 +58,7 @@ export function readRhoaiMcpCatalogProviderConfig(
   }
   const token = safeOptionalString(config, 'token');
   const tokenFile = safeOptionalString(config, 'tokenFile');
+  const caData = safeOptionalString(config, 'caData');
   if (token && tokenFile) {
     throw new Error(
       `${RHOAI_MCP_CATALOG_CONFIG_PATH} cannot set both token and tokenFile`,
@@ -77,6 +79,7 @@ export function readRhoaiMcpCatalogProviderConfig(
     tokenFile: token
       ? undefined
       : tokenFile ?? DEFAULT_SERVICE_ACCOUNT_TOKEN_FILE,
+    caData,
     pageSize,
     defaultOwner: safeOptionalString(config, 'defaultOwner') ?? 'unknown',
     defaultLifecycle:

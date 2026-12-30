@@ -10395,6 +10395,7 @@ __metadata:
     "@backstage/plugin-catalog-node": "npm:^3.0.0"
     "@red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk": "npm:^3.1.0"
     "@red-hat-developer-hub/backstage-plugin-catalog-mcp-registry-server-mapping": "workspace:^"
+    undici: "npm:^7.28.0"
   languageName: unknown
   linkType: soft
 

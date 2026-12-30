@@ -40,7 +40,8 @@
     "@backstage/plugin-catalog-backend-module-incremental-ingestion": "^0.9.1",
     "@backstage/plugin-catalog-node": "^3.0.0",
     "@red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk": "^3.1.0",
-    "@red-hat-developer-hub/backstage-plugin-catalog-mcp-registry-server-mapping": "workspace:^"
+    "@red-hat-developer-hub/backstage-plugin-catalog-mcp-registry-server-mapping": "workspace:^",
+    "undici": "^7.28.0"
   },
   "devDependencies": {
     "@backstage/backend-defaults": "^0.19.1",

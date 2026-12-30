@@ -34,7 +34,7 @@ import {
   type EntityIteratorResult,
 } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk';
 import type { RhoaiMcpCatalogProviderConfig } from './config';
-import { RhoaiMcpCatalogClient } from './client';
+import { createCaDispatcher, RhoaiMcpCatalogClient } from './client';
 import { mapRhoaiMcpServerToEntity } from './mapper';
 import type { AccessTokenProvider } from './types';
 
@@ -73,6 +73,7 @@ export class RhoaiMcpCatalogEntityProvider
       config.baseUrl,
       options.tokenProvider,
       options.fetchApi,
+      createCaDispatcher(config.caData),
     );
     this.configuration = createHash('sha256')
       .update(
