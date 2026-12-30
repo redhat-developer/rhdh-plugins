@@ -75,10 +75,38 @@ function setup(initialValue = '') {
 const getSkill = (name: string) =>
   within(screen.getByRole('listbox')).getByText(`/${name}`);
 
+// JSDOM does not lay out text, so supply the description's rendered dimensions.
+const mockDescriptionDimensions = (
+  description: string,
+  dimensions: {
+    clientHeight: number;
+    scrollHeight: number;
+    clientWidth: number;
+    scrollWidth: number;
+  },
+) => {
+  for (const property of [
+    'clientHeight',
+    'scrollHeight',
+    'clientWidth',
+    'scrollWidth',
+  ] as const) {
+    jest
+      .spyOn(HTMLElement.prototype, property, 'get')
+      .mockImplementation(function getDescriptionDimension(this: HTMLElement) {
+        return this.textContent === description ? dimensions[property] : 0;
+      });
+  }
+};
+
 describe('SkillsMessageBar', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUseSkills.mockReturnValue(readyState);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it('lists available skill names and descriptions after a slash', async () => {
@@ -104,9 +132,15 @@ describe('SkillsMessageBar', () => {
     }
   });
 
-  it('shows the full description on hover and still allows selection', async () => {
+  it('shows the truncated description above the skill and still allows selection', async () => {
     const description =
       'Summarize documents or conversations, including the main findings, outstanding questions, and suggested follow-up actions for each participant.';
+    mockDescriptionDimensions(description, {
+      clientHeight: 40,
+      scrollHeight: 80,
+      clientWidth: 240,
+      scrollWidth: 240,
+    });
     mockUseSkills.mockReturnValue({
       ...readyState,
       skills: [{ name: 'summarize', description }],
@@ -115,7 +149,11 @@ describe('SkillsMessageBar', () => {
     await user.type(input, '/');
     await user.hover(getSkill('summarize'));
 
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(description);
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip).toHaveTextContent(description);
+    await waitFor(() =>
+      expect(tooltip).toHaveAttribute('data-popper-placement', 'top'),
+    );
     expect(input).toHaveFocus();
 
     await user.click(getSkill('summarize'));
@@ -126,6 +164,83 @@ describe('SkillsMessageBar', () => {
     );
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(onSendMessage).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['one line', 'Summarize documents', 20],
+    ['two full lines', 'Summarize documents or conversations', 40],
+    ['an empty description', '', 0],
+  ] as const)(
+    'does not show a tooltip for %s that fits',
+    async (_label, description, height) => {
+      mockDescriptionDimensions(description, {
+        clientHeight: height,
+        scrollHeight: height,
+        clientWidth: 240,
+        scrollWidth: 240,
+      });
+      mockUseSkills.mockReturnValue({
+        ...readyState,
+        skills: [{ name: 'summarize', description }],
+      });
+      const { input, user } = setup();
+      await user.type(input, '/');
+      await user.hover(getSkill('summarize'));
+
+      // Wait beyond PatternFly's tooltip entry delay to catch unwanted tooltips.
+      await act(() => new Promise<void>(resolve => setTimeout(resolve, 400)));
+
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    },
+  );
+
+  it('updates the tooltip when resizing changes description overflow', async () => {
+    const description = 'Summarize documents or conversations';
+    const dimensions = {
+      clientHeight: 40,
+      scrollHeight: 40,
+      clientWidth: 240,
+      scrollWidth: 240,
+    };
+    mockDescriptionDimensions(description, dimensions);
+    mockUseSkills.mockReturnValue({
+      ...readyState,
+      skills: [{ name: 'summarize', description }],
+    });
+    const originalResizeObserver = window.ResizeObserver;
+    const resizeCallbacks = new Map<Element, () => void>();
+    window.ResizeObserver = jest.fn().mockImplementation(callback => ({
+      observe: (target: Element) =>
+        resizeCallbacks.set(target, () => callback([{ target }])),
+      unobserve: (target: Element) => resizeCallbacks.delete(target),
+      disconnect: jest.fn(),
+    }));
+
+    try {
+      const { input, user } = setup();
+      await user.type(input, '/');
+      const resizeDescription = resizeCallbacks.get(
+        screen.getByText(description),
+      )!;
+
+      // A narrower menu can clip a long word without adding another line.
+      dimensions.clientWidth = 120;
+      act(() => resizeDescription());
+      await user.hover(getSkill('summarize'));
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(description);
+
+      dimensions.clientWidth = 240;
+      act(() => resizeDescription());
+      await waitFor(() =>
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument(),
+      );
+      await user.unhover(getSkill('summarize'));
+      await user.hover(getSkill('summarize'));
+      await act(() => new Promise<void>(resolve => setTimeout(resolve, 400)));
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    } finally {
+      window.ResizeObserver = originalResizeObserver;
+    }
   });
 
   it.each(['SUM', 'DOCUMENTS'])(
