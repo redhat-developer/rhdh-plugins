@@ -112,11 +112,15 @@ export const SkillsMessageBar = ({
   const [activeIndex, setActiveIndex] = useState(0);
   const { skills, loading, error, denied } = useSkills(trigger !== null);
   const search = trigger?.search.toLowerCase() ?? '';
-  const filteredSkills = skills.filter(
-    skill =>
-      skill.name.toLowerCase().includes(search) ||
-      skill.description.toLowerCase().includes(search),
-  );
+  const filteredSkills = skills
+    .filter(
+      skill =>
+        skill.name.toLowerCase().includes(search) ||
+        skill.description.toLowerCase().includes(search),
+    )
+    .sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+    );
   const isOpen = trigger !== null;
   const activeSkill = filteredSkills[activeIndex];
   const itemId = useCallback(

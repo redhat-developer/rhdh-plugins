@@ -46,7 +46,7 @@ test.describe('Intelligent assistant skills slash command', () => {
   test('inserts the keyboard-highlighted skill on Enter', async () => {
     await skills.typeSlash();
     await skills.selectSkillWithKeyboard();
-    await skills.expectInserted('/code_interpreter ');
+    await skills.expectInserted('/web_search ');
   });
 
   test('shows an empty skills list and can still send a message', async () => {
