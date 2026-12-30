@@ -99,4 +99,65 @@ export class NotebookCreateModalPage {
     await this.cancelButton().click({ force: true });
     await expect(this.dialog()).toBeHidden({ timeout: 10_000 });
   }
+
+  titleCloseButton(): Locator {
+    return this.dialog().locator(
+      `button[aria-label="${this.t['common.close']}"]`,
+    );
+  }
+
+  async clickTitleClose(): Promise<void> {
+    await this.titleCloseButton().click({ force: true });
+    await expect(this.dialog()).toBeHidden({ timeout: 10_000 });
+  }
+
+  async dismissViaEscape(): Promise<void> {
+    await this.page.keyboard.press('Escape');
+    await expect(this.dialog()).toBeHidden({ timeout: 10_000 });
+  }
+
+  async dismissViaBackdrop(): Promise<void> {
+    const box = await this.dialog().boundingBox();
+    if (!box) {
+      throw new Error('create dialog is not visible');
+    }
+    await this.page.mouse.click(Math.max(8, box.x - 24), box.y + 40);
+    await expect(this.dialog()).toBeHidden({ timeout: 10_000 });
+  }
+
+  dragAndDropInstructions(): Locator {
+    return this.dialog().getByText(
+      this.t['notebook.upload.modal.dragDropTitle'],
+    );
+  }
+
+  async selectFilesViaBrowsePicker(filePaths: string[]): Promise<void> {
+    const [fileChooser] = await Promise.all([
+      this.page.waitForEvent('filechooser'),
+      this.dragAndDropInstructions().click(),
+    ]);
+    await fileChooser.setFiles(filePaths);
+  }
+
+  async expectStagedFileCountCaptionVisible(
+    stagedCount: number,
+    maxSelectable: number,
+  ): Promise<void> {
+    const caption = substituteNotebookTemplate(
+      this.t['notebook.upload.modal.selectedFiles'],
+      {
+        count: stagedCount,
+        max: maxSelectable,
+      },
+    );
+    await expect(
+      this.dialog().getByText(caption, { exact: true }),
+    ).toBeVisible();
+  }
+
+  async expectCreateError(): Promise<void> {
+    await expect(this.dialog()).toContainText(
+      this.t['notebook.create.error.generic'],
+    );
+  }
 }
