@@ -44,14 +44,23 @@ export class RhoaiMcpCatalogClient {
     const token = (await this.tokenProvider()).trim();
     if (!token) throw new Error('RHOAI MCP Catalog bearer token is empty');
 
-    const response = await this.fetchApi(url, {
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      redirect: 'error',
-      ...(this.dispatcher ? { dispatcher: this.dispatcher } : {}),
-    } as RequestInit & { dispatcher?: Agent });
+    let response: Response;
+    try {
+      response = await this.fetchApi(url, {
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        redirect: 'error',
+        ...(this.dispatcher ? { dispatcher: this.dispatcher } : {}),
+      } as RequestInit & { dispatcher?: Agent });
+    } catch {
+      // Transport and TLS errors can contain endpoint, proxy, or credential
+      // details. Expose a stable operational message instead.
+      throw new Error(
+        'RHOAI MCP Catalog request failed before receiving an HTTP response',
+      );
+    }
     if (!response.ok) {
       throw new Error(
         `RHOAI MCP Catalog request failed with HTTP ${response.status}`,

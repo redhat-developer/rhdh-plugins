@@ -8,6 +8,20 @@ incremental ingestion.
 The provider is separate from the generic MCP Registry provider: RHOAI uses a
 different schema, opaque `nextPageToken` pagination, and bearer authentication.
 
+## Reliability and coexistence
+
+The provider uses an independent native-ingestion bucket and location key. It
+can run alongside the generic MCP Registry and KServe model-catalog providers
+without sharing ownership of their entities.
+
+An authentication, TLS, transport, or RHOAI availability failure marks only
+this provider as backing off. The catalog and other providers remain available,
+and the last successfully ingested RHOAI entities remain visible. A later
+successful scheduled read recovers automatically. Error messages report the
+failure class or HTTP status without including bearer tokens or response
+bodies. Disabling or removing this provider's configuration removes only its
+owned entities.
+
 ## Installation
 
 Install the AI model catalog module and native incremental-ingestion module once

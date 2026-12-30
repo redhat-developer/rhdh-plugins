@@ -40,6 +40,7 @@ import {
 import { AIAssetSourceRelationsProcessor } from '@red-hat-developer-hub/backstage-plugin-ai-catalog-entity-provider-sdk';
 import modelModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-model-catalog';
 import mcpModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-mcp-registry-provider';
+import rhoaiMcpModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-rhoai-mcp-catalog-provider';
 import skillsModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-skills-catalog-provider';
 import aiModelServerModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-model-server';
 import aiResourceModule from '@red-hat-developer-hub/backstage-plugin-catalog-backend-module-ai-resource-extensions';
@@ -68,6 +69,7 @@ jest.mock(
 type Database = Awaited<ReturnType<TestDatabases['init']>>;
 const MODEL = 'ModelCatalogResourceEntityProvider:kserve-kubeflow-connector';
 const MCP = 'mcp-registry-provider';
+const RHOAI_MCP = 'rhoai-mcp-catalog-provider';
 const SKILLS = 'SkillsCatalogProvider:shipping';
 const NATIVE_OPTIONS = {
   burstInterval: { seconds: 5 },
@@ -80,6 +82,7 @@ let empty = false;
 let bridgeStatus = 200;
 let mcpPages = false;
 let mcpRequests: string[] = [];
+let rhoaiFailure: 'auth' | 'unavailable' | 'transport' | undefined;
 
 function response(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -144,6 +147,41 @@ function sourceFetch(input: string | URL | Request): Promise<Response> {
       }),
     );
   }
+  if (url.pathname.endsWith('/api/mcp_catalog/v1alpha1/mcp_servers')) {
+    if (rhoaiFailure === 'transport') {
+      return Promise.reject(
+        new Error('certificate rejected by SECRET_INTERNAL_PROXY'),
+      );
+    }
+    if (rhoaiFailure) {
+      return Promise.resolve(
+        new Response('SECRET_RHOAI_RESPONSE', {
+          status: rhoaiFailure === 'auth' ? 401 : 503,
+        }),
+      );
+    }
+    return Promise.resolve(
+      response({
+        items: empty
+          ? []
+          : [
+              {
+                source_id: 'rhoai-catalog',
+                name: 'rhoai-weather',
+                version: '1.0.0',
+                toolCount: 2,
+                displayName: 'RHOAI Weather MCP',
+                endpoints: {
+                  http: 'https://rhoai-weather.example.test/mcp',
+                },
+              },
+            ],
+        nextPageToken: '',
+        pageSize: 25,
+        size: empty ? 0 : 1,
+      }),
+    );
+  }
   if (url.pathname.endsWith('/skills/npx-main'))
     return Promise.resolve(
       response({
@@ -179,6 +217,13 @@ function config() {
         mcpRegistry: {
           mcpRegistry: {
             baseUrl: 'https://registry.example.test',
+            ingestion: NATIVE_OPTIONS,
+          },
+        },
+        rhoaiMcpCatalog: {
+          default: {
+            baseUrl: 'https://rhoai.example.test',
+            token: 'TEST_RHOAI_TOKEN',
             ingestion: NATIVE_OPTIONS,
           },
         },
@@ -256,9 +301,22 @@ async function startHost(
   db: Database,
   features: BackendFeature[],
   withOgx = false,
-  options: { orphanProviderStrategy?: 'keep'; deconfigured?: boolean } = {},
+  options: {
+    orphanProviderStrategy?: 'keep';
+    deconfigured?: boolean;
+    withoutRhoai?: boolean;
+  } = {},
 ) {
   const scheduler = mockServices.scheduler();
+  const rootConfig = config();
+  const { rhoaiMcpCatalog: _rhoai, ...providersWithoutRhoai } =
+    rootConfig.catalog.providers;
+  let selectedProviders = rootConfig.catalog.providers;
+  if (options.deconfigured) {
+    selectedProviders = {} as typeof selectedProviders;
+  } else if (options.withoutRhoai) {
+    selectedProviders = providersWithoutRhoai as typeof selectedProviders;
+  }
   const backend = await startTestBackend({
     features: [
       catalogPlugin,
@@ -270,13 +328,13 @@ async function startHost(
       withOgx ? ogxModule : aiSourceRelationsModule,
       mockServices.rootConfig.factory({
         data: {
-          ...config(),
+          ...rootConfig,
           catalog: {
-            ...config().catalog,
+            ...rootConfig.catalog,
             ...(options.orphanProviderStrategy
               ? { orphanProviderStrategy: options.orphanProviderStrategy }
               : {}),
-            ...(options.deconfigured ? { providers: {} } : {}),
+            providers: selectedProviders,
           },
         },
       }),
@@ -403,6 +461,7 @@ describe('ai-integrations native development host', () => {
     bridgeStatus = 200;
     mcpPages = false;
     mcpRequests = [];
+    rhoaiFailure = undefined;
     global.fetch = jest.fn(sourceFetch);
     jest.mocked(AIAssetSourceRelationsProcessor).mockClear();
   });
@@ -581,6 +640,91 @@ describe('ai-integrations native development host', () => {
       await host.waitFor(e => connected(e, ['AiModelServerAPI']));
     } finally {
       await host.backend.stop();
+    }
+  });
+
+  it('retains RHOAI last-known-good data through isolated failures and recovers alongside other providers', async () => {
+    const db = await databases.init('SQLITE_3');
+    const features = [modelModule, mcpModule, rhoaiMcpModule];
+    const host = await startHost(db, features);
+    try {
+      for (const provider of [MODEL, MCP, RHOAI_MCP]) await host.scan(provider);
+      const initial = await host.waitFor(
+        entities =>
+          connected(entities, ['AiModelServerAPI']) &&
+          entities.filter(entity => entity.kind === 'API').length === 2,
+      );
+      const rhoaiEntity = initial.find(
+        entity =>
+          entity.metadata.annotations?.['rhoai.redhat.com/mcp-source-id'] ===
+          'rhoai-catalog',
+      );
+      expect(rhoaiEntity).toBeDefined();
+      expect(initial.filter(entity => entity.kind === 'Location')).toHaveLength(
+        3,
+      );
+
+      for (const failure of ['auth', 'unavailable', 'transport'] as const) {
+        rhoaiFailure = failure;
+        let state = await host.status(RHOAI_MCP);
+        for (let attempt = 0; attempt < 3; attempt++) {
+          await host.invoke(RHOAI_MCP);
+          state = await host.status(RHOAI_MCP);
+          if (state.status.current_action === 'backing off') break;
+        }
+        expect(state.status.current_action).toBe('backing off');
+        expect(JSON.stringify(state)).not.toMatch(
+          /TEST_RHOAI_TOKEN|SECRET_RHOAI_RESPONSE|SECRET_INTERNAL_PROXY/,
+        );
+        expect(
+          (await host.entities()).some(
+            entity =>
+              stringifyEntityRef(entity) === stringifyEntityRef(rhoaiEntity!),
+          ),
+        ).toBe(true);
+        expect(await host.entities()).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ kind: 'AiModelServerAPI' }),
+          ]),
+        );
+      }
+
+      rhoaiFailure = undefined;
+      await host.scan(RHOAI_MCP);
+      expect((await host.status(RHOAI_MCP)).status.current_action).toBe(
+        'resting',
+      );
+      expect(
+        (await host.entities()).some(
+          entity =>
+            stringifyEntityRef(entity) === stringifyEntityRef(rhoaiEntity!),
+        ),
+      ).toBe(true);
+    } finally {
+      await host.backend.stop();
+    }
+
+    const withoutRhoai = await startHost(db, features, false, {
+      withoutRhoai: true,
+    });
+    try {
+      for (const provider of [MODEL, MCP]) await withoutRhoai.scan(provider);
+      const current = await withoutRhoai.waitFor(
+        entities =>
+          connected(entities, ['AiModelServerAPI', 'API']) &&
+          !entities.some(
+            entity =>
+              entity.metadata.annotations?.['rhoai.redhat.com/mcp-source-id'],
+          ),
+      );
+      expect(current.filter(entity => entity.kind === 'Location')).toHaveLength(
+        2,
+      );
+      expect(
+        (await withoutRhoai.scheduler.getScheduledTasks()).map(task => task.id),
+      ).not.toContain(RHOAI_MCP);
+    } finally {
+      await withoutRhoai.backend.stop();
     }
   });
 

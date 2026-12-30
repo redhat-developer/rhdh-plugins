@@ -51,6 +51,21 @@ describe('RhoaiMcpCatalogClient', () => {
     expect(String(error)).not.toMatch(/TOP_SECRET|SECRET_BODY/);
   });
 
+  it('does not expose details from transport or TLS failures', async () => {
+    const client = new RhoaiMcpCatalogClient(
+      'https://catalog.example.com',
+      async () => 'TOP_SECRET',
+      jest
+        .fn()
+        .mockRejectedValue(
+          new Error('certificate rejected by SECRET_INTERNAL_PROXY'),
+        ),
+    );
+    const error = await client.listMcpServers({}).catch(value => value);
+    expect(String(error)).toContain('before receiving an HTTP response');
+    expect(String(error)).not.toMatch(/TOP_SECRET|SECRET_INTERNAL_PROXY/);
+  });
+
   it('creates a TLS dispatcher from base64-encoded PEM CA data', async () => {
     const caData = Buffer.from(
       '-----BEGIN CERTIFICATE-----\ntest\n-----END CERTIFICATE-----',
