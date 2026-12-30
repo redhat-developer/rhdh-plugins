@@ -38,8 +38,8 @@ jest.mock('../../hooks/useTranslation', () => ({
 const mockUseSkills = useSkills as jest.MockedFunction<typeof useSkills>;
 const skills = [
   { name: 'web_search', description: 'Search the web for information' },
-  { name: 'code_interpreter', description: 'Execute and interpret code' },
   { name: 'summarize', description: 'Summarize documents or conversations' },
+  { name: 'code_interpreter', description: 'Execute and interpret code' },
 ];
 const readyState = { skills, loading: false, error: null, denied: false };
 
@@ -128,6 +128,25 @@ describe('SkillsMessageBar', () => {
     expect(onSendMessage).not.toHaveBeenCalled();
   });
 
+  it('lists skills alphabetically before and after filtering', async () => {
+    const { input, user } = setup();
+    await user.type(input, '/');
+
+    const list = within(screen.getByRole('listbox', { name: 'Skills' }));
+    expect(list.getAllByText(/^\//).map(item => item.textContent)).toEqual([
+      '/code_interpreter',
+      '/summarize',
+      '/web_search',
+    ]);
+
+    await user.type(input, 'co');
+
+    expect(list.getAllByText(/^\//).map(item => item.textContent)).toEqual([
+      '/code_interpreter',
+      '/summarize',
+    ]);
+  });
+
   it.each(['SUM', 'DOCUMENTS'])(
     'filters case-insensitively by name or description for /%s',
     async search => {
@@ -171,7 +190,7 @@ describe('SkillsMessageBar', () => {
     const firstActiveId = input.getAttribute('aria-activedescendant');
     const firstOption = screen.getByRole('option', { selected: true });
     expect(firstOption).toHaveAttribute('id', firstActiveId);
-    expect(firstOption).toHaveTextContent('/web_search');
+    expect(firstOption).toHaveTextContent('/code_interpreter');
     expect(screen.getAllByRole('option', { selected: false })).toHaveLength(2);
 
     await user.keyboard('{ArrowDown}');
@@ -179,13 +198,13 @@ describe('SkillsMessageBar', () => {
     expect(secondActiveId).not.toBe(firstActiveId);
     const secondOption = screen.getByRole('option', { selected: true });
     expect(secondOption).toHaveAttribute('id', secondActiveId);
-    expect(secondOption).toHaveTextContent('/code_interpreter');
+    expect(secondOption).toHaveTextContent('/summarize');
     expect(firstOption).toHaveAttribute('aria-selected', 'false');
     expect(screen.getAllByRole('option', { selected: false })).toHaveLength(2);
     expect(input).toHaveFocus();
 
     await user.keyboard('{Enter}');
-    expect(input).toHaveValue('Please /code_interpreter now');
+    expect(input).toHaveValue('Please /summarize now');
     expect(input).not.toHaveAttribute('aria-controls');
     expect(input).not.toHaveAttribute('aria-activedescendant');
     expect(onSendMessage).not.toHaveBeenCalled();
@@ -195,7 +214,7 @@ describe('SkillsMessageBar', () => {
     const { input, user } = setup();
     await user.type(input, '/');
     await user.keyboard('{ArrowUp}{Enter}');
-    expect(input).toHaveValue('/summarize ');
+    expect(input).toHaveValue('/web_search ');
   });
 
   it('scrolls the title into view when keyboard navigation returns to the first skill', async () => {
@@ -212,7 +231,7 @@ describe('SkillsMessageBar', () => {
     expect(title.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
     expect(
       document.getElementById(input.getAttribute('aria-activedescendant')!),
-    ).toHaveTextContent('/web_search');
+    ).toHaveTextContent('/code_interpreter');
     expect(input).toHaveFocus();
     expect(input).toHaveValue('/');
     expect(onSendMessage).not.toHaveBeenCalled();
