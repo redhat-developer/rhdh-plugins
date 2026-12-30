@@ -33,6 +33,12 @@ export const ENFORCING_UNIQUE_WORKFLOW_IDS_DOC_URL =
 export const BUILD_WORKFLOWS_DOC_URL =
   'https://docs.redhat.com/en/documentation/red_hat_developer_hub/latest/html/orchestrator_in_red_hat_developer_hub/build-and-deploy-serverless-workflows_orchestrator-in-rhdh';
 
-/** Scaffolder create page filtered to workflow templates (empty runs state CTA). */
+/**
+ * Scaffolder templates page filtered to workflow templates (empty runs state
+ * CTA). Filters by the `orchestrator` tag rather than `spec.type=workflow`:
+ * the Templates page drops a type filter when the catalog has no `workflow`
+ * type facet, which left users on an unfiltered page. Orchestrator templates
+ * carry tags ['orchestrator', 'infrastructure'].
+ */
 export const RUN_WORKFLOW_SCAFFOLDER_URL =
-  '/create?filters[kind]=template&filters[type]=workflow&filters[user]=all';
+  '/create/templates?filters[kind]=template&filters[tags]=orchestrator&filters[user]=all';
