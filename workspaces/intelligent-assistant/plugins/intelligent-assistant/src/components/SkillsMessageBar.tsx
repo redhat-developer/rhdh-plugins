@@ -26,6 +26,7 @@ import {
 import { styled } from '@mui/material/styles';
 import { MessageBar, MessageBarProps } from '@patternfly/chatbot';
 import {
+  getResizeObserver,
   Menu,
   MenuContent,
   MenuGroup,
@@ -71,13 +72,71 @@ const SkillsMenu = styled(Menu)({
   '& .pf-v6-c-menu__item-select-icon': {
     display: 'none',
   },
-  '& .pf-v6-c-menu__item-description': {
-    display: '-webkit-box',
-    WebkitBoxOrient: 'vertical',
-    WebkitLineClamp: 2,
-    overflow: 'hidden',
-  },
 });
+
+const SkillDescription = styled('span')({
+  display: '-webkit-box',
+  WebkitBoxOrient: 'vertical',
+  WebkitLineClamp: 2,
+  overflow: 'hidden',
+});
+
+const SkillMenuItem = ({
+  skill,
+  id,
+  isFocused,
+}: {
+  skill: Skill;
+  id: string;
+  isFocused: boolean;
+}) => {
+  const descriptionRef = useRef<HTMLSpanElement>(null);
+  const [isTruncated, setIsTruncated] = useState(false);
+
+  useEffect(() => {
+    const description = descriptionRef.current;
+    if (!description) {
+      setIsTruncated(false);
+      return undefined;
+    }
+
+    const updateTruncation = () => {
+      setIsTruncated(
+        description.scrollHeight > description.clientHeight ||
+          description.scrollWidth > description.clientWidth,
+      );
+    };
+    updateTruncation();
+    return getResizeObserver(description, updateTruncation);
+  }, [skill.description]);
+
+  return (
+    <MenuItem
+      id={id}
+      itemId={skill.name}
+      description={
+        skill.description ? (
+          <SkillDescription ref={descriptionRef}>
+            {skill.description}
+          </SkillDescription>
+        ) : undefined
+      }
+      tooltipProps={
+        isTruncated
+          ? {
+              content: skill.description,
+              position: 'top',
+              enableFlip: false,
+            }
+          : undefined
+      }
+      isFocused={isFocused}
+      isSelected={isFocused}
+    >
+      /{skill.name}
+    </MenuItem>
+  );
+};
 
 const SkillsStatusItem = styled(MenuItem)({
   '& .pf-v6-c-menu__item-text': {
@@ -256,21 +315,12 @@ export const SkillsMessageBar = ({
               </SkillsStatusItem>
             ) : (
               filteredSkills.map((skill, index) => (
-                <MenuItem
+                <SkillMenuItem
                   key={skill.name}
+                  skill={skill}
                   id={itemId(skill)}
-                  itemId={skill.name}
-                  description={skill.description}
-                  tooltipProps={
-                    skill.description
-                      ? { content: skill.description }
-                      : undefined
-                  }
                   isFocused={index === activeIndex}
-                  isSelected={index === activeIndex}
-                >
-                  /{skill.name}
-                </MenuItem>
+                />
               ))
             )}
           </MenuList>
