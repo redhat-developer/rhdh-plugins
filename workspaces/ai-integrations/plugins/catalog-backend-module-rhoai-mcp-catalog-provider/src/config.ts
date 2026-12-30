@@ -15,6 +15,7 @@
  */
 
 import { readFile } from 'node:fs/promises';
+import { isAbsolute } from 'node:path';
 import type { Config } from '@backstage/config';
 import {
   readRhoaiMcpCatalogIngestionConfig,
@@ -43,16 +44,27 @@ export function readRhoaiMcpCatalogProviderConfig(
 ): RhoaiMcpCatalogProviderConfig | undefined {
   const config = root.getOptionalConfig(RHOAI_MCP_CATALOG_CONFIG_PATH);
   if (!config) return undefined;
+  if (config.getOptionalBoolean('enabled') === false) return undefined;
   const baseUrl = config.getString('baseUrl');
   const parsed = new URL(baseUrl);
-  if (!['http:', 'https:'].includes(parsed.protocol)) {
-    throw new Error(`${RHOAI_MCP_CATALOG_CONFIG_PATH}.baseUrl must be HTTP(S)`);
+  if (parsed.protocol !== 'https:') {
+    throw new Error(`${RHOAI_MCP_CATALOG_CONFIG_PATH}.baseUrl must use HTTPS`);
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error(
+      `${RHOAI_MCP_CATALOG_CONFIG_PATH}.baseUrl must not contain credentials`,
+    );
   }
   const token = safeOptionalString(config, 'token');
   const tokenFile = safeOptionalString(config, 'tokenFile');
   if (token && tokenFile) {
     throw new Error(
       `${RHOAI_MCP_CATALOG_CONFIG_PATH} cannot set both token and tokenFile`,
+    );
+  }
+  if (tokenFile && !isAbsolute(tokenFile)) {
+    throw new Error(
+      `${RHOAI_MCP_CATALOG_CONFIG_PATH}.tokenFile must be an absolute path`,
     );
   }
   const pageSize = config.getOptionalNumber('pageSize');

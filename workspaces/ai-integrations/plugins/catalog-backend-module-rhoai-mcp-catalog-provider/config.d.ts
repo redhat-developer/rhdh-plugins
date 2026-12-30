@@ -19,11 +19,13 @@ export interface Config {
     providers?: {
       rhoaiMcpCatalog?: {
         rhoaiMcpCatalog?: {
-          /** Base URL of the RHOAI model-catalog service or route. @visibility backend */
-          baseUrl: string;
-          /** Bearer token. Prefer environment substitution or tokenFile. @visibility secret */
+          /** Set to false to disable this provider without removing its remaining configuration. @visibility backend */
+          enabled?: boolean;
+          /** HTTPS base URL of the same-cluster RHOAI model-catalog route. Required when enabled. @visibility backend */
+          baseUrl?: string;
+          /** Bearer token supplied through environment substitution. Prefer tokenFile. @visibility secret */
           token?: string;
-          /** File read for a rotating bearer token. @visibility backend */
+          /** Absolute path to a projected or Secret-mounted rotating bearer token. @visibility backend */
           tokenFile?: string;
           /** @visibility backend */
           pageSize?: number;

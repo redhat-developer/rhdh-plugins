@@ -35,6 +35,7 @@ catalog:
   providers:
     rhoaiMcpCatalog:
       rhoaiMcpCatalog:
+        enabled: true
         baseUrl: https://model-catalog-route.example.com
         # Prefer a projected rotating token file in production.
         tokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
@@ -49,6 +50,38 @@ catalog:
           restLength: { minutes: 30 }
 ```
 
+Set `enabled: false` to disable this provider without deleting the rest of its
+configuration. When enabled, `baseUrl` must use HTTPS and must not contain URL
+credentials. Cross-cluster configuration is deferred.
+
+### Bearer credentials
+
+The preferred same-cluster credential is the projected RHDH service-account
+token at the default `tokenFile` path. The file is reread for every request so
+Kubernetes can rotate the token without an RHDH restart. For a dedicated token,
+mount a Kubernetes Secret as a file and set `tokenFile` to its absolute path.
+
+The `token` option exists for environment substitution such as
+`${RHOAI_MCP_CATALOG_TOKEN}` and is marked secret in the Backstage config
+schema. Do not place a literal token in `app-config.yaml`, Helm values, a
+Backstage custom resource, or source control.
+
 The RHDH service account must be authorized to read the RHOAI `model-catalog`
-service. Cross-cluster configuration is deferred. The client rejects redirects
-so bearer credentials cannot be forwarded to another origin.
+service in `rhoai-model-registries`. The exact Role and RoleBinding are owned by
+the installer configuration because the RHDH service-account name and namespace
+are deployment-specific.
+
+### TLS and custom CA trust
+
+The provider always validates HTTPS certificates and deliberately has no
+`skipTLSVerify` option. A route using a publicly trusted certificate needs no
+additional configuration. For an internal or service CA:
+
+1. Store or inject the CA bundle in a ConfigMap or Secret.
+2. Mount it into the RHDH container as a read-only file.
+3. Set `NODE_EXTRA_CA_CERTS` to the mounted absolute path before RHDH starts.
+
+This uses the Node/RHDH process trust store, keeps trust material out of the
+provider configuration, and applies consistently to Helm- and Operator-managed
+RHDH deployments. The client also rejects redirects so bearer credentials
+cannot be forwarded to another origin.
