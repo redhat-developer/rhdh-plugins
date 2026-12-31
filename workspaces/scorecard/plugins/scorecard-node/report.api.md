@@ -19,6 +19,9 @@ import { ThresholdRule } from '@red-hat-developer-hub/backstage-plugin-scorecard
 import type { z } from 'zod';
 
 // @public
+export function calculateRatio(success: number, failed: number): number;
+
+// @public
 export interface Collector<
   TInputSchema extends z.ZodTypeAny = z.ZodTypeAny,
   TOutputSchema extends z.ZodTypeAny = z.ZodTypeAny,
@@ -52,6 +55,12 @@ export type ComparisonOperator = {
 export type ComparisonSign = '>=' | '<=' | '>' | '<' | '==' | '!=';
 
 // @public
+export class DateHelper extends Date {
+  getNthDaysAgo(days: number): DateHelper;
+  toISOStringWithoutTime(): string;
+}
+
+// @public
 export function daysToMilliseconds(days: number): number;
 
 // @public
@@ -60,6 +69,12 @@ export function getThresholdsFromConfig(
   thresholdsPath: string,
   expectedMetricType: MetricType,
 ): ThresholdConfig | undefined;
+
+// @public
+export function isTimestampInWindow(
+  value: string | null | undefined,
+  since: Date | string,
+): boolean;
 
 // @public
 export interface MetricProvider<T extends MetricType = MetricType> {

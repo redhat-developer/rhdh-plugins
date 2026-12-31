@@ -16,6 +16,26 @@
 
 import type { GithubRepository } from '../types';
 
+export type CommitsPullRequestsResponse = {
+  repository: Record<
+    string,
+    {
+      associatedPullRequests?: {
+        nodes: Array<{
+          number: number;
+          commits?: {
+            nodes: Array<{
+              commit?: {
+                committedDate?: string | null;
+              } | null;
+            } | null> | null;
+          } | null;
+        } | null> | null;
+      } | null;
+    } | null
+  > | null;
+};
+
 export function buildCommitsPullRequestsQuery(
   repository: GithubRepository,
   shas: string[],

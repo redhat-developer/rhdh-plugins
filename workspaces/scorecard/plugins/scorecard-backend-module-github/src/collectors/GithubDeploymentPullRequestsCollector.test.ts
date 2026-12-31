@@ -16,6 +16,7 @@
 
 import { mockServices } from '@backstage/backend-test-utils';
 import { ConfigReader } from '@backstage/config';
+import { mockEntity } from '../../__fixtures__/mockEntity';
 import { GithubClient } from '../github/GithubClient';
 import { GithubDeploymentPullRequestsCollector } from './GithubDeploymentPullRequestsCollector';
 
@@ -71,17 +72,13 @@ describe('GithubDeploymentPullRequestsCollector', () => {
     );
 
     const result = await collector.collect({
-      entity: {
-        apiVersion: 'backstage.io/v1alpha1',
-        kind: 'Component',
-        metadata: {
-          name: 'service-a',
-          annotations: {
-            'github.com/project-slug': 'owner/repo',
-            'backstage.io/source-location': 'url:https://github.com/owner/repo',
-          },
+      entity: mockEntity({
+        name: 'service-a',
+        annotations: {
+          'github.com/project-slug': 'owner/repo',
+          'backstage.io/source-location': 'url:https://github.com/owner/repo',
         },
-      },
+      }),
       input: {
         baseCommitSha: 'sha-one',
         headCommitSha: 'sha-three',

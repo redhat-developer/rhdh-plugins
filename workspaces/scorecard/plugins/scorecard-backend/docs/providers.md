@@ -190,7 +190,9 @@ schedule:
 
 The following are examples of existing metric providers that you can reference:
 
-- **GitHub Datasource**: [GithubOpenPRsProvider](../../scorecard-backend-module-github/src/metricProviders/GithubOpenPRsProvider.ts)
+- **GitHub Datasource** (see also the [GitHub module README](../../scorecard-backend-module-github/README.md#available-metrics)):
+  - Single-metric: [GithubOpenPRsProvider](../../scorecard-backend-module-github/src/metricProviders/GithubOpenPRsProvider.ts)
+  - Batch / multi-metric: [GithubIssuesProvider](../../scorecard-backend-module-github/src/metricProviders/GithubIssuesProvider.ts), [GithubPullRequestsProvider](../../scorecard-backend-module-github/src/metricProviders/GithubPullRequestsProvider.ts), [GithubActionsProvider](../../scorecard-backend-module-github/src/metricProviders/GithubActionsProvider.ts), [GithubPRLifecycleProvider](../../scorecard-backend-module-github/src/metricProviders/GithubPRLifecycleProvider.ts), [GithubPRPassRateProvider](../../scorecard-backend-module-github/src/metricProviders/GithubPRPassRateProvider.ts)
 - **Jira Datasource**: [JiraOpenIssuesProvider](../../scorecard-backend-module-jira/src/metricProviders/JiraOpenIssuesProvider.ts)
 - **OpenSSF Datasource**: [OpenSSFMetricProvider](../../scorecard-backend-module-openssf/src/metricProviders/OpenSSFMetricProvider.ts)
 - **Filecheck Datasource** (batch / multi-metric): [FilecheckMetricProvider](../../scorecard-backend-module-filecheck/src/metricProviders/FilecheckMetricProvider.ts)

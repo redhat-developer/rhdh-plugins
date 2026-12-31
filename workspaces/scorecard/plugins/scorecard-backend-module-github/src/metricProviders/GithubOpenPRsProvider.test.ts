@@ -16,7 +16,7 @@
 
 import { mockServices } from '@backstage/backend-test-utils';
 import { ConfigReader } from '@backstage/config';
-import type { Entity } from '@backstage/catalog-model';
+import { mockEntity } from '../../__fixtures__/mockEntity';
 import { GithubOpenPRsProvider } from './GithubOpenPRsProvider';
 import { GithubClient } from '../github/GithubClient';
 import { DEFAULT_NUMBER_THRESHOLDS } from '@red-hat-developer-hub/backstage-plugin-scorecard-common';
@@ -63,18 +63,8 @@ describe('GithubOpenPRsProvider', () => {
 
     it('should calculate metric', async () => {
       mockedGithubClientInstance.getOpenPullRequestsCount.mockResolvedValue(42);
-      const mockEntity: Entity = {
-        apiVersion: 'backstage.io/v1alpha1',
-        kind: 'Component',
-        metadata: {
-          name: 'test-component',
-          annotations: {
-            'github.com/project-slug': 'org/orgRepo',
-          },
-        },
-      };
 
-      const results = await provider.calculateMetrics(mockEntity);
+      const results = await provider.calculateMetrics(mockEntity());
 
       expect(results.get('github.openPRs')).toBe(42);
       expect(

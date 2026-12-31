@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-import { GraphQlQueryResponseData } from '@octokit/graphql';
-
 export type GithubDeploymentStatusConnection = {
   nodes?: Array<{
     state?: string | null;
@@ -53,45 +51,43 @@ export type GithubWorkflowRun = {
   conclusion: string | null;
 };
 
-export type GithubDeploymentsQueryResponse = GraphQlQueryResponseData & {
-  repository: {
-    deployments: {
-      nodes: Array<{
-        id?: string | null;
-        databaseId?: number | null;
-        commitOid?: string | null;
-        createdAt: string;
-        environment?: string | null;
-        latestStatus?: {
-          state?: string | null;
-        } | null;
-        statuses?: GithubDeploymentStatusConnection | null;
-      } | null> | null;
-      pageInfo: {
-        hasNextPage: boolean;
-        endCursor: string | null;
-      };
-    } | null;
-  } | null;
+export type PullRequestWithReviews = {
+  createdAt: string;
+  mergedAt: string | null;
+  reviews: {
+    nodes: Array<{
+      createdAt: string;
+      state: string;
+    }>;
+  };
 };
 
-export type GithubCommitsPullRequestsQueryResponse =
-  GraphQlQueryResponseData & {
-    repository: Record<
-      string,
-      {
-        associatedPullRequests?: {
-          nodes: Array<{
-            number: number;
-            commits?: {
-              nodes: Array<{
-                commit?: {
-                  committedDate?: string | null;
-                } | null;
-              } | null> | null;
-            } | null;
-          } | null> | null;
-        } | null;
-      } | null
-    > | null;
-  };
+/**
+ * Wire subset of Octokit `listWorkflowRunsForRepo` items (REST / snake_case).
+ * Keep API nullability here; normalize in the mapper before use as {@link WorkflowRun}.
+ */
+export type WorkflowRunRestDto = {
+  status: string | null;
+  conclusion: string | null;
+  created_at: string;
+  run_started_at?: string | null;
+  updated_at: string;
+};
+
+export type WorkflowRunOptions = {
+  created: string;
+};
+
+export type WorkflowRun = {
+  status: string;
+  conclusion: string | null;
+  createdAt: string;
+  runStartedAt: string | null;
+  /** Completion proxy when status === 'completed' (GitHub has no finished_at). */
+  updatedAt: string;
+};
+
+export type PullRequestCommitStatus = {
+  createdAt: string;
+  firstPushLastCommitState: string | null;
+};

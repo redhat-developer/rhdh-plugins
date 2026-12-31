@@ -60,15 +60,36 @@ spec:
 
 ## Available Metrics
 
-### GitHub open PRs (`github.openPRs`)
+| Metric ID                         | Provider ID           | Description                                  | Type   | Unit | Time window |
+| --------------------------------- | --------------------- | -------------------------------------------- | ------ | ---- | ----------- |
+| `github.openPRs`                  | `github.openPRs`      | Currently open pull requests                 | Number | —    | —           |
+| `github.openIssues`               | `github.issues`       | Currently open issues (not PRs)              | Number | —    | —           |
+| `github.openedIssues7d`           | `github.issues`       | Issues opened in the last 7 days             | Number | —    | 7 days      |
+| `github.closedIssues7d`           | `github.issues`       | Issues closed in the last 7 days             | Number | —    | 7 days      |
+| `github.openedPRs7d`              | `github.pullRequests` | PRs opened in the last 7 days                | Number | —    | 7 days      |
+| `github.closedPRs7d`              | `github.pullRequests` | PRs closed in the last 7 days                | Number | —    | 7 days      |
+| `github.timeToReview`             | `github.prLifecycle`  | Avg days to first review (event in window)   | Number | `d`  | 7 days      |
+| `github.timeToApprove`            | `github.prLifecycle`  | Avg days to first approval (event in window) | Number | `d`  | 7 days      |
+| `github.timeToMerge`              | `github.prLifecycle`  | Avg days to merge (`mergedAt` in window)     | Number | `d`  | 7 days      |
+| `github.actionsStarted7d`         | `github.actions`      | Runs with `run_started_at` in window         | Number | —    | 7 days      |
+| `github.actionsSuccessful7d`      | `github.actions`      | Successful completions (`updated_at`)        | Number | —    | 7 days      |
+| `github.actionsFailed7d`          | `github.actions`      | Failed completions (`updated_at`)            | Number | —    | 7 days      |
+| `github.actionsSuccessRatio7d`    | `github.actions`      | Success / (success+failed)                   | Number | `%`  | 7 days      |
+| `github.actionsSuccessRatio24h`   | `github.actions`      | Success / (success+failed)                   | Number | `%`  | 24 hours    |
+| `github.prCiFirstTimePassRate7d`  | `github.prPassRate`   | First-push CI pass rate for opened PRs       | Number | `%`  | 7 days      |
+| `github.prCiFirstTimePassRate24h` | `github.prPassRate`   | First-push CI pass rate for opened PRs       | Number | `%`  | 24 hours    |
 
-This metric counts all pull requests that are currently in an "open" state for the repository specified in the entity's `github.com/project-slug` annotation.
+### GitHub Actions fetch limit
 
-- **Metric ID**: `github.openPRs`
-- **Metric Provider ID**: `github.openPRs`
-- **Type**: Number
-- **Datasource**: `github`
-- **Unit**: open pull requests (count)
+`github.actions` metrics fetch workflow runs with a `created` date filter. At most
+**1000** runs are collected per entity request; pagination stops once the cap is
+reached.
+
+That client-side cap matches the GitHub REST API limit of **1000** results for
+filtered workflow-run searches (including `created`). Raising the client cap alone
+cannot return more than 1000 filtered results. On high-activity repositories that
+exceed this limit within the lookback window, counts and ratios may undercount or
+be skewed; a warning is logged when truncation occurs.
 
 ## Collectors
 
@@ -119,7 +140,7 @@ metadata:
 - **Behavior**
   - Records are returned in ascending `createdAt` order (oldest to newest)
   - `workflowName` can match the workflow display name, the full workflow path (for example `.github/workflows/deploy.yml`), or a filename suffix (for example `deploy.yml`)
-  - Client-side fetch cap: at most **1000** workflow runs are collected per request. Pagination stops once the cap is reached, the cap keeps the most recent in-window runs
+  - Fetch cap: at most **1000** workflow runs are collected per request. Pagination stops once the cap is reached; the cap keeps the most recent in-window runs. This matches the GitHub REST API limit of **1000** results for filtered workflow-run searches (including `created`)
 
 `github:doraDeploymentPullRequests`
 
@@ -157,13 +178,32 @@ scorecard:
               expression: '>50'
 ```
 
+Per-metric overrides for batched providers (example for Actions ratios):
+
+```yaml
+scorecard:
+  metricProviders:
+    github:
+      actions:
+        metrics:
+          actionsSuccessRatio7d:
+            thresholds:
+              rules:
+                - key: success
+                  expression: '>=80'
+                - key: warning
+                  expression: '>=50'
+                - key: error
+                  expression: '<50'
+```
+
 See [threshold configuration](../scorecard-backend/docs/thresholds.md) for custom thresholds configuration.
 
 ## Configuration
 
 ### Schedule Configuration
 
-The Scorecard plugin uses Backstage's built-in scheduler service to automatically collect metrics from all registered providers every hour by default. However, this configuration can be changed in the `app-config.yaml` file. Here is an example of how to do that:
+The Scorecard plugin uses Backstage's built-in scheduler service to automatically collect metrics from all registered providers every hour by default. Schedules are keyed by **provider ID** (not metric ID):
 
 ```yaml
 scorecard:
@@ -177,6 +217,36 @@ scorecard:
             minutes: 5
           initialDelay:
             seconds: 5
+      issues:
+        schedule:
+          frequency:
+            cron: '0 */6 * * *'
+          timeout:
+            minutes: 5
+      pullRequests:
+        schedule:
+          frequency:
+            minutes: 60
+          timeout:
+            minutes: 5
+      actions:
+        schedule:
+          frequency:
+            minutes: 60
+          timeout:
+            minutes: 10
+      prLifecycle:
+        schedule:
+          frequency:
+            hours: 6
+          timeout:
+            minutes: 10
+      prPassRate:
+        schedule:
+          frequency:
+            hours: 6
+          timeout:
+            minutes: 10
 ```
 
 The schedule configuration follows Backstage's `SchedulerServiceTaskScheduleDefinitionConfig` [schema](https://github.com/backstage/backstage/blob/master/packages/backend-plugin-api/src/services/definitions/SchedulerService.ts#L157). See [Metric Collection Scheduling](../scorecard-backend/docs/providers.md#metric-collection-scheduling) for custom schedule configuration.

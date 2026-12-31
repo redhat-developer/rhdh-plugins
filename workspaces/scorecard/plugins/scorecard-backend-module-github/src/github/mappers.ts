@@ -14,13 +14,11 @@
  * limitations under the License.
  */
 
-import {
-  GithubCommitsPullRequestsQueryResponse,
-  GithubPullRequest,
-} from './types';
+import { GithubPullRequest, WorkflowRun, WorkflowRunRestDto } from './types';
+import type { CommitsPullRequestsResponse } from './queries/buildCommitsPullRequestsQuery';
 
 export function mapCommitsPullRequests(
-  repository: NonNullable<GithubCommitsPullRequestsQueryResponse['repository']>,
+  repository: NonNullable<CommitsPullRequestsResponse['repository']>,
   shas: string[],
 ): Map<string, GithubPullRequest[]> {
   const pullRequestsBySha = new Map<string, GithubPullRequest[]>();
@@ -45,4 +43,18 @@ export function mapCommitsPullRequests(
   });
 
   return pullRequestsBySha;
+}
+
+/**
+ * Maps a GitHub Actions REST DTO into the internal {@link WorkflowRun} model.
+ * Owns wire→domain field naming and null normalization so callers never see Octokit shapes.
+ */
+export function toWorkflowRun(run: WorkflowRunRestDto): WorkflowRun {
+  return {
+    status: run.status ?? '',
+    conclusion: run.conclusion,
+    createdAt: run.created_at,
+    runStartedAt: run.run_started_at ?? null,
+    updatedAt: run.updated_at,
+  };
 }
